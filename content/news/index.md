@@ -9,4 +9,4 @@ Curated crypto news, weekly market briefings, and industry updates.
 
 Every issue of *Fergulati Finds*, the weekly crypto newsletter covering Bitcoin, markets, regulation, DeFi and tokenization, is archived below, newest first.
 
-**Latest issue:** [Fergulati Finds — Weekly Crypto Roundup, November 9, 2026](/news/weekly-crypto-newsletter-november-9-2026)
+**Latest issue:** [Fergulati Finds — Weekly Crypto Roundup, November 23, 2026](/news/weekly-crypto-newsletter-november-23-2026)
