@@ -1,0 +1,21 @@
+/* Shared look for three.js b-roll scenes: the cards' fonts, colours and text column.
+   Text stays above y≈750, because the episode burns captions in below that. */
+@font-face { font-family: InterTight; src: url(/podcast/build/broll/fonts/InterTight.ttf); font-weight: 100 900; }
+@font-face { font-family: Inter; src: url(/podcast/build/broll/fonts/Inter.ttf); font-weight: 100 900; }
+@font-face { font-family: JetBrainsMono; src: url(/podcast/build/broll/fonts/JetBrainsMono.ttf); font-weight: 100 800; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0f0f0f; }
+canvas { position: absolute; inset: 0; }
+#shade { position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.78) 30%, rgba(15,15,15,0) 52%); }
+.ov { position: absolute; left: 120px; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.65); }
+.kicker { top: 150px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+.headline { top: 206px; font: 800 76px/1.02 InterTight; letter-spacing: -.02em; max-width: 760px; }
+.tag { position: absolute; opacity: 0; font: 500 22px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase;
+  color: #f5f3ee; white-space: nowrap; transform: translate(-50%, 0); text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+.tag.orange { color: #f7931a; }
+.tag.red { color: #ff6b5e; }
+.tag.muted { color: #9b978d; }
+.tagline { font: 700 44px InterTight; color: #f7931a; }
+/* TBP Twelve: the show's own display face (Solid, and Cut with the break a third of the way up) */
+@font-face { font-family: TBPTwelve; src: url(/podcast/pipeline/three/fonts/TBPTwelve-Solid.ttf); }
+@font-face { font-family: TBPTwelveCut; src: url(/podcast/pipeline/three/fonts/TBPTwelve-Cut.ttf); }

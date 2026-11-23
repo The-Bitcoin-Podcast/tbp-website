@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>eth-price</title>
+<!--
+  Three known prices placed on a log-price / calendar-time plane, June 2016 to Nov 2026: the
+  high and the low close together, then a long dashed climb to today (dashed: we only plot the
+  three figures, nothing in between). Each figure is launched from its point on the chart and
+  flies across to its slot in the list; the camera trucks along the time axis and pulls back.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .st { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; transform-origin: 0 0; }
+  .st .v { font: 400 96px/1 TBPTwelve; color: #f5f3ee; }
+  .st .l { margin-top: 8px; font: 500 24px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+  #st2 .v { color: #f7931a; }
+  #cap { top: 632px; font: 600 38px Inter; color: #f5f3ee; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.75) 32%, rgba(15,15,15,0) 50%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="st" id="st0"><div class="v"></div><div class="l"></div></div>
+<div class="st" id="st1"><div class="v"></div><div class="l"></div></div>
+<div class="st" id="st2"><div class="v"></div><div class="l"></div></div>
+<div class="ov" id="cap"></div>
+<div class="tag muted" id="from"></div>
+<div class="tag muted" id="to"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, pin, ready } from "../stage.js";
+
+const spec = params({ kicker: "Ether's price · then and now", stats: [
+  { to: 21.5, fmt: "${:.2f}", label: "all-time high, June 17, 2016" },
+  { to: 6, fmt: "~${:.0f}", label: "the low, Dec 6, 2016" },
+  { to: 1600, fmt: "~${:,.0f}", label: "as we record" } ],
+  from: "JUNE 2016", to: "NOV 2026", caption: "About 275× that 2016 low" });
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0.26, bloom: [0.7, 0.5, 0.45] });
+dust(scene, 1000, 30, 80);
+
+// years after mid-June 2016 for each figure; the end of the axis is the `to` label
+const YRS = [0, 0.47, 10.4], XK = 2.3, YK = 3.6;
+const pts = spec.stats.map((s, i) => new THREE.Vector3(YRS[i] * XK - 6, Math.log10(s.to) * YK, 0));
+const X0 = pts[0].x, X1 = pts[2].x;
+
+// plane: faint log gridlines (no values), month/year verticals
+const gl = [];
+for (let d = 0; d <= 4; d++) for (const m of [1, 2, 5]) {
+  const y = Math.log10(m * Math.pow(10, d)) * YK; if (y > 13.5) continue;
+  gl.push(new THREE.Vector3(X0 - 1, y, -0.01), new THREE.Vector3(X1 + 2, y, -0.01));
+}
+for (let yr = 0; yr <= 10; yr++) { const x = X0 + yr * XK; gl.push(new THREE.Vector3(x, 0, -0.01), new THREE.Vector3(x, 13.5, -0.01)); }
+const glm = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gl), new THREE.LineBasicMaterial({ color: "#2b2a26" }));
+scene.add(glm);
+const axis = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X0 - 1, 0, 0), new THREE.Vector3(X1 + 2, 0, 0)]), new THREE.LineBasicMaterial({ color: "#77736a" }));
+scene.add(axis);
+
+// solid segment high -> low, dashed climb low -> now, curtains (drop lines) under each point
+const solid = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pts[0], pts[1]]), new THREE.LineBasicMaterial({ color: C.paper }));
+scene.add(solid);
+const dashG = new THREE.BufferGeometry().setFromPoints([pts[1], pts[1].clone()]);
+const dash = new THREE.Line(dashG, new THREE.LineDashedMaterial({ color: C.orange, dashSize: 0.35, gapSize: 0.25, depthTest: false }));
+scene.add(dash);
+const drops = pts.map((p, i) => {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p.x, 0, 0), p]),
+    new THREE.LineBasicMaterial({ color: i === 2 ? C.orange : C.muted, transparent: true, opacity: 0.6 }));
+  scene.add(l); return l;
+});
+// a lit curtain under the climb
+const cw = new THREE.BufferGeometry();
+const cwp = new Float32Array([pts[1].x, 0, 0, pts[2].x, 0, 0, pts[2].x, pts[2].y, 0, pts[1].x, 0, 0, pts[2].x, pts[2].y, 0, pts[1].x, pts[1].y, 0]);
+const cwc = new Float32Array([0, 0, 0, 0, 0, 0, 0.2, 0.11, 0.02, 0, 0, 0, 0.2, 0.11, 0.02, 0.07, 0.04, 0.005]);
+cw.setAttribute("position", new THREE.BufferAttribute(cwp, 3)); cw.setAttribute("color", new THREE.BufferAttribute(cwc, 3));
+const curtain = new THREE.Mesh(cw, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+scene.add(curtain);
+
+const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+const gg = gc.getContext("2d"), rg = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+rg.addColorStop(0, "rgba(255,240,220,1)"); rg.addColorStop(0.25, "rgba(247,147,26,.85)"); rg.addColorStop(1, "rgba(247,147,26,0)");
+gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
+const gtex = new THREE.CanvasTexture(gc);
+const marks = pts.map((p) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.copy(p); scene.add(s); return s; });
+
+// text
+const $ = (id) => document.getElementById(id);
+const pyfmt = (f, v) => f.replace(/\{:(,?)\.(\d)f\}/, (_, comma, d) => v.toLocaleString("en-US", { minimumFractionDigits: +d, maximumFractionDigits: +d, useGrouping: !!comma }));
+$("kicker").textContent = spec.kicker; $("cap").textContent = spec.caption;
+$("from").textContent = spec.from; $("to").textContent = spec.to;
+const slots = [[120, 200], [120, 336], [120, 472]];
+const stEls = spec.stats.map((s, i) => {
+  const el = $(`st${i}`);
+  el.querySelector(".v").textContent = pyfmt(s.fmt, s.to);
+  el.querySelector(".l").textContent = s.label;            // the [DATA] note is never shown
+  return el;
+});
+const _v = new THREE.Vector3();
+const screenOf = (p) => { _v.copy(p).project(camera); return [(_v.x * 0.5 + 0.5) * 1920, (-_v.y * 0.5 + 0.5) * 1080]; };
+
+function renderAt(t) {
+  const f = t / 8.5, c = ease((t - 0.2) / 5.5);
+  camera.position.set(-2 + 10 * c + 0.8 * f, 5.5 + 2.2 * c, 14 + 19 * c + 1.2 * f);
+  camera.lookAt(-0.5 + 9.5 * c + 0.6 * f, 2.6 + 1.6 * c, 0);
+  camera.updateMatrixWorld();
+  const climb = ease((t - 0.9) / 2.6);
+  dashG.setFromPoints([pts[1], pts[1].clone().lerp(pts[2], climb)]); dash.computeLineDistances();
+  const cp = pts[1].clone().lerp(pts[2], climb);
+  // rebuild curtain as the quad under the drawn part of the climb
+  cwp.set([pts[1].x, 0, 0, cp.x, 0, 0, cp.x, cp.y, 0, pts[1].x, 0, 0, cp.x, cp.y, 0, pts[1].x, pts[1].y, 0]);
+  cw.attributes.position.needsUpdate = true;
+  const born = [0.3, 0.6, 0.9 + 2.6 * 0.55];
+  marks.forEach((m, i) => {
+    const a = i < 2 ? ease((t - born[i]) / 0.3) : (climb >= 0.999 ? 1 : 0);
+    m.scale.setScalar((1.6 + 0.3 * Math.sin(t * 3 + i)) * a + 0.001);
+    drops[i].visible = a > 0;
+  });
+  marks[2].scale.setScalar(climb >= 0.999 ? 2.2 + 0.4 * Math.sin(t * 3) : 0.001);
+  drops[2].visible = climb >= 0.999;
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const fly = [0.4, 0.75, 1.1];
+  stEls.forEach((el, i) => {
+    const p = easeOut((t - fly[i]) / 1.0);
+    const [sx, sy] = screenOf(pts[i]);
+    const x = sx + (slots[i][0] - sx) * p, y = sy - 40 + (slots[i][1] - (sy - 40)) * p;
+    el.style.left = `${x}px`; el.style.top = `${y}px`;
+    el.style.transform = `scale(${0.3 + 0.7 * p})`;
+    el.style.opacity = clamp((t - fly[i]) / 0.25);
+  });
+  show($("cap"), ease((t - 2.0) / 0.6));
+  pin($("from"), camera, new THREE.Vector3(X0, 0, 0), 0, -62); $("from").style.opacity = ease((t - 0.5) / 0.5);
+  pin($("to"), camera, new THREE.Vector3(X1, 0, 0), 0, -62); $("to").style.opacity = ease((t - 2.2) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

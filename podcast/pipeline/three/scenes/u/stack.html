@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>stack</title>
+<!-- Machinery: a steel tool cabinet. The camera cranes down from above to eye level while four drawers slide
+     out one after another, top to bottom; each drawer's engraved label lights as it opens. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { top: 150px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, ready } from "../stage.js";
+
+const spec = { kicker: "The safety stack", rows: ["Static analyzers.", "Fuzzers.", "Formal verification.", "Bug bounties."], hot: ["bounties."] };
+const { scene, camera, composer } = makeStage({ fov: 36, shift: 0.1, bloom: [0.3, 0.4, 0.55] });
+dust(scene, 1200, 20, 60);
+
+const BW = 9.2, DH = 1.42, GAP = 0.12, N = 4, BD = 3.2;
+const BH = N * DH + (N + 1) * GAP + 0.3;
+const cab = new THREE.Group(); scene.add(cab);
+const body = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH, BD), new THREE.MeshBasicMaterial({ color: "#121211" }));
+body.position.z = -BD / 2; cab.add(body);
+const bodyE = new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry), new THREE.LineBasicMaterial({ color: "#3d3b36" }));
+bodyE.position.copy(body.position); cab.add(bodyE);
+// top plate with a lip
+const top = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.6, 0.18, BD + 0.3), new THREE.MeshBasicMaterial({ color: "#1d1c1a" }));
+top.position.set(0, BH / 2 + 0.09, -BD / 2 + 0.1); cab.add(top);
+const topE = new THREE.LineSegments(new THREE.EdgesGeometry(top.geometry), new THREE.LineBasicMaterial({ color: C.orange.clone().multiplyScalar(0.6) }));
+topE.position.copy(top.position); cab.add(topE);
+// casters
+for (const sx of [-1, 1]) {
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 20), new THREE.MeshBasicMaterial({ color: "#2a2926" }));
+  w.rotation.z = Math.PI / 2; w.position.set(sx * (BW / 2 - 0.4), -BH / 2 - 0.25, -0.4); cab.add(w);
+}
+
+const drawers = [];
+let built = false;
+function frontTex(text) {
+  const c = document.createElement("canvas"); c.width = 2048; c.height = 316;
+  const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 316);
+  gr.addColorStop(0, "#26251f"); gr.addColorStop(0.5, "#1b1a17"); gr.addColorStop(1, "#141412");
+  g.fillStyle = gr; g.fillRect(0, 0, 2048, 316);
+  // brushed-steel streaks
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${0.012 + rnd(i, 4) * 0.02})`; g.fillRect(0, rnd(i, 5) * 316, 2048, 1); }
+  g.strokeStyle = "#3a3833"; g.lineWidth = 4; g.strokeRect(2, 2, 2044, 312);
+  // handle recess
+  g.fillStyle = "#0b0b0a"; g.fillRect(1700, 128, 260, 60);
+  g.fillStyle = "#4a4741"; g.fillRect(1700, 128, 260, 6);
+  const words = text.split(" ");
+  g.font = "150px TBPTwelve"; g.textBaseline = "middle";
+  let x = 90;
+  const hot = new Set(spec.hot);
+  for (const w of words) {
+    g.fillStyle = hot.has(w.toLowerCase()) ? "#f7931a" : "#f5f3ee";
+    g.fillText(w, x, 165);
+    x += g.measureText(w + " ").width;
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function build() {
+  built = true;
+  spec.rows.forEach((txt, i) => {
+    const d = new THREE.Group();
+    const y = BH / 2 - 0.15 - GAP - DH / 2 - i * (DH + GAP);
+    d.userData.y = y;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(BW - 0.1, DH - 0.06, BD - 0.2), new THREE.MeshBasicMaterial({ color: "#0d0d0c" }));
+    box.position.z = -(BD - 0.2) / 2; d.add(box);
+    const be = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: "#45423c" }));
+    be.position.copy(box.position); d.add(be);
+    const mat = new THREE.MeshBasicMaterial({ map: frontTex(txt) });
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(BW, DH), mat); front.position.z = 0.02; d.add(front);
+    // tools glimpsed inside the drawer: a few bars at the top face
+    for (let k = 0; k < 7; k++) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12 + rnd(i * 9 + k, 1) * 0.2, 0.08, 1.4 + rnd(i * 9 + k, 2)),
+        new THREE.MeshBasicMaterial({ color: k % 3 === 0 && i === 3 ? "#7a4a10" : "#2e2c28" }));
+      bar.position.set(-BW / 2 + 0.8 + k * 1.15, DH / 2 - 0.08, -0.9 - rnd(i * 9 + k, 3) * 0.6); d.add(bar);
+    }
+    const led = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: "#2a1b08" }));
+    led.position.set(BW / 2 - 0.35, DH / 2 - 0.25, 0.03); d.add(led);
+    d.position.y = y; cab.add(d);
+    drawers.push({ d, mat, led, i });
+  });
+}
+
+document.getElementById("kicker").textContent = spec.kicker;
+
+function renderAt(t) {
+  if (!built) build();
+  // crane: from high above, down to eye level, then keep drifting
+  const c = easeOut(t / 3.2), k = t / 8.5;
+  const camY = 10.5 - 9.2 * c - 0.5 * k;
+  const yaw = 0.5 - 0.18 * c - 0.1 * k;
+  const d = 19.5 - 1.0 * k;
+  camera.position.set(d * Math.sin(yaw), camY, d * Math.cos(yaw));
+  camera.lookAt(0, -1.0 - 0.6 * (1 - c), 0);
+
+  for (const dr of drawers) {
+    const t0 = 0.45 + 0.45 * dr.i;
+    const p = clamp((t - t0) / 0.55);
+    const out = p < 1 ? easeOut(p) * 1.08 - 0.08 * Math.pow(p, 3) : 1;
+    const settle = (dr.i % 2 ? 0.02 : -0.02) * Math.sin(t * 1.1 + dr.i) * ease((t - t0 - 0.6) / 0.6);
+    dr.d.position.z = 1.35 * out + settle;
+    const on = ease((t - t0 - 0.1) / 0.35);
+    dr.mat.color.setScalar(0.22 + 0.78 * on);
+    dr.led.material.color.set(on > 0.5 ? (dr.i === 3 ? C.orange : C.orange.clone().multiplyScalar(0.7)) : new THREE.Color("#2a1b08"));
+  }
+  composer.render();
+  document.getElementById("kicker").style.opacity = ease(t / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

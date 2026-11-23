@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Infrastructure on top</title>
+<!-- Designer C. A tower of deep type slabs jacked up from beneath a plinth: "Infrastructure" pushes up through the
+     plinth first, then "on top:" shoves in underneath and lifts it, then "yes." (orange) shoves in under both, so
+     Infrastructure ends literally on top. Each shove jolts the stack. The camera cranes up from below the plinth
+     to look down on the finished tower. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Prediction two · scored</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, easeIn, rnd, makeStage, dust, show, ready } from "../stage.js";
+import { loadFonts, wordGeo, mats, lightRig } from "./_c_kit.js";
+
+const F = await loadFonts();
+const { renderer, scene, camera, composer } = makeStage({ fov: 36, shift: 0, bloom: [0.4, 0.4, 0.8] });
+renderer.localClippingEnabled = true;
+const rig = lightRig(scene, { key: [6, 12, 9] });
+const motes = dust(scene, 900, 18, 60);
+
+const PL = -0.8;   // plinth top: slabs emerge through it
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(13, 0.5, 3.2), new THREE.MeshStandardMaterial({ color: "#1d1c1a", roughness: 0.8 }));
+plinth.position.y = PL - 0.25; scene.add(plinth);
+const lip = new THREE.LineSegments(new THREE.EdgesGeometry(plinth.geometry), new THREE.LineBasicMaterial({ color: "#4a4741" }));
+lip.position.copy(plinth.position); scene.add(lip);
+// the slot in the plinth, glowing faintly while something is coming through
+const slot = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 2.6), new THREE.MeshBasicMaterial({ color: "#f7931a", transparent: true, opacity: 0 }));
+slot.rotation.x = -Math.PI / 2; slot.position.y = PL + 0.005; scene.add(slot);
+
+const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), -PL);
+const slabs = [
+  { s: "Infrastructure", size: 1.2, depth: 2.2, kind: "paper", t0: 0.15 },
+  { s: "on top:", size: 1.25, depth: 1.6, kind: "paper", t0: 0.85 },
+  { s: "yes.", size: 1.8, depth: 1.2, kind: "orange", t0: 1.5 },
+];
+for (const b of slabs) {
+  const geo = wordGeo(F.solid, b.s, b.size, b.depth, { cy: false });
+  b.mesh = new THREE.Mesh(geo, mats(b.kind, b.kind === "orange" ? 0.3 : 0.16).map((m) => { m.clippingPlanes = [clip]; return m; }));
+  b.h = geo.boundingBox.max.y + 0.16;
+  scene.add(b.mesh);
+}
+const DUR = 0.75;
+const enter = (b, t) => easeOut((t - b.t0) / DUR);
+
+function renderAt(t) {
+  let jolt = 0, glow = 0;
+  slabs.forEach((b, i) => {
+    const e = enter(b, t);
+    // pushed up by every slab that has come in underneath it
+    let lift = 0;
+    for (let j = i + 1; j < slabs.length; j++) lift += enter(slabs[j], t) * slabs[j].h;
+    b.mesh.position.set(0.04 * Math.sin(t * 0.7 + i), PL - (1 - e) * b.h + lift, 0);
+    b.mesh.rotation.z = 0.01 * Math.sin(t * 0.9 + i * 2) * clamp((t - 2.5) / 1);
+    b.mesh.visible = t > b.t0 - 0.02;
+    const k = t - b.t0 - DUR;
+    if (k > 0) jolt += 0.05 * Math.exp(-k * 9) * Math.sin(k * 42);
+    if (t > b.t0 && k < 0.2) glow = Math.max(glow, 1 - clamp(k / 0.2));
+  });
+  slabs.forEach((b) => { b.mesh.position.y += jolt; });
+  slot.material.opacity = 0.35 * glow;
+  // crane: from below the plinth looking up, rising to look down on the tower
+  const c = ease(t / 8.5), yaw = 0.32 - 0.5 * c;
+  const cy = -2.0 + 6.6 * c, d = 18.6 - 1.0 * c;
+  camera.position.set(Math.sin(yaw) * d, cy + jolt * 0.5, Math.cos(yaw) * d);
+  camera.lookAt(0, 0.85 - 1.0 * c, 0);
+  rig.key.position.set(6 * Math.cos(t * 0.3), 12, 9);
+  motes.rotation.y = t * 0.02;
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

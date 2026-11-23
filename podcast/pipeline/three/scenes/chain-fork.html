@@ -1,0 +1,162 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The chain split</title>
+<!--
+  One chain of blocks reaches block 1,920,000 and splits: Ethereum (the fork, orange) and Ethereum
+  Classic (the original chain, grey) both keep growing. Spec (URL hash, JSON): kicker, headline,
+  lines[2], fork_label, eth_label, etc_label, tagline.
+-->
+<link rel="stylesheet" href="stage.css">
+<style>
+  .line { left: 120px; font: 600 28px/1.3 Inter; max-width: 700px; }
+  #l1 { top: 392px; } #l2 { top: 512px; }
+  .line i { font-style: normal; font: 600 22px JetBrainsMono; letter-spacing: .05em; display: block; margin-bottom: 6px; }
+  #l1 i { color: #f7931a; } #l2 i { color: #9b978d; }
+  #tagline { top: 636px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov headline" id="headline"></div>
+<div class="ov line" id="l1"><i></i><span></span></div>
+<div class="ov line" id="l2"><i></i><span></span></div>
+<div class="ov tagline" id="tagline"></div>
+<div class="tag" id="t-fork"></div>
+<div class="tag muted" id="t-pre"></div>
+<div class="tag orange" id="t-eth"></div>
+<div class="tag muted" id="t-etc"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, pin, ready } from "./stage.js";
+
+const spec = params({
+  kicker: "Block 1,920,000 · July 20, 2016",
+  headline: "One chain, two histories.",
+  lines: [["Ethereum (ETH)", "The fork. The DAO's ether went to a withdrawal contract."],
+          ["Ethereum Classic (ETC)", "The original chain. The hack was never reversed."]],
+  fork_label: "1,920,000",
+  pre_label: "1,919,999",
+  eth_label: "Ethereum · ETH",
+  etc_label: "Ethereum Classic · ETC",
+  tagline: "Both chains still run today.",
+});
+
+const { scene, camera, composer, bloom } = makeStage({ shift: 0.22, bloom: [0.7, 0.5, 0.35] });
+dust(scene, 1800, 30, 90);
+
+const STEP = 1.55, SIZE = 0.82, PRE = 22, POST = 34;
+const FORK_T = 2.4;               // the fork block lands
+const PRE_RATE = 4, POST_RATE = 2.6;  // blocks per second
+
+// block positions: one line in, two branches out
+const prePos = (i) => new THREE.Vector3(-(PRE - i) * STEP, 0, 0);          // i = 0..PRE-1, PRE = fork block
+const branchPos = (j, side) => {                                          // j = 1..POST
+  const spread = 2.6 * (1 - Math.exp(-j / 3.2));
+  return new THREE.Vector3(j * STEP, side * spread, -side * spread * 0.35);
+};
+const FORK = new THREE.Vector3(0, 0, 0);
+
+function blockMesh(color, fillColor, fillOp) {
+  const g = new THREE.Group();
+  const box = new THREE.BoxGeometry(SIZE, SIZE, SIZE);
+  g.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: fillColor, transparent: true, opacity: fillOp })));
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color })));
+  g.scale.setScalar(0); scene.add(g); return g;
+}
+const pre = [], eth = [], etc = [];
+for (let i = 0; i < PRE; i++) { const b = blockMesh(C.paper.clone().multiplyScalar(0.75), "#1c1b19", 0.9); b.position.copy(prePos(i)); pre.push(b); }
+const fork = blockMesh(C.paper, "#f5f3ee", 0.35); fork.position.copy(FORK);
+for (let j = 1; j <= POST; j++) {
+  const a = blockMesh(C.orange, "#5a3207", 0.85); a.position.copy(branchPos(j, 1)); eth.push(a);
+  const b = blockMesh(new THREE.Color("#c9c4b9"), "#33312c", 0.9); b.position.copy(branchPos(j, -1)); etc.push(b);
+}
+
+// links between blocks
+function link(color, op) {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+  const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })); scene.add(l); return l;
+}
+const setLink = (l, a, b, k) => {
+  const p = l.geometry.attributes.position; const e = a.clone().lerp(b, k);
+  p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, e.x, e.y, e.z); p.needsUpdate = true; l.visible = k > 0;
+};
+const preLinks = pre.map(() => link(C.paper, 0.35));
+const ethLinks = eth.map(() => link(C.orange, 0.6));
+const etcLinks = etc.map(() => link(new THREE.Color("#c9c4b9"), 0.5));
+
+// the fork moment: a shockwave ring and a flash
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 8, 120), new THREE.MeshBasicMaterial({ color: C.paper, transparent: true, opacity: 0 }));
+ring.rotation.y = Math.PI / 2; scene.add(ring);
+const flash = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 16), new THREE.MeshBasicMaterial({ color: C.paper, transparent: true, opacity: 0 }));
+scene.add(flash);
+
+// when each block lands
+const preT = (i) => FORK_T - (PRE - i) / PRE_RATE;
+const postT = (j, side) => FORK_T + 0.35 + (j - 1) / POST_RATE + (side < 0 ? 0.12 : 0);
+const pop = (t0, t) => { const p = clamp((t - t0) / 0.28); return p <= 0 ? 0 : 1 + 0.25 * Math.sin(p * Math.PI) * (1 - p) + (p - 1) * 0; };
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("headline").textContent = spec.headline;
+[["l1", 0], ["l2", 1]].forEach(([id, k]) => { $(id).querySelector("i").textContent = spec.lines[k][0]; $(id).querySelector("span").textContent = spec.lines[k][1]; });
+$("tagline").textContent = spec.tagline;
+$("t-fork").textContent = spec.fork_label; $("t-pre").textContent = spec.pre_label;
+$("t-eth").textContent = spec.eth_label; $("t-etc").textContent = spec.etc_label;
+
+const head = (t, side) => { let n = 0; for (let j = 1; j <= POST; j++) if (t >= postT(j, side)) n = j; return n; };
+
+function renderAt(t) {
+  // camera rides along the chain, then pulls back to show both branches
+  const hx = Math.max(0, Math.min(head(t, 1), POST) * STEP);
+  const tx = -5 + 5 * ease((t - 0.2) / 2.4) + Math.min(hx * 0.3, 6.5);
+  const back = 12 + 15 * easeOut((t - 2.6) / 9);
+  const a = -0.55 + 0.25 * ease(t / 16);
+  camera.position.set(tx + back * Math.sin(a), 2.2 + 3.2 * ease((t - 2.6) / 8), back * Math.cos(a));
+  camera.lookAt(tx, 0, 0);
+
+  for (let i = 0; i < PRE; i++) {
+    pre[i].scale.setScalar(pop(preT(i), t)); pre[i].rotation.y = 0;
+    const next = i + 1 < PRE ? pre[i + 1].position : FORK;
+    setLink(preLinks[i], pre[i].position, next, clamp((t - (i + 1 < PRE ? preT(i + 1) : FORK_T)) / 0.12 + 1));
+  }
+  fork.scale.setScalar(pop(FORK_T, t) * (1 + 0.08 * Math.sin(t * 4) * ease(t - FORK_T)));
+  fork.rotation.x = 0.3 * ease((t - FORK_T) / 1.2);
+  for (const [arr, links, side] of [[eth, ethLinks, 1], [etc, etcLinks, -1]]) {
+    for (let j = 1; j <= POST; j++) {
+      const b = arr[j - 1], t0 = postT(j, side);
+      b.scale.setScalar(pop(t0, t));
+      const prev = j === 1 ? FORK : arr[j - 2].position;
+      setLink(links[j - 1], prev, b.position, clamp((t - t0 + 0.15) / 0.15));
+    }
+  }
+  const ft = t - FORK_T;
+  ring.position.copy(FORK); ring.scale.setScalar(0.5 + 3.2 * easeOut(ft / 1.4));
+  ring.material.opacity = ft > 0 ? 0.45 * (1 - clamp(ft / 1.4)) : 0;
+  flash.material.opacity = ft > 0 ? 0.3 * Math.max(0, 1 - ft / 0.5) : 0;
+  bloom.strength = 0.65 + (ft > 0 ? 0.35 * Math.max(0, 1 - ft / 0.8) : 0);
+
+  composer.render();
+
+  show($("kicker"), ease(t / 0.6), 0);
+  show($("headline"), ease((t - 0.5) / 0.7));
+  show($("l1"), ease((t - 4.2) / 0.7)); show($("l2"), ease((t - 5.6) / 0.7));
+  show($("tagline"), ease((t - 9.0) / 0.8));
+  pin($("t-fork"), camera, FORK, 0, -86); show($("t-fork"), ease((t - FORK_T) / 0.4), 0);
+  pin($("t-pre"), camera, prePos(PRE - 1), 0, -74); show($("t-pre"), ease((t - 1.2) / 0.5) * (1 - ease((t - 4) / 0.6)), 0);
+  const he = head(t, 1), hc = head(t, -1);
+  if (he) pin($("t-eth"), camera, branchPos(Math.min(he, 6), 1), 0, -80);
+  if (hc) pin($("t-etc"), camera, branchPos(Math.min(hc, 6), -1), 0, 46);
+  show($("t-eth"), ease((t - 4.2) / 0.6), 0); show($("t-etc"), ease((t - 5.6) / 0.6), 0);
+}
+
+ready(renderAt);
+</script>
+</body>
+</html>

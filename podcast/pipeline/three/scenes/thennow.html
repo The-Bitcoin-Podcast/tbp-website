@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Then / Now</title>
+<!--
+  The show's "Then / Now" slash as a comparison: THEN value on the left, NOW on the right, a pair of
+  3D bars growing behind them to scale. Spec (URL hash, JSON): kicker, then:{value,prefix,suffix,
+  decimals,label}, now:{...}, scale ("log" or "linear"), note.
+-->
+<link rel="stylesheet" href="stage.css">
+<style>
+  .col { position: absolute; top: 236px; opacity: 0; }
+  #c1 { left: 120px; } #c2 { left: 760px; }
+  .col i { display: block; font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #9b978d; margin-bottom: 10px; font-style: normal; }
+  #c2 i { color: #f7931a; }
+  .col .v { font: 800 136px/1 InterTight; letter-spacing: -.035em; color: #f5f3ee; white-space: nowrap; }
+  #c2 .v { color: #f7931a; }
+  .col .l { margin-top: 16px; font: 600 30px/1.2 Inter; color: #f5f3ee; max-width: 560px; }
+  #slash { position: absolute; left: 628px; top: 214px; font: 300 210px/1 InterTight; color: #f7931a; opacity: 0; }
+  #note { top: 640px; font: 500 24px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.8) 50%, rgba(15,15,15,0) 72%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="col" id="c1"><i>THEN</i><div class="v"></div><div class="l"></div></div>
+<div id="slash">/</div>
+<div class="col" id="c2"><i>NOW</i><div class="v"></div><div class="l"></div></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "./stage.js";
+
+const spec = params({ kicker: "", then: { value: 1, label: "" }, now: { value: 10, label: "" }, scale: "log", note: "" });
+const { scene, camera, composer } = makeStage({ shift: 0.3, bloom: [0.75, 0.5, 0.35] });
+dust(scene, 1400, 22, 70);
+
+// two columns of stacked blocks, heights to scale
+const h = (v) => spec.scale === "linear" ? v : Math.log10(Math.max(v, 1));
+const mag = (s) => h(s.size ?? s.value);  // `size`: the real magnitude when `value` is shown in M / B
+const hmax = Math.max(mag(spec.then), mag(spec.now));
+const H1 = 6 * mag(spec.then) / hmax, H2 = 6 * mag(spec.now) / hmax;
+function column(x, height, color, fill) {
+  const g = new THREE.Group(); g.position.set(x, -3.4, 0);
+  const n = Math.max(1, Math.round(height / 0.6)), cubes = [];
+  for (let i = 0; i < n; i++) {
+    const c = new THREE.Group(), geo = new THREE.BoxGeometry(1.6, 0.5, 1.6);
+    c.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: fill, transparent: true, opacity: 0.85 })));
+    c.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color })));
+    c.position.y = i * 0.6 + 0.25; g.add(c); cubes.push(c);
+  }
+  scene.add(g); return cubes;
+}
+const left = column(-1.6, H1, C.paper.clone().multiplyScalar(0.6), "#1c1b19");
+const right = column(1.6, H2, C.orange, "#5a3207");
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("note").textContent = spec.note;
+const fmt = (s, v) => (s.prefix || "") + v.toLocaleString("en-US", { minimumFractionDigits: s.decimals || 0, maximumFractionDigits: s.decimals || 0 }) + (s.suffix || "");
+[["c1", spec.then], ["c2", spec.now]].forEach(([id, s]) => { $(id).querySelector(".l").textContent = s.label; });
+
+function renderAt(t) {
+  const a = 0.22 - 0.035 * t;
+  camera.position.set(17 * Math.sin(a), 0.6 + 0.08 * t, 17 * Math.cos(a));
+  camera.lookAt(0, 0, 0);
+  left.forEach((c, i) => { c.scale.setScalar(easeOut((t - 0.4 - i * 0.05) / 0.35)); });
+  right.forEach((c, i) => { c.scale.setScalar(easeOut((t - 2.0 - i * 0.04) / 0.35)); });
+  composer.render();
+  show($("kicker"), ease(t / 0.5), 0);
+  const p1 = easeOut((t - 0.4) / 1.2), p2 = easeOut((t - 2.0) / 1.6);
+  $("c1").querySelector(".v").textContent = fmt(spec.then, spec.then.value * p1);
+  $("c2").querySelector(".v").textContent = fmt(spec.now, spec.now.value * p2);
+  show($("c1"), ease((t - 0.3) / 0.5)); show($("slash"), ease((t - 1.6) / 0.4), 0); show($("c2"), ease((t - 1.9) / 0.5));
+  show($("note"), ease((t - 3.4) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

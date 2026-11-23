@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>turnout</title>
+<!-- Instrument: a 10 x 10 indicator-lamp panel, one lamp per percent. A lamp-test wave sweeps the whole board,
+     then only 6 stay lit; the camera tilts down across the panel and keeps sliding. The counter and label are
+     revealed by a rising mask, like a readout window opening. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.7) 34%, rgba(15,15,15,0) 52%); }
+  #num { top: 205px; font: 250px/1 TBPTwelve; color: #f7931a; white-space: nowrap; }
+  #label { top: 475px; font: 700 50px/1.12 InterTight; letter-spacing: -.01em; max-width: 760px; }
+  #rest { top: 660px; font: 500 24px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; }
+  #rest i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #34312c; border: 2px solid #55524b;
+            vertical-align: -3px; margin-right: 14px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div class="ov" id="label"></div>
+<div class="ov" id="rest"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, ready } from "../stage.js";
+
+const spec = { kicker: "DAO governance · today", to: 6, label: "average voter participation in DAOs, per one academic study", rest: "everyone else didn't vote" };
+const { scene, camera, composer } = makeStage({ fov: 34, shift: 0.2, bloom: [0.6, 0.45, 0.3] });
+dust(scene, 1000, 18, 60);
+
+const N = 10, SP = 0.5;
+const P = new THREE.Group(); scene.add(P);
+const back = new THREE.Mesh(new THREE.BoxGeometry(N * SP + 0.7, N * SP + 0.7, 0.2), new THREE.MeshBasicMaterial({ color: "#131312" }));
+back.position.z = -0.15; P.add(back);
+const be = new THREE.LineSegments(new THREE.EdgesGeometry(back.geometry), new THREE.LineBasicMaterial({ color: "#3d3b36" }));
+be.position.copy(back.position); P.add(be);
+// sockets and lamps (instanced)
+const sock = new THREE.InstancedMesh(new THREE.RingGeometry(0.16, 0.205, 24), new THREE.MeshBasicMaterial({ color: "#3a3833" }), N * N);
+const lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.145, 14, 10), new THREE.MeshBasicMaterial({ color: "#ffffff" }), N * N);
+const m4 = new THREE.Matrix4();
+const cells = [];
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+  const i = r * N + c, x = (c - (N - 1) / 2) * SP, y = ((N - 1) / 2 - r) * SP;
+  m4.makeTranslation(x, y, 0.01); sock.setMatrixAt(i, m4);
+  m4.makeTranslation(x, y, 0.06); lamps.setMatrixAt(i, m4);
+  cells.push({ r, c, i });
+}
+P.add(sock); P.add(lamps);
+// the six that stay lit: chosen deterministically, spread out
+const lit = new Set();
+for (let k = 0; lit.size < spec.to; k++) lit.add(Math.floor(rnd(k + 40, 9) * N * N));
+const off = new THREE.Color("#2c2a26"), on = new THREE.Color("#e8800e"), test = new THREE.Color("#f5e2c0"), col = new THREE.Color();
+// column of tiny row/col index marks
+const marks = new THREE.Group(); P.add(marks);
+for (let i = 0; i < N; i++) {
+  const a = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.03), new THREE.MeshBasicMaterial({ color: "#55524b" }));
+  a.position.set(-(N * SP) / 2 - 0.15, ((N - 1) / 2 - i) * SP, 0.0); marks.add(a);
+}
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label;
+$("rest").innerHTML = `<i></i>${spec.rest}`;
+
+function renderAt(t) {
+  const k = t / 8.5;
+  const pitch = 0.55 - 0.42 * easeOut(k * 1.4), yaw = -0.32 + 0.22 * k, d = 17 - 0.9 * k;
+  camera.position.set(d * Math.sin(yaw) * Math.cos(pitch), -1.15 + d * Math.sin(pitch), d * Math.cos(yaw) * Math.cos(pitch));
+  camera.lookAt(0, -1.15, 0);
+
+  for (const cl of cells) {
+    const diag = (cl.r + cl.c) / (2 * (N - 1));
+    const w = (t - 0.3) / 1.1 - diag;           // lamp-test wave front
+    const flash = w > 0 && w < 0.25 ? Math.sin(w / 0.25 * Math.PI) : 0;
+    if (lit.has(cl.i)) {
+      const settle = ease(w / 0.2);
+      const flick = 0.88 + 0.12 * Math.sin(t * 7.1 + cl.i) * Math.sin(t * 3.3 + cl.i * 2);
+      col.copy(off).lerp(on, settle * flick);
+      if (flash > 0 && settle < 1) col.lerp(test, flash * (1 - settle));
+    } else {
+      // dim lamps: a faint slow scan keeps the board alive
+      const scan = Math.max(0, Math.cos((cl.r - ((t * 1.6) % 14 - 2)) * 1.2));
+      col.copy(off).lerp(new THREE.Color("#4a453c"), 0.6 * scan * ease((t - 2) / 1));
+      col.lerp(test, flash * 0.9);
+    }
+    lamps.setColorAt(cl.i, col);
+  }
+  lamps.instanceColor.needsUpdate = true;
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  const p = easeOut((t - 0.4) / 1.6);
+  $("num").textContent = `~${Math.round(spec.to * p)}%`;
+  const m1 = easeOut((t - 0.3) / 0.6);
+  $("num").style.opacity = 1; $("num").style.clipPath = `inset(${100 - 100 * m1}% 0 0 0)`;
+  const m2 = easeOut((t - 1.1) / 0.7);
+  $("label").style.opacity = 1; $("label").style.clipPath = `inset(${100 - 100 * m2}% 0 0 0)`;
+  $("label").style.transform = `translateY(${(1 - m2) * 20}px)`;
+  $("rest").style.opacity = ease((t - 2.0) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

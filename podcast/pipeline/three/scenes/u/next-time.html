@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>next-time</title>
+<!--
+  A payment-channel map: nodes scattered across a dark plain, channels between neighbours, and
+  bright payments racing along the channels and lighting them as they pass. The camera glides
+  diagonally across the network with a slow bank. The headline is set in the Cut face and its
+  two pieces (above and below the cut) slide in from opposite sides and lock together.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #date { top: 204px; font: 500 30px JetBrainsMono; letter-spacing: .1em; color: #f5f3ee; text-transform: uppercase; }
+  #hl { position: absolute; left: 120px; top: 262px; width: 1200px; height: 250px; }
+  #hl div { position: absolute; left: 0; top: 0; font: 400 236px/1 TBPTwelveCut; color: #f7931a; white-space: nowrap; }
+  #hlA { clip-path: inset(-20px 0 33% 0); }
+  #hlB { clip-path: inset(67% 0 -20px 0); }
+  #sub { top: 548px; font: 600 40px/1.25 Inter; max-width: 900px; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.9) 0%, rgba(15,15,15,.72) 38%, rgba(15,15,15,0) 62%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="date"></div>
+<div id="hl"><div id="hlA"></div><div id="hlB"></div></div>
+<div class="ov" id="sub"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "Then / Now · Episode 2", date: "Next time", headline: "Lightning.",
+  sub: "In 2016, the hosts expected it to scale Bitcoin to the world." });
+const { scene, camera, composer } = makeStage({ fov: 42, shift: 0.2, bloom: [0.9, 0.55, 0.3] });
+dust(scene, 1100, 30, 80);
+
+// nodes
+const NN = 140, nodes = [];
+for (let i = 0; i < NN; i++) {
+  const r = 22 * Math.sqrt(rnd(i, 1)), a = rnd(i, 2) * Math.PI * 2;
+  nodes.push(new THREE.Vector3(r * Math.cos(a) * 1.3, (rnd(i, 3) - 0.5) * 0.8, r * Math.sin(a)));
+}
+// channels: each node to its 2-3 nearest
+const edges = [], seen = new Set();
+nodes.forEach((p, i) => {
+  const near = nodes.map((q, j) => [p.distanceToSquared(q), j]).filter(([, j]) => j !== i).sort((a, b) => a[0] - b[0]);
+  const k = 2 + (rnd(i, 4) > 0.6 ? 1 : 0);
+  for (let m = 0; m < k; m++) { const j = near[m][1], key = i < j ? `${i}-${j}` : `${j}-${i}`; if (!seen.has(key)) { seen.add(key); edges.push([i, j]); } }
+});
+const hubs = new Set([3, 17, 42, 77, 101]);
+hubs.forEach((h) => {   // hubs: a few long channels
+  for (let m = 0; m < 4; m++) { const j = Math.floor(rnd(h, 10 + m) * NN); if (j !== h) edges.push([h, j]); }
+});
+const epos = new Float32Array(edges.length * 6), ecol = new Float32Array(edges.length * 6);
+edges.forEach(([i, j], e) => { epos.set([nodes[i].x, nodes[i].y, nodes[i].z, nodes[j].x, nodes[j].y, nodes[j].z], e * 6); });
+const egeo = new THREE.BufferGeometry();
+egeo.setAttribute("position", new THREE.BufferAttribute(epos, 3)); egeo.setAttribute("color", new THREE.BufferAttribute(ecol, 3));
+scene.add(new THREE.LineSegments(egeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+
+const gc = document.createElement("canvas"); gc.width = gc.height = 64;
+const gg = gc.getContext("2d"), rg = gg.createRadialGradient(32, 32, 0, 32, 32, 32);
+rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.35, "rgba(255,255,255,.5)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+gg.fillStyle = rg; gg.fillRect(0, 0, 64, 64);
+const gtex = new THREE.CanvasTexture(gc);
+const npos = new Float32Array(NN * 3), ncol = new Float32Array(NN * 3);
+nodes.forEach((p, i) => { npos.set([p.x, p.y, p.z], i * 3); const c = hubs.has(i) ? C.orange : C.muted; ncol.set([c.r, c.g, c.b], i * 3); });
+const ngeo = new THREE.BufferGeometry(); ngeo.setAttribute("position", new THREE.BufferAttribute(npos, 3)); ngeo.setAttribute("color", new THREE.BufferAttribute(ncol, 3));
+scene.add(new THREE.Points(ngeo, new THREE.PointsMaterial({ size: 0.9, map: gtex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+
+// payments: pulses hopping along channels
+const NP = 90, ppos = new Float32Array(NP * 3);
+const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute("position", new THREE.BufferAttribute(ppos, 3));
+scene.add(new THREE.Points(pgeo, new THREE.PointsMaterial({ size: 0.75, map: gtex, color: "#ffc47a", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+const pulses = Array.from({ length: NP }, (_, k) => ({ speed: 0.5 + rnd(k, 1) * 0.9, ph: rnd(k, 2), seed: k * 31 }));
+const heat = new Float32Array(edges.length);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+$("hlA").textContent = spec.headline; $("hlB").textContent = spec.headline;
+const base = new THREE.Color("#2c2a26"), hotc = C.orange, tmp = new THREE.Color();
+
+function renderAt(t) {
+  heat.fill(0);
+  const on = ease((t - 0.2) / 1.5);
+  pulses.forEach((p, k) => {
+    const s = t * p.speed + p.ph, hop = Math.floor(s), u = s - hop;
+    const e = Math.floor(rnd(p.seed, hop) * edges.length);
+    const [i, j] = edges[e], fwd = rnd(p.seed, hop + 0.5) > 0.5;
+    const a = nodes[fwd ? i : j], b = nodes[fwd ? j : i];
+    ppos.set([a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + 0.05, a.z + (b.z - a.z) * u], k * 3);
+    heat[e] = Math.max(heat[e], on * (0.5 + 0.5 * Math.sin(u * Math.PI)));
+  });
+  pgeo.attributes.position.needsUpdate = true;
+  pgeo.setDrawRange(0, Math.floor(NP * on));
+  edges.forEach((_, e) => {
+    tmp.copy(base).multiplyScalar(0.5 + 0.5 * on).lerp(hotc, heat[e]);
+    ecol.set([tmp.r, tmp.g, tmp.b, tmp.r, tmp.g, tmp.b], e * 6);
+  });
+  egeo.attributes.color.needsUpdate = true;
+  // diagonal glide with a bank
+  const f = t / 8.5;
+  const bank = -0.07 + 0.12 * ease(f);
+  camera.up.set(Math.sin(bank), Math.cos(bank), 0);
+  camera.position.set(-20 + 18 * f, 10.5 - 2.5 * f, 26 - 12 * f);
+  camera.lookAt(-1 + 10 * f, -1, -2 - 4 * f);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("date"), ease((t - 0.25) / 0.5), 0);
+  const j = easeOut((t - 0.45) / 1.15);
+  $("hlA").style.transform = `translateX(${(1 - j) * -520}px)`;
+  $("hlB").style.transform = `translateX(${(1 - j) * 520}px)`;
+  $("hlA").style.opacity = $("hlB").style.opacity = clamp((t - 0.45) / 0.35);
+  show($("sub"), ease((t - 1.6) / 0.7));
+}
+ready(renderAt);
+</script>
+</body>
+</html>
