@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>van-loon</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #glass { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .t { position: absolute; color: #f5f3ee; white-space: nowrap; }
+  #kick { left: 196px; top: 158px; font: 500 25px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #a78bfa; }
+  #sub { right: 196px; top: 158px; font: 500 25px JetBrainsMono; letter-spacing: .08em; color: #9b978d; }
+  .ln { left: 0; width: 1920px; text-align: center; font: 104px/1 TBPTwelve; text-shadow: 0 3px 0 rgba(0,0,0,.55), 0 0 30px rgba(0,0,0,.8); }
+  .ln span { display: inline-block; position: relative; }
+  #l1 { top: 206px; } #l2 { top: 318px; color: #f7931a; }
+  .bar { position: absolute; top: -8px; bottom: -8px; width: 10px; margin-left: -5px; border-radius: 5px;
+    background: linear-gradient(90deg, rgba(255,255,255,0), #fff, rgba(255,255,255,0)); box-shadow: 0 0 26px 6px rgba(200,190,255,.6); }
+  #date { left: 0; width: 1920px; text-align: center; top: 434px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f5f3ee; text-shadow: 0 2px 12px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="glass">
+  <div class="t" id="kick"></div><div class="t" id="sub"></div>
+  <div class="t ln" id="l1"><span></span></div><div class="t ln" id="l2"><span></span></div>
+  <div class="t" id="date"></div>
+</div>
+<script type="module">
+// van-loon: a shop window at night with six mannequins. Their lamps come on one by one; the ruling is lettered on
+// the glass, laid down by a squeegee of light, while we walk past (a straight sideways truck).
+import { THREE, P, clamp, ease, easeOut, seg, lerp, rnd, fonts, stage, bokeh, canvasTex, mannequin, fit, ready, $, W } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Van Loon v. Department of the Treasury", date: "November 26, 2024 · U.S. Court of Appeals, Fifth Circuit",
+  headline: "Six users sued the Treasury. The court ruled for them.", sub: "No. 23-50669" };
+const [h1, h2] = S.headline.split(/(?<=\.)\s+/);
+
+const { scene, camera, composer } = stage({ fov: 30, bloom: [0.35, 0.6, 0.75], glows: [] });
+scene.add(new THREE.AmbientLight("#8a82b0", 0.10));
+const fill = new THREE.DirectionalLight("#9d92d6", 0.0); fill.position.set(0, -2, 8); scene.add(fill);
+
+// the room behind the glass
+const wallT = canvasTex(1024, 512, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#1c1a2a"); gr.addColorStop(1, "#262235");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 64; i++) { g.fillStyle = `rgba(0,0,0,${0.10 + 0.22 * rnd(i, 3)})`; g.fillRect(i * 16 + 10, 0, 5, h); g.fillStyle = "rgba(255,255,255,.035)"; g.fillRect(i * 16 + 2, 0, 3, h); }
+});
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 8), new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.95 })); wall.position.set(0, 0.6, -4.2); scene.add(wall);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 6), new THREE.MeshStandardMaterial({ color: "#2a2733", roughness: 0.55, metalness: 0.2 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -2.6, -1.4); scene.add(floor);
+
+const mat = new THREE.MeshStandardMaterial({ color: "#d6d1c6", roughness: 0.5, metalness: 0.02 });
+const men = [], lamps = [], cans = [];
+for (let i = 0; i < 6; i++) {
+  const m = mannequin(mat); const x = -5.25 + i * 2.1;
+  m.position.set(x, -2.6, -2.1 + 0.5 * (rnd(i, 2) - 0.5)); m.userData.yaw = (rnd(i, 5) - 0.5) * 1.5; scene.add(m); men.push(m);
+  const l = new THREE.SpotLight("#ffffff", 0, 0, 0.42, 0.75, 0); l.position.set(x + 0.3, 3.6, 0.4); l.target.position.set(x, -0.6, -2.1); scene.add(l, l.target); lamps.push(l);
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.2, 16), new THREE.MeshBasicMaterial({ color: "#000" })); c.position.set(x + 0.3, 3.63, 0.1); scene.add(c); cans.push(c);
+}
+// facade and frame around the opening (opening: x ±6.7, y -2.6..3.75)
+const fm = new THREE.MeshBasicMaterial({ color: "#09090c" }), em = new THREE.MeshBasicMaterial({ color: "#3b3556" });
+const box = (w, h, x, y, m = fm, z = 0.2, d = 0.5) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
+box(12, 14, -12.7, 0.5); box(12, 14, 12.7, 0.5); box(40, 6, 0, 6.75); box(40, 6, 0, -5.6);
+box(0.07, 6.35, -6.7, 0.575, em, 0.46, 0.02); box(0.07, 6.35, 6.7, 0.575, em, 0.46, 0.02); box(13.47, 0.07, 0, 3.75, em, 0.46, 0.02); box(13.47, 0.07, 0, -2.6, em, 0.46, 0.02);
+
+// what the glass reflects: streaks of the street behind us, and its lights
+const streak = canvasTex(1024, 512, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  for (const [x, ww, a] of [[120, 90, 0.07], [260, 26, 0.05], [610, 150, 0.06], [840, 40, 0.05]]) {
+    const gr = g.createLinearGradient(x, 0, x + ww, 0); gr.addColorStop(0, "rgba(210,200,255,0)"); gr.addColorStop(0.5, `rgba(210,200,255,${a})`); gr.addColorStop(1, "rgba(210,200,255,0)");
+    g.save(); g.transform(1, 0, -0.45, 1, 220, 0); g.fillStyle = gr; g.fillRect(x, 0, ww, h); g.restore();
+  }
+});
+streak.wrapS = THREE.RepeatWrapping;
+const refl = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 6.35), new THREE.MeshBasicMaterial({ map: streak, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+refl.position.set(0, 0.575, 0.05); scene.add(refl);
+const bk = bokeh(scene, { n: 34, box: [13, 5.6], y0: 0.6, z: 0.06, size: 0.5, seed: 4, opacity: 0.13, speed: 0.22 });
+bk.points.material.depthTest = true;
+
+$("kick").textContent = S.kicker; $("sub").textContent = S.sub; $("date").textContent = S.date;
+const L = [[$("l1"), h1], [$("l2"), h2]].map(([el, s]) => { const sp = el.firstElementChild; sp.textContent = s; fit(sp, 1480); const b = document.createElement("i"); b.className = "bar"; sp.appendChild(b); return { sp, b }; });
+const v = new THREE.Vector3();
+
+function renderAt(t) {
+  const cx = lerp(-0.55, 0.55, t / 8.5);
+  camera.position.set(cx, 0.3, 16); camera.lookAt(cx, 0.3, 0);
+  const warm = ease(seg(t, 1.5, 2.6));
+  men.forEach((m, i) => {
+    const on = ease(seg(t, 0.35 + 0.2 * i, 0.75 + 0.2 * i));
+    lamps[i].intensity = 5.2 * on * (0.94 + 0.06 * Math.sin(t * 1.7 + i * 2));
+    lamps[i].color.set("#cfc6ff").lerp(new THREE.Color("#ffc98a"), warm);
+    cans[i].material.color.set("#000").lerp(new THREE.Color("#fff3d6"), on);
+    m.rotation.y = m.userData.yaw * (1 - ease(seg(t, 0.5 + 0.2 * i, 2.4 + 0.2 * i))) + 0.05 * Math.sin(t * 0.35 + i);
+  });
+  fill.intensity = 0.35 * ease(seg(t, 0.6, 2.0));
+  streak.offset.x = -cx * 0.06 - t * 0.006;
+  bk(t);
+  composer.render();
+
+  v.set(0, 0, 0).project(camera);
+  $("glass").style.transform = `translateX(${(v.x * 0.5) * W}px)`;
+  $("kick").style.opacity = ease(seg(t, 0.15, 0.6)); $("sub").style.opacity = ease(seg(t, 0.3, 0.8));
+  L.forEach(({ sp, b }, i) => {
+    const p = ease(seg(t, 0.5 + 0.85 * i, 1.35 + 0.85 * i));
+    sp.style.clipPath = `inset(-20px calc(${(1 - p) * 100}% - 14px) -20px -20px)`;
+    b.style.left = `${p * 100}%`; b.style.opacity = p > 0 && p < 1 ? 1 : 0;
+  });
+  const da = ease(seg(t, 2.0, 2.5)); $("date").style.opacity = da;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

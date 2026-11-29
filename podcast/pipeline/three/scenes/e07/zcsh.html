@@ -1,0 +1,146 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>zcsh</title>
+<!-- A wall of identical lockers; one swings open and lights its neighbours, its plate reading ZCSH. Headline rises out of slots. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,8,11,.9) 0%, rgba(8,8,11,.72) 34%, rgba(8,8,11,0) 60%); }
+  .slot { position: absolute; left: 120px; overflow: hidden; white-space: nowrap; padding-bottom: 6px; }
+  .slot > div { will-change: transform; }
+  #kicker { top: 150px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+  #date { top: 194px; font: 500 30px JetBrainsMono; letter-spacing: .05em; color: #a78bfa; text-transform: uppercase; }
+  .hl { font: 92px/1.06 TBPTwelve; color: #f5f3ee; text-shadow: 0 3px 24px rgba(0,0,0,.8); }
+  .hl .cut { font-family: TBPTwelveCut; font-size: 132px; }
+  .rule { position: absolute; left: 120px; height: 3px; background: #a78bfa; opacity: .0; width: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="slot" id="kicker"><div></div></div>
+<div class="slot" id="date"><div></div></div>
+<div class="slot hl" id="l1" style="top:262px"><div></div></div>
+<div class="slot hl" id="l2" style="top:362px"><div></div></div>
+<div class="slot hl" id="l3" style="top:468px"><div></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { night, glowTex, canvasTex } from "./_E-kit.js";
+
+const spec = params({ kicker: "NYSE Arca", date: "August 25, 2026", headline: "A Grayscale Zcash fund begins trading: ZCSH." });
+const { scene, camera, composer } = night({ fov: 30, shift: 0, bloom: [0.75, 0.6, 0.5] });
+
+const COLS = 28, ROWS = 5, LW = 1.0, LH = 2.3;
+const SC = 17, SR = 3;                                   // the one that opens (row 0 is the floor row)
+const lx = (c) => (c - COLS / 2 + 0.5) * LW, ly = (r) => (r + 0.5) * LH;
+
+// one door face: vents, a recessed pull, an empty plate holder
+const doorTex = canvasTex(256, 512, (g, w, h) => {
+  g.fillStyle = "#77757f"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+  g.fillStyle = "rgba(0,0,0,.6)";
+  for (let i = 0; i < 6; i++) g.fillRect(58, 54 + i * 16, 140, 7);
+  for (let i = 0; i < 6; i++) g.fillRect(58, 392 + i * 16, 140, 7);
+  g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(196, 236, 22, 62);
+  g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(196, 236, 22, 4);
+  g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 3; g.strokeRect(84, 176, 88, 30);
+});
+const doorMat = new THREE.MeshStandardMaterial({ color: "#6a6880", map: doorTex, metalness: 0.15, roughness: 0.62 });
+const doorGeo = new THREE.BoxGeometry(LW - 0.06, LH - 0.07, 0.06);
+const doors = new THREE.InstancedMesh(doorGeo, doorMat, COLS * ROWS - 1);
+const d = new THREE.Object3D(); let n = 0;
+for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+  if (c === SC && r === SR) continue;
+  d.position.set(lx(c), ly(r), 0); d.updateMatrix(); doors.setMatrixAt(n++, d.matrix);
+}
+scene.add(doors);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(COLS * LW + 8, ROWS * LH + 6), new THREE.MeshBasicMaterial({ color: "#050506" }));
+back.position.set(0, ROWS * LH / 2, -0.05); scene.add(back);
+
+// the open one: a lit box behind a door on a hinge
+const X = lx(SC), Y = ly(SR);
+const inner = new THREE.Mesh(new THREE.PlaneGeometry(LW - 0.08, LH - 0.09), new THREE.MeshBasicMaterial({
+  map: canvasTex(128, 256, (g, w, h) => {
+    const k = g.createRadialGradient(w / 2, h * 0.55, 4, w / 2, h * 0.55, h * 0.62);
+    k.addColorStop(0, "#ffd9a0"); k.addColorStop(0.35, "#f7931a"); k.addColorStop(1, "#5a2c05");
+    g.fillStyle = k; g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(40,18,0,.55)"; g.fillRect(0, h * 0.36, w, 5);
+  }), transparent: true }));
+inner.position.set(X, Y, -0.02); scene.add(inner);
+const hinge = new THREE.Group(); hinge.position.set(X - (LW - 0.06) / 2, Y, 0.03);
+const sdoor = new THREE.Mesh(doorGeo, doorMat); sdoor.position.set((LW - 0.06) / 2, 0, 0); hinge.add(sdoor); scene.add(hinge);
+const spill = new THREE.PointLight("#f7931a", 0, 16, 1.6); spill.position.set(X + 0.2, Y, 1.4); scene.add(spill);
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: "#f7931a", blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+halo.position.set(X, Y, 0.4); scene.add(halo);
+let plate = null;
+
+scene.add(new THREE.HemisphereLight("#8f84c8", "#15141c", 1.5));
+const top = new THREE.DirectionalLight("#a78bfa", 2.2); top.position.set(-6, 14, 9); scene.add(top);
+const rake = new THREE.PointLight("#a78bfa", 90, 40, 1.4); rake.position.set(-9, 12, 5); scene.add(rake);
+
+// motes in the spilled light
+const M = 260, mp = new Float32Array(M * 3);
+const mgeo = new THREE.BufferGeometry(); mgeo.setAttribute("position", new THREE.BufferAttribute(mp, 3));
+const motes = new THREE.Points(mgeo, new THREE.PointsMaterial({ map: glowTex(64), color: "#ffb65a", size: 0.07, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(motes);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").firstChild.textContent = spec.kicker;
+$("date").firstChild.textContent = spec.date;
+const words = spec.headline.split(/\s+/), tick = words.pop();          // "ZCSH."
+const half = Math.ceil(words.length / 2);
+$("l1").firstChild.textContent = words.slice(0, half).join(" ");
+$("l2").firstChild.textContent = words.slice(half).join(" ");
+$("l3").firstChild.innerHTML = `<span class="cut">${tick}</span>`;
+const slots = ["kicker", "date", "l1", "l2", "l3"].map($);
+const starts = [0.25, 0.4, 0.7, 0.95, 1.5];
+let fitted = false;
+
+function renderAt(t) {
+  if (!fitted) {
+    fitted = true;
+    for (const id of ["l1", "l2"]) { let px = 92; while (px > 60 && $(id).scrollWidth > 900) { px -= 2; $("l1").style.fontSize = $("l2").style.fontSize = px + "px"; } }
+    plate = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(372, 120, (g, w, h) => {
+      g.fillStyle = "#120a02"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#f7931a"; g.font = "84px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(tick.replace(/\W+$/, ""), w / 2, h / 2 + 4);
+    }) }));
+    plate.position.set(X, Y + 0.6, -0.01); scene.add(plate);
+  }
+  const open = easeOut((t - 1.0) / 1.1);
+  hinge.rotation.y = -(2.05 * open + 0.05 * Math.sin(t * 0.9) * open);
+  const lit = open * (0.9 + 0.1 * Math.sin(t * 3.1) + 0.05 * Math.sin(t * 7.7));
+  spill.intensity = 46 * lit;
+  halo.material.opacity = 0.55 * lit; halo.scale.setScalar(3.4 + 0.3 * Math.sin(t * 1.3));
+  inner.material.opacity = 0.25 + 0.75 * open;
+  plate.material.opacity = 0.35 + 0.65 * clamp((t - 0.9) / 0.4);
+  motes.material.opacity = 0.8 * open;
+  for (let i = 0; i < M; i++) {
+    const life = (rnd(i, 1) + t * (0.05 + rnd(i, 2) * 0.05)) % 1;
+    mp[i * 3] = X + (rnd(i, 3) - 0.5) * 1.0 + life * (rnd(i, 4) - 0.5) * 3;
+    mp[i * 3 + 1] = Y + (rnd(i, 5) - 0.5) * 2.1 + Math.sin(t * 0.8 + i) * 0.1 + life * 0.5;
+    mp[i * 3 + 2] = 0.15 + life * 3.2;
+  }
+  mgeo.attributes.position.needsUpdate = true;
+  rake.intensity = 90 + 10 * Math.sin(t * 0.7);
+
+  camera.position.set(-5.4 + 0.2 * t, 6.5 - 0.02 * t, 17.2 - 0.17 * t);
+  camera.lookAt(0.9 + 0.2 * t, 6.2, 0);
+  composer.render();
+
+  slots.forEach((s, i) => {
+    const a = easeOut((t - starts[i]) / 0.55);
+    s.firstChild.style.transform = `translateY(${(1 - a) * 112}%)`;
+    s.style.opacity = a > 0 ? 1 : 0;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

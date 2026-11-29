@@ -1,0 +1,172 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>orchard-bug</title>
+<!-- Identical birds on five wires against a hazy night. One has a red double that should not exist; it is struck off. The words land on the wires like birds. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { position: absolute; left: 120px; top: 104px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+  .ln { position: absolute; left: 0; top: 0; transform-origin: 0 100%; white-space: nowrap; color: #f5f3ee; }
+  .ln span { display: inline-block; opacity: 0; margin-right: .26em; }
+  .hl { font: 84px/0.86 TBPTwelve; text-shadow: 0 3px 22px rgba(0,0,0,.85); }
+  #date { font: 500 30px/1 JetBrainsMono; letter-spacing: .05em; color: #a78bfa; text-transform: uppercase; padding-bottom: 7px; }
+  #sub { font: 600 38px/1 InterTight; color: #f5f3ee; padding-bottom: 5px; text-shadow: 0 2px 16px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kicker"></div>
+<div class="ln" id="date"></div>
+<div class="ln hl" id="h1"></div><div class="ln hl" id="h2"></div><div class="ln hl" id="h3"></div>
+<div class="ln" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import { night, haze, toScreen, flick } from "./_E-kit.js";
+
+const spec = params({ kicker: "Zcash · 2026", date: "Late May – early June 2026", headline: "A critical counterfeiting bug, found and patched within days.", sub: "No evidence of an exploit has been reported." });
+const { scene, camera, composer } = night({ fov: 30, shift: 0, bloom: [0.35, 0.5, 0.7] }, (g) => {
+  haze(g, 1400, 430, 1000, "118,102,190", 0.5);
+  haze(g, 1480, 380, 420, "167,139,250", 0.22);
+  haze(g, 300, 1000, 700, "118,102,190", 0.12);
+});
+
+const Y0 = [3.06, 2.02, 0.98, -0.06, -1.1], HALF = 15;
+// everything that lands on a wire makes it dip and ring: [wire, x, time, weight]
+const hits = [];
+function wy(i, x, t) {
+  const u = x / HALF;
+  let y = Y0[i] - 0.34 * (1 - u * u) + 0.035 * Math.sin(t * 0.9 + i * 1.7) * (1 - u * u);
+  for (const h of hits) if (h[0] === i && t > h[2]) {
+    const p = t - h[2];
+    y -= h[3] * Math.exp(-2.6 * p) * Math.cos(13 * p) * Math.max(0, 1 - Math.abs(x - h[1]) / 9);
+  }
+  return y;
+}
+const SEG = 56, wires = [];
+for (let i = 0; i < 5; i++) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array((SEG + 1) * 6), 3));
+  const idx = []; for (let k = 0; k < SEG; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: "#55516f", side: THREE.DoubleSide })); m.frustumCulled = false;
+  scene.add(m); wires.push(m);
+}
+// far wires, for depth
+for (let i = 0; i < 4; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(80, 0.035), new THREE.MeshBasicMaterial({ color: "#2a2740" }));
+  m.position.set(0, 4.6 - i * 2.9, -16); m.rotation.z = 0.02 - i * 0.012; scene.add(m);
+}
+
+// one bird, in profile
+const sh = new THREE.Shape();
+sh.moveTo(-0.46, 0.03); sh.lineTo(-0.2, 0.2); sh.quadraticCurveTo(-0.05, 0.37, 0.12, 0.42); sh.quadraticCurveTo(0.2, 0.53, 0.3, 0.45);
+sh.lineTo(0.43, 0.4); sh.lineTo(0.315, 0.365); sh.quadraticCurveTo(0.31, 0.2, 0.18, 0.1); sh.quadraticCurveTo(0.05, 0.02, -0.1, 0.045); sh.lineTo(-0.44, -0.06); sh.closePath();
+const birdGeo = new THREE.ShapeGeometry(sh, 10), legGeo = new THREE.PlaneGeometry(0.018, 0.08);
+const dark = new THREE.MeshBasicMaterial({ color: "#07070a", side: THREE.DoubleSide }), rimMat = new THREE.MeshBasicMaterial({ color: "#8f7fe0", side: THREE.DoubleSide });
+function bird(body, rim) {
+  const g = new THREE.Group(), flip = new THREE.Group();
+  const r = new THREE.Mesh(birdGeo, rim); r.position.set(-0.012, 0.022, -0.01);
+  const b = new THREE.Mesh(birdGeo, body);
+  flip.add(r, b);
+  for (const lx of [0.0, 0.08]) { const l = new THREE.Mesh(legGeo, body); l.position.set(lx, 0.035, 0.005); flip.add(l); }
+  g.add(flip); g.userData.flip = flip; scene.add(g); return g;
+}
+const perch = [[0, -1.6], [0, -0.7], [0, 1.9], [0, 2.75], [0, 3.6], [0, 6.3], [0, 7.2], [0, 9.4],
+  [1, 4.3], [1, 5.2], [1, 6.1], [1, 8.6], [1, 9.5],
+  [2, 3.6], [2, 4.5], [2, 6.9], [2, 7.8], [2, 8.7], [2, 10.4],
+  [3, -1.9], [3, -1.0], [3, 0.9], [3, 3.4], [3, 4.3], [3, 5.2], [3, 7.6], [3, 9.3],
+  [4, 2.2], [4, 3.1], [4, 5.6], [4, 6.5], [4, 7.4], [4, 9.9]];
+const TW = 21;                                               // the bird with a double: wire 3, x = 0.9
+const birds = perch.map(([w, x], i) => { const g = bird(dark, rimMat); g.userData.s = 0.92 + rnd(i, 1) * 0.16; return g; });
+const fakeMat = new THREE.MeshBasicMaterial({ color: "#ff5a4a", side: THREE.DoubleSide, transparent: true });
+const fake = bird(fakeMat, fakeMat);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), new THREE.MeshBasicMaterial({ color: "#a78bfa", transparent: true, opacity: 0, side: THREE.DoubleSide }));
+scene.add(ring);
+hits.push([3, 1.75, 0.95, 0.07]);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const fill = (id, words) => { $(id).innerHTML = words.map((w) => `<span>${w}</span>`).join(""); return [...$(id).children]; };
+const hw = spec.headline.split(/\s+/);
+const cut1 = Math.max(1, hw.findIndex((w) => /,$/.test(w)) - 0), a1 = hw.slice(0, cut1), rest = hw.slice(cut1);
+const cut2 = Math.ceil(rest.length / 2) + 1;
+const lines = [
+  { id: "date", wire: 0, spans: null, t0: 0.3 },
+  { id: "h1", wire: 1, words: a1, t0: 0.55 },
+  { id: "h2", wire: 2, words: rest.slice(0, cut2), t0: 0 },
+  { id: "h3", wire: 3, words: rest.slice(cut2), t0: 0 },
+  { id: "sub", wire: 4, spans: null, t0: 2.0 },
+];
+$("date").innerHTML = `<span>${spec.date}</span>`; $("sub").innerHTML = `<span>${spec.sub}</span>`;
+let tt = 0.55;
+for (const L of lines) {
+  L.el = $(L.id);
+  if (L.words) { L.sp = fill(L.id, L.words); L.times = L.sp.map(() => { const v = tt; tt += 0.125; return v; }); }
+  else { L.sp = [...L.el.children]; L.times = [L.t0]; }
+}
+let measured = false;
+const X2W = (px, cx) => cx + (px - 960) / 100.8;
+
+function renderAt(t) {
+  const cx = -0.35 + 0.085 * t;
+  camera.position.set(cx, 0.15 + 0.04 * Math.sin(t * 0.4), 20); camera.lookAt(cx, 0.1, 0);
+  if (!measured) {
+    measured = true;
+    let px = 84; while (px > 56 && Math.max(...["h1", "h2", "h3"].map((id) => $(id).scrollWidth)) > 1010) { px -= 2; for (const id of ["h1", "h2", "h3"]) $(id).style.fontSize = px + "px"; }
+    for (const L of lines) {
+      L.w = L.el.scrollWidth;
+      L.sp.forEach((s, k) => hits.push([L.wire, X2W(120 + s.offsetLeft + s.offsetWidth / 2, -0.35), L.times[k] + 0.26, L.words ? 0.05 : 0.035]));
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const p = wires[i].geometry.attributes.position;
+    for (let k = 0; k <= SEG; k++) { const x = -HALF + (2 * HALF * k) / SEG, y = wy(i, x, t); p.setXYZ(k * 2, x, y + 0.016, 0); p.setXYZ(k * 2 + 1, x, y - 0.016, 0); }
+    p.needsUpdate = true;
+  }
+  birds.forEach((g, i) => {
+    const [w, x] = perch[i], s = g.userData.s;
+    const per = 3.2 + rnd(i, 2) * 3, ph = (t + rnd(i, 3) * per) % per;
+    const hop = ph < 0.3 ? Math.sin((ph / 0.3) * Math.PI) * 0.09 : 0;
+    const turnT = (t + rnd(i, 4) * 7) % 7, face0 = rnd(i, 5) > 0.5 ? 1 : -1;
+    const turn = turnT < 0.25 ? Math.cos((turnT / 0.25) * Math.PI) : -1;       // 1 -> -1 once per cycle
+    const face = face0 * (Math.floor((t + rnd(i, 4) * 7) / 7) % 2 ? turn : -turn);
+    let xx = x + (ph < 0.3 && i % 3 === 0 ? 0.0 : 0);
+    if (i === TW) xx = x - 0.0;
+    g.position.set(xx, wy(w, xx, t) + hop, 0.02);
+    g.userData.flip.scale.set((Math.abs(face) < 0.12 ? 0.12 * Math.sign(face || 1) : face) * s, s, 1);
+    g.rotation.z = 0.05 * Math.sin(t * 1.3 + i * 2.2);
+  });
+  // the double: flickers into being beside its original, then is struck off
+  const fx = perch[TW][1] + 0.85, born = flick(t - 0.95), gone = easeIn((t - 3.3) / 0.35);
+  const jit = t < 3.3 ? 0.03 * (rnd(Math.floor(t * 14), 9) - 0.5) : 0;
+  fake.position.set(fx + jit, wy(3, fx, t) + jit * 0.5, 0.03);
+  fake.userData.flip.scale.set(birds[TW].userData.flip.scale.x >= 0 ? 1 : -1, 1 - gone, 1);
+  fakeMat.opacity = born * (1 - gone) * (0.75 + 0.25 * Math.sin(t * 23));
+  fake.visible = fakeMat.opacity > 0.01;
+  const rp = clamp((t - 3.35) / 0.9);
+  ring.position.set(fx, wy(3, fx, t) + 0.22, 0.04); ring.scale.setScalar(0.1 + easeOut(rp) * 1.5); ring.material.opacity = rp > 0 ? 0.9 * (1 - rp) : 0;
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  for (const L of lines) {
+    const xa = X2W(120, cx), xb = X2W(120 + L.w, cx);
+    const [sx, sy] = toScreen(camera, xa, wy(L.wire, xa, t), 0), [ex, ey] = toScreen(camera, xb, wy(L.wire, xb, t), 0);
+    L.el.style.transform = `translate(${sx}px, ${sy - L.el.offsetHeight - 1}px) rotate(${Math.atan2(ey - sy, ex - sx)}rad)`;
+    L.sp.forEach((s, k) => {
+      const p = (t - L.times[k]) / 0.26, a = clamp(p);
+      const drop = (1 - easeIn(a)) * -84, squash = p > 1 ? 1 - 0.1 * Math.exp(-9 * (p - 1) * 0.26) * Math.cos(26 * (p - 1) * 0.26) : 1;
+      s.style.opacity = clamp(p * 2.5);
+      s.style.transform = `translateY(${drop}px) scaleY(${squash})`; s.style.transformOrigin = "50% 100%";
+    });
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

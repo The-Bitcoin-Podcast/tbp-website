@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 tn-checking: two app icons, to scale</title>
+<!-- Starts tight on a blue app icon. The camera lifts away and it shrinks to a speck beside a copper
+     icon 6,569 times its area: savings and checking, drawn to scale. Then a slow overhead roll. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 120px; top: 104px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #now { position: absolute; white-space: nowrap; transform-origin: 0 60%; }
+  #nv { font: 124px/1 TBPTwelve; color: #f5f3ee; text-shadow: 0 0 40px rgba(111,183,255,.45), 0 2px 18px rgba(0,0,0,.8); }
+  #nl { font: 500 28px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #a9cdf5; margin-top: 12px; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 55% 42%, rgba(0,0,0,0) 38%, rgba(0,0,0,.72) 100%); }
+  #note { position: absolute; left: 120px; top: 148px; font: 500 26px JetBrainsMono; letter-spacing: .03em; color: #9b978d; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div id="k"></div>
+<div id="now"><div id="nv"></div><div id="nl"></div></div>
+<div id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, pin, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, canvasTex, rr, slab, fitSize, discTex } from "./_E-kit.js";
+
+const spec = { kicker: "Savings and checking",
+  then: { value: 20.1, size: 20100000, suffix: "M BTC", label: "the base layer · savings" },
+  now: { value: 3060, size: 3060, suffix: " BTC", label: "Lightning · checking" },
+  note: "Norman Moore's analogy, TBP #280, 2019" };
+const THEN = `${spec.then.value}${spec.then.suffix}`, NOW = `${spec.now.value.toLocaleString("en-US")}${spec.now.suffix}`;
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker; $("nv").textContent = NOW; $("nl").textContent = spec.now.label; $("note").textContent = spec.note;
+
+const { scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.22, 0.5, 0.86] });
+backdrop(scene, () => {}, "#060607");
+scene.add(new THREE.AmbientLight("#ffffff", 0.55));
+const key = new THREE.DirectionalLight("#ffe0bd", 2.3); key.position.set(-5, 7, 9); scene.add(key);
+const rim = new THREE.PointLight(HEX.volt, 0.8, 0, 0); rim.position.set(-9, -4, 4); scene.add(rim);
+
+const TABLE_Z = -0.0034;
+// the surface they lie on: dark, with a pool of counter light
+const tb = canvasTex(1024, 1024);
+tb.g.fillStyle = "#111010"; tb.g.fillRect(0, 0, 1024, 1024);
+glow(tb.g, 640, 440, 520, RGB.orange, 0.2); glow(tb.g, 330, 560, 300, RGB.volt, 0.12);
+for (let i = 0; i < 2600; i++) { tb.g.fillStyle = `rgba(255,255,255,${0.03 * rnd(i, 1)})`; tb.g.fillRect(rnd(i, 2) * 1024, rnd(i, 3) * 1024, 2, 2); }
+tb.tex.needsUpdate = true;
+const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tb.tex, roughness: 0.95 })); table.position.z = TABLE_Z; scene.add(table);
+
+// areas are to scale: side ratio = sqrt(20,100,000 / 3,060)
+const BIG = 6.3, SMALL = BIG / Math.sqrt(spec.then.size / spec.now.size);
+const bigPos = new THREE.Vector3(3.8, 1.4, BIG * 0.0425), smallPos = new THREE.Vector3(-7.25, -0.05, 0);
+function icon(side, pos, edgeColor, faceTex) {
+  const g = new THREE.Group(); g.position.copy(pos);
+  const d = side * 0.085;
+  const body = new THREE.Mesh(slab(side, side, side * 0.225, d, side * 0.012), new THREE.MeshStandardMaterial({ color: edgeColor, roughness: 0.4, metalness: 0.5 }));
+  g.add(body);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(side, side), new THREE.MeshBasicMaterial({ map: faceTex, transparent: true })); face.position.z = d / 2 + side * 0.014; g.add(face);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(side * 1.5, side * 1.5), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.8 }));
+  sh.position.set(side * 0.03, -side * 0.05, TABLE_Z + 0.0015 - pos.z); g.add(sh);
+  scene.add(g); return g;
+}
+const shadowTex = (() => { const s = canvasTex(256, 256), gr = s.g.createRadialGradient(128, 128, 60, 128, 128, 128);
+  gr.addColorStop(0, "rgba(0,0,0,.9)"); gr.addColorStop(1, "rgba(0,0,0,0)"); s.g.fillStyle = gr; s.g.fillRect(0, 0, 256, 256); s.tex.needsUpdate = true; return s.tex; })();
+const bigFace = canvasTex(1024, 1024), smallFace = canvasTex(512, 512);
+function paintFaces() {
+  let g = bigFace.g; g.clearRect(0, 0, 1024, 1024);
+  g.save(); rr(g, 0, 0, 1024, 1024, 230); g.clip();
+  let gr = g.createLinearGradient(0, 0, 1024, 1024); gr.addColorStop(0, "#d27a22"); gr.addColorStop(0.55, "#a85a17"); gr.addColorStop(1, "#6e380c");
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
+  gr = g.createRadialGradient(300, 200, 0, 300, 200, 700); gr.addColorStop(0, "rgba(255,220,170,.35)"); gr.addColorStop(1, "rgba(255,220,170,0)"); g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
+  g.restore();
+  g.strokeStyle = "rgba(255,225,185,.5)"; g.lineWidth = 6; rr(g, 16, 16, 992, 992, 216); g.stroke();
+  const s = fitSize(g, [THEN], (x) => `${x}px TBPTwelve`, 830, 230);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff8ec"; g.shadowColor = "rgba(60,25,0,.6)"; g.shadowBlur = 24; g.shadowOffsetY = 6;
+  g.font = `${s}px TBPTwelve`; g.fillText(THEN, 512, 486);
+  g.shadowBlur = 0; g.shadowOffsetY = 0; g.font = "600 46px JetBrainsMono"; g.fillStyle = "#2a1404"; g.fillText(spec.then.label.toUpperCase(), 512, 486 + s * 0.62 + 40);
+  bigFace.tex.needsUpdate = true;
+  g = smallFace.g; g.clearRect(0, 0, 512, 512); g.save(); rr(g, 0, 0, 512, 512, 115); g.clip();
+  gr = g.createLinearGradient(0, 0, 512, 512); gr.addColorStop(0, "#cfe6ff"); gr.addColorStop(0.5, HEX.volt); gr.addColorStop(1, "#2f6fb5"); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  gr = g.createRadialGradient(150, 110, 0, 150, 110, 360); gr.addColorStop(0, "rgba(255,255,255,.6)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  g.restore(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 8; rr(g, 10, 10, 492, 492, 108); g.stroke();
+  smallFace.tex.needsUpdate = true;
+}
+const big = icon(BIG, bigPos, "#7a4210", bigFace.tex), small = icon(SMALL, smallPos, "#3f7fc4", smallFace.tex);
+// so the eye can find the speck: a glow and a ring that keeps pinging
+const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex(0.15), color: HEX.volt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dot.position.copy(smallPos).setZ(0.05); scene.add(dot);
+const rings = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 72), new THREE.MeshBasicMaterial({ color: HEX.volt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); r.position.copy(smallPos).setZ(0.02); scene.add(r); return r; });
+
+const anchor = new THREE.Vector3();
+let built = false;
+function renderAt(t) {
+  if (!built) { paintFaces(); built = true; }
+  // lift-off: from a hand's width above the small icon to the whole counter, then a slow roll
+  const p = ease((t - 0.3) / 1.45), z = 0.46 * Math.pow(21 / 0.46, p) - 0.085 * Math.max(t - 1.75, 0);
+  const f = clamp((z - 0.46) / (21 - 0.46));
+  const roll = -0.085 + 0.02 * t + 0.25 * (1 - p);
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  camera.position.set(smallPos.x * (1 - f) + 0.0 * f, smallPos.y * (1 - f) - 2.2 * f + 0.02 * t * f, z);
+  camera.lookAt(smallPos.x * (1 - f), smallPos.y * (1 - f) + 0.2 * f, 0);
+  const land = ease((t - 1.5) / 0.5);
+  dot.scale.setScalar(0.34 + 0.04 * Math.sin(t * 3)); dot.material.opacity = 0.5 * land;
+  rings.forEach((r, i) => { const ph = ((t - 1.6) / 2.4 + i * 0.5) % 1, on = t > 1.6 + i * 1.2 ? 1 : 0; r.scale.setScalar(0.12 + 1.0 * ph); r.material.opacity = on * 0.75 * (1 - ph) * (1 - ph); });
+  composer.render();
+
+  $("k").style.opacity = ease((t - 1.2) / 0.5);
+  anchor.copy(smallPos); pin($("now"), camera, anchor, 56, -84);
+  const a = easeOut((t - 1.65) / 0.4);
+  $("now").style.opacity = clamp((t - 1.65) / 0.15); $("now").style.transform = `scale(${1 + (1 - a) * 0.6})`;
+  $("nv").style.letterSpacing = `${((1 - a) * 0.12).toFixed(3)}em`;
+  $("note").style.opacity = ease((t - 2.1) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

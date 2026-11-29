@@ -1,0 +1,672 @@
+# Production data for Episode 10, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker draws, and what each [BROLL] cue shows.
+
+title: "Self-Custody Payments: BTCPay at Scale"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 10
+
+# This episode's b-roll goes in its own folder, so ids shared with other episodes never overwrite their clips.
+broll_dir: podcast/build/broll/ep10
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP277": tbp/703-the-bitcoin-podcast-277-nicolas-dorier-btcpay
+  "TBP275": tbp/692-the-bitcoin-podcast-275-rick-v-of-crypto-cloak
+  "HIO-PAIR": hio/140-personals-stephen-pair
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: steps
+    title: "Known issues, October 2019, and when each one closed"
+    steps:
+      - "Refunds “not very good” → Refund feature, v1.0.5.0, June 26, 2020"
+      - "One easy host (LunaNode) → docs now list several; LunaNode still about $10 a month"
+      - "Monero being built → shipped 2020; moved out of core to a plugin, v2.1.0, April 2025"
+      - "Taproot “two months or five years” → supported v1.3.0, Oct 29, 2021; active Nov 14, 2021"
+      - "How many servers? “Maybe five thousand” → still unknown"
+    footnote: "Four of five closed. The fifth cannot be, by design."
+
+  - type: tiles
+    title: "What can be counted"
+    asof: "GitHub API · Docker Hub API · Nov 29, 2026"
+    live: true
+    tiles:
+      - { value: "7,940", label: "GitHub stars", note: "2,074 forks" }
+      - { value: "210", label: "contributors", note: "9,572 commits; 5,020 by Nicolas Dorier" }
+      - { value: "157", label: "releases listed", note: "since March 2020; latest v2.4.7, Oct 29, 2026" }
+      - { value: "4.15M", label: "Docker image pulls", note: "downloads, not shops" }
+
+  - type: compare
+    title: "Two ways to be a payment processor"
+    asof: "BitPay press release, June 11, 2026 · GitHub and Docker Hub, Nov 29, 2026"
+    live: true
+    left: { name: "BITPAY", value: "900,000+", note: "payments, up 12% on the year · a company, founded 2011" }
+    right: { name: "BTCPAY", value: "not known", note: "no telemetry · 4.15M image pulls · no company, no token" }
+    callout: "counted vs. uncounted"
+
+# Section names as the audience sees them (cards and YouTube chapters).
+# Only the first one gets the episode title card.
+sections:
+  "v0.0 · August 18, 2017: The Reply": { title: "v0.0 · August 18, 2017: The Reply", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order.
+# Kinds: page (screenshot of a real page), code (a source file), three (graphic).
+# Graphic cues are written as stock-scene specs (quote, headline, stat, thennow):
+# they are the copy brief for the designers, who replace each with a bespoke scene.
+broll:
+  # ---- v0.0 · August 18, 2017: The Reply ----
+  bitpay-post:
+    kind: page
+    capture: "https://web.archive.org/web/20170819142147if_/https://blog.bitpay.com/bitcore-segwit-activation/"
+    url: "blog.bitpay.com · What Bitcore Users Need to Know To Be Ready for Segwit Activation"
+    tag: "BitPay · August 17, 2017 · archived Aug 19"
+    hold: 10
+    leap: ["Bitcore", "Segwit", "Activation"]
+  btc1-advice:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Bitcoin Magazine · August 19, 2017"
+    date: "What the post told node operators to install"
+    headline: "btc1"
+    sub: "The SegWit2x client. The post did not say what that meant for November."
+  dorier-tweet:
+    kind: page
+    capture: "https://platform.twitter.com/embed/Tweet.html?id=898378514256207872"
+    url: "twitter.com/NicolasDorier/status/898378514256207872 · replying to @BitPay"
+    tag: "Nicolas Dorier · August 18, 2017, 02:58 UTC (Aug 17 in the U.S.)"
+    hold: 16
+    scroll: 0
+    leap: ["lies", "broken", "obsolete"]
+  repo-created:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "github.com/btcpayserver · created August 18, 2017, 12:57 UTC"
+    value: 10
+    prefix: ""
+    suffix: " hours"
+    decimals: 0
+    label: "from the reply to a new repository"
+    note: "The reply: 02:58 UTC. The repository: 12:57 UTC."
+  init-commit:
+    kind: page
+    capture: "https://github.com/btcpayserver/btcpayserver/commit/b5c6ed38604f0daa55472a98b1629b66b5e06717"
+    url: "github.com/btcpayserver/btcpayserver · commit b5c6ed3 · “Init”"
+    tag: "Nicolas Dorier · September 13, 2017"
+    leap: ["Init", "NicolasDorier"]
+  bitpay-side:
+    kind: three
+    scene: quote
+    hold: 12
+    kicker: "BitPay's side · August 2017"
+    text: "This was unfortunately not the way I had intended this conversation to begin."
+    hot: ["not", "begin."]
+    who: "Stephen Pair, BitPay CEO"
+    when: "to Bitcoin Magazine · August 19, 2017"
+    mark: true
+  tbp277-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/703-the-bitcoin-podcast-277-nicolas-dorier-btcpay"
+    url: "thebitcoinpodcast.com · The Bitcoin Podcast #277 · Nicolas Dorier · BTCPay Server"
+    tag: "From the archive · October 10, 2019"
+    leap: ["Dorier", "BTCPay"]
+  brand-line:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "TBP's: Then to Now"
+    date: "From The Bitcoin Podcast archive"
+    headline: "CHANGELOG.md"
+    sub: "A piece of free software, read version by version, then measured."
+
+  # ---- v1.0 · 2018: Lightning, Marked Reckless ----
+  readme-line:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "README.md · MIT license"
+    text: "It lets merchants accept Bitcoin directly, without fees or intermediaries."
+    hot: ["directly,", "fees", "intermediaries."]
+    who: "btcpayserver/btcpayserver"
+    when: "README"
+    mark: true
+  ledger-commit:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added · commit cd0a650"
+    date: "February 12, 2018"
+    headline: "“Ledger wallet support”"
+    sub: "The shop's keys can live on a hardware device, not on the server."
+  ln-commit:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added · commit c8923af"
+    date: "February 25, 2018"
+    headline: "“Lightning Network support implementation”"
+    sub: "+2,577 lines"
+  reckless-commit:
+    kind: page
+    capture: "https://github.com/btcpayserver/btcpayserver/commit/297834be66cecd3ad364c5bf3164cfde9fce6185"
+    url: "github.com/btcpayserver/btcpayserver · commit 297834b · “Tell to users that using lightning is reckless”"
+    tag: "Nicolas Dorier · February 26, 2018"
+    hold: 14
+    leap: ["reckless", "lightning"]
+  march-check:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Claim checked against the repository"
+    text: "“Around March 2018.” The commit: February 25, 2018."
+    hot: ["March", "February", "25,"]
+    who: "Holds up. “First” could not be established."
+    when: ""
+    mark: false
+  cheapair:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "July 2018 · CheapAir moves to BTCPay"
+    text: "We came out of it realizing we don't need a processor at all."
+    hot: ["don't", "processor"]
+    who: "Jeff Klee, CheapAir CEO"
+    when: "quoted by Bitcoin Magazine · July 18, 2018"
+    mark: true
+
+  # ---- v1.0.3 · 2019: No Company, No Token ----
+  v-climb:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "The version string in 2019"
+    date: "January → November"
+    headline: "1.0.3.38 → 1.0.3.138"
+    sub: "A year of small numbers."
+  early-2019:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "Added · January and March 2019"
+    date: "v1.0.3.38 onward"
+    headline: "Invoice export. Crowdfunding. WooCommerce. Tor by default."
+    sub: "Tor support on by default from March 1, 2019."
+  mid-2019:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Added · May to September 2019"
+    date: "v1.0.3.99 · #BitcoinForTor"
+    headline: "Coldcard signing. $18,000+ raised with the Tor Project."
+    sub: "September 19: the Tor Project takes bitcoin donations through BTCPay."
+  vault:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added"
+    date: "November 21, 2019"
+    headline: "BTCPay Vault"
+    sub: "A desktop bridge between the server and a hardware wallet."
+  crypto-cloaks:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "From the archive · TBP #275"
+    date: "September 24, 2019"
+    headline: "Rick V., Crypto Cloaks"
+    sub: "A merchant who switched from a hosted processor."
+  who-pays:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Asked on the show · October 10, 2019"
+    text: "Software with no fees. Who pays for it?"
+    hot: ["Who", "pays"]
+    who: ""
+    when: ""
+    mark: false
+  foundation-page:
+    kind: page
+    capture: "https://foundation.btcpayserver.org/"
+    url: "foundation.btcpayserver.org · BTCPay Server Foundation"
+    tag: "Announced September 2019"
+    leap: ["Foundation", "supporters"]
+  grants-2019:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Funding entries · 2019"
+    date: "September → November"
+    headline: "Square Crypto $100,000. ACINQ $10,000. DG Lab $30,000."
+    sub: "Donations to a foundation, not investment in a company."
+  no-token:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Not created"
+    text: "No company. No token."
+    hot: ["No", "No"]
+    who: ""
+    when: ""
+    mark: false
+  hkfp:
+    kind: page
+    capture: "https://bitcoinmagazine.com/technical/hong-kong-free-press-gives-bitpay-the-boot-brings-btcpay-onboard"
+    url: "bitcoinmagazine.com · Hong Kong Free Press Gives BitPay the Boot, Brings BTCPay Onboard"
+    tag: "October 11, 2019"
+    hold: 14
+    leap: ["BitPay", "BTCPay", "Hong"]
+
+  # ---- Known Issues, October 2019 ----
+  known-issues:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "TBP #277 · October 10, 2019"
+    date: "As listed by the maintainer"
+    headline: "Known issues"
+    sub: "Refunds. Hosting. Other coins. Taproot. The count."
+  issue-refunds:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Known issue 1 · Refunds"
+    text: "Our refund process is not very good."
+    hot: ["not", "very", "good."]
+    who: "Nicolas Dorier"
+    when: "TBP #277 · 2019"
+    mark: true
+  issue-host:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "Known issue 2 · One easy host"
+    text: "If everybody starts using LunaNode and something happens, then it will be a big drama."
+    hot: ["big", "drama."]
+    who: "Nicolas Dorier"
+    when: "TBP #277 · 2019"
+    mark: true
+  issue-coins:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "Known issue 3 · Other coins"
+    value: 99
+    prefix: ""
+    suffix: "%"
+    decimals: 0
+    label: "of deployments took just Bitcoin, by Dorier's 2019 estimate"
+    note: "Every extra coin is another full node to run"
+  issue-taproot:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Known issue 4 · Upstream: Taproot"
+    text: "Two months? One year? Five years?"
+    hot: ["Five", "years?"]
+    who: "Nicolas Dorier, paraphrased"
+    when: "TBP #277 · 2019"
+    mark: false
+  issue-count:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "Known issue 5 · The count"
+    text: "How many deployments are there in the wild?"
+    hot: ["How", "many"]
+    who: "TBP host"
+    when: "TBP #277 · 2019"
+    mark: false
+
+  # ---- v1.0.5 to v1.13 · 2020–2024: Closing Tickets ----
+  payjoin:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added · v1.0.4.0"
+    date: "April 16, 2020"
+    headline: "Payjoin"
+    sub: "Shop and customer build one payment together. Harder to trace."
+  changelog-105:
+    kind: code
+    hold: 16
+    download: "https://raw.githubusercontent.com/btcpayserver/btcpayserver/2868deedd9d911b715fec7306ea9cada36d86bff/Changelog.md"
+    lines: [3427, 3434]
+    notes: { 3427: "① June 26, 2020", 3431: "② the server can pay out", 3432: "③ the 2019 known issue, closed" }
+    url: "github.com/btcpayserver/btcpayserver · Changelog.md · 1.0.5.0"
+    tag: "June 26, 2020"
+  pull-payments:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "Changed · v1.0.5.0 → v1.5.0"
+    date: "June 2020 → April 2022"
+    headline: "The server pays out, too."
+    sub: "Pull payments: refunds, wages, withdrawals. Payout processors send them on a schedule."
+  shopify:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added · v1.0.5.6"
+    date: "October 1, 2020"
+    headline: "“Shopify support”"
+    sub: ""
+  plugins:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added · v1.0.6.0"
+    date: "November 25, 2020"
+    headline: "“A new experimental plugin system”"
+    sub: "A feature no longer has to live in the core to exist."
+  namecheap-case:
+    kind: page
+    capture: "https://blog.btcpayserver.org/case-study-namecheap/"
+    url: "blog.btcpayserver.org · Case study: Namecheap"
+    tag: "First BTCPay payment: May 18, 2020 · published November 21, 2024"
+    leap: ["Namecheap", "million"]
+  n-73m:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Namecheap on BTCPay · May 2020 – October 2024"
+    value: 73
+    prefix: "$"
+    suffix: "M+"
+    decimals: 0
+    label: "across 1.1 million transactions"
+    note: "Source: BTCPay case study, November 2024"
+  hrf:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "Donations · 2020"
+    date: "March · October"
+    headline: "Human Rights Foundation. Nigeria's Feminist Coalition."
+    sub: "The second as reported by Bitcoin Magazine, during the End SARS protests."
+  tesla:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "Security · v1.0.7.1 · March 30, 2021"
+    text: "We want to thank @teslamotors for filing a responsible disclosure."
+    hot: ["@teslamotors", "responsible", "disclosure."]
+    who: "BTCPay Server release notes"
+    when: "CVE-2021-29251"
+    mark: true
+  taproot:
+    kind: three
+    scene: thennow
+    hold: 9
+    kicker: "Known issue 4, closed · Taproot"
+    then: { value: 5, suffix: " years?", label: "October 2019: “two months … five years”" }
+    now: { value: 2.1, suffix: " years", label: "Active November 14, 2021 · supported in v1.3.0, October 29" }
+    scale: linear
+    note: "BTCPay shipped support 16 days before activation"
+  funders:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "Funding entries · 2020 – 2025"
+    date: "To the BTCPay Server Foundation"
+    headline: "OKCoin $100,000. Kraken $150,000. Tether $100,000, twice."
+    sub: "May 2020 · June 2020 · 2024 and 2025"
+  pos-2023:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Added · 2023"
+    date: "v1.7.6 · v1.8.0 · v1.11.0"
+    headline: "Tap to pay. A keypad till. Sales reports."
+    sub: "Still open: the tax calculator."
+
+  # ---- v2.0 · October 30, 2024 ----
+  release-200:
+    kind: page
+    capture: "https://github.com/btcpayserver/btcpayserver/releases/tag/v2.0.0"
+    url: "github.com/btcpayserver/btcpayserver · Release 2.0.0"
+    tag: "October 30, 2024"
+    leap: ["2.0.0", "breaking", "localization"]
+  v2-added:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added · v2.0.0"
+    date: "October 30, 2024"
+    headline: "Translated interface. New navigation. New onboarding."
+    sub: "Plus integrations for Wix, Odoo and BigCommerce."
+  breaking:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "v2.0.0 · Breaking changes"
+    text: "Custom integrations and plugins need to get updated as well."
+    hot: ["need", "updated"]
+    who: "Changelog.md"
+    when: "2.0.0"
+    mark: true
+  changelog-210:
+    kind: code
+    hold: 14
+    download: "https://raw.githubusercontent.com/btcpayserver/btcpayserver/2868deedd9d911b715fec7306ea9cada36d86bff/Changelog.md"
+    lines: [780, 790]
+    notes: { 780: "① April 10, 2025", 782: "② Monero and Zcash leave the core", 790: "③ removed from core code" }
+    url: "github.com/btcpayserver/btcpayserver · Changelog.md · 2.1.0"
+    tag: "April 10, 2025"
+  guinness:
+    kind: page
+    capture: "https://www.guinnessworldrecords.com/world-records/776977-most-cryptocurrency-point-of-sale-transactions-in-8-hours"
+    url: "guinnessworldrecords.com · Most cryptocurrency point-of-sale transactions in 8 hours"
+    tag: "BTC Inc · Las Vegas · May 28, 2025"
+    hold: 14
+    leap: ["4,187", "transactions"]
+  v23:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Added · v2.3.0"
+    date: "December 18, 2025"
+    headline: "Subscriptions. And operators can charge for access."
+    sub: "“Ambassadors can monetize access to their server.”"
+  v24:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Added · v2.4.0"   # [DATA] latest release refreshed on recording day
+    date: "June 25, 2026"
+    headline: "Multisig setup. Passkey login."
+    sub: "Latest as we record: v2.4.7, October 29, 2026."
+
+  # ---- Telemetry: None ----
+  github-repo:
+    kind: page
+    hold: 10
+    capture: "https://github.com/btcpayserver/btcpayserver"
+    url: "github.com/btcpayserver/btcpayserver"
+    tag: "As we record · November 2026"   # [DATA] re-capture on recording day
+    leap: ["btcpayserver", "Releases", "Contributors"]
+  docker-pulls:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Docker Hub · btcpayserver/btcpayserver · November 29, 2026"   # [DATA]
+    value: 4.15
+    prefix: ""
+    suffix: "M"
+    decimals: 2
+    label: "image pulls"
+    note: "Downloads, updates and test machines. Not shops."
+  cant-count:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Not measurable"
+    text: "Servers. Merchants. Payments. Money."
+    hot: ["Servers.", "Money."]
+    who: ""
+    when: ""
+    mark: false
+  two-guesses:
+    kind: three
+    scene: thennow
+    hold: 10
+    kicker: "Deployments: two guesses, neither checkable"
+    then: { value: 5000, suffix: "", label: "2019 · Nicolas Dorier: “maybe five thousand”" }
+    now: { value: 100000, suffix: "+?", label: "2025 · r0ckstardev: “could be hundreds of thousands of instances”" }
+    scale: log
+    note: "No telemetry, by design"
+  named-users:
+    kind: three
+    scene: headline
+    hold: 14
+    kicker: "Users who chose to say so"
+    date: "2018 – 2025"
+    headline: "Namecheap. CheapAir. The Tor Project. HRF. Hong Kong Free Press."
+    sub: "Bitcoin 2025, Las Vegas: 4,187 sales in 8 hours. BTCPrague 2025: 25 vendors, 7,079 transactions."
+
+  # ---- Upstream: The Company in the Reply ----
+  pair-2016:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "From the archive · TBP104"
+    text: "Currently the world's largest Bitcoin payment processor."
+    hot: ["world's", "largest"]
+    who: "Stephen Pair, BitPay CEO"
+    when: "December 11, 2016"
+    mark: true
+  ofac:
+    kind: page
+    capture: "https://ofac.treasury.gov/recent-actions/20210218"
+    url: "ofac.treasury.gov · Settlement Agreement between OFAC and BitPay, Inc."
+    tag: "U.S. Treasury · February 18, 2021"
+    hold: 16
+    leap: ["BitPay", "$507,375", "2,102"]
+  pair-2023:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "From the archive · Hashing It Out"
+    date: "March 22, 2023"
+    headline: "“Personals: Stephen Pair”"
+    sub: "When will the BitPay logo be on every checkout page?"
+  bitpay-15:
+    kind: three
+    scene: headline
+    hold: 14
+    kicker: "BitPay press release"
+    date: "June 11, 2026"
+    headline: "Fifteen years. 900,000+ payments. Stablecoins: almost half of volume."
+    sub: "Stablecoin share of payment volume: 30% in 2024, 40% in 2025 (BitPay)."
+  verdict:
+    kind: three
+    scene: quote
+    hold: 14
+    kicker: "Status of the 2017 promise"
+    text: "Not obsolete. But since 2017, a merchant who wants no intermediary can have none."
+    hot: ["Not", "none."]
+    who: ""
+    when: ""
+    mark: false
+
+  # ---- Requirements: What It Still Costs ----
+  docs-deploy:
+    kind: page
+    capture: "https://docs.btcpayserver.org/Deployment/"
+    url: "docs.btcpayserver.org · Choosing a Deployment Method"
+    tag: "As we record · November 2026"
+    leap: ["Deployment", "LunaNode"]
+  req-hardware:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Requirements · docs.btcpayserver.org"
+    date: "Minimum, with pruning"
+    headline: "2 GB memory. 80 GB storage. Docker."
+    sub: "About $10 a month on LunaNode; $10 – 70 on other providers."
+  req-skill:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "Requirement · a command line"
+    text: "so it's not for everybody"
+    hot: ["not", "everybody"]
+    who: "Nicolas Dorier, on the Raspberry Pi install"
+    when: "TBP #277 · 2019"
+    mark: true
+  req-uptime:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Requirement"
+    text: "It has to stay on."
+    hot: ["stay", "on."]
+    who: ""
+    when: ""
+    mark: false
+  release-242:
+    kind: page
+    capture: "https://github.com/btcpayserver/btcpayserver/releases/tag/v2.4.2"
+    url: "github.com/btcpayserver/btcpayserver · Release 2.4.2"
+    tag: "August 7, 2026"
+    hold: 14
+    leap: ["critical", "exploited", "update"]
+  req-convert:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "Requirement"
+    text: "By default, nobody converts for you."
+    hot: ["nobody"]
+    who: ""
+    when: ""
+    mark: false
+  app-paused:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Paused"
+    date: "Second quarter of 2025"
+    headline: "The mobile app."
+    sub: "Source: BTCPay Server's 2025 report."
+  why-bother:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Asked in 2019: is it still about low fees?"
+    text: "we should not … promise them that it will still be the case"
+    hot: ["not", "promise"]
+    who: "Nicolas Dorier"
+    when: "TBP #277 · 2019"
+    mark: true
+  freedom:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Sum up Bitcoin, ten words at most"
+    text: "Freedom."
+    hot: ["Freedom."]
+    who: "Nicolas Dorier"
+    when: "TBP #277 · 2019"
+    mark: true
+  summary:
+    kind: three
+    scene: headline
+    hold: 14
+    kicker: "Nine years of release notes"
+    date: "August 2017 → November 2026"
+    headline: "No company. No token. No usage numbers."
+    sub: "A server that belongs to whoever runs it, including on the night it breaks."
+  sources:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Sources"
+    date: "Listed below this episode"
+    headline: "Every version, date and number."
+    sub: "Beside the archive recordings quoted."

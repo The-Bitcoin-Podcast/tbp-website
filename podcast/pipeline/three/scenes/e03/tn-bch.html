@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tn-bch</title>
+<!-- Two territories on the same chart, drawn to true scale by area (1 : 310). The camera starts close on the
+     small one and pulls back until the large one fills the table. A dashed border runs between them. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .v { opacity: 0; line-height: 1; transform: translate(-50%, -100%); text-align: center; }
+  .v .n { font-family: TBPTwelve; text-shadow: 0 3px 26px rgba(0,0,0,.9), 0 0 40px rgba(0,0,0,.7); }
+  .v .l { font: 500 30px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #f5f3ee; margin-top: 10px; text-shadow: 0 2px 12px #000, 0 0 24px #000; }
+  #then .n { font-size: 96px; color: #7fe3a0; }
+  #now .n { font-size: 190px; color: #f7931a; }
+  #note { left: 120px; top: 150px; font: 700 46px InterTight; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 18px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="k">Market value, as we record</div>
+<div class="abs" id="note">About 310 times. Both chains still exist.</div>
+<div class="abs v" id="then"><div class="n" id="tv"></div><div class="l">Bitcoin Cash</div></div>
+<div class="abs v" id="now"><div class="n" id="nv"></div><div class="l">Bitcoin</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, flag, blob, rod, PIECE, HEX, mix, show, pin, wipe } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 40, lamp: [-1.5, 13, 0], angle: 0.98, penumbra: 0.8, power: 0.85, ambient: 0.34, mapSeed: 37, fog: [26, 70], motes: 0 });
+const { scene, camera, composer } = R;
+R.lamp.shade.visible = false;
+
+const THEN = 3.93, NOW = 1220, RB = 5.6, RS = RB / Math.sqrt(NOW / THEN);   // same outline, areas 310 : 1
+const N = 96, b = blob(7, N, 0.1);
+function land(rad, color, x, z, yy, rim = color) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < N; i++) { const th = i / N * Math.PI * 2; s[i ? "lineTo" : "moveTo"](rad * b[i] * Math.cos(th), rad * b[i] * Math.sin(th)); }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: yy, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, [new THREE.MeshStandardMaterial({ color, roughness: 0.8, emissive: color, emissiveIntensity: 0.1 }),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: rim, emissiveIntensity: 0.9 })]);
+  m.position.set(x, 0.01, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  return m;
+}
+const BX = 3.4, BZ = -0.6, SX = -7.2, SZ = 1.2;
+const big = land(RB, "#4d2b07", BX, BZ, 0.12, HEX.orange), small = land(RS, HEX.green, SX, SZ, 0.05);
+const fBig = flag(scene, { h: 2.4, w: 1.5, ht: 0.8, color: HEX.orange, amp: 0.06 }); fBig.position.set(BX + 1.6, 0.12, BZ - 3.4);
+const fSm = flag(scene, { h: 2.4, w: 1.5, ht: 0.8, color: HEX.green, amp: 0.06 }); fSm.position.set(SX, 0.05, SZ); fSm.scale.setScalar(0.28);
+// dashed border between the two
+const dashes = [];
+for (let i = 0; i < 26; i++) dashes.push(rod(scene, "#f5f3ee", 0.03, 0.3));
+const bx = (z) => -4.6 + 0.5 * Math.sin(z * 0.45) + 0.06 * z;
+const P = new THREE.Vector3();
+const fmt = (v, d) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+function renderAt(t) {
+  const out = ease((t - 0.5) / 1.7), dr = Math.max(0, t - 2.2);
+  camera.position.set(mix(SX + 0.4, -0.2, out) + 0.1 * dr, mix(1.5, 14, out) + 0.1 * dr, mix(SZ + 2.6, 12.5, out) + 0.05 * dr);
+  camera.up.set(0, 1, 0); camera.lookAt(mix(SX, -0.6, out) + 0.05 * dr, mix(0.3, 0, out), mix(SZ, 0.2, out));
+  R.lamp.set(-1.5 + 0.5 * Math.sin(t * 0.7), 0, mix(SX, -1, out) + 0.7 * Math.sin(t * 0.7), mix(SZ, 0, out), ease(t / 0.6));
+  fBig.wave(t, 1, 0); fSm.wave(t, 1, 2);
+  dashes.forEach((d, i) => {
+    const z0 = -12 + i * 0.95, a = ease((t - 1.2 - i * 0.03) / 0.4);
+    d.visible = a > 0;
+    d.span([bx(z0), 0.04, z0], [bx(z0 + 0.55 * a), 0.04, z0 + 0.55 * a]);
+  });
+  R.update(t); composer.render();
+  const $ = (id) => document.getElementById(id);
+  show($("k"), ease(t / 0.5), 0);
+  const c1 = easeOut((t - 0.3) / 1.2), c2 = easeOut((t - 1.1) / 1.3);
+  $("tv").textContent = "$" + fmt(THEN * c1, 2) + "B";
+  $("nv").textContent = "$" + fmt(Math.round(NOW * c2), 0) + "B";
+  P.set(SX, 0.82, SZ); pin($("then"), camera, P, 0, -8); $("then").style.opacity = ease((t - 0.25) / 0.4);
+  P.set(BX, 0.12, BZ + 1.2); pin($("now"), camera, P, 0, 0); $("now").style.opacity = ease((t - 1.3) / 0.5);
+  wipe($("note"), ease((t - 1.7) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

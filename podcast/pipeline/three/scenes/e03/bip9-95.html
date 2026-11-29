@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8"><title>bip9-95</title>
+<!-- A tall panel of lamps fills from the bottom to an orange rail drawn across the wall at 95% of its height.
+     The headline rides in along that rail on a trolley and swings to rest. Camera trucks right. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, grit, words, mono, lampField, col, sstep, mix, std, box, cyl, G, O, P } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "BIP 9 · the miners' switch", date: "November 15, 2016 → November 15, 2017", headline: "95% of blocks must signal." };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.5, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#070908", glows: [] });
+const wt = grit("#161a18", { n: 9000, seams: 0, a: 0.08 }); wt.repeat.set(5, 2.5);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: wt, color: "#b9c9c0" })); wall.position.z = -0.6; scene.add(wall);
+
+// lamp panel
+const COLS = 24, ROWS = 40, S = 0.16, PX = 4.7, PY0 = -2.4, N = COLS * ROWS, NEED = 38 * COLS;
+const board = box(COLS * S + 0.5, ROWS * S + 0.5, 0.3, new THREE.MeshBasicMaterial({ color: "#0d100f" })); board.position.set(PX, PY0 + (ROWS - 1) * S / 2, -0.25); scene.add(board);
+const edge = box(COLS * S + 0.62, ROWS * S + 0.62, 0.2, new THREE.MeshBasicMaterial({ color: "#232927" })); edge.position.set(PX, PY0 + (ROWS - 1) * S / 2, -0.36); scene.add(edge);
+const L = lampField(N, { r: 0.052, seg: 8 }); scene.add(L.mesh);
+const order = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const cc = r % 2 ? COLS - 1 - c : c, i = r * COLS + c;
+  L.put(i, PX + (cc - (COLS - 1) / 2) * S, PY0 + r * S, 0); order.push({ r, c: cc });
+}
+const YL = PY0 + 37.5 * S;
+// the 95% rail across the whole wall
+const railM = new THREE.MeshBasicMaterial({ color: O });
+const rail = box(60, 0.07, 0.07, railM); rail.position.set(0, YL, 0.4); scene.add(rail);
+for (let i = -8; i <= 8; i++) { const br = box(0.05, 0.3, 0.9, new THREE.MeshBasicMaterial({ color: "#2a2f2d" })); br.position.set(i * 3.4 + 1.1, YL + 0.02, -0.1); scene.add(br); }
+
+// the sign on its trolley
+const sign = new THREE.Group(); sign.position.set(0, YL, 0.4); scene.add(sign);
+const SX = -6.5;
+const kick = mono(spec.kicker); kick.group.position.set(SX, -0.95, 0); sign.add(kick.group);
+const head = words("95% of blocks\nmust signal.", { size: 0.98, lineH: 1.1 }); head.group.position.set(SX, -1.95, 0); sign.add(head.group);
+const date = mono(spec.date, { color: P, size: 0.3 }); date.group.position.set(SX, -1.95 - head.step - 0.95, 0); sign.add(date.group);
+const rodM = new THREE.MeshBasicMaterial({ color: "#6d7772" });
+for (const x of [SX + 0.5, SX + head.w - 0.5]) {
+  const rod = cyl(0.022, 1.2, rodM, 6); rod.position.set(x, -0.6, -0.02); sign.add(rod);
+  const tr = box(0.34, 0.2, 0.16, new THREE.MeshBasicMaterial({ color: "#8b938f" })); tr.position.set(x, 0.02, 0); sign.add(tr);
+}
+const bar = box(head.w + 0.3, 0.035, 0.035, rodM); bar.position.set(SX + head.w / 2, -1.2, -0.02); sign.add(bar);
+
+const cg = col(G), cw = col("#eafff2"), tmp = new THREE.Color();
+function renderAt(t) {
+  const p = clamp((t - 0.4) / 4.6), lit = Math.floor(NEED * (1 - Math.pow(1 - p, 1.8)));
+  const hit = sstep(5.0, 5.25, t);
+  for (let i = 0; i < N; i++) {
+    const { r, c } = order[i];
+    if (i < lit) {
+      const head = clamp(1 - (lit - i) / 30) * (1 - hit);
+      const b = 1.12 + 0.22 * Math.sin(t * 2.2 - r * 0.38 + c * 0.21) + 0.5 * hit * Math.max(0, Math.sin(t * 1.3 - r * 0.2));
+      tmp.copy(cg).lerp(cw, head); L.tint(i, tmp, b + head * 1.5);
+    } else L.tint(i, cg, 0.07 + (i >= NEED ? 0.02 * Math.sin(t * 3 + i) : 0));
+  }
+  L.commit();
+  railM.color.copy(col(O)).multiplyScalar(1 + 1.6 * hit * (0.55 + 0.45 * Math.sin((t - 5) * 5)) * Math.exp(-(t - 5.1) * 0.25));
+
+  const arrive = easeOut((t - 0.15) / 1.5);
+  sign.position.x = mix(-15, 0, arrive);
+  const s = t - 1.25;
+  sign.rotation.z = (s > 0 ? 0.075 * Math.exp(-1.5 * s) * Math.sin(5.2 * s) : -0.05 * (1 - arrive) * 6 * arrive) + 0.004 * Math.sin(t * 1.3);
+
+  const q = t / 8.5, cx = mix(-1.5, 0.85, q);
+  camera.position.set(cx, 0.35 + 0.1 * Math.sin(q * 3), 14);
+  camera.lookAt(cx * 0.72, 0.25, 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

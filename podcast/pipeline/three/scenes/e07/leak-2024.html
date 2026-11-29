@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>leak-2024</title>
+<!-- A pane of reeded (fluted) glass scrambles what is behind it; the ribs relax in a slanted sweep and the report reads through. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { stageA, cv, wrap, fsQuad, cityPair, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer } = stageA({ bloom: [0.3, 0.6, 0.8] });
+let U = null;
+
+const FRAG = `
+uniform sampler2D bg, txt; uniform float t;
+void main(){
+  vec2 p0 = vec2(vUv.x * 1920.0, (1.0 - vUv.y) * 1080.0);
+  float z = 1.035 - 0.004 * t;                                   // a slow settle toward the glass
+  vec2 p = (p0 - vec2(960.0, 420.0)) / z + vec2(960.0, 420.0);
+  float rib = 32.0, r = fract(p.x / rib) - 0.5;
+  float s = clamp((t - 0.3) / 2.0, 0.0, 1.0); s = s * s * (3.0 - 2.0 * s);
+  float front = -420.0 + 2900.0 * s + (p.y - 420.0) * 0.45;
+  float A = mix(2.0 + 1.2 * sin(t * 1.1 + p.x * 0.012 + p.y * 0.004), 150.0, smoothstep(-170.0, 170.0, p.x - front));
+  vec2 q = vec2(p.x + r * A, p.y + r * r * A * 0.6);
+  vec2 uv = vec2(q.x / 1920.0, 1.0 - q.y / 1080.0);
+  vec3 back = texture2D(bg, uv * 0.92 + 0.04 + vec2(-t * 0.003, 0.0)).rgb;
+  // a violet lamp behind the pane
+  back = back * 0.55 + vec3(0.17, 0.13, 0.33) * exp(-length((q - vec2(1320.0 + 40.0 * sin(t * 0.5), 300.0)) / vec2(900.0, 560.0)) * 2.2) * (0.9 + 0.1 * sin(t * 2.3));
+  vec4 tx = texture2D(txt, uv);
+  vec3 col = mix(back, tx.rgb, tx.a);
+  float hz = smoothstep(8.0, 90.0, A);
+  col = mix(col, col * 0.7 + vec3(0.03, 0.028, 0.05), hz);
+  col *= 0.8 + 0.2 * cos(r * 6.2832);                           // the flutes
+  col += pow(max(0.0, 1.0 - abs(r + 0.3) * 9.0), 2.0) * vec3(0.05, 0.045, 0.085) * (0.6 + 0.4 * sin(p.y * 0.01 + t * 0.6 + floor(p.x / rib)));
+  // the sash: frame and one mullion low on the pane
+  float fr = step(p.x, 64.0) + step(1856.0, p.x) + step(p.y, 36.0) + step(770.0, p.y) * step(p.y, 800.0);
+  float bev = step(p.x, 70.0) + step(1850.0, p.x) + step(p.y, 42.0) + step(764.0, p.y) * step(p.y, 806.0);
+  col = mix(col, vec3(0.022, 0.02, 0.03), clamp(bev, 0.0, 1.0));
+  col = mix(col, vec3(0.006, 0.006, 0.009), clamp(fr, 0.0, 1.0));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function build() {
+  const [bg] = cityPair(9, 30, 60);
+  const txt = cv(1920, 1080, (g) => {
+    g.fillStyle = UVC; g.font = "500 26px JetBrainsMono"; g.letterSpacing = "1.5px";
+    g.fillText("REPORTED BY COINTELEGRAPH · CONTENTS NOT VERIFIED · CHAINALYSIS: NO COMMENT", 150, 132);
+    g.letterSpacing = "0px"; g.fillStyle = OR; g.font = "50px TBPTwelve"; g.fillText("September 2024", 150, 226);
+    const h = wrap(g, "A leaked Chainalysis video on tracing Monero.", { x: 150, y: 356, maxW: 1560, size: 96, lh: 1.14 });
+    g.fillStyle = "#d9d5cb"; g.font = "600 42px InterTight"; g.letterSpacing = "0px";
+    g.fillText("As described: its own network nodes, logging IP addresses and timing.", 150, h.bottom + 104);
+  });
+  U = { bg: { value: bg }, txt: { value: txt }, t: { value: 0 } };
+  fsQuad(scene, FRAG, U);
+}
+function renderAt(t) {
+  if (!U) build();
+  U.t.value = t;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

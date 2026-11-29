@@ -1,0 +1,318 @@
+# Production data for Episode 5, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker should draw, and one entry
+# per [BROLL] cue.
+
+title: "MakerDAO to Sky: The Stablecoin Machine"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 5
+broll_dir: podcast/build/broll/ep05
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "HIO47": hio/047-makerdao-pt-1-nik-kunkel
+  "HIO48": hio/048-makerdao-pt-2-nik-kunkel
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: tiles
+    title: "What stands behind the machine's dollars"
+    asof: "Sky dashboard (Block Analitica) · Nov 29, 2026"
+    live: true
+    tiles:
+      - { value: "61%", label: "credit lines to allocators", note: "Spark 38% · Grove 20% · Obex 3%" }
+      - { value: "30%", label: "a reserve of USDC", note: "about $2.0B at one address" }
+      - { value: "5%", label: "loans against ether", note: "$367M · 100% of the machine in 2019" }
+
+  - type: steps
+    title: "The savings rate, 2019 to 2026"
+    live: true
+    steps:
+      - "Nov 18, 2019: Dai Savings Rate launches at 2%"
+      - "March 2020: cut to 0% in the crisis"
+      - "August 2023: as high as 8%"
+      - "March 2024: set to 15%, for a while"
+      - "Nov 2026: Sky Savings Rate 3.8% · Dai Savings Rate 1.25%"
+    footnote: "In 2019 the working example on the show was 6%."
+
+  - type: steps
+    title: "Seven parts, 2019 and now"
+    steps:
+      - "Vault: ether only → ether is about 5% of the debt"
+      - "Price feed: 15 feeds, take the median → same design, one-hour delay"
+      - "Auction: bid up from zero → price falls until one buyer takes it"
+      - "Backstop: MKR, never used → fired March 2020; now SKY"
+      - "Peg: one interest-rate lever → a reserve of USDC"
+      - "Savings rate: a plan → live since Nov 2019"
+      - "Off switch: emergency shutdown → disabled May 2025"
+    footnote: "Sources for every line are in the show notes."
+
+# Section names as the audience sees them (cards and YouTube chapters).
+# card: title shows the episode title card instead of a numbered part card.
+sections:
+  "Cover Off": { title: "Cover Off", card: title }
+
+# One entry per [BROLL] marker id in script.md, built into clips by
+# podcast/pipeline/broll.py and cut in under the narration by video.py.
+# Kinds: page (screenshot of a real page), code, video (film), three (3D scene).
+# The three/stock scenes (quote, headline, stat, thennow) are the copy brief for
+# the designers, who replace every one with a bespoke scene.
+broll:
+  # ---- archival pages (all captured headless on 2026-11-29 unless noted)
+  hio47-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/hio/047-makerdao-pt-1-nik-kunkel"
+    url: "thebitcoinpodcast.com · Hashing It Out #47 · MakerDAO pt. 1 - Nik Kunkel"
+    tag: "May 30, 2019"
+    leap: ["MakerDAO", "Kunkel", "stable"]
+    hold: 10
+  hio48-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/hio/048-makerdao-pt-2-nik-kunkel"
+    url: "thebitcoinpodcast.com · Hashing It Out #48 · MakerDAO pt. 2 - Nik Kunkel"
+    tag: "June 5, 2019"
+    leap: ["MakerDAO", "technology", "MKR"]
+  feed-stalls:
+    kind: page
+    capture: "https://research.glassnode.com/what-really-happened-to-makerdao/"
+    url: "research.glassnode.com · What Really Happened To MakerDAO?"
+    tag: "Glassnode · March 17, 2020"
+    leap: ["43%", "Oracles", "Failed"]
+    hold: 14
+  chronicle:
+    kind: page
+    capture: "https://chroniclelabs.org/"
+    url: "chroniclelabs.org"
+    tag: "Chronicle Labs · founder Niklas Kunkel"
+    leap: ["Chronicle", "Verifiable", "Data"]
+  bt-maker:
+    kind: page
+    capture: "https://web.archive.org/web/20201205172925if_/https://blog.makerdao.com/the-market-collapse-of-march-12-2020-how-it-impacted-makerdao/"
+    url: "blog.makerdao.com · The Market Collapse of March 12-13, 2020: How It Impacted MakerDAO"
+    tag: "Maker Foundation · April 1, 2020 · via the Wayback Machine"
+    leap: ["Collapse", "March", "MakerDAO"]
+    hold: 12
+  inca-report:
+    kind: page
+    capture: "https://www.bankless.com/read/news/north-korean-hackers-used-skys-psm-as-an-exit"
+    url: "bankless.com · North Korean Hackers Used Sky's PSM: CoinDesk"
+    tag: "CoinDesk report, republished · November 19, 2026"
+    leap: ["PSM", "Inca", "$518"]
+    hold: 14
+  ssr-now:
+    kind: page
+    capture: "https://info.skyeco.com/"
+    url: "info.skyeco.com · Sky Ecosystem dashboard · Block Analitica"
+    tag: "As we record · November 29, 2026"   # [DATA] re-capture on recording day
+    start_y: 150
+    leap: ["Savings", "3.8%", "Supply"]
+    hold: 10
+  foundation-gone:
+    kind: page
+    capture: "https://decrypt.co/76454/ethereum-defi-pioneer-maker-foundation-is-shutting-down-dao-will-take-over"
+    url: "decrypt.co · Ethereum DeFi Pioneer Maker Foundation Is Shutting Down, DAO Will Take Over"
+    tag: "Decrypt · July 20, 2021"
+    start_y: 120
+    leap: ["Maker", "Foundation", "Shutting"]
+    hold: 12
+  four-entities:
+    kind: page
+    capture: "https://www.theblock.co/post/325096/just-four-entities-account-for-nearly-all-the-votes-to-keep-makerdaos-rebranding-to-sky"
+    url: "theblock.co · Just four entities account for nearly all the votes to keep MakerDAO's rebranding to Sky"
+    tag: "The Block · November 7, 2024"
+    start_y: 60
+    leap: ["four", "entities", "votes"]
+  sp-rating:
+    kind: page
+    capture: "https://www.theblock.co/post/366106/sp-global-sky-protocol"
+    url: "theblock.co · S&P Global gives Sky Protocol 'B-' credit rating, citing centralization and liquidity risks"
+    tag: "The Block · August 7, 2025"
+    start_y: 60
+    leap: ["B-", "centralization", "S&P"]
+    hold: 16
+  esm-docs:
+    kind: page
+    capture: "https://developers.skyeco.com/archive/shutdown/emergency-shutdown/"
+    url: "developers.skyeco.com · archive · Emergency Shutdown"
+    tag: "Sky developer documentation · marked deprecated"
+    leap: ["Emergency", "Shutdown", "Deprecated"]
+    hold: 16
+  freeze-debate:
+    kind: page
+    capture: "https://decrypt.co/248173/christensen-sky-governance-freeze-function-debate"
+    url: "decrypt.co · Christensen Balances New Sky Governance With User Choice Amid Freeze Function Debate"
+    tag: "Decrypt · September 6, 2024"
+    start_y: 120
+    leap: ["Freeze", "Function", "Christensen"]
+    hold: 14
+  genius-act:
+    kind: page
+    capture: "https://www.congress.gov/119/plaws/publ27/PLAW-119publ27.htm"
+    url: "congress.gov · Public Law 119-27 · the GENIUS Act"
+    tag: "Approved July 18, 2025"
+    leap: ["stablecoins", "119-27", "July"]
+    hold: 12
+  rank:
+    kind: page
+    capture: "https://defillama.com/stablecoins"
+    url: "defillama.com/stablecoins"
+    tag: "As we record · November 29, 2026"   # [DATA] re-capture on recording day
+    leap: ["Tether", "Dai", "USDS"]
+    hold: 10
+
+  # ---- code (open-source contracts; AGPL-3.0)
+  median-code:
+    kind: code
+    hold: 14   # "Fifteen feeds, and keep the one in the middle…" through "…stores the middle one."
+    download: "https://raw.githubusercontent.com/makerdao/median/master/src/median.sol"
+    lines: [109, 126]
+    notes: { 111: "① who signed this price?", 113: "② the signer must be an approved feed", 117: "③ prices must arrive sorted", 125: "④ keep the middle one" }
+    url: "github.com/sky-ecosystem/median · median.sol · poke()"
+    tag: "Maker's oracle contract · AGPL-3.0"
+  flip-code:
+    kind: code
+    hold: 12   # "Here is the auction contract…" through "…nothing before it."
+    download: "https://raw.githubusercontent.com/makerdao/dss/1.0.1/src/flip.sol"
+    lines: [131, 147]
+    notes: { 137: "① never more than the debt owed", 138: "② the price rule: beat the bid before you", 139: "③ by 5%. Five percent more than zero is still zero", 146: "④ then a countdown starts" }
+    url: "github.com/sky-ecosystem/dss · tag 1.0.1 · flip.sol · tend()"
+    tag: "Multi-Collateral Dai, as launched · 2019"
+  usds-code:
+    kind: code
+    hold: 16   # "Here is the USDS code…" through "…the original version."
+    download: "https://raw.githubusercontent.com/sky-ecosystem/usds/master/src/Usds.sol"
+    lines: [73, 111]
+    notes: { 73: "① who may replace this code: anyone governance authorizes", 107: "② transfer", 108: "③ checks the address", 110: "④ checks the balance. No blocklist." }
+    url: "github.com/sky-ecosystem/usds · Usds.sol"
+    tag: "USDS token contract · 2024"
+
+  # ---- film (public domain)
+  watch-open:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/0/0c/HowaWatchWork1949.ogv"
+    start: 95    # the watch case and movement, early reel: check the frame on first build
+    hold: 12
+    url: "How a Watch Works · Jam Handy Organization for Hamilton Watch Company · Wikimedia Commons"
+    tag: "Public domain · 1949"
+  watch-close:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/0/0c/HowaWatchWork1949.ogv"
+    start: 600   # the gear train running: check the frame on first build
+    url: "How a Watch Works · Jam Handy Organization for Hamilton Watch Company · Wikimedia Commons"
+    tag: "Public domain · 1949"
+
+  # ---- graphics: stock-scene specs, the copy brief for the bespoke scenes
+  # Cover Off
+  n-80m:
+    { kind: three, scene: stat, hold: 8, kicker: "Spring 2019 · Nik Kunkel on Hashing It Out", value: 80, prefix: "", suffix: "M", decimals: 0, label: "Dai in existence", note: "One collateral: ether", seed: 51 }
+  tn-supply:
+    { kind: three, scene: thennow, hold: 9, kicker: "Dollars the machine stands behind", then: { value: 0.08, prefix: "$", suffix: "B", decimals: 2, label: "May 2019 · Dai" }, now: { value: 6.0, prefix: "$", suffix: "B", decimals: 1, label: "as we record · Dai + USDS [DATA]" }, scale: log, note: "About 75 times" }
+  renamed:
+    { kind: three, scene: headline, hold: 8, kicker: "A new nameplate", date: "August 27, 2024", headline: "MakerDAO becomes Sky.", sub: "Dai gets a successor, USDS. MKR gets one too: SKY." }
+  skeptic:
+    { kind: three, scene: quote, hold: 8, kicker: "A host, at the end of part two", text: "Came in a pure skeptic. Left 75 percent of the way there.", hot: ["skeptic.", "75"], who: "HIO host, paraphrased", when: "Hashing It Out #48 · 2019", mark: false }
+  method:
+    { kind: three, scene: quote, hold: 14, kicker: "The method", text: "How did its builder describe it? What broke? What is bolted in there today?", hot: ["describe", "broke?", "today?"], who: "", when: "", mark: false }
+  # Part One: The Vault
+  vault-math:
+    { kind: three, scene: headline, hold: 12, kicker: "Part one · the vault", date: "2019", headline: "Lock $150 of ether. Create up to 100 Dai.", sub: "A loan with no lender on the other side." }
+  ceiling-100m:
+    { kind: three, scene: headline, hold: 9, kicker: "The 2019 machine", date: "May 2019", headline: "One fuel: ether. Ceiling: 100 million Dai.", sub: "About 80 million Dai in existence, by Kunkel's count." }
+  portfolio:
+    { kind: three, scene: quote, hold: 11, kicker: "The next version, as pitched", text: "Many collaterals, managed like a portfolio: gold, shares, unpaid invoices.", hot: ["portfolio:", "invoices."], who: "Nik Kunkel, paraphrased", when: "2019", mark: false }
+  mcd-live:
+    { kind: three, scene: headline, hold: 6, kicker: "The rebuild", date: "November 18, 2019", headline: "Multi-Collateral Dai goes live.", sub: "The old coin is renamed Sai." }
+  usdc-added:
+    { kind: three, scene: headline, hold: 11, kicker: "A collateral nobody pitched", date: "March 17, 2020", headline: "Holders approve USDC.", sub: "A dollar token issued by a company, Circle." }
+  treasuries:
+    { kind: three, scene: headline, hold: 16, kicker: "Real-world collateral", date: "October 2022 → June 2023", headline: "$500 million into Treasuries and bonds. Then $1.2 billion.", sub: "Not a toy maker's invoice. The debt of the United States government." }
+  eth-share:
+    { kind: three, scene: stat, hold: 9, kicker: "The original fuel · as we record", value: 5, prefix: "", suffix: "%", decimals: 0, label: "of the machine's debt is borrowed against ether", note: "About $367 million [DATA]", seed: 52 }
+  ba-labs:
+    { kind: three, scene: headline, hold: 9, kicker: "BA Labs, Sky's risk adviser", date: "November 12, 2026", headline: "Close the ether vaults to new borrowing.", sub: "On chain today, their ceilings read zero." }
+  allocators:
+    { kind: three, scene: quote, hold: 14, kicker: "Where the debt sits now", text: "Six-tenths: credit to allocators. Three-tenths: a reserve of USDC.", hot: ["allocators.", "USDC."], who: "Sky dashboard", when: "Nov 29, 2026 [DATA]", mark: false }
+  # Part Two: The Price Feed
+  blind:
+    { kind: three, scene: quote, hold: 12, kicker: "Part two · the price feed", text: "A blockchain cannot see a market. Something has to tell it.", hot: ["cannot", "see"], who: "", when: "", mark: false }
+  one-hour:
+    { kind: three, scene: headline, hold: 9, kicker: "The safety catch", date: "Oracle Security Module", headline: "Every price waits one hour.", sub: "Time for vault owners, and governance, to react." }
+  hop-now:
+    { kind: three, scene: stat, hold: 8, kicker: "The ether feed's delay · read on chain as we record", value: 3600, prefix: "", suffix: " s", decimals: 0, label: "one hour", note: "PIP_ETH · hop() [DATA]", seed: 53 }
+  # Part Three: The Auction
+  trigger:
+    { kind: three, scene: quote, hold: 10, kicker: "Part three · the auction", text: "When a vault runs short, the machine seizes the collateral and sells it.", hot: ["seizes", "sells"], who: "", when: "", mark: false }
+  three-percent:
+    { kind: three, scene: headline, hold: 10, kicker: "The sale, early 2019", date: "Single-Collateral Dai", headline: "A fixed price: 3% under the feed.", sub: "First come, first served. An auction was about to replace it." }
+  who-shows-up:
+    { kind: three, scene: quote, hold: 12, kicker: "A host, on the spot", text: "It does depend on the nature of the participants in the auction.", hot: ["participants"], who: "HIO host", when: "Hashing It Out #47 · 2019", mark: true }
+  black-thursday:
+    { kind: three, scene: headline, hold: 7, kicker: "Nine months later", date: "March 12, 2020", headline: "Black Thursday.", sub: "Ether: $194 to $111 in one day. Down 43%." }
+  n-1462:
+    { kind: three, scene: stat, hold: 12, kicker: "March 12–13, 2020 · Whiterabbit's count", value: 1462, prefix: "", suffix: "", decimals: 0, label: "of 3,994 liquidations went for zero Dai", note: "About $8.3 million of ether", seed: 54 }
+  record-over:
+    { kind: three, scene: quote, hold: 14, kicker: "Maker's own review · April 1, 2020", text: "A collateral auction shortfall amounting to approximately 5.4M+ Dai.", hot: ["5.4M+"], who: "Maker Foundation", when: "April 1, 2020", mark: true }
+  liq2:
+    { kind: three, scene: headline, hold: 14, kicker: "The replacement · Liquidations 2.0", date: "April 19, 2021", headline: "Start high. Drop the price until someone buys.", sub: "A Dutch auction: it needs one buyer, not a crowd." }
+  # Part Four: The Backstop
+  mkr-role:
+    { kind: three, scene: quote, hold: 12, kicker: "Part four · the backstop", text: "MKR holders set the dials and collect the fees. They also stand behind the losses.", hot: ["losses."], who: "", when: "", mark: false }
+  debt-auction:
+    { kind: three, scene: headline, hold: 14, kicker: "The backstop fires", date: "March 19–28, 2020", headline: "20,980 new MKR sold for 5.3 million Dai.", sub: "106 auctions. Paradigm won 72 of them, per The Block." }
+  who-paid:
+    { kind: three, scene: quote, hold: 14, kicker: "Who paid", text: "Dai holders: nothing. MKR holders: dilution. Vault owners whose ether sold for zero: the most.", hot: ["nothing.", "dilution.", "most."], who: "", when: "", mark: false }
+  sky-token:
+    { kind: three, scene: headline, hold: 14, kicker: "A new nameplate on the backstop", date: "Since September 2024", headline: "1 MKR = 24,000 SKY.", sub: "About 82,600 MKR not yet traded in, as we record [DATA]" }
+  tn-cushion:
+    { kind: three, scene: thennow, hold: 16, kicker: "Backstop token value per dollar issued", then: { value: 8.1, prefix: "$", suffix: "", decimals: 2, label: "2019 · MKR ~$650M behind 80M Dai" }, now: { value: 0.18, prefix: "$", suffix: "", decimals: 2, label: "as we record · SKY ~$1.1B behind $6.0B [DATA]" }, scale: log, note: "Collateral is the first line of defense. This is the last." }
+  # Part Five: The Peg
+  one-lever:
+    { kind: three, scene: headline, hold: 14, kicker: "Part five · the peg", date: "May 2019", headline: "One lever: the borrowing rate. 0.5% → 19.5%.", sub: "Dai had been trading at 96 to 98 cents." }
+  bank-pitch:
+    { kind: three, scene: quote, hold: 10, kicker: "The other design", text: "Keep real dollars in a bank. Issue tokens against them.", hot: ["bank."], who: "", when: "", mark: false }
+  psm:
+    { kind: three, scene: headline, hold: 14, kicker: "Bolted on", date: "December 2020", headline: "The Peg Stability Module.", sub: "Dai for USDC, one for one, either direction, while the reserve lasts." }
+  svb:
+    { kind: three, scene: headline, hold: 14, kicker: "The cost", date: "March 11, 2023", headline: "USDC: about 87 cents. Dai: about 88.", sub: "$3.3 billion of USDC's reserves sat at Silicon Valley Bank." }
+  outflow:
+    { kind: three, scene: headline, hold: 14, kicker: "The run", date: "November 19–20, 2026", headline: "$1.69 billion of USDC leaves the reserve in hours.", sub: "USDS supply: $5.2B to $3.2B in two days. ChainCatcher; DefiLlama." }
+  held:
+    { kind: three, scene: stat, hold: 10, kicker: "USDS at its low · November 19, 2026 · CoinGecko hourly", value: 0.996, prefix: "$", suffix: "", decimals: 3, label: "The peg held.", note: "Everyone who left was paid at a dollar", seed: 56 }
+  pocket-now:
+    { kind: three, scene: stat, hold: 7, kicker: "The reserve · as we record", value: 2.0, prefix: "$", suffix: "B", decimals: 1, label: "USDC at one Ethereum address", note: "0x3730…7341 [DATA]", seed: 57 }
+  # Part Six: The Savings Rate
+  six-percent:
+    { kind: three, scene: quote, hold: 14, kicker: "The 2019 pitch", text: "Why don't we like give people 6% interest annually just for holding Dai?", hot: ["6%"], who: "Nik Kunkel", when: "Hashing It Out #48 · 2019", mark: true }
+  dsr-launch:
+    { kind: three, scene: headline, hold: 9, kicker: "Dai Savings Rate", date: "November 2019 → March 2020", headline: "Launched at 2%. Cut to zero in the crisis.", sub: "" }
+  dsr-eight:
+    { kind: three, scene: headline, hold: 10, kicker: "Its moment", date: "August 2023 · March 2024", headline: "As high as 8%. Then, for a while, 15%.", sub: "Once Treasury bills started paying." }
+  who-funds:
+    { kind: three, scene: quote, hold: 12, kicker: "Where the interest comes from", text: "2019 drawing: people borrowing against ether. 2023: mostly government debt.", hot: ["ether.", "government", "debt."], who: "2023 per Blockworks", when: "", mark: false }
+  # Part Seven: The Off Switch
+  hard-to-see:
+    { kind: three, scene: quote, hold: 10, kicker: "Part seven · the off switch", text: "Who can stop this machine, or change it?", hot: ["stop", "change"], who: "", when: "", mark: false }
+  esm-now:
+    { kind: three, scene: stat, hold: 8, kicker: "Emergency shutdown trigger · read on chain as we record", value: 0, prefix: "", suffix: "∞", decimals: 0, label: "MKR needed to trigger it: set to the maximum", note: "ESM · min() = 2^256 − 1 [DATA]", seed: 59 }
+  turnout-2019:
+    { kind: three, scene: stat, hold: 10, kicker: "Biggest vote so far · May 2019, per Kunkel", value: 185000, prefix: "", suffix: " MKR", decimals: 0, label: "of 1,000,000 voted", note: "The venture funds had not started voting", seed: 58 }
+  circle-switch:
+    { kind: three, scene: quote, hold: 16, kicker: "Back to part five", text: "Circle can freeze that address. It cannot freeze only a portion of it. It has not done so.", hot: ["freeze", "not"], who: "CoinDesk", when: "Nov 19, 2026", mark: false }
+  fall-in-love:
+    { kind: three, scene: quote, hold: 10, kicker: "On regulators · 2019", text: "I think they're going to fall in love with it.", hot: ["fall", "in", "love"], who: "Nik Kunkel", when: "Hashing It Out #48 · 2019", mark: true }
+  # Cover Back On
+  recap-a:
+    { kind: three, scene: quote, hold: 16, kicker: "Back in the case · 1, 2, 3", text: "Vault: ether is a sliver. Feed: the 2019 design. Auction: replaced.", hot: ["sliver.", "replaced."], who: "", when: "", mark: false }
+  recap-b:
+    { kind: three, scene: quote, hold: 14, kicker: "Back in the case · 4, 5, 6", text: "Backstop: fired once, thinner now. Peg: someone else's dollars. Savings rate: as drawn.", hot: ["thinner", "someone", "else's"], who: "", when: "", mark: false }
+  recap-c:
+    { kind: three, scene: quote, hold: 9, kicker: "Back in the case · 7", text: "The old off switch is disconnected. A different one, at Circle, sits within reach of the reserve.", hot: ["disconnected.", "Circle,"], who: "", when: "", mark: false }
+  last-quarter:
+    { kind: three, scene: quote, hold: 12, kicker: "The host who left 75 percent convinced", text: "I always leave that little bit extra, because I got more to learn.", hot: ["more", "to", "learn."], who: "HIO host, lightly condensed", when: "Hashing It Out #48 · 2019", mark: false }
+  one-line:
+    { kind: three, scene: quote, hold: 9, kicker: "One piece of advice", text: "Know what stands behind your dollar token. Know who can switch it off.", hot: ["behind", "off."], who: "", when: "", mark: false }
+  notes:
+    { kind: three, scene: headline, hold: 10, kicker: "Sources", date: "In the show notes", headline: "Every figure, with a link.", sub: "Next time: Ethereum's rollups." }

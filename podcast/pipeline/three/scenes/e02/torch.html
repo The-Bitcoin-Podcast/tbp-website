@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>torch: sparks around the world</title>
+<!-- The curve of a dotted globe fills the lower frame. A spark is relayed hop by hop along its limb, lighting the
+     headline (set on an arc above the horizon) as it passes, goes over the edge and comes back round. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+  #k { left: 0; width: 1920px; text-align: center; top: 92px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #date { left: 0; width: 1920px; text-align: center; top: 134px; font: 500 30px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; }
+  #sub { font: 700 32px InterTight; padding-left: 18px; }
+  #sub::before { content: ""; position: absolute; left: 0; top: 14px; width: 9px; height: 9px; border-radius: 50%; background: #f7931a; }
+  svg { position: absolute; inset: 0; }
+  text { font: 800 67px InterTight; letter-spacing: .005em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080"><path id="arcp" fill="none" d="M0 0"/>
+  <text xml:space="preserve" id="txt"><textPath href="#arcp" startOffset="50%" text-anchor="middle" id="tp"></textPath></text></svg>
+<div class="a" id="k"></div>
+<div class="a" id="date"></div>
+<div class="a" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, makeStage, ready } from "../stage.js";
+import { VOLT, V, $, night, Bolt, boltPath, glow, toScreen } from "./_C-kit.js";
+
+const spec = params({ kicker: "The Lightning Torch", date: "January 19 – April 2019",
+  headline: "One payment, passed hand to hand around the world.", sub: "Started by Hodlonaut." });
+$("k").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const NS = "http://www.w3.org/2000/svg";
+const chars = [...spec.headline].map((ch) => { const s = document.createElementNS(NS, "tspan"); s.textContent = ch; s.setAttribute("fill-opacity", 0); $("tp").append(s); return s; });
+
+const { scene, camera, composer } = makeStage({ fov: 12, shift: 0, bloom: [0.9, 0.6, 0.3] });
+night(scene, [[960, 700, 1100, "111,183,255", 0.12], [960, 1000, 700, "247,147,26", 0.06]]);
+const R = 12, CEN = V(0, -11, 0);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(R * 0.994, 96, 64), new THREE.ShaderMaterial({
+  vertexShader: "varying vec3 n; varying vec3 v; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); n = normalize(normalMatrix*normal); v = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }",
+  fragmentShader: "varying vec3 n; varying vec3 v; void main(){ float f = pow(1.-max(dot(normalize(n),normalize(v)),0.),3.6); gl_FragColor = vec4(vec3(.022,.026,.036)+vec3(.44,.72,1.)*f*.34,1.); }" }));
+ball.position.copy(CEN); scene.add(ball);
+const tilt = new THREE.Group(); tilt.position.copy(CEN); tilt.rotation.z = 0.22; tilt.rotation.x = 0.12; scene.add(tilt);
+const spin = new THREE.Group(); tilt.add(spin);
+{ // graticule of dots
+  const p = [];
+  const put = (la, lo) => p.push(R * Math.cos(la) * Math.sin(lo), R * Math.sin(la), R * Math.cos(la) * Math.cos(lo));
+  for (let m = 0; m < 48; m++) for (let i = 1; i < 120; i++) put(-Math.PI / 2 + Math.PI * i / 120, m / 48 * 6.2832);
+  for (let q = 1; q < 24; q++) for (let i = 0; i < 300; i++) put(-Math.PI / 2 + Math.PI * q / 24, i / 300 * 6.2832);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  spin.add(new THREE.Points(g, new THREE.PointsMaterial({ color: "#6d86a6", size: 2.6, sizeAttenuation: false })));
+}
+const W = -0.05;                                     // the world turns under the relay
+const tiltQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0, 0.22));
+const qAt = (t) => tiltQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), W * t));
+const dir = (th) => V(Math.sin(th), Math.cos(th), 0.3).normalize();
+const at = (th, lift = 1.012) => dir(th).multiplyScalar(R * lift).add(CEN);
+
+// the relay: two laps of hops along the limb
+const HOP = 0.2, STEP = 0.14;
+const laps = [{ t0: 0.4, th0: -0.52, n: 16 }, { t0: 5.3, th0: -1.62, n: 17 }];
+const nodes = [];
+for (const lap of laps) for (let i = 0; i <= lap.n; i++) nodes.push({ T: lap.t0 + i * HOP, th: lap.th0 + i * STEP, lap });
+for (const nd of nodes) nd.local = dir(nd.th).multiplyScalar(R * 1.012).applyQuaternion(qAt(nd.T).invert());
+const marks = nodes.map(() => glow(scene, "#f7931a", 0.5));
+const flame = glow(scene, "#f7931a", 2.4), core = glow(scene, "#fff1d6", 0.7), arc = new Bolt(scene, 12);
+const _q = V();
+
+function renderAt(t) {
+  camera.position.set(0.5 * Math.sin(t * 0.22), 0.3, 52 - 0.3 * t);
+  camera.lookAt(0, 0, 0);
+  spin.rotation.y = W * t;
+  const q = qAt(t);
+  let fpos = null, from = null, f = 0;
+  nodes.forEach((nd, i) => {
+    const age = t - nd.T, m = marks[i];
+    _q.copy(nd.local).applyQuaternion(q).add(CEN); m.position.copy(_q);
+    const a = age < 0 ? 0 : 0.35 + 0.65 * Math.exp(-age * 1.2);
+    m.material.opacity = a; m.scale.setScalar(0.3 + 0.5 * a);
+    const nx = nodes[i + 1];
+    if (age >= 0 && age < HOP && nx && nx.lap === nd.lap) {
+      f = age / HOP; const e = f * f * (3 - 2 * f);
+      fpos = at(nd.th + (nx.th - nd.th) * e, 1.012 + 0.045 * Math.sin(Math.PI * f)); from = m.position.clone();
+    }
+  });
+  const lit = fpos ? 1 : 0;
+  if (fpos) { flame.position.copy(fpos); core.position.copy(fpos); }
+  flame.material.opacity = lit; core.material.opacity = lit;
+  flame.scale.setScalar(2.2 + 0.5 * rnd(Math.floor(t * 30), 2)); core.scale.setScalar(0.7);
+  arc.set(fpos ? boltPath(from, fpos, Math.floor(t * 30), 0.22, 3, 0.1) : [], 0.022, camera, lit * 0.9);
+  composer.render();
+
+  // the headline's arc follows the globe's limb
+  let d = "";
+  for (let i = 0; i <= 44; i++) { const [x, y] = toScreen(camera, at(-0.8 + 1.6 * i / 44, 1.088)); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+  $("arcp").setAttribute("d", d);
+  const n = chars.length;
+  chars.forEach((s, i) => {
+    const age = t - (0.45 + (i / (n - 1)) * 1.8);
+    const a = clamp(age / 0.12), hot = clamp(1 - age / 0.5);
+    s.setAttribute("fill-opacity", a);
+    s.setAttribute("fill", `rgb(${Math.round(245 + 10 * hot)},${Math.round(243 - 70 * hot)},${Math.round(238 - 190 * hot)})`);
+  });
+  $("txt").style.filter = "drop-shadow(0 2px 10px rgba(0,0,0,.9))";
+  $("k").style.opacity = ease(t / 0.4); $("date").style.opacity = ease((t - 0.2) / 0.4);
+  const [sx, sy] = toScreen(camera, _q.copy(nodes[0].local).applyQuaternion(q).add(CEN));
+  $("sub").style.left = `${sx - 4}px`; $("sub").style.top = `${Math.min(sy + 22, 688)}px`; $("sub").style.opacity = ease((t - 0.5) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

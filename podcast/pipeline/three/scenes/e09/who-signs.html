@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>who-signs</title>
+<!-- Seen from straight above: a line-marking cart chalks the question onto the bare ground, then walks the
+     boundary of the escrow around it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #date { font: 500 30px JetBrainsMono; color: #5ee7ff; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker"></div>
+<div class="m" id="date"></div>
+<script type="module">
+import { THREE, V, CY, OR, PAPER, TW, clamp, ease, easeOut, rnd, pin, start, site, stake, tufts, pebbles, std, flat, box, cyl, plate, fit, $ } from "./_B-kit.js";
+
+const spec = { kicker: "Item two", date: "The escrow", headline: "Who approves a withdrawal?" };
+const LINES = ["Who approves a", "withdrawal?"];
+
+start(() => {
+  const { scene, camera, composer, renderer } = site({ fov: 36, key: [-8, 7, -6], keyI: 3, hemi: 0.7, span: 16, grid: 0 });
+  renderer.localClippingEnabled = true;
+  $("kicker").textContent = spec.kicker; $("date").textContent = spec.date;
+  const ZL = 1.5, BX = 6.2, ZT = -1.42, ZB = 1.72, ROWZ = [-0.5, 0.82], TX = -5.6, PPU = 120, FH = 1.16;
+  tufts(scene, 420, 16, 21, (x, z) => !(Math.abs(x) < BX + 0.5 && z > ZT - 0.5 && z < ZB + 0.5));
+  pebbles(scene, 260, 14);
+  [[-BX, ZT], [BX, ZT], [BX, ZB], [-BX, ZB]].forEach(([x, z], i) => { const s = stake({ h: 0.9, w: 0.12, band: CY }); s.position.set(x + Math.sign(x) * 0.22, 0, z + (z > 0 ? 0.22 : -0.22)); scene.add(s); });
+
+  // the chalked words: each row is a plate on the ground, uncovered by a clipping plane that follows the cart
+  const rows = LINES.map((txt, i) => {
+    let wpx = 0;
+    const m = plate(11.6, 1.3, PPU, (g, w, h) => {
+      const size = fit(g, [txt], TW, FH * PPU, w - 20);
+      g.font = TW(size); g.textBaseline = "middle"; g.fillStyle = "#cbc9c2"; g.fillText(txt, 6, h / 2 + 4);
+      wpx = g.measureText(txt).width + 6;
+      g.globalCompositeOperation = "destination-out";
+      for (let k = 0; k < 5200; k++) { g.fillStyle = `rgba(0,0,0,${0.25 + rnd(k, i + 1) * 0.5})`; g.fillRect(rnd(k, i + 7) * w, rnd(k, i + 9) * h, 1 + rnd(k, 3) * 3, 1 + rnd(k, 4) * 2); }
+    }, { alpha: true });
+    m.rotation.x = -Math.PI / 2; m.position.set(TX + 5.8, 0.02, ROWZ[i]);
+    const cp = new THREE.Plane(V(-1, 0, 0), 0); m.material.clippingPlanes = [cp];
+    scene.add(m);
+    return { cp, x0: TX, x1: TX + wpx / PPU + 0.15, z: ROWZ[i] };
+  });
+
+  // the cart: hopper on two wheels with a long handle, lit low so it throws a long shadow
+  const cart = new THREE.Group(); scene.add(cart);
+  const body = box(0.62, 0.34, 0.8, std(OR, { emissive: OR, emissiveIntensity: 0.35 })); body.position.y = 0.3; cart.add(body);
+  const lid = box(0.5, 0.06, 0.6, std("#1b1b1a")); lid.position.y = 0.5; cart.add(lid);
+  [-0.38, 0.38].forEach((x) => { const w = cyl(0.2, 0.09, std("#1b1b1a"), 16); w.rotation.z = Math.PI / 2; w.position.set(x, 0.2, 0.1); cart.add(w); });
+  [-0.24, 0.24].forEach((x) => { const h = box(0.045, 0.045, 1.5, std("#c9c5bb")); h.position.set(x, 0.72, 1.0); h.rotation.x = 0.33; cart.add(h); });
+  const grip = box(0.6, 0.06, 0.06, std("#c9c5bb")); grip.position.set(0, 0.96, 1.72); cart.add(grip);
+
+  // the escrow boundary, chalked in cyan after the words
+  const P0 = V(rows[1].x1, 0, ZB), pts = [P0, V(BX, 0, ZB), V(BX, 0, ZT), V(-BX, 0, ZT), V(-BX, 0, ZB), P0.clone()];
+  const segs = [], lens = [];
+  for (let i = 0; i < 5; i++) {
+    const a = pts[i], b = pts[i + 1], L = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.085), flat(CY, { transparent: true, opacity: 0.9 }));
+    m.geometry.translate(0.5, 0, 0); m.rotation.set(-Math.PI / 2, 0, 0); m.rotation.order = "YXZ";
+    m.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); m.position.set(a.x, 0.015, a.z);
+    scene.add(m); segs.push(m); lens.push(L);
+  }
+  const total = lens.reduce((x, y) => x + y, 0);
+  const pos = V(0, 0, 0), prev = V(0, 0, 0);
+  function where(t, out) {                      // the cart's position on its whole route
+    const p1 = clamp((t - 0.25) / 0.95), p2 = clamp((t - 1.3) / 0.8), tr = ease((t - 2.1) / 0.45);
+    if (t < 1.2) return out.set(rows[0].x0 + (rows[0].x1 - rows[0].x0) * p1, 0, rows[0].z);
+    if (t < 1.3) return out.set(rows[0].x1, 0, rows[0].z).lerp(V(rows[1].x0, 0, rows[1].z), 0);
+    if (t < 2.1) return out.set(rows[1].x0 + (rows[1].x1 - rows[1].x0) * p2, 0, rows[1].z);
+    if (t < 2.55) return out.set(rows[1].x1, 0, rows[1].z + (ZB - rows[1].z) * tr);
+    let s = (t - 2.55) / 6.3 * total;
+    for (let i = 0; i < 5; i++) { if (s <= lens[i] || i === 4) return out.lerpVectors(pts[i], pts[i + 1], clamp(s / lens[i])); s -= lens[i]; }
+  }
+  const tagAt = V(BX, 0, ZT), kAt = V(-BX, 0, ZT);
+  return (t) => {
+    rows[0].cp.constant = rows[0].x0 + (rows[0].x1 - rows[0].x0) * clamp((t - 0.25) / 0.95);
+    rows[1].cp.constant = rows[1].x0 + (rows[1].x1 - rows[1].x0) * clamp((t - 1.3) / 0.8);
+    let s = (t - 2.55) / 6.3 * total;
+    segs.forEach((m, i) => { const L = clamp(s, 0, lens[i]); m.visible = L > 0.001; m.scale.x = Math.max(L, 0.001); s -= lens[i]; });
+    where(t, pos); where(t - 0.05, prev);
+    cart.position.copy(pos);
+    const dx = pos.x - prev.x, dz = pos.z - prev.z;
+    if (Math.hypot(dx, dz) > 1e-4) cart.rotation.y = Math.atan2(-dx, -dz);
+    cart.visible = t > 0.2;
+    const roll = -0.03 + 0.007 * t;
+    camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+    camera.position.set(0.3 * Math.sin(t * 0.4), 13.6 - 0.11 * t, ZL + 1.5);
+    camera.lookAt(0.3 * Math.sin(t * 0.4) * 0.5, 0, ZL);
+    composer.render();
+    pin($("kicker"), camera, kAt, 26, -50); $("kicker").style.opacity = ease(t / 0.5);
+    pin($("date"), camera, tagAt, -218, -54); $("date").style.opacity = ease((t - 1.9) / 0.5);
+  };
+});
+</script>
+</body>
+</html>

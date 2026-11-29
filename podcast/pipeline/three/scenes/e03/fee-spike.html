@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>fee-spike</title>
+<!-- A fare meter left running on the table: the flag drops, the drums roll up to the fare and the meter keeps ticking. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kick { position: absolute; left: 0; width: 1920px; top: 52px; text-align: center; font: 500 26px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #7fe3a0; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kick">And then the fees came anyway</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, stageE, lights, table, blob, canvasTex, panel, fitFont, motes, std } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ pools: [[0.3, 0.2, 800, "rgba(247,147,26,.10)"], [0.95, 0.8, 700, "rgba(127,227,160,.06)"]] });
+lights(scene, { key: [-4, 8, 9], keyI: 2.2, rim: [8, 5, -6], rimI: 1.0 });
+table(scene, { r: 24 }); blob(scene, 0, 0, 0, 5.5, 0.85);
+
+const m = new THREE.Group(); scene.add(m); m.position.set(0, 2.6, 0);
+const shell = std({ color: "#232422", roughness: 0.42, metalness: 0.75 });
+const trim = std({ color: "#6d6a62", roughness: 0.3, metalness: 0.9 });
+m.add(new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.9, 1.8), shell));
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 0.7, 24), shell); foot.position.y = -2.28; m.add(foot);
+const bezel = new THREE.Mesh(new THREE.BoxGeometry(4.75, 2.0, 0.16), trim); bezel.position.set(-0.45, -0.1, 0.9); m.add(bezel);
+
+// plate above the window
+const plate = panel(5.6, 0.86, canvasTex(1400, 215, (g, w, h) => {
+  g.fillStyle = "#17181a"; g.fillRect(0, 0, w, h); g.strokeStyle = "#4b4a45"; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
+  const px = fitFont(g, "Average fee: about", (p) => `${p}px TBPTwelve`, 150, w - 90);
+  g.fillStyle = K.paper; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Average fee: about", w / 2, h / 2 + px * 0.04);
+}), { transparent: false });
+plate.position.set(0, 1.32, 0.91); m.add(plate);
+// date plate
+const datePlate = panel(3.5, 0.5, canvasTex(980, 140, (g, w, h) => {
+  g.fillStyle = "#0e0f0e"; g.fillRect(0, 0, w, h); g.strokeStyle = "#3d3c38"; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
+  g.font = "500 74px JetBrainsMono"; g.letterSpacing = "6px"; g.fillStyle = K.orange; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("DECEMBER 2017", w / 2, h / 2 + 4);
+}), { transparent: false });
+datePlate.position.set(-1.05, -1.48, 0.91); m.add(datePlate);
+
+// the drum window
+const WW = 1200, WH = 460, COLW = 250, GAP = 24, WX0 = 64, ROWH = 430;
+const wtex = canvasTex(WW, WH); const g = wtex.userData.g;
+const win = panel(4.45, 4.45 * WH / WW, wtex, { transparent: false }); win.position.set(-0.45, -0.1, 0.99); m.add(win);
+g.font = "390px TBPTwelve";
+const SC = {}; for (const ch of "$0123456789.") SC[ch] = Math.min(1, (COLW - 34) / g.measureText(ch).width);
+
+// running parts: the tick wheel, the lamp, the hire flag
+const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 40), [trim, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.6, map: canvasTex(128, 128, (c) => {
+  c.fillStyle = "#77736a"; c.fillRect(0, 0, 128, 128); c.fillStyle = "#151515";
+  for (let i = 0; i < 6; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 3); c.fillRect(-7, -60, 14, 44); c.restore(); }
+  c.beginPath(); c.arc(64, 64, 10, 0, 7); c.fill();
+}) }), trim]);
+wheel.rotation.x = Math.PI / 2; const wheelG = new THREE.Group(); wheelG.add(wheel); wheelG.position.set(2.62, 0.35, 0.95); m.add(wheelG);
+const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), new THREE.MeshBasicMaterial({ color: K.red })); lamp.position.set(2.62, -0.75, 0.98); m.add(lamp);
+const pilot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshBasicMaterial({ color: K.green })); pilot.position.set(2.62, -1.48, 0.95); m.add(pilot);
+const flag = new THREE.Group(); flag.position.set(3.42, 0.55, 0);
+const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 0.12), trim); arm.position.y = 0.75; flag.add(arm);
+const vane = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.08), std({ color: K.orange, roughness: 0.5, metalness: 0.2, emissive: K.orange, emissiveIntensity: 0.25 })); vane.position.set(0, 1.22, 0.1); flag.add(vane);
+m.add(flag);
+const drift = motes(scene, 160, [16, 8, 6], [0, 3, 3]);
+
+function drum(col, ch, y, colr) {
+  const x = WX0 + col * (COLW + GAP) + COLW / 2;
+  g.save(); g.translate(x, y); g.scale(SC[ch], 1); g.fillStyle = colr; g.fillText(ch, 0, 0); g.restore();
+}
+function renderAt(t) {
+  const v = 55 * easeOut((t - 0.45) / 1.75), ones = v % 10, tens = Math.floor(v / 10) + clamp(ones - 9);
+  const done = t >= 2.2, flash = done ? Math.exp(-(t - 2.2) * 2.2) : 0;
+  g.fillStyle = "#070707"; g.fillRect(0, 0, WW, WH);
+  g.font = "390px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "middle";
+  const colr = done ? K.orange : K.paper, cy = WH / 2 + 14;
+  for (let c = 0; c < 4; c++) { g.fillStyle = "#121312"; g.fillRect(WX0 + c * (COLW + GAP), 0, COLW, WH); }
+  drum(0, "$", cy, colr); drum(3, ".", cy, colr);
+  [tens, ones].forEach((p, i) => {
+    const f = Math.floor(p);
+    for (let d = f - 1; d <= f + 2; d++) drum(1 + i, String(((d % 10) + 10) % 10), cy - (d - p) * ROWH, colr);
+  });
+  const sh = g.createLinearGradient(0, 0, 0, WH);
+  sh.addColorStop(0, "rgba(0,0,0,.95)"); sh.addColorStop(0.3, "rgba(0,0,0,0)"); sh.addColorStop(0.7, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.95)");
+  g.fillStyle = sh; g.fillRect(0, 0, WW, WH);
+  g.fillStyle = `rgba(247,147,26,${0.22 * flash})`; g.fillRect(0, 0, WW, WH);
+  g.fillStyle = "#070707"; for (let c = 0; c < 3; c++) g.fillRect(WX0 + c * (COLW + GAP) + COLW, 0, GAP, WH);
+  wtex.needsUpdate = true;
+
+  // the plate's strip light stutters on
+  const on = t < 0.3 ? 0 : t < 0.95 ? (rnd(Math.floor(t * 24), 7) > 0.45 ? 1 : 0.15) : 1;
+  plate.material.color.setScalar(0.1 + 0.9 * on * (0.96 + 0.04 * Math.sin(t * 9)));
+  datePlate.material.color.setScalar(0.08 + 0.92 * ease((t - 1.1) / 0.6));
+  flag.rotation.z = (Math.PI / 2) * easeOut((t - 0.15) / 0.45) * -1 + 0.03 * Math.sin(t * 13) * Math.exp(-Math.max(0, t - 0.6) * 3);
+  wheelG.rotation.z = -(t < 0.45 ? 0 : (t - 0.45) * 5.2 + 3 * easeOut((t - 0.45) / 1.75));
+  lamp.material.color.set(K.red).multiplyScalar(0.25 + 0.75 * (Math.sin(t * 6.5) > 0 ? 1 : 0.1));
+  pilot.material.color.set(K.green).multiplyScalar(0.7 + 0.3 * Math.sin(t * 3));
+  m.position.y = 2.6 + 0.012 * Math.sin(t * 31) * (t > 0.45 ? 1 : 0);         // the motor's hum
+  const p = t / 8.5;
+  camera.position.set(2.6 - 5.0 * ease(p), 2.5 + 0.3 * p, 12.9 - 1.0 * p);
+  camera.lookAt(0.1 - 0.2 * p, 1.72, 0);
+  drift(t);
+  composer.render();
+  document.getElementById("kick").style.opacity = ease((t - 0.2) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -318,9 +318,10 @@ def render(timeline: list[dict], sentences: list[str], cfg: dict, audio: Path, w
         frames = max(1, round(nxt * FPS) - round(t * FPS))
         out = seg_dir / f"seg{i:04d}.mp4"
         if p.suffix == ".png":
-            # a card never sits perfectly still: a slow push-in (about 3% over 10 s, capped at 5%)
+            # a card never sits perfectly still: a slow push-in (about 3% over 10 s, up to 5%), then a
+            # slow ease back out and in again, so a long archive clip never freezes on a still card
             src = ["-loop", "1", "-framerate", str(FPS), "-i", str(p)]
-            push = r"min(1+0.003*on/%d\,1.05)" % FPS
+            push = r"1+0.025*(1-cos(2*PI*on/(%d*40)))" % FPS
             vf = (f"scale={W * 2}:{H * 2},zoompan=z={push}:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d=1:s={W}x{H}:fps={FPS},"
                   f"{fade}")
         else:  # b-roll clip; hold its last frame if the stretch is longer

@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>old-nodes</title>
+<!-- A brick wall with one opening: through it, a crate that fits. A green scan shows the rest of the load, hidden behind the bricks. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  .ln { font-size: 66px; opacity: 1; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, crate, box, tube, bricks, steel, motes, el, at, rnd, W } from "./_B-kit.js";
+await fonts();
+
+// kicker: "Why it was a soft fork" · text: "Old nodes never see the witness. They still see blocks under 1 MB."
+const { scene, camera, composer, spot, renderer } = yard({ fov: 30, lift: 140, hemi: 0.55, key: 4.2 });
+renderer.localClippingEnabled = true;
+spot.position.set(-12, 15, 15); spot.target.position.set(0, 4.5, 0); spot.angle = 0.7;
+
+// the wall, one opening left in it
+const BX = 0.8, BY = 0.3, WIN = { x0: -6.3, x1: -1.1, y0: 2.4, y1: 6.3 };
+const list = [];
+for (let r = 0; r < 42; r++) for (let c = 0; c < 40; c++) {
+  const x = (c - 19.5) * BX + (r % 2 ? BX / 2 : 0), y = r * BY + BY / 2;
+  if (x > WIN.x0 - 0.4 && x < WIN.x1 + 0.4 && y > WIN.y0 && y < WIN.y1) continue;
+  list.push([x, y]);
+}
+const wall = bricks(list.length, [BX, BY, 0.4], 0.62); const m4 = new THREE.Matrix4();
+list.forEach(([x, y], i) => { m4.makeTranslation(x, y, (rnd(i, 7) - 0.5) * 0.03); wall.setMatrixAt(i, m4); });
+scene.add(wall);
+const fr = steel(0x2b302e, 0.5), wc = (WIN.x0 + WIN.x1) / 2, ww = WIN.x1 - WIN.x0, wh = WIN.y1 - WIN.y0;
+box(scene, fr, ww + 1.7, 0.3, 0.56, wc, WIN.y1 + 0.15, 0); box(scene, fr, ww + 1.7, 0.3, 0.56, wc, WIN.y0 - 0.15, 0);
+for (const x of [WIN.x0 - 0.425, WIN.x1 + 0.425]) box(scene, fr, 0.85, wh, 0.56, x, (WIN.y0 + WIN.y1) / 2, 0);
+
+// behind it: the crate an old node sees, on a dock platform, under its own lamp
+const ZB = -3.2, CW = 4.5, CH = 3.5;
+box(scene, steel(0x2a2c2b, 0.7), 14, WIN.y0 + 0.1, 4.4, 1, (WIN.y0 + 0.1) / 2, ZB);
+const cr = crate(CW, CH, 3, { seed: 8 }); cr.position.set(wc, WIN.y0 + 0.1, ZB); scene.add(cr);
+const lamp = new THREE.SpotLight(0xffdfb0, 8, 0, 0.5, 0.7, 0); lamp.position.set(wc + 1, 14, 4.5); lamp.target.position.set(wc, 4, ZB); scene.add(lamp, lamp.target);
+
+// the witness: the rest of the load, drawn as a green trace through the bricks
+const X0 = wc + CW / 2 + 0.1, WW = 5.4, clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), -30);
+const gm = new THREE.MeshBasicMaterial({ color: 0x7fe3a0, transparent: true, depthTest: false, depthWrite: false, clippingPlanes: [clip] });
+const gm2 = gm.clone(); gm2.clippingPlanes = [clip];
+const wit = new THREE.Group(); wit.position.set(X0 + WW / 2, WIN.y0 + 0.1 + CH / 2, ZB); scene.add(wit);
+const bar3 = (m, a, b, r) => { const t3 = tube(wit, m, a, b, r, 5); t3.castShadow = false; t3.renderOrder = 10; };
+const hx = WW / 2, hy = CH / 2, hz = 1.5;
+for (const sy of [-1, 1]) for (const sz of [-1, 1]) bar3(gm, [-hx, sy * hy, sz * hz], [hx, sy * hy, sz * hz], 0.035);
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) bar3(gm, [sx * hx, -hy, sz * hz], [sx * hx, hy, sz * hz], 0.035);
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) bar3(gm, [sx * hx, sy * hy, -hz], [sx * hx, sy * hy, hz], 0.035);
+for (let k = 1; k < 6; k++) { const y = -hy + (k * CH) / 6; bar3(gm2, [-hx, y, hz], [hx, y, hz], 0.018); }
+for (const sx of [-1, 1]) bar3(gm2, [sx * (hx - 0.35), -hy, hz], [sx * (hx - 0.35), hy, hz], 0.018);
+// the scan bar that finds it
+const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 12.6), new THREE.MeshBasicMaterial({ color: 0x7fe3a0, transparent: true })); scene.add(bar);
+const glowL = new THREE.PointLight(0x7fe3a0, 0, 9, 1.3); scene.add(glowL);
+
+const kicker = el("Why it was a soft fork", "kick", "left:108px; top:30px; padding:8px 12px; background:rgba(15,15,15,.72)");
+const l1 = el("Old nodes never see the witness.", "t12 ln c"), l2 = el('They still see blocks under <span class="hot">1 MB.</span>', "t12 ln c");
+const dustAt = motes(scene, 260, [26, 10, 5], [0, 5, 3]);
+
+function renderAt(t) {
+  const q = t / 8.5, cx = -2.4 + 4.0 * q;
+  look(camera, cx, 4.9, 24.5 - 1.5 * q, cx * 0.92, 4.6, 0);
+  // first pass reveals; later passes keep sweeping
+  const pass = t < 2.5 ? clamp((t - 0.3) / 1.9) : ((t - 2.5) / 3.4) % 1;
+  const sx = -16 + 32 * pass, first = t < 2.5;
+  bar.position.set(sx, 6.3, 0.26); bar.material.opacity = (first ? 0.95 : 0.4) * (pass > 0 && pass < 1 ? 1 : 0);
+  glowL.position.set(sx, 4.6, 1.4); glowL.intensity = (first ? 26 : 10) * (pass > 0 && pass < 1 ? 1 : 0);
+  clip.constant = first ? sx : 40;
+  const fl = 0.72 + 0.22 * Math.sin(t * 9.1) * Math.sin(t * 2.3) + (!first && Math.abs(sx - wit.position.x) < 3 ? 0.25 : 0);
+  gm.opacity = fl; gm2.opacity = fl * 0.6;
+  lamp.intensity = 8 + 0.7 * Math.sin(t * 1.3);
+  dustAt(t);
+  composer.render();
+
+  kicker.style.opacity = ease(t / 0.4);
+  at(l1, camera, 0.4, 7.62, 0.2); at(l2, camera, 0.4, 1.3, 0.2);
+  const [bx] = at(null, camera, sx, 4.6, 0.26);
+  for (const l of [l1, l2]) {
+    const r = l.getBoundingClientRect();
+    l.style.clipPath = first ? `inset(-20px ${clamp(r.right - bx, 0, r.width + 40)}px -20px -20px)` : "none";
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

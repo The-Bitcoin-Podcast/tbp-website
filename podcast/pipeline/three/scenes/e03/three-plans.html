@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>three-plans</title>
+<!-- Three flags are driven into the same map, one after another, each flying its own number. Strings run from
+     all three poles to one pin. Low dolly toward them. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #date { left: 120px; top: 124px; font: 46px TBPTwelveCut; color: #7fe3a0; opacity: 0; text-shadow: 0 2px 18px #000; }
+  .cap { font: 700 42px InterTight; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 16px #000, 0 0 30px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="k">July 2017</div>
+<div class="abs" id="date">Three plans, three clocks</div>
+<div class="abs cap" id="c0">The miners,</div>
+<div class="abs cap" id="c1">New York,</div>
+<div class="abs cap" id="c2">and the users.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, army, canvasTex, fit, flag, rod, mapPin, PIECE, HEX, mix, bounce, show, pin, wipe } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 34, lamp: [0, 9.5, 2], angle: 0.9, penumbra: 0.8, power: 0.75, ambient: 0.32, mapSeed: 21, fog: [18, 50] });
+const { scene, camera, composer } = R;
+R.lamp.shade.visible = false;
+
+const FW = 3.55, FH = 1.75;
+function cloth(text, bg, fg, w) {
+  const cw = Math.round(w * 300), T = canvasTex(cw, 525), g = T.g;
+  g.fillStyle = bg; g.fillRect(0, 0, cw, 525);
+  g.strokeStyle = fg; g.globalAlpha = 0.5; g.lineWidth = 8; g.strokeRect(24, 24, cw - 48, 477); g.globalAlpha = 1;
+  g.fillStyle = fg; g.textBaseline = "middle"; g.textAlign = "center";
+  fit(g, text, "TBPTwelve", 400, cw - 130, 330); g.fillText(text, cw / 2, 280);
+  return T.tex;
+}
+const plans = [
+  { text: "95%.", bg: "#d9d4c6", fg: "#16130f", x: -6.1, z: 0.5, w: 3.0 },
+  { text: "80%.", bg: "#7fe3a0", fg: "#0f1a13", x: -2.25, z: 0, w: 3.0 },
+  { text: "August 1st.", bg: "#f7931a", fg: "#1a1005", x: 1.6, z: -0.5, w: 4.3 },
+].map((p, i) => {
+  const f = flag(scene, { h: 4.5, w: p.w, ht: FH, tex: cloth(p.text, p.bg, p.fg, p.w), amp: 0.07 });
+  f.position.set(p.x, 0, p.z);
+  return { ...p, f, s: rod(scene, HEX.red, 0.022, 0.2), cap: document.getElementById("c" + i) };
+});
+const hub = mapPin(scene, HEX.red, 1.8); hub.position.set(0.3, 0, 5.4);
+// a few onlookers behind each flag
+const men = army(scene, 18, PIECE.muted);
+const P = new THREE.Vector3();
+
+function renderAt(t) {
+  camera.position.set(-1.0 + 0.1 * t, 2.9 - 0.03 * t, 13.6 - 0.12 * t);
+  camera.up.set(0, 1, 0); camera.lookAt(-0.15 + 0.01 * t, 2.55, 0);
+  R.lamp.set(0.6 * Math.sin(t * 0.6), 2, 0.8 * Math.sin(t * 0.6), 1.5, ease(t / 0.6));
+  plans.forEach((p, i) => {
+    const t0 = 0.25 + i * 0.5, a = bounce((t - t0) / 0.6), un = easeOut((t - t0 - 0.3) / 0.7);
+    p.f.position.y = (1 - a) * 9; p.f.rotation.z = 0.04 * Math.sin((t - t0) * 9) * Math.exp(-Math.max(0, t - t0 - 0.4) * 3);
+    p.f.wave(t, 0.02 + 0.98 * un, i * 1.7);
+    const sp = ease((t - t0 - 0.6) / 0.8);
+    p.s.visible = sp > 0;
+    p.s.span([p.x, 0.12, p.z], [mix(p.x, 0.3, sp), mix(0.12, 0.55, sp), mix(p.z, 5.4, sp)]);
+    P.set(p.x + p.w / 2, 4.5 - FH - 0.42, p.z); pin(p.cap, camera, P, 0, 0);
+    p.cap.style.transform = "translate(-50%,0)"; p.cap.style.opacity = ease((t - t0 - 0.75) / 0.45);
+    for (let j = 0; j < 6; j++) {
+      const k = i * 6 + j, e = easeOut((t - 0.1 - k * 0.05) / 1.2);
+      men.put(k, p.x + 0.3 + (j % 3) * 1.1 + rnd(k, 1) * 0.4, p.z - 2.2 - Math.floor(j / 3) * 1.1 - (1 - e) * 6, { ry: k + 0.3 * Math.sin(t * 0.8 + k) });
+    }
+  });
+  men.done();
+  R.update(t); composer.render();
+  show(document.getElementById("k"), ease(t / 0.5), 0);
+  wipe(document.getElementById("date"), ease((t - 0.2) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

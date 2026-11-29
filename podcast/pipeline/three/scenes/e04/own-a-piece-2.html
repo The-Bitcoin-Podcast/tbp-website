@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>own-a-piece-2</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// own-a-piece-2: a dark desk; the lamp is switched on over the transcript sheet, and two words get ringed in grease pencil.
+import { THREE, P, clamp, ease, rnd, ready, fonts, stage, desk, lamp, motes, canvasTex, paper, slab, rod, pencil,
+  fitWrap, drawFit, cam, TW, IT, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "Back to 2013", text: "Anybody who sends money to that address will own a piece of what I'm building.", hot: ["own", "piece"], who: "J.R. Willett", when: "TBP166" };
+const { scene, camera, composer } = stage({ fov: 30, vig: 0.85 });
+desk(scene);
+const LP = lamp(scene, { pos: [-5.5, 12, -3.5], target: [0.5, 0, 0], angle: 0.72, penumbra: 0.9, ambient: 0.1, intensity: 3.6 });
+const mote = motes(scene, { c: [-2, 0, -1], box: [18, 8, 12] });
+
+// the sheet
+const CW = 2240, CH = 1024;
+let F;
+const tex = canvasTex(CW, CH, (g) => { F = fitWrap(g, S.text, (s) => IT(s, 800), CW - 230, 560, 3, 220, 0.62); });
+function ring(g, b, u, k) {
+  if (u <= 0) return;
+  g.save(); g.translate(b.x + b.wd / 2, b.y - b.cap * 0.36); g.rotate(-0.05 + 0.03 * k);
+  g.strokeStyle = P.orange; g.lineWidth = 11; g.lineCap = "round"; g.beginPath();
+  const rx = b.wd / 2 + 34, ry = b.cap * 0.95;
+  for (let i = 0; i <= 60 * u; i++) { const a = -2.5 + (i / 60) * 6.9, gr = 1 + 0.05 * (i / 60); const x = Math.cos(a) * rx * gr, y = Math.sin(a) * ry * gr; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke(); g.restore();
+}
+function draw(g, u1, u2) {
+  paper(g, CW, CH, P.paper, 9, 700);
+  g.fillStyle = P.ink; g.font = MONO(52, 700); g.textAlign = "left"; g.textBaseline = "alphabetic"; g.textAlign = "right"; g.fillText(S.kicker.toUpperCase(), CW - 110, 112); g.textAlign = "left";
+  g.fillStyle = P.magenta; g.fillRect(0, 140, CW, 6);
+  g.fillStyle = P.orange; g.font = IT(210); g.fillText("“", 24, 372);
+  const top = 215 + (590 - (F.cap + F.step * (F.L.length - 1))) / 2;
+  const boxes = drawFit(g, F, 190, top, { color: P.ink, hot: S.hot });
+  const hb = boxes.filter((b) => b.hot);
+  ring(g, hb[0], u1, 0); ring(g, hb[1], u2, 1);
+  g.fillStyle = "#55514a"; g.font = MONO(46, 600); g.fillText(`${S.who} · ${S.when}`.toUpperCase(), 190, CH - 62);
+}
+const sheet = slab(14, 6.4, tex, { h: 0.03 }); sheet.position.set(0.3, 0.02, 0); sheet.rotation.y = 0.012; scene.add(sheet);
+const blot = slab(16.5, 8.6, null, { h: 0.04, color: "#17231d", edge: "#101815" }); blot.position.set(0.3, 0, 0.1); scene.add(blot);
+sheet.position.y = 0.06;
+
+// the desk lamp (base, two arms, shade)
+const metal = "#2d2e31";
+const lampG = new THREE.Group(); scene.add(lampG);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.35, 32), new THREE.MeshLambertMaterial({ color: "#5a5b60", emissive: "#141414" })); base.position.set(-8.7, 0.18, -2.0); base.castShadow = true;
+lampG.add(base, rod([-8.7, 0.3, -2.0], [-9.5, 2.5, -3.1], 0.13, "#8a8b90"), rod([-9.5, 2.5, -3.1], [-6.9, 2.9, -1.9], 0.13, "#8a8b90"));
+const head = new THREE.Group(); head.position.set(-6.9, 2.9, -1.9); lampG.add(head);
+const shade = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.7, 32, 1, true), new THREE.MeshLambertMaterial({ color: P.orange, emissive: P.orange, emissiveIntensity: 0.22, side: THREE.DoubleSide }));
+shade.position.y = -0.85; head.add(shade);
+const glow = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({ color: "#ffe9c4", side: THREE.DoubleSide })); glow.rotation.x = Math.PI / 2; glow.position.y = -1.66; head.add(glow);
+const pen = pencil(5.5, P.orange); pen.position.set(8.9, 0, 3.2); pen.rotation.y = 1.2; scene.add(pen);
+
+let key = "";
+function renderAt(t) {
+  const u1 = ease((t - 2.6) / 0.55), u2 = ease((t - 3.15) / 0.55);
+  const k = `${u1.toFixed(3)}|${u2.toFixed(3)}`;
+  if (k !== key) { key = k; tex.redraw((g) => draw(g, u1, u2)); }
+  // switch-on: two false starts, then it holds
+  let on = t < 0.3 ? 0 : t < 0.36 ? 0.8 : t < 0.46 ? 0.05 : t < 0.52 ? 0.9 : t < 0.58 ? 0.15 : 0.6 + 0.4 * ease((t - 0.58) / 0.5);
+  on *= 1 + 0.012 * Math.sin(t * 9) + 0.01 * Math.sin(t * 23);
+  LP.light.intensity = 3.6 * on; LP.amb.intensity = 0.1 + 0.5 * on;
+  glow.material.color.setRGB(0.12 + 0.88 * on, 0.1 + 0.8 * on, 0.08 + 0.66 * on);
+  const sw = 0.5 * Math.sin(t * 0.55);
+  LP.light.target.position.set(0.5 + sw, 0, 0.15 * Math.cos(t * 0.4));
+  head.lookAt(0.5 + sw * 2.5, 0, 0); head.rotateX(-Math.PI / 2);
+  const p = t / 8.5, D = 17.2 + 3.8 * (0.35 * p + 0.65 * ease(p));
+  cam(camera, [0.3 - 1.3 * p, D * 0.866, 0.1 + D * 0.5], [0.3 - 1.3 * p, 0, 0.1]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

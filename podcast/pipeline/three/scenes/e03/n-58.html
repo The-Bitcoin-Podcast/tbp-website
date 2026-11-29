@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><title>n-58</title>
+<!-- A split-flap tally board clatters up to 58 while a strip of 58 tally lamps fills beside it; the caption's
+     letters flip over one by one like small flaps. The camera starts canted and settles level. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, grit, words, mono, lampField, cv, ctex, col, sstep, mix, box, cyl, G, O, P, M } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "The New York Agreement · May 2017", value: 58, label: "companies in 22 countries signed", note: "83% of hash power, by the group's own count" };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.5, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#08090a", glows: [[0.25, 0.4, 800, "247,147,26", 0.06], [0.8, 0.9, 700, "127,227,160", 0.05]] });
+const wt = grit("#121514", { n: 8000, a: 0.07 }); wt.repeat.set(5, 2.5);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: wt })); wall.position.z = -1.2; scene.add(wall);
+
+// digit cards
+const CW = 400, CH = 560, tex = [];
+for (let d = 0; d <= 10; d++) {
+  const c = cv(CW, CH), g = c.getContext("2d");
+  g.fillStyle = "#1b1f1d"; g.beginPath(); g.roundRect(4, 4, CW - 8, CH - 8, 26); g.fill();
+  const gr = g.createLinearGradient(0, 0, 0, CH); gr.addColorStop(0, "rgba(255,255,255,.05)"); gr.addColorStop(0.5, "rgba(0,0,0,0)"); gr.addColorStop(0.5001, "rgba(255,255,255,.035)"); gr.addColorStop(1, "rgba(0,0,0,.12)");
+  g.fillStyle = gr; g.fillRect(4, 4, CW - 8, CH - 8);
+  if (d < 10) { g.font = "470px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = O; g.fillText(String(d), CW / 2, CH / 2 + 8); }
+  g.fillStyle = "#060707"; g.fillRect(0, CH / 2 - 4, CW, 8);
+  tex.push(ctex(c));
+}
+const FW = 2.15, FH = FW * CH / CW, BX = -4.75, BY = 1.4;
+const half = (top) => { const g = new THREE.PlaneGeometry(FW, FH / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, top ? 0.5 + uv.getY(i) / 2 : uv.getY(i) / 2); g.translate(0, top ? FH / 4 : -FH / 4, 0); return g; };
+const cells = [-1, 1].map((s) => {
+  const g = new THREE.Group(); g.position.set(BX + s * (FW / 2 + 0.11), BY, 0); scene.add(g);
+  const mk = (top, z) => { const m = new THREE.Mesh(half(top), new THREE.MeshBasicMaterial({ map: tex[10], side: THREE.DoubleSide })); m.position.z = z; g.add(m); return m; };
+  const c = { topS: mk(true, 0), botS: mk(false, 0), flapT: mk(true, 0.015), flapB: mk(false, 0.015) };
+  for (const x of [-1, 1]) { const pin = cyl(0.07, 0.16, new THREE.MeshBasicMaterial({ color: "#59605d" }), 10); pin.rotation.z = Math.PI / 2; pin.position.set(x * (FW / 2 + 0.03), 0, 0.03); g.add(pin); }
+  return c;
+});
+const frame = box(2 * FW + 0.9, FH + 0.7, 0.4, new THREE.MeshBasicMaterial({ color: "#0c0e0d" })); frame.position.set(BX, BY, -0.25); scene.add(frame);
+const rimb = box(2 * FW + 1.06, FH + 0.86, 0.3, new THREE.MeshBasicMaterial({ color: "#2a302d" })); rimb.position.set(BX, BY, -0.34); scene.add(rimb);
+for (const x of [-1.6, 1.6]) { const h = cyl(0.03, 12, new THREE.MeshBasicMaterial({ color: "#3a413e" }), 6); h.position.set(BX + x, BY + FH / 2 + 6.3, -0.3); scene.add(h); }
+
+// caption, flap by flap
+const X1 = -1.75;
+const kick = mono(spec.kicker, { split: "char" }); kick.group.position.set(X1, 3.5, 0); scene.add(kick.group);
+const lab = words("companies in 22\ncountries signed", { size: 0.76, split: "char", lineH: 1.1 }); lab.group.position.set(X1, 2.55, 0); scene.add(lab.group);
+const note = mono(spec.note, { color: M, split: "char", size: 0.29 }); note.group.position.set(X1, 2.55 - lab.step - 0.82, 0); scene.add(note.group);
+const flips = [...kick.parts.map((p, i) => [p, 0.25 + i * 0.022]), ...lab.parts.map((p, i) => [p, 0.55 + i * 0.04]), ...note.parts.map((p, i) => [p, 1.35 + i * 0.02])];
+
+// 58 tally lamps
+const NT = 58, PER = 29, L = lampField(NT, { r: 0.085, seg: 12 }); scene.add(L.mesh);
+const TY = 2.55 - lab.step - 1.62;
+for (let i = 0; i < NT; i++) L.put(i, X1 + 0.1 + (i % PER) * 0.272, TY - Math.floor(i / PER) * 0.36, 0);
+const strip = box(PER * 0.272 + 0.3, 0.95, 0.1, new THREE.MeshBasicMaterial({ color: "#0d100f" })); strip.position.set(X1 + 0.1 + (PER - 1) * 0.136, TY - 0.18, -0.12); scene.add(strip);
+
+const cg = col(G), cw = col("#eafff2"), tmp = new THREE.Color();
+function setCell(c, oldD, newD, p) {
+  c.topS.material.map = tex[newD]; c.botS.material.map = tex[oldD];
+  c.flapT.material.map = tex[oldD]; c.flapB.material.map = tex[newD];
+  c.flapT.visible = p > 0 && p < 0.5; c.flapB.visible = p >= 0.5;
+  if (p <= 0) { c.topS.material.map = tex[oldD]; return; }
+  const a = Math.min(p, 0.5) * Math.PI, b = (1 - Math.max(p, 0.5)) * Math.PI;
+  c.flapT.rotation.x = a; c.flapT.material.color.setScalar(0.45 + 0.55 * Math.cos(a));
+  c.flapB.rotation.x = -b; c.flapB.material.color.setScalar(0.55 + 0.45 * Math.cos(b));
+}
+function renderAt(t) {
+  const p = clamp((t - 0.35) / 1.95), v = spec.value * (1 - Math.pow(1 - p, 2.1));
+  let n = Math.floor(v), f = v - n; if (n >= spec.value) { n = spec.value; f = 0; }
+  const fl = clamp(f * 1.15);
+  const t0 = Math.floor(n / 10), t1 = Math.floor((n + 1) / 10);
+  setCell(cells[1], n % 10, (n + 1) % 10, fl);
+  setCell(cells[0], t0 || 10, t1 || 10, t0 !== t1 ? fl : 0);
+  for (let i = 0; i < NT; i++) {
+    const on = clamp(v - i), fresh = clamp(1 - (v - i) / 4) * (p < 1 ? 1 : 0);
+    tmp.copy(cg).lerp(cw, fresh);
+    L.tint(i, tmp, on * (1.25 + fresh + 0.3 * Math.sin(t * 2.4 - i * 0.33)), 0.07);
+  }
+  L.commit();
+  for (const [part, t0] of flips) {
+    const a = easeOut((t - t0) / 0.26), ang = (1 - a) * Math.PI / 2;
+    part.mesh.rotation.x = -ang; part.mesh.material.opacity = clamp((t - t0) / 0.05);
+    part.mesh.material.color.setScalar(0.5 + 0.5 * a);
+  }
+  const q = t / 8.5, r = mix(0.075, -0.012, ease(q * 0.6) * 0.5 + q * 0.5);
+  camera.up.set(Math.sin(r), Math.cos(r), 0);
+  camera.position.set(mix(-1.6, 1.0, q), mix(0.75, 1.45, q), mix(14.5, 13.5, q));
+  camera.lookAt(0.1, 1.12, 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

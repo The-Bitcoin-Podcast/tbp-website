@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>linus-concedes</title>
+<!-- A planning notice tied to a lamppost at the edge of the empty lot. The lamp stutters on and the light is what
+     makes the notice readable. Camera tilts down the post from the lantern to the notice, then creeps in. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, P, DISPLAY, fonts, stageE, sheet, crate, flat, table, boom, motes, toks, wrap, lerp, seg, ease, easeOut, clamp, rnd } from "./_E-kit.js";
+
+const spec = { kicker: "Robin Linus · on a six-month miner cartel", text: "“…we basically cannot do anything about it.”", hot: ["cannot"] };
+await fonts();
+const { scene, camera, render } = stageE({ fov: 35, fog: [30, 85], wash: [0.5, -0.1, 0.03] });
+table(scene, -9, 240, 3, 0.1);
+
+// the lot behind: stakes and string
+const strMat = new THREE.LineBasicMaterial({ color: P.cyan, transparent: true, opacity: 0.35 });
+for (let r = 0; r < 3; r++) {
+  const pts = [];
+  for (let i = 0; i < 9; i++) {
+    const x = -32 + i * 8 + rnd(i, r) * 2, z = -14 - r * 11;
+    const st = crate(0.22, 2.6, 0.22, { fill: "#d9d6cf", edge: null }); st.position.set(x, -7.7, z); scene.add(st);
+    const tip = crate(0.24, 0.3, 0.24, { fill: P.orange, edge: null, lit: false }); tip.position.set(x, -6.3, z); scene.add(tip);
+    pts.push(new THREE.Vector3(x, -6.6, z));
+  }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), strMat));
+}
+
+// the post and its lantern
+const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 18.4, 20), new THREE.MeshLambertMaterial({ color: "#1d2326" }));
+post.position.set(0, 0.2, -0.4); scene.add(post);
+for (const y of [-6.5, 8.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 20), new THREE.MeshLambertMaterial({ color: "#252c30" })); c.position.set(0, y, -0.4); scene.add(c); }
+const lantern = crate(1.5, 1.7, 1.5, { fill: "#222", lit: false }); lantern.position.set(0, 10.1, -0.4); scene.add(lantern);
+const roof = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.9, 4), new THREE.MeshLambertMaterial({ color: "#1d2326" })); roof.rotation.y = Math.PI / 4; roof.position.set(0, 11.4, -0.4); scene.add(roof);
+const foot = crate(1.1, 0.25, 1.1, { fill: "#1d2326" }); foot.position.set(0, 9.15, -0.4); scene.add(foot);
+
+// glow texture
+const glowTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, "rgba(255,190,110,1)"); r.addColorStop(0.35, "rgba(247,147,26,0.35)"); r.addColorStop(1, "rgba(247,147,26,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const glowMat = (o) => new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), glowMat(1)); halo.position.set(0, 10.1, 0.5); scene.add(halo);
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), glowMat(0.3)); pool.position.set(0, 1.6, -1.2); scene.add(pool);
+const cone = new THREE.Mesh(new THREE.ConeGeometry(9.5, 19, 40, 1, true),
+  new THREE.MeshBasicMaterial({ color: P.orange, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+cone.position.set(0, 0.2, -0.4); scene.add(cone);
+const air = motes(scene, 260, [14, 14, 6], "#ffcf8f", 0.07);
+
+// the notice
+const NW = 13, NH = 5.7;
+const notice = new THREE.Group(); notice.position.set(0, 4.35, 0); scene.add(notice);
+const N = sheet(NW, NH, 1950);
+N.mesh.position.set(0, -NH / 2, 0.02); notice.add(N.mesh);
+{
+  const g = N.g, cw = N.cw, ch = N.ch;
+  g.fillStyle = P.paper; g.fillRect(0, 0, cw, ch);
+  g.strokeStyle = "#0f0f0f"; g.lineWidth = 5; g.strokeRect(34, 34, cw - 68, ch - 68);
+  g.fillStyle = "#0f0f0f";
+  for (const y of [70, ch - 70]) for (const x of [cw / 2 - 120, cw / 2 + 120]) { g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); }
+  g.font = "600 48px JetBrainsMono"; g.letterSpacing = "3px"; g.textBaseline = "alphabetic";
+  g.fillText(spec.kicker.toUpperCase(), 100, 178); g.letterSpacing = "0px";
+  g.fillRect(100, 204, cw - 200, 5);
+  const ws = toks(spec.text, spec.hot);
+  let fs = 190, lines;
+  for (;;) { lines = wrap(g, ws, 9999, `${fs}px ${DISPLAY}`, [2, 5]); if (Math.max(...lines.map((l) => l.w)) <= cw - 210 || fs < 80) break; fs -= 2; }
+  const lh = Math.min(fs * 1.12, (ch - 250 - 80) / lines.length);
+  lines.forEach((ln, li) => ln.words.forEach((w) => {
+    const x = 100 + w.x, y = 232 + (li + 0.82) * lh;
+    if (w.hot) { g.fillStyle = P.orange; g.fillRect(x - 6, y + 14, w.w + 12, 12); }
+    g.fillStyle = w.hot ? "#d9730a" : "#0f0f0f"; g.fillText(w.t, x, y);
+  }));
+  N.touch();
+}
+const back = flat(NW, NH, "#bdb9b0", 1); back.position.set(0, -NH / 2, 0); notice.add(back);
+for (const y of [-0.47, -NH + 0.47]) {
+  const s = flat(1.7, 0.075, P.orange, 1); s.position.set(0, y, 0.05); notice.add(s);
+  for (const k of [-1, 1]) { const tail = flat(0.07, 0.75, P.orange, 1); tail.position.set(0.12 * k, y - 0.3, 0.055); tail.rotation.z = 0.5 * k; notice.add(tail); }
+}
+
+const lit = (t) => {
+  if (t < 0.45) return 0.05; if (t < 0.52) return 0.85; if (t < 0.7) return 0.08; if (t < 0.78) return 0.75; if (t < 0.95) return 0.14;
+  let L = lerp(0.14, 1, ease(seg(t, 0.95, 1.3)));
+  if (t > 5.3 && t < 5.38) L = 0.55; if (t > 5.46 && t < 5.5) L = 0.7;
+  return L * (1 + 0.025 * Math.sin(t * 9) * Math.sin(t * 2.3));
+};
+const dark = new THREE.Color("#15191b"), white = new THREE.Color("#ffffff"), warm = new THREE.Color("#ffd9a0"), off = new THREE.Color("#22282b");
+
+function renderAt(t) {
+  const L = lit(t);
+  N.mat.color.copy(dark).lerp(white, Math.min(L, 1)); back.material.color.set("#101314");
+  lantern.userData.fill.color.copy(off).lerp(warm, Math.min(L, 1));
+  halo.material.opacity = L; pool.material.opacity = 0.3 * L; cone.material.opacity = 0.055 * L; air.material.opacity = 0.7 * L;
+  air.position.set(0.25 * Math.sin(t * 0.4), 2 - 0.12 * t, 0.8);
+  notice.rotation.z = 0.012 * Math.sin(t * 0.9); notice.rotation.y = 0.055 * Math.sin(t * 0.7 + 1); notice.rotation.x = 0.02 * Math.sin(t * 1.1);
+  const e = ease(seg(t, 0.15, 1.9)), late = Math.max(0, t - 1.9);
+  boom(camera, { x: 0.02 * t, y: lerp(7.4, 0.5, e) - 0.005 * late, z: 0 }, lerp(21.5, 19.3, e) - 0.14 * late, lerp(-0.26, -0.07, e) + 0.004 * late, lerp(-0.12, -0.03, e) + 0.012 * late);
+  render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

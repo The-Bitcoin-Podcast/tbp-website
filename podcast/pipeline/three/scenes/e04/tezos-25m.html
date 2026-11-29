@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e04 tezos-25m: twenty-five bundles paid out in a row</title>
+<!-- Twenty-five banded bundles are slapped down one after another in a row that runs away from the camera, which
+     dollies low along it. The figure in the headline counts with each one; the words turn over like dealt notes. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  .scrim { background: linear-gradient(100deg, rgba(12,11,11,.92) 0%, rgba(12,11,11,.74) 36%, rgba(12,11,11,0) 60%); }
+  #kicker { left: 120px; top: 132px; }
+  #kicker i { font-style: normal; color: #9b978d; margin-left: 28px; }
+  #head { left: 116px; top: 180px; font-size: 92px; line-height: 1.06; white-space: nowrap; opacity: 1; perspective: 900px; }
+  #head span { display: inline-block; opacity: 0; transform-origin: 50% 100%; white-space: pre; }
+  #head .hot { min-width: 1.86em; }
+  #sub { left: 120px; top: 522px; font: 700 42px/1.18 InterTight; max-width: 720px; }
+  #bar { position: absolute; left: 120px; top: 496px; height: 5px; width: 0; background: #ff6fb5; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="scrim"></div>
+<div class="d dk" id="kicker">Tezos<i>Mainnet Sept 2018 · Settlement 2020</i></div>
+<div class="d tw" id="head"><span>A </span><span class="hot" id="cnt">$25</span><span> million</span><br><span>class-action</span><br><span>settlement.</span></div>
+<div id="bar"></div>
+<div class="d" id="sub">No court ruled on whether the sale was a security.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, start, cashStage, table, blob, bundleGeo, bandGeo, bundleMats, bandMat, P, put, $, W } from "./_D-kit.js";
+
+start(() => {
+  const { scene, camera, composer, key } = cashStage({ fov: 32, side: -W * 0.17, up: 70, bloom: [0.3, 0.5, 0.85],
+    glows: [[0.7, 0.28, 520, "247,147,26", 0.13], [0.98, 0.8, 480, "255,111,181", 0.1]] });
+  table(scene, { size: 90, pool: "#3a312b", z: -8 });
+
+  const N = 25, STEP = 1.32;
+  const bg = bundleGeo(0.42), bn = bandGeo(0.42, 0.5), mats = [bundleMats(P.orange, 1), bundleMats(P.orange, 6)], bm = [bandMat(P.mag), bandMat(P.paper)];
+  const items = [];
+  for (let i = 0; i < N; i++) {
+    const g = new THREE.Group(); g.add(new THREE.Mesh(bg, mats[i % 2])); g.add(new THREE.Mesh(bn, bm[i % 5 === 4 ? 1 : 0]));
+    const z = 6.5 - i * STEP, x = 0.9 * Math.sin(i * 0.26) + (rnd(i, 1) - 0.5) * 0.12;
+    g.userData = { x, z, ry: (rnd(i, 2) - 0.5) * 0.22 + 0.1 * Math.cos(i * 0.26), t0: 0.35 + i * 0.078 };
+    scene.add(g); items.push(g);
+    g.userData.sh = blob(scene, x, z, 1.75, 0.85, 0);
+  }
+  const words = [...$("head").querySelectorAll("span")], wt = [0.3, 0.42, 0.75, 1.1, 1.45];
+
+  return function renderAt(t) {
+    let landed = 0;
+    for (const g of items) {
+      const u = g.userData, p = clamp((t - u.t0) / 0.26), f = easeIn(p);
+      const settle = p >= 1 ? 0.07 * Math.exp(-(t - u.t0 - 0.26) * 9) * Math.abs(Math.cos((t - u.t0 - 0.26) * 22)) : 0;
+      g.visible = t >= u.t0;
+      g.position.set(u.x, 0.21 + (1 - f) * 2.6 + settle, u.z + (1 - f) * 0.6);
+      g.rotation.set((1 - f) * -0.7, u.ry + (1 - f) * 0.5, 0);
+      u.sh.material.opacity = 0.65 * f;
+      if (p >= 1) landed++;
+    }
+    key.position.set(5 + 2.5 * Math.sin(t * 0.5), 9, 6 - 0.8 * t);
+
+    const s = ease(t / 8.5);
+    camera.position.set(-2.6 + 0.9 * s, 2.3 + 0.9 * s, 12.6 - 5.2 * s - 0.1 * t);
+    camera.lookAt(0.5 - 0.2 * s, 0.25, -3 - 6.5 * s);
+    composer.render();
+
+    put($("kicker"), ease(t / 0.5));
+    $("cnt").textContent = `$${Math.max(1, landed)}`;
+    words.forEach((w, k) => {
+      const f = easeOut((t - wt[k]) / 0.45);
+      w.style.opacity = clamp(f * 2.5); w.style.transform = `rotateX(${(1 - f) * -92}deg)`;
+    });
+    $("bar").style.width = `${Math.round(260 * easeOut((t - 1.8) / 0.7))}px`;
+    const sb = ease((t - 2.0) / 0.55); put($("sub"), sb, `translateY(${(1 - sb) * 22}px)`);
+  };
+});
+</script>
+</body>
+</html>

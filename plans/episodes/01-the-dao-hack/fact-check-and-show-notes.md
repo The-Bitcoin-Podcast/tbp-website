@@ -101,4 +101,4 @@ In 2016 the DAO raised about 12 million ether, roughly 15% of all ether in exist
 **Sources**
 [Final list from section A, with dates]
 
-*Narration in this episode is AI-generated. Archive audio is original recordings from The Bitcoin Podcast Network. Nothing here is investment advice.*
+*Archive audio is original recordings from The Bitcoin Podcast Network. Nothing here is investment advice.*

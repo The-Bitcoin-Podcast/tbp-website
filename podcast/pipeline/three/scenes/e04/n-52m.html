@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-52m</title>
+<!-- Inside a claw machine: the claw drops into the prizes and lifts the big box out, its tag swinging under it, while the public watches through the glass. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, K, TW, IT, MONO, clamp, ease, easeOut, rnd, start, fair, cam, board, tex, fit, bulbs, lit, chase, box, cyl, mat, pegs } from "./_B-kit.js";
+
+const spec = { kicker: "Filecoin · August 2017", value: 52, prefix: "$", suffix: "M", label: "raised first, in a presale to advisers", note: "Before the public price" };
+
+start(() => {
+  const { scene, camera, composer } = fair({ fov: 30, up: 110, glows: [[0.5, 0.5, 1000, "255,111,181", 0.12]], seed: 81, far: 2, amb: 1.1 });
+  const XW = 4.5, FL = 1.0, TOP = 5.2, DZ = 1.6;
+  // cabinet
+  const wallT = tex(512, 512, (g, w, h) => {
+    g.fillStyle = "#2c1830"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { const x = rnd(i, 1) * w, y = rnd(i, 2) * h, r = 3 + rnd(i, 3) * 5; g.fillStyle = i % 3 ? "rgba(255,111,181,.35)" : "rgba(245,243,238,.3)"; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? r * 0.4 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); }
+  });
+  wallT.wrapS = wallT.wrapT = THREE.RepeatWrapping; wallT.repeat.set(2.4, 1.2);
+  const backW = new THREE.Mesh(new THREE.PlaneGeometry(XW * 2, TOP - FL), new THREE.MeshStandardMaterial({ map: wallT, roughness: 1 })); backW.position.set(0, (TOP + FL) / 2, -DZ); scene.add(backW);
+  scene.add(box(XW * 2 + 0.5, 4.4, DZ * 2 + 0.4, "#3a2030", 0, FL - 2.2, 0));               // base
+  scene.add(box(XW * 2 + 0.5, 0.12, DZ * 2 + 0.5, "#b8944c", 0, FL + 0.02, 0, { metalness: 0.6, roughness: 0.4 }));
+  scene.add(box(XW * 2 + 0.5, 1.0, DZ * 2 + 0.4, "#3a2030", 0, TOP + 0.5, 0));                // header
+  for (const x of [-XW - 0.1, XW + 0.1]) for (const z of [-DZ, DZ]) scene.add(box(0.24, TOP - FL, 0.24, "#b8944c", x, (TOP + FL) / 2, z, { metalness: 0.6, roughness: 0.4 }));
+  const hw = 2700, hh = 240, header = board(hw, hh, XW * 2, (g) => {
+    g.font = MONO(92, 700); g.fillStyle = P.orange; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(spec.kicker.toUpperCase(), hw / 2, hh / 2 + 6);
+  });
+  header.position.set(0, TOP + 0.42, DZ + 0.21); scene.add(header);
+  const hb = bulbs(Array.from({ length: 36 }, (_, i) => [-XW + 0.1 + i * ((XW * 2 - 0.2) / 35), TOP + 0.02, DZ + 0.25]), 0.065); scene.add(hb);
+  const rail = box(XW * 2, 0.14, 0.2, "#8a6a3a", 0, TOP - 0.15, 0, { metalness: 0.7, roughness: 0.3 }); scene.add(rail);
+  // glass: faint streaks
+  const gl = tex(512, 256, (g, w, h) => { for (const [x, ww, a] of [[60, 50, 0.1], [150, 16, 0.07], [360, 80, 0.06]]) { const q = g.createLinearGradient(x, 0, x + ww, 0); q.addColorStop(0, "rgba(255,255,255,0)"); q.addColorStop(0.5, `rgba(255,255,255,${a})`); q.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = q; g.save(); g.transform(1, 0, -0.5, 1, 100, 0); g.fillRect(x, 0, ww, h); g.restore(); } });
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(XW * 2, TOP - FL), new THREE.MeshBasicMaterial({ map: gl, transparent: true, depthWrite: false })); glass.position.set(0, (TOP + FL) / 2, DZ + 0.02); glass.renderOrder = 5; scene.add(glass);
+
+  // the heap of prize capsules
+  const NC = 150, caps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 16, 12), mat("#ffffff", { roughness: 0.45 }), NC);
+  const M = new THREE.Matrix4(), cc = new THREE.Color(), capCols = ["#e0679f", "#d8cdbb", "#6f5a8a", "#b04a7c", "#8f8a80", "#d98a2b"];
+  for (let i = 0; i < NC; i++) {
+    const x = (rnd(i, 4) - 0.5) * (XW * 2 - 0.8), z = (rnd(i, 5) - 0.5) * (DZ * 2 - 0.8), s = 0.8 + rnd(i, 6) * 0.4;
+    const y = FL + 0.24 + rnd(i, 7) * 0.3;
+    M.makeScale(s, s, s); M.setPosition(x, y, z); caps.setMatrixAt(i, M); caps.setColorAt(i, cc.set(capCols[i % 6]));
+  }
+  scene.add(caps);
+
+  // the prize: box, tag, claw, cable
+  const BWd = 4.3, BHt = 2.61, fw = 1110, fh = 675;
+  const faceT = tex(fw, fh, (g) => {
+    g.fillStyle = "#1b1216"; g.fillRect(0, 0, fw, fh); g.strokeStyle = "#b8944c"; g.lineWidth = 10; g.strokeRect(16, 16, fw - 32, fh - 32);
+    const s = `${spec.prefix}${spec.value}${spec.suffix}`, sz = fit(g, s, TW, fw - 150, 380);
+    g.font = TW(sz); g.fillStyle = P.orange; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(s, fw / 2, 44 + sz * 0.86);
+    g.fillStyle = "#b04a7c"; g.fillRect(90, 386, fw - 180, 6);
+    const ls = ["raised first, in a", "presale to advisers"], lz = Math.min(...ls.map((l) => fit(g, l, (q) => IT(q, 800), fw - 170, 110)));
+    g.font = IT(lz, 800); g.fillStyle = P.paper; ls.forEach((l, k) => g.fillText(l, fw / 2, 478 + k * lz * 1.1));
+  });
+  const side = mat("#4a2238");
+  const prize = new THREE.Mesh(new THREE.BoxGeometry(BWd, BHt, 1.1), [side, side, mat("#b04a7c"), side, new THREE.MeshBasicMaterial({ map: faceT }), side]);
+  const rig = new THREE.Group(); scene.add(rig);               // pivots at the rail
+  const hang = new THREE.Group(); rig.add(hang);
+  prize.position.y = -BHt / 2 - 0.3; hang.add(prize);
+  const hub = cyl(0.2, 0.3, "#8a6a3a", 0, -0.1, 0, 12, { metalness: 0.7, roughness: 0.3 }); hang.add(hub);
+  const prongs = [-1, 1].map((s) => { const g = new THREE.Group(); g.position.set(s * 0.15, -0.2, 0); const a = box(0.09, 2.2, 0.5, "#cfc6b2", s * 0.0, -0.0, 0, { metalness: 0.7, roughness: 0.3 }); a.position.set(s * 1.12, 0, 0); a.rotation.z = s * Math.PI / 2; const b = box(0.09, 0.75, 0.5, "#cfc6b2", s * 2.2, -0.36, 0, { metalness: 0.7, roughness: 0.3 }); g.add(a, b); hang.add(g); return g; });
+  const cable = cyl(0.03, 1, "#cfc6b2", 0, 0, 0, 6); rig.add(cable);
+  const car = box(0.9, 0.34, 0.5, "#2a1c1a", 0, 0, 0); rig.add(car);
+
+  // the note taped to the glass, and the public outside
+  const nw = 900, nh = 130, note = board(nw, nh, 3.25, (g) => {
+    g.fillStyle = "#e0679f"; g.fillRect(0, 0, nw, nh);
+    const sz = fit(g, spec.note.toUpperCase(), (s) => MONO(s, 700), nw - 70, 60);
+    g.font = MONO(sz, 700); g.fillStyle = P.ink; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(spec.note.toUpperCase(), nw / 2, nh / 2 + 3);
+  });
+  note.position.set(-2.72, 4.56, DZ + 0.04); note.rotation.z = 0.035; scene.add(note);
+  const crowd = pegs(10, (i) => ["#6f6a8a", "#c9bfa8", "#8f8a80", "#7a6a58", "#5a5670"][i % 5]); scene.add(crowd);
+
+  const RY = TOP - 0.15;
+  function renderAt(t) {
+    const a = -0.07 + 0.016 * t;
+    cam(camera, [Math.sin(a) * 14.8, 3.6 + 0.02 * t, Math.cos(a) * 14.8 - 0.09 * t], [0, 3.38, 0]);
+    const down = ease(t / 0.6), lift = ease((t - 0.85) / 1.2);
+    const hy = down * (1 - lift) * -3.3 + (1 - down) * -0.6 + lift * -0.42;   // hub height below the rail
+    const cx = -0.55 + 0.11 * Math.max(0, t - 2.05);
+    rig.position.set(cx, RY, 0);
+    const sw = (t > 0.85 ? 0.07 * Math.exp(-(t - 0.85) * 0.9) * Math.sin((t - 0.85) * 4.2) : 0) + 0.014 * Math.sin(t * 1.7);
+    hang.position.set(Math.sin(sw) * hy * -1, hy * Math.cos(sw), 0); hang.rotation.z = sw;
+    cable.scale.y = -hy; cable.position.set(hang.position.x / 2, hy / 2, 0); cable.rotation.z = sw;
+    lit(hb, (i) => [i % 2 ? K.warm : K.mag, chase(i, t, 4, 7)]);
+    for (let i = 0; i < 10; i++) { const s = i < 5 ? -1 : 1, k = i % 5; crowd.place(i, s * (XW + 1.0 + k * 0.85 + (k % 2) * 0.2), -0.9 + (k % 2) * 0.35 + 0.05 * Math.abs(Math.sin(t * 2.2 + i)), DZ + 0.6 + (k % 2) * 0.9, 1.9, -s * 0.07 + 0.03 * Math.sin(t * 1.5 + i)); }
+    crowd.done();
+    composer.render();
+  }
+  return renderAt;
+});
+</script>
+</body>
+</html>

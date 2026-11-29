@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ring-16</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .t { position: absolute; color: #f5f3ee; white-space: nowrap; text-shadow: 0 2px 22px rgba(0,0,0,.9); }
+  #kick { left: 0; width: 1920px; text-align: center; top: 96px; font: 500 27px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #a78bfa; }
+  .num { top: 250px; font: 270px/1 TBPTwelve; }
+  .cap { top: 520px; font: 500 29px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; }
+  #n1 { left: 132px; color: #9b978d; } #c1 { left: 140px; color: #9b978d; }
+  #n2 { right: 132px; color: #f7931a; } #c2 { right: 140px; color: #f5f3ee; }
+  #note { left: 0; width: 1920px; text-align: center; top: 140px; font: 500 26px JetBrainsMono; letter-spacing: .12em; text-transform: uppercase; color: #9b978d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="t" id="kick"></div>
+<div class="t num" id="n1"></div><div class="t cap" id="c1"></div>
+<div class="t num" id="n2"></div><div class="t cap" id="c2"></div>
+<div class="t" id="note"></div>
+<script type="module">
+// ring-16: identical plain masks on stands, set in a ring on a black mirror floor. Eleven step up, then five more,
+// and the ring re-spaces to sixteen; a glance of orange keeps guessing which one is real. The camera circles the ring.
+import { THREE, P, clamp, ease, easeOut, seg, lerp, rnd, fonts, stage, maskGeo, maskPoint, ready, $ } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Possible senders shown for each Monero payment", then: { value: 11, label: "April 2019" }, now: { value: 16, label: "since August 13, 2022" }, note: "Ring size" };
+
+const { scene, camera, composer } = stage({ fov: 32, bloom: [0.4, 0.6, 0.7], glows: [[0.5, 0.2, 900, "167,139,250", 0.10]] });
+scene.add(new THREE.HemisphereLight("#8f84c8", "#0a0a0e", 0.35));
+const key = new THREE.DirectionalLight("#fff4e2", 2.1); scene.add(key, key.target);
+const core = new THREE.PointLight(P.orange, 0, 0, 0); core.position.set(0, 0.4, 0); scene.add(core);
+
+const R = 3.0, N0 = S.then.value, N1 = S.now.value, NEW = [1, 4, 7, 11, 14];
+const OLD = [...Array(N1).keys()].filter((k) => !NEW.includes(k));
+// every mask, eye, pole and base (and its reflection in the floor) is an instance: four draw calls for the ring
+const DS = THREE.DoubleSide, NI = N1 * 2;
+const standM = new THREE.MeshStandardMaterial({ color: "#3a3744", roughness: 0.4, metalness: 0.6, side: DS });
+const es = new THREE.Shape(); es.absellipse(0, 0, 0.105, 0.036, 0, Math.PI * 2);
+const faces = new THREE.InstancedMesh(maskGeo(), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.62, metalness: 0.05, side: DS }), NI);
+const eyes = new THREE.InstancedMesh(new THREE.ShapeGeometry(es, 24), new THREE.MeshBasicMaterial({ color: "#ffffff", side: DS }), NI * 2);
+const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 8), standM, NI);
+const bases = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 28), standM, NI);
+for (const m of [faces, eyes, poles, bases]) { m.frustumCulled = false; scene.add(m); }
+// a little rig to work the matrices out
+const rig = new THREE.Group(), rMask = new THREE.Group(), rPole = new THREE.Group(), rBase = new THREE.Group(), rEye = [new THREE.Group(), new THREE.Group()];
+rMask.rotation.x = -0.38; rPole.position.set(0, 0.475, -0.02); rBase.position.y = 0.025;
+[-1, 1].forEach((sx, k) => { const [x, y, z] = maskPoint(0.37 * sx, 0.17); rEye[k].position.set(x, y, z + 0.012); rEye[k].rotation.y = 0.42 * sx; rMask.add(rEye[k]); });
+rig.add(rMask, rPole, rBase);
+const units = [];
+for (let i = 0; i < N1; i++) {
+  const isNew = i >= N0;
+  units.push({ isNew, a0: isNew ? NEW[i - N0] / N1 : i / N0, a1: (isNew ? NEW[i - N0] : OLD[i]) / N1, born: isNew ? 1.45 + 0.17 * (i - N0) : 0.25 + 0.085 * i });
+}
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshBasicMaterial({ color: "#08080b", transparent: true, opacity: 0.93 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const ringL = new THREE.Mesh(new THREE.RingGeometry(R - 0.02, R + 0.02, 128), new THREE.MeshBasicMaterial({ color: P.uv, transparent: true, opacity: 0.8 })); ringL.rotation.x = -Math.PI / 2; ringL.position.y = 0.01; scene.add(ringL);
+
+$("kick").textContent = S.kicker; $("c1").textContent = S.then.label; $("c2").textContent = S.now.label; $("note").textContent = S.note;
+const cEye = new THREE.Color("#050505"), cHot = new THREE.Color("#ffb347"), cFace = new THREE.Color("#d9d5cc"), cUv = new THREE.Color("#b39cff"), cOr = new THREE.Color(P.orange), cF = new THREE.Color(), cE = new THREE.Color();
+
+function renderAt(t) {
+  const ang = lerp(-0.55, 0.65, t / 8.5);
+  camera.position.set(15.6 * Math.sin(ang), 8.6 - 0.6 * (t / 8.5), 15.6 * Math.cos(ang)); camera.lookAt(0, 0.35, 0);
+  key.position.set(camera.position.x - 4, 9, camera.position.z + 2); key.target.position.set(0, 1, 0);
+  const sp = ease(seg(t, 1.45, 2.4));
+  const guess = t > 2.9 ? Math.floor(rnd(Math.floor((t - 2.9) / 0.62), 9) * N1) : -1, gp = ((t - 2.9) / 0.62) % 1;
+  let n0 = 0, n1 = 0;
+  units.forEach((u, i) => {
+    const pop = easeOut(seg(t, u.born, u.born + 0.4));
+    if (pop > 0.5) (u.isNew ? n1++ : n0++);
+    const a = lerp(u.a0, u.a1, sp) * Math.PI * 2 + 0.2, bob = 0.03 * Math.sin(t * 1.1 + i * 1.7);
+    const hot = i === guess ? Math.sin(gp * Math.PI) : 0, fresh = u.isNew ? 1 - seg(t, u.born + 0.2, u.born + 1.6) : 0;
+    cF.copy(cFace).lerp(cUv, 0.6 * fresh).lerp(cOr, 0.75 * hot);
+    cE.copy(cEye).lerp(cHot, hot);
+    rig.position.set(R * Math.sin(a), 0, R * Math.cos(a)); rig.rotation.y = ang + 0.12 * Math.sin(t * 0.5 + i);
+    rMask.position.y = 1.55 + bob + (1 - pop) * 0.5;
+    for (let m = 0; m < 2; m++) {                       // 0: the mask, 1: its reflection in the floor
+      const k = i * 2 + m, s = Math.max(pop, 0.0001);
+      rig.scale.set(s, m ? -s : s, s); rig.updateMatrixWorld(true);
+      faces.setMatrixAt(k, rMask.matrixWorld); poles.setMatrixAt(k, rPole.matrixWorld); bases.setMatrixAt(k, rBase.matrixWorld);
+      eyes.setMatrixAt(k * 2, rEye[0].matrixWorld); eyes.setMatrixAt(k * 2 + 1, rEye[1].matrixWorld);
+      faces.setColorAt(k, cF); eyes.setColorAt(k * 2, cE); eyes.setColorAt(k * 2 + 1, cE);
+    }
+  });
+  for (const m of [faces, eyes, poles, bases]) m.instanceMatrix.needsUpdate = true;
+  faces.instanceColor.needsUpdate = true; eyes.instanceColor.needsUpdate = true;
+  core.intensity = 0.5 + 0.2 * Math.sin(t * 0.9);
+  composer.render();
+
+  $("kick").style.opacity = ease(seg(t, 0.1, 0.6));
+  $("n1").textContent = n0; $("n1").style.opacity = ease(seg(t, 0.25, 0.6));
+  $("c1").style.opacity = ease(seg(t, 0.9, 1.4));
+  $("n2").textContent = N0 + n1; const a2 = ease(seg(t, 1.4, 1.75));
+  $("n2").style.opacity = a2; $("n2").style.transform = `scale(${lerp(0.8, 1, a2)})`; $("n2").style.transformOrigin = "100% 80%";
+  $("c2").style.opacity = ease(seg(t, 2.0, 2.5));
+  $("note").style.opacity = ease(seg(t, 2.3, 2.9));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

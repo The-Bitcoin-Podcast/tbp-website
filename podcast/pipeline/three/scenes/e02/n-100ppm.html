@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-100ppm: the climbing arc</title>
+<!-- A Jacob's ladder: two copper rods in a V with a thin arc climbing between them. The figure counts up with
+     the arc's first climb and is lit by its flicker; the arc keeps breaking at the top and starting again. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #k { left: 120px; top: 100px; font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #f7931a; }
+  #fig { left: 112px; top: 176px; font: 300px/1 TBPTwelve; color: #f7931a; }
+  #suf { font-size: 130px; color: #f5f3ee; margin-left: .1em; }
+  #label { left: 120px; top: 500px; font: 500 34px JetBrainsMono; letter-spacing: .12em; text-transform: uppercase; color: #b9b5aa; }
+  #note { left: 120px; top: 584px; font: 800 52px InterTight; letter-spacing: -.01em; }
+  #lvl { position: absolute; height: 2px; background: linear-gradient(90deg, rgba(111,183,255,0), rgba(111,183,255,.8)); opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a" id="k"></div>
+<div class="a" id="fig"><span id="num"></span><span id="suf"></span></div>
+<div id="lvl"></div>
+<div class="a" id="label"></div>
+<div class="a" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, makeStage, ready } from "../stage.js";
+import { VOLT, V, $, frac, night, Bolt, boltPath, glow, softPoints, Beams, toScreen } from "./_C-kit.js";
+
+const spec = params({ kicker: "Median routing fee · mempool, Aug 2026", value: 100, prefix: "", suffix: " ppm",
+  label: "parts per million", note: "On a $5 coffee: a twentieth of a cent" });
+$("k").textContent = spec.kicker; $("suf").textContent = spec.suffix.trim(); $("label").textContent = spec.label; $("note").textContent = spec.note;
+
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [1.0, 0.6, 0.3] });
+night(scene, [[1480, 520, 900, "111,183,255", 0.13], [300, 900, 800, "247,147,26", 0.07]]);
+scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+const dl = new THREE.DirectionalLight(0xffe6c4, 3.0); dl.position.set(-4, 6, 9); scene.add(dl);
+const arcL = new THREE.PointLight(0x8fc6ff, 200, 40); scene.add(arcL);
+
+const BX = 5.4, Y0 = -2.25, Y1 = 5.0;
+const half = (y) => 0.16 + 2.15 * Math.pow((y - Y0) / (Y1 - Y0), 1.25);       // the rods flare apart as they rise
+const copper = new THREE.MeshStandardMaterial({ color: "#dc8c4a", metalness: 0.45, roughness: 0.34 });
+const rods = new Beams(scene, 80, copper);
+for (const s of [-1, 1]) for (let i = 0; i < 30; i++) {
+  const ya = Y0 + (Y1 - Y0) * i / 30, yb = Y0 + (Y1 - Y0) * (i + 1) / 30;
+  rods.add(V(BX + s * half(ya), ya, 0), V(BX + s * half(yb), yb, 0), 0.13);
+}
+const dark = new THREE.MeshStandardMaterial({ color: "#1d2026", metalness: 0.2, roughness: 0.6 });
+const cer = new THREE.MeshStandardMaterial({ color: "#4c4a44", metalness: 0, roughness: 0.6 });
+for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3 - 0.02 * i, 0.36 - 0.02 * i, 0.34, 24), cer); m.position.set(BX + s * 0.42, Y0 - 0.3 - 0.36 * i, 0); scene.add(m); }
+const box = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 2.2), dark); box.position.set(BX, Y0 - 2.5, 0); scene.add(box);
+const ticks = new Beams(scene, 40, new THREE.MeshBasicMaterial({ color: "#3d4654" }));   // an unnumbered scale beside the ladder
+for (let i = 0; i <= 20; i++) { const y = Y0 + 0.4 + (Y1 - Y0 - 0.6) * i / 20; ticks.add(V(BX - 3.3, y, -0.4), V(BX - 3.3 + (i % 5 ? 0.22 : 0.45), y, -0.4), 0.03); }
+const arc = new Bolt(scene, 40), halo = glow(scene, VOLT, 3), SN = 50, sp = softPoints(scene, SN, 0.13);
+const T0 = 0.4, D1 = 1.6, PER = 1.9;
+
+function climb(t) {                                        // 0..1 height of the arc, and how far through the cycle
+  if (t < T0) return [0, 0, -1];
+  if (t < T0 + D1) return [ease((t - T0) / D1) ** 0.9, (t - T0) / D1, 0];
+  const c = (t - T0 - D1 + 0.0) / PER, n = Math.floor(c), p = c - n;
+  return [n === 0 && p < 0.16 ? 1 : (p < 0.16 ? 1 : Math.pow((p - 0.16) / 0.84, 1.25)), p, n + 1];
+}
+function renderAt(t) {
+  camera.position.set(-1.6 + 0.4 * t, 0.5 + 0.03 * t, 16.2 - 0.14 * t);
+  camera.lookAt(1.3, 0.55, 0);
+  const [h, p, cyc] = climb(t);
+  const brk = cyc >= 1 && p < 0.16;                         // stretched thin at the top, about to break
+  const y = Y0 + 0.25 + (Y1 - Y0 - 0.45) * h + (brk ? p * 2.2 : 0), w = half(Math.min(y, Y1));
+  const a = V(BX - w, Math.min(y, Y1), 0), b = V(BX + w, Math.min(y, Y1), 0);
+  const seed = Math.floor(t * 30) + 11;
+  const pts = boltPath(a, b, seed, 0.2, 4, 0.5);
+  const bow = (0.25 + 0.5 * h) * w + (brk ? p * 9 : 0);
+  pts.forEach((q, i) => { q.y += bow * Math.sin(Math.PI * i / (pts.length - 1)); });
+  const alive = t < T0 ? 0 : brk ? (rnd(seed, 5) > p * 5 ? 1 : 0.15) * (1 - p / 0.16) : 1;
+  arc.set(pts, 0.035 + 0.02 * rnd(seed, 2), camera, alive);
+  const mid = pts[pts.length >> 1];
+  halo.position.copy(mid); halo.scale.setScalar(1.2 + 2.6 * w * (0.8 + 0.3 * rnd(seed, 3))); halo.material.opacity = 0.28 * alive;
+  arcL.position.set(mid.x, mid.y, 1.5); arcL.intensity = 30 * alive * (0.7 + 0.3 * rnd(seed, 4));
+  for (let i = 0; i < SN; i++) {                            // sparks shed each time the arc breaks
+    const k = t - T0 - D1, n = Math.floor(k / PER), age = k - n * PER - rnd(i, 1) * 0.12;
+    const live = k > 0 && age > 0 && age < 0.9 ? 1 - age / 0.9 : 0, an = rnd(i + n * 50, 2) * Math.PI, v = 1 + 3.5 * rnd(i + n * 50, 3);
+    sp.pos.set([BX + (rnd(i, 4) - 0.5) * 4 + Math.cos(an) * v * age, Y1 + 0.5 + Math.sin(an) * v * age - 3.5 * age * age, (rnd(i, 5) - 0.5) * age * 3], i * 3);
+    sp.col.set([0.6 * live, 0.85 * live, 1.2 * live], i * 3);
+  }
+  sp.flush();
+  composer.render();
+
+  $("k").style.opacity = ease(t / 0.4);
+  const cnt = clamp((t - T0) / D1); const val = Math.round(spec.value * ease(cnt) ** 0.9);
+  $("num").textContent = spec.prefix + val;
+  const fa = ease((t - 0.3) / 0.3), fl = alive * (0.6 + 0.4 * rnd(seed, 4));
+  $("fig").style.opacity = fa;
+  $("fig").style.textShadow = `${6 + 4 * fl}px 0 ${24 + 30 * fl}px rgba(111,183,255,${0.2 + 0.35 * fl}), 0 2px 18px rgba(0,0,0,.8)`;
+  // a level line from the arc across to the figure while it counts
+  const [ax, ay] = toScreen(camera, a), lv = $("lvl"), fr = $("fig").getBoundingClientRect();
+  const la = clamp((t - T0) / 0.2) * clamp(1 - (t - T0 - D1 - 0.1) / 0.5);
+  lv.style.left = `${fr.right + 30}px`; lv.style.width = `${Math.max(0, ax - fr.right - 60)}px`; lv.style.top = `${ay}px`; lv.style.opacity = 0.7 * la;
+  for (const [id, t0] of [["label", 1.75], ["note", 1.95]]) {
+    const e = easeOut((t - t0) / 0.5); $(id).style.opacity = e > 0 ? 1 : 0;
+    $(id).style.clipPath = `inset(-10% -2% -10% ${100 - 100 * e}%)`;
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

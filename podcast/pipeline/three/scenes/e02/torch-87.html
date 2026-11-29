@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>torch-87: the string of bulbs</title>
+<!-- A sagging string of filament bulbs outside the café. One bulb warms up over "Number 87."; a spark runs the
+     wire to the next bulb, which lights the name it was passed to. The words are lit by their bulbs. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; }
+  .blk { position: absolute; color: #f5f3ee; }
+  .blk > div { white-space: nowrap; }
+  #k { font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; margin-bottom: 14px; }
+  #n1 { font: 70px/1 TBPTwelve; }
+  #n2 { font: 222px/0.95 TBPTwelve; color: #f7931a; margin-left: -8px; }
+  #p1 { font: 70px/1.1 TBPTwelve; margin-top: 40px; }
+  #p2 { font: 100px/1.1 TBPTwelve; }
+  #who { font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #9b978d; margin-top: 30px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="blk" id="b1"><div id="k"></div><div id="n1"></div><div id="n2"></div></div>
+<div class="blk" id="b2"><div id="p1"></div><div id="p2"></div><div id="who"></div></div>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, makeStage, ready } from "../stage.js";
+import { VOLT, V, $, frac, night, Ribbon, Bolt, boltPath, glow, toScreen, fit } from "./_C-kit.js";
+
+const spec = params({ kicker: "Norm's Lightning Torch", text: "Number 87. Passed on to Nicolas Dorier.", hot: ["87."],
+  who: "Norman Moore, by his account", when: "2019" });
+// "Number" / "87." / "Passed on to" / "Nicolas Dorier."
+const hw = spec.hot[0], hi = spec.text.indexOf(hw), rest = spec.text.slice(hi + hw.length).trim().split(/\s+/);
+$("k").textContent = spec.kicker; $("n1").textContent = spec.text.slice(0, hi).trim(); $("n2").textContent = hw;
+$("p1").textContent = rest.slice(0, -2).join(" "); $("p2").textContent = rest.slice(-2).join(" ");
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [1.0, 0.6, 0.3] });
+night(scene, [[450, 420, 700, "247,147,26", 0.1], [1500, 800, 900, "111,183,255", 0.07]], "#0b0b0d");
+// out-of-focus café lights far behind
+const bok = [];
+for (let i = 0; i < 26; i++) {
+  const s = glow(scene, rnd(i, 1) > 0.7 ? VOLT : new THREE.Color("#f7a54a"), 2 + 4 * rnd(i, 2));
+  s.position.set(-40 + 80 * rnd(i, 3), -9 + 22 * rnd(i, 4), -30 - 30 * rnd(i, 5)); s.material.opacity = 0.05 + 0.09 * rnd(i, 6); bok.push(s);
+}
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const dl = new THREE.DirectionalLight(0xffe6c4, 1.6); dl.position.set(2, 5, 9); scene.add(dl);
+
+const wireY = (x) => 4.1 + 0.012 * x * x;
+const XS = [-11.6, -5.2, 1.2, 7.6, 14.0, 20.4];
+const WN = 80, wpts = Array.from({ length: WN }, (_, i) => { const x = -20 + 46 * i / (WN - 1); return V(x, wireY(x), 0); });
+const wire = new Ribbon(scene, WN, "#2a2622", 1, false);
+const brass = new THREE.MeshStandardMaterial({ color: "#6b5433", metalness: 0.6, roughness: 0.4 });
+const bulbs = XS.map((x, j) => {
+  const g = new THREE.Group(); g.position.set(x, wireY(x), 0); scene.add(g);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), new THREE.MeshBasicMaterial({ color: "#2a2622" })); cord.position.y = -0.35; g.add(cord);
+  const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.6, 24), brass); sock.position.y = -0.95; g.add(sock);
+  const prof = []; for (let i = 0; i <= 30; i++) { const a = i / 30, rs = 0.84 * Math.sqrt(Math.max(0, 1 - ((a - 0.6) / 0.4) ** 2)), n = 0.3 * (1 - ease((a - 0.12) / 0.4)); prof.push(new THREE.Vector2(Math.sqrt(n * n + rs * rs) + 0.001, -1.25 - 1.75 * a)); }
+  const glassM = new THREE.MeshBasicMaterial({ color: "#ffd9a0", transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), glassM); g.add(glass);
+  const halo = glow(g, "#f7931a", 1), hot = glow(g, "#fff0d0", 1); halo.position.y = hot.position.y = -2.3;
+  return { g, x, j, glassM, halo, hot, fil: new Ribbon(scene, 9, new THREE.Color(1, 0.6, 0.2), 1) };
+});
+const arc = new Bolt(scene, 20), run = glow(scene, "#cfe6ff", 1.4);
+const moths = Array.from({ length: 5 }, () => glow(scene, "#d8c9a8", 0.09));
+const T1 = 0.3, H1 = [1.35, 2.0], H2 = [4.6, 5.5];
+
+function level(j, t) {                                   // how bright bulb j burns
+  const warm = (t0) => { const p = clamp((t - t0) / 0.55); return p <= 0 ? 0 : p >= 1 ? 1 : (rnd(Math.floor(t * 30), 3 + j) > 0.75 - p ? p : 0.15 * p); };
+  if (j === 0) return 0.1 + 0.03 * Math.sin(t * 3);
+  if (j === 1) return warm(T1) * (1 - 0.5 * ease((t - H1[1]) / 0.8));
+  if (j === 2) return warm(H1[1] - 0.02) * (1 - 0.35 * ease((t - H2[1]) / 0.8));
+  if (j === 3) return warm(H2[1] - 0.02);
+  return 0;
+}
+function renderAt(t) {
+  camera.position.set(-0.9 + 0.24 * t, 0.15 + 0.2 * Math.sin(t * 0.3), 16 - 0.06 * t);
+  camera.lookAt(camera.position.x * 0.6, 0.1, 0);
+  wire.set(wpts, 0.06, camera);
+  for (const b of bulbs) {
+    const I = level(b.j, t), fl = 0.94 + 0.06 * Math.sin(t * 17 + b.j * 2.3);
+    b.g.rotation.z = 0.05 * Math.sin(t * 1.25 + b.j * 1.7) + 0.02 * Math.sin(t * 2.9 + b.j);
+    b.glassM.opacity = 0.022 + 0.2 * I;
+    b.halo.scale.setScalar(0.01 + 5.2 * I * fl); b.halo.material.opacity = 0.75 * I;
+    b.hot.scale.setScalar(0.01 + 1.0 * I * fl); b.hot.material.opacity = I;
+    const pts = []; b.g.updateMatrixWorld();
+    for (let i = 0; i < 9; i++) pts.push(b.g.localToWorld(V(-0.26 + 0.065 * i, -2.3 + (i % 2 ? 0.2 : -0.12) * (i === 0 || i === 8 ? 0.3 : 1), 0)));
+    b.fil.set(pts, 0.035, camera);
+    b.fil.mat.color.setRGB(0.25 + 2.6 * I, 0.12 + 1.5 * I, 0.05 + 0.5 * I);
+  }
+  // the spark that carries it along the wire
+  let rp = null, ra = 0;
+  for (const [h, a, b] of [[H1, XS[1], XS[2]], [H2, XS[2], XS[3]], [[7.9, 8.8], XS[3], XS[4]]]) {
+    const p = (t - h[0]) / (h[1] - h[0]);
+    if (p > 0 && p < 1) { const x = a + (b - a) * ease(p); rp = V(x, wireY(x), 0.05); ra = Math.sin(Math.PI * p) ** 0.4;
+      const x0 = Math.max(a, x - 1.5); arc.set(boltPath(V(x0, wireY(x0), 0.05), rp, Math.floor(t * 30), 0.28, 3), 0.04, camera, ra); }
+  }
+  if (!rp) arc.set([], 0.04, camera, 0);
+  run.material.opacity = ra; if (rp) run.position.copy(rp); run.scale.setScalar(1.2 + 0.6 * rnd(Math.floor(t * 30), 8));
+  moths.forEach((m, i) => { const b = bulbs[1 + (i % 2)], a = t * (1.6 + 0.5 * i) + i * 2;
+    m.position.set(b.x + 1.2 * Math.cos(a) * (1 + 0.3 * Math.sin(a * 0.7)), wireY(b.x) - 2 + 0.8 * Math.sin(a * 1.3), 0.9 * Math.sin(a)); m.material.opacity = 0.7 * level(b.j, t); });
+  bok.forEach((s, i) => { s.material.opacity = (0.05 + 0.09 * rnd(i, 6)) * (0.8 + 0.2 * Math.sin(t * (0.5 + rnd(i, 7)) + i)); });
+  composer.render();
+
+  // the words hang under their bulbs and take their light from them
+  const I1 = Math.max(level(1, t), ease((t - 0.9) / 0.5) * 0.82), I2 = Math.max(level(2, t), ease((t - 2.4) / 0.4) * 0.85);
+  const [x1] = toScreen(camera, V(XS[1], 0, 0)), [x2] = toScreen(camera, V(XS[2], 0, 0));
+  const b1 = $("b1"), b2 = $("b2");
+  b1.style.left = `${x1 - 210}px`; b1.style.top = "412px"; b1.style.opacity = Math.min(1, I1 * 1.15);
+  b1.style.textShadow = `0 0 ${30 * I1}px rgba(247,147,26,${0.45 * I1}), 0 2px 16px rgba(0,0,0,.8)`;
+  b2.style.left = `${x2 - 150}px`; b2.style.top = "412px"; b2.style.opacity = Math.min(1, I2 * 1.15);
+  b2.style.textShadow = `0 0 ${26 * I2}px rgba(247,147,26,${0.4 * I2}), 0 2px 16px rgba(0,0,0,.8)`;
+}
+let done = false;
+ready((t) => { if (!done) { fit($("p2"), 800); done = true; } renderAt(t); });
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>micro: the circuit board</title>
+<!-- A circuit board seen at a low angle. The quote is the board's silkscreen: unlit print that clocks on one
+     character per tick, while small charges run the copper traces into a chip. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; text-shadow: 0 2px 14px rgba(0,0,0,.95), 0 0 30px rgba(0,0,0,.8); }
+  #k { left: 120px; top: 92px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #who { right: 120px; top: 92px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #b9b5aa; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a" id="k"></div>
+<div class="a" id="who"></div>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, makeStage, ready } from "../stage.js";
+import { VOLT, V, $, frac, night, glow, softPoints, Beams, polyLen, along } from "./_C-kit.js";
+
+const spec = params({ kicker: "What the builders wanted", text: "Pennies per minute. Sub-pennies per second.", hot: ["Sub-pennies"],
+  who: "Valerian Bennett", when: "2016" });
+$("k").textContent = spec.kicker;
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+// three printed lines: first sentence, the hot word, the rest
+const sents = spec.text.split(/(?<=\.)\s+/), hw = spec.hot[0];
+const s2 = sents[1] || "", hi = s2.indexOf(hw);
+const LINES = [{ txt: sents[0], hot: false }, { txt: hw, hot: true }, { txt: s2.slice(hi + hw.length).trim(), hot: false }];
+
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.75, 0.5, 0.4] });
+night(scene, [[960, 300, 1200, "111,183,255", 0.06]]);
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const dl = new THREE.DirectionalLight(0xfff0d8, 2.2); dl.position.set(-4, -6, 10); scene.add(dl);
+
+const BW = 30, BH = 20, S = 2048 / BW, TW = 2048, TH = Math.round(BH * S);
+const TX = (x) => (x + BW / 2) * S, TY = (y) => (BH / 2 - y) * S;
+const CH = { x: 7.3, y: 3.1, s: 3.4 };
+// copper traces, in board units
+const traces = [];
+for (let k = 0; k < 4; k++) {            // slow bus over the top line, down into the chip's top edge
+  const y = 6.05 + 0.2 * k, px = CH.x - 1.2 + 0.4 * k + 0.6, top = CH.y + CH.s / 2;
+  traces.push({ pts: [[-15, y], [px - (y - top - 0.3), y], [px, top + 0.3], [px, top]], speed: 2.2, n: 3, kind: 0 });
+}
+for (let k = 0; k < 4; k++) {            // fast bus under the bottom line, up into the chip's bottom edge
+  const y = 0.72 - 0.2 * k, px = CH.x - 0.6 + 0.4 * k, bot = CH.y - CH.s / 2;
+  traces.push({ pts: [[-15, y], [px - (bot - 0.3 - y), y], [px, bot - 0.3], [px, bot]], speed: 9, n: 4, kind: 1 });
+}
+for (let k = 0; k < 3; k++) {            // out of the chip's right side and away
+  const y = CH.y + 0.8 - 0.8 * k;
+  traces.push({ pts: [[CH.x + CH.s / 2, y], [10.2 + 0.3 * k, y], [11.4 + 0.3 * k, y - 1.2], [15, y - 1.2]], speed: 5, n: 2, kind: 1 });
+}
+for (let k = 0; k < 3; k++) traces.push({ pts: [[-15, 8.9 + 0.22 * k], [2 + k * 0.22, 8.9 + 0.22 * k], [3.1 + k * 0.22, 10]], speed: 3, n: 2, kind: 0 });
+for (let k = 0; k < 3; k++) traces.push({ pts: [[-15, -0.9 - 0.25 * k], [-4 - 0.25 * k, -0.9 - 0.25 * k], [-1, -3.9 - 0.25 * k + 0.25 * k], [15, -3.9]], speed: 4, n: 3, kind: 0 });
+for (const tr of traces) { tr.poly = tr.pts.map(([x, y]) => V(x, y, 0.03)); tr.L = polyLen(tr.poly); }
+
+let board, txtCv, txtG, txtTex, lay;
+function build() {
+  const c = document.createElement("canvas"); c.width = TW; c.height = TH;
+  const g = c.getContext("2d");
+  g.fillStyle = "#0a1512"; g.fillRect(0, 0, TW, TH);
+  g.strokeStyle = "rgba(120,200,170,.035)"; g.lineWidth = 1;
+  for (let i = -TH; i < TW; i += 14) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + TH, TH); g.stroke(); }
+  g.lineCap = "round"; g.lineJoin = "round";
+  for (const [col, w] of [["#4a3218", 9], ["#96652c", 3.5]]) for (const tr of traces) {
+    g.strokeStyle = col; g.lineWidth = w; g.beginPath();
+    tr.pts.forEach(([x, y], i) => i ? g.lineTo(TX(x), TY(y)) : g.moveTo(TX(x), TY(y))); g.stroke();
+  }
+  for (let i = 0; i < 46; i++) {           // vias and pads
+    const x = -14 + rnd(i, 1) * 28, y = rnd(i, 2) > 0.5 ? 7.2 + rnd(i, 3) * 1.4 : -1.2 - rnd(i, 3) * 6;
+    g.fillStyle = "#96652c"; g.beginPath(); g.arc(TX(x), TY(y), 9, 0, 7); g.fill();
+    g.fillStyle = "#0a1512"; g.beginPath(); g.arc(TX(x), TY(y), 3.5, 0, 7); g.fill();
+  }
+  // lay the lettering out, and print it unlit
+  lay = [];
+  const maxW = 11.9 * S, base = [4.72, 2.72, 1.3], left = TX(-8.25);
+  const size = (txt, cap) => { let f = cap; g.font = `${f}px TBPTwelve`; while (g.measureText(txt).width > maxW) { f -= 2; g.font = `${f}px TBPTwelve`; } return f; };
+  const f0 = Math.min(size(LINES[0].txt, 120), size(LINES[2].txt, 120)), f1 = size(LINES[1].txt, 170);
+  let n = 0;
+  LINES.forEach((ln, li) => {
+    const f = li === 1 ? f1 : f0; g.font = `${f}px TBPTwelve`;
+    let x = left;
+    for (const ch of ln.txt) { const w = g.measureText(ch).width; lay.push({ ch, x, y: TY(base[li]), f, hot: ln.hot, li, i: n++ }); x += w; }
+  });
+  g.fillStyle = "#1b2c27";
+  for (const q of lay) { g.font = `${q.f}px TBPTwelve`; g.fillText(q.ch, q.x, q.y); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  board = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: tex }));
+  scene.add(board);
+  txtCv = document.createElement("canvas"); txtCv.width = TW; txtCv.height = TH; txtG = txtCv.getContext("2d");
+  txtTex = new THREE.CanvasTexture(txtCv); txtTex.colorSpace = THREE.SRGBColorSpace; txtTex.anisotropy = 8;
+  const tp = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: txtTex, transparent: true, depthWrite: false }));
+  tp.position.z = 0.02; scene.add(tp);
+  // reveal clock: line 1 ticks slowly, lines 2-3 quicker
+  const n0 = LINES[0].txt.length, n1 = lay.length - n0;
+  for (const q of lay) q.t = q.li === 0 ? 0.35 + (q.i / n0) * 0.95 : 1.35 + ((q.i - n0) / n1) * 0.9;
+}
+
+// parts standing on the board
+const dark = new THREE.MeshStandardMaterial({ color: "#16181c", roughness: 0.55, metalness: 0.2 });
+const chip = new THREE.Mesh(new THREE.BoxGeometry(CH.s, CH.s, 0.42), dark); chip.position.set(CH.x, CH.y, 0.21); scene.add(chip);
+const pinM = new THREE.MeshStandardMaterial({ color: "#b9b2a2", roughness: 0.35, metalness: 0.7 });
+const pins = new Beams(scene, 80, pinM);
+for (let i = 0; i < 8; i++) { const o = -1.4 + 0.4 * i;
+  pins.add(V(CH.x + o, CH.y + CH.s / 2, 0.12), V(CH.x + o, CH.y + CH.s / 2 + 0.3, 0.05), 0.16, 0.1);
+  pins.add(V(CH.x + o, CH.y - CH.s / 2, 0.12), V(CH.x + o, CH.y - CH.s / 2 - 0.3, 0.05), 0.16, 0.1);
+  pins.add(V(CH.x + CH.s / 2, CH.y + o, 0.12), V(CH.x + CH.s / 2 + 0.3, CH.y + o, 0.05), 0.16, 0.1);
+  pins.add(V(CH.x - CH.s / 2, CH.y + o, 0.12), V(CH.x - CH.s / 2 - 0.3, CH.y + o, 0.05), 0.16, 0.1);
+}
+const canM = new THREE.MeshStandardMaterial({ color: "#22303f", roughness: 0.4, metalness: 0.5 });
+for (const [x, y, r, h] of [[-10.6, 7.7, 0.55, 1.3], [-9.2, 7.75, 0.42, 1.0], [11.3, 6.6, 0.5, 1.2], [-11.5, -1.9, 0.5, 1.1], [10.8, -0.6, 0.45, 1.0]]) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28), canM); m.rotation.x = Math.PI / 2; m.position.set(x, y, h / 2); scene.add(m);
+}
+const led1 = glow(scene, "#f7931a", 1.6, true, false), led2 = glow(scene, VOLT, 1.6, true, false);
+const ledBody = new THREE.MeshBasicMaterial({ color: "#3a3d42" });
+for (const [x, y] of [[5.9, 5.55], [5.9, 0.95]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.16), ledBody); m.position.set(x, y, 0.08); scene.add(m); }
+const PT = traces.reduce((a, tr) => a + tr.n, 0), pul = softPoints(scene, PT, 0.55);
+const chipGlow = glow(scene, "#f7931a", 5);
+const _p = V();
+
+function renderAt(t) {
+  if (!board) build();
+  camera.position.set(-3.2 + 0.72 * t, -5.6 - 0.08 * t, 15.6 - 0.14 * t);
+  camera.lookAt(0, 2.25, 0);
+  let n = 0;
+  traces.forEach((tr, ti) => {
+    const len = tr.L[tr.L.length - 1];
+    for (let k = 0; k < tr.n; k++, n++) {
+      const u = frac(t * tr.speed / len + k / tr.n + rnd(ti, 3));
+      along(tr.poly, tr.L, u * len, _p);
+      pul.pos.set([_p.x, _p.y, 0.06], n * 3);
+      const b = Math.min(1, u * 12, (1 - u) * 12) * 1.3;
+      pul.col.set(tr.kind ? [b, 0.58 * b, 0.12 * b] : [0.5 * b, 0.75 * b, b], n * 3);
+    }
+  });
+  pul.flush();
+  const i1 = 0.5 + 0.5 * Math.sin(t * 0.8 - 1.4), i2 = Math.exp(-5 * frac(t));
+  led1.position.set(5.9, 5.55, 0.25); led1.scale.setScalar(0.5 + 1.5 * i1); led1.material.opacity = 0.25 + 0.75 * i1;
+  led2.position.set(5.9, 0.95, 0.25); led2.scale.setScalar(0.5 + 1.7 * i2); led2.material.opacity = 0.2 + 0.8 * i2;
+  chipGlow.position.set(CH.x, CH.y, 0.5); chipGlow.material.opacity = 0.1 + 0.12 * i2 + 0.05 * Math.sin(t * 3);
+
+  txtG.clearRect(0, 0, TW, TH);
+  for (const q of lay) {
+    const age = t - q.t; if (age < 0) continue;
+    const fl = clamp(1 - age / 0.3);
+    txtG.font = `${q.f}px TBPTwelve`;
+    txtG.shadowColor = q.hot ? "rgba(247,147,26,.9)" : "rgba(111,183,255,.9)"; txtG.shadowBlur = 8 + 40 * fl;
+    const base = q.hot ? [247, 147, 26] : [245, 243, 238], k = fl * 0.8;
+    txtG.fillStyle = `rgb(${Math.round(base[0] + (255 - base[0]) * k)},${Math.round(base[1] + (255 - base[1]) * k)},${Math.round(base[2] + (255 - base[2]) * k)})`;
+    txtG.fillText(q.ch, q.x, q.y);
+  }
+  txtTex.needsUpdate = true;
+  composer.render();
+  $("k").style.opacity = ease(t / 0.4); $("who").style.opacity = ease((t - 2.1) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

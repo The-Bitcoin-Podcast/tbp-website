@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bitvm-plot</title>
+<!-- Over the shoulder of a surveyor's instrument on its tripod: it pans along four neighbouring plots and settles
+     its sight line on the fourth. The headline is uncovered by the same sweep. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kicker { left: 620px; top: 112px; }
+  #hl { left: 620px; top: 156px; font-size: 80px; }
+  #date { left: 620px; top: 344px; font-size: 25px; }
+  #bar { position: absolute; top: 150px; width: 3px; height: 190px; background: #5ee7ff; box-shadow: 0 0 14px #5ee7ff; opacity: 0; }
+  #sub { font: 700 40px InterTight; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker"></div>
+<div class="tw" id="hl">Trust that one honest<br>party is watching.</div>
+<div id="bar"></div>
+<div class="m c" id="date"></div>
+<div class="it" id="sub"></div>
+<script type="module">
+import { THREE, V, CY, OR, PAPER, clamp, ease, easeOut, rnd, pin, start, site, stake, strand, span, tufts, pebbles, std, flat, box, cyl, pinFlag, wave, look, $ } from "./_B-kit.js";
+
+const spec = { kicker: "Plot four · BitVM (Robin Linus, October 2023)", date: "Citrea · live on Bitcoin's main network January 27, 2026",
+  headline: "Trust that one honest party is watching.", sub: "About $7 million, as we record" };
+
+start(() => {
+  const { scene, camera, composer } = site({ fov: 36, key: [-6, 9, 8], keyI: 2.4, span: 14 });
+  $("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+  tufts(scene, 600, 24, 61); pebbles(scene, 240, 16);
+  // four plots in a row across the back of the lot
+  const PZ = -5.5, HS = 1.15, cOr = new THREE.Color(OR), cCy = new THREE.Color("#2f6f7d");
+  const plots = [-5.6, -2.2, 1.2, 4.6].map((x, i) => {
+    const cs = [[-HS, -HS], [HS, -HS], [HS, HS], [-HS, HS]].map(([a, b]) => V(x + a, 0.62, PZ + b));
+    cs.forEach((c) => { const s = stake({ h: 0.72, band: i === 3 ? OR : CY, glow: 0.3 }); s.position.set(c.x, 0, c.z); scene.add(s); });
+    const es = cs.map((c, k) => { const e = strand("#ffffff", i === 3 ? 0.02 : 0.013); span(e, c, cs[(k + 1) % 4]); scene.add(e); return e; });
+    return { x, es };
+  });
+  const T4 = V(plots[3].x, 0.3, PZ);
+  const pf = pinFlag(OR, 1.25); pf.position.copy(T4).setY(0); scene.add(pf);
+  const pool = new THREE.PointLight(OR, 0, 7, 1.6); pool.position.set(T4.x, 1.2, T4.z); scene.add(pool);
+  // the instrument
+  const TP = V(-3.3, 0, 3.0), HY = 1.62;
+  const leg = std("#d9b36a"), dark = std("#16191a", { roughness: 0.5 });
+  for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5, l = strand("#000", 0.035); l.material = leg; l.castShadow = true;
+    span(l, V(TP.x + Math.cos(a) * 0.85, 0, TP.z + Math.sin(a) * 0.85), V(TP.x + Math.cos(a) * 0.08, HY - 0.2, TP.z + Math.sin(a) * 0.08)); scene.add(l); }
+  const basep = cyl(0.17, 0.08, dark, 20); basep.position.set(TP.x, HY - 0.17, TP.z); scene.add(basep);
+  const head = new THREE.Group(); head.position.set(TP.x, HY, TP.z); scene.add(head);
+  const yoke = box(0.3, 0.3, 0.14, std(OR, { emissive: OR, emissiveIntensity: 0.25, roughness: 0.6 })); yoke.position.y = 0.02; head.add(yoke);
+  const scope = cyl(0.075, 0.62, dark, 16); scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.2, 0); head.add(scope);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.062, 20), flat(CY)); lens.position.set(0, 0.2, -0.315); lens.rotation.y = Math.PI; head.add(lens);
+  const knob = cyl(0.05, 0.1, dark, 12); knob.rotation.z = Math.PI / 2; knob.position.set(0.2, 0.02, 0); head.add(knob);
+  const beam = strand(CY, 0.012, { transparent: true, opacity: 0.9 }); scene.add(beam);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), flat("#ffffff")); scene.add(dot);
+  const eye = V(TP.x, HY + 0.2, TP.z), aim = V(0, 0, 0), cc = new THREE.Color();
+  const yawTo = (x) => Math.atan2(-(x - TP.x), -(PZ - TP.z));
+  const y1 = yawTo(plots[0].x - 1.5), y4 = yawTo(T4.x);
+
+  return (t) => {
+    const sw = ease((t - 0.35) / 1.5), lock = ease((t - 1.85) / 0.5);
+    const yaw = y1 + (y4 - y1) * sw + 0.006 * Math.sin(t * 1.3) * lock;
+    head.rotation.y = yaw;
+    aim.set(TP.x - Math.tan(yaw) * (TP.z - PZ), 0.3 + 0.03 * Math.sin(t * 0.9), PZ);          // where the sight line meets the plots
+    span(beam, eye, aim, 1); beam.material.opacity = 0.35 + 0.6 * lock;
+    dot.position.copy(aim); dot.scale.setScalar(0.6 + 0.9 * lock + 0.25 * Math.sin(t * 4) * lock);
+    plots.forEach((p, i) => { cc.copy(cCy); if (i === 3) cc.lerp(cOr, lock); p.es.forEach((e) => e.material.color.copy(cc)); });
+    pool.intensity = lock * (9 + 2 * Math.sin(t * 2.1));
+    pf.scale.setScalar(Math.max(0.001, easeOut((t - 1.9) / 0.4))); wave(pf.userData.flag, t, 0);
+    look(camera, [-3.9 + 0.05 * t, 2.2 + 0.01 * t, 7.6 - 0.1 * t], [0.6, 1.0, -5.5]);
+    composer.render();
+
+    $("kicker").style.opacity = ease(t / 0.5);
+    const w = $("hl").offsetWidth, p = clamp((t - 0.35) / 1.5);
+    $("hl").style.opacity = 1; $("hl").style.clipPath = `inset(-20px ${(1 - p) * 100}% -20px 0)`;
+    $("bar").style.left = `${620 + p * w}px`; $("bar").style.opacity = t > 0.3 ? 1 - ease((t - 1.85) / 0.3) : 0;
+    $("date").style.opacity = ease((t - 1.9) / 0.5);
+    pin($("sub"), camera, T4, 0, 0); $("sub").style.transform = "translate(-50%, -150px)"; $("sub").style.opacity = ease((t - 2.1) / 0.45);
+  };
+});
+</script>
+</body>
+</html>

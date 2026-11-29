@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>zec-1695</title>
+<!-- Window light thrown on a dark wall through blinds: one tall violet patch (the high), one orange patch that sinks to today's level. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { color: #a78bfa; top: 62px; left: 150px; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Zcash price</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { stageA, cv, night, pxPlane, bar, wrap, px, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer, dist } = stageA({ fov: 30, bloom: [0.3, 0.6, 0.82] });
+night(scene, [[420, 250, 1100, "167,139,250", 0.05], [1500, 700, 900, "247,147,26", 0.035]], 0, 1, "#0d0d11");
+const BASE = 694, PW = 540, TX = 230, NX = 1040, HT = 560, THEN = 1695, NOW = 747, HN = HT * NOW / THEN;
+let P = null;
+
+function patch(c0, c1) {
+  const tex = cv(PW, HT, (g, w, h) => {
+    g.filter = "blur(2.5px)";
+    const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, c0); l.addColorStop(1, c1); g.fillStyle = l; g.fillRect(6, 6, w - 12, h - 6);
+    g.fillStyle = "rgba(8,8,12,.62)"; for (let y = 16; y < h; y += 28) g.fillRect(0, y, w, 9);        // the blind's slats
+    g.fillStyle = "rgba(8,8,12,.85)"; g.fillRect(w / 2 - 8, 0, 16, h); g.fillRect(0, h * 0.5 - 7, w, 14);   // the sash
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.frustumCulled = false; scene.add(m); return m;
+}
+function setPatch(m, x0, h, k) {          // a leaning parallelogram standing on the skirting line, showing the lower h of the pattern
+  const p = m.geometry.attributes.position, uv = m.geometry.attributes.uv, X = (x) => (x - 960) / 100, Y = (y) => (540 - y) / 100;
+  p.setXYZ(0, X(x0 + k * h), Y(BASE - h), 0); p.setXYZ(1, X(x0 + PW + k * h), Y(BASE - h), 0); p.setXYZ(2, X(x0), Y(BASE), 0); p.setXYZ(3, X(x0 + PW), Y(BASE), 0);
+  uv.setY(0, h / HT); uv.setY(1, h / HT); p.needsUpdate = true; uv.needsUpdate = true;
+}
+function drawNow(v) {
+  const g = P.nowC.getContext("2d"); g.clearRect(0, 0, 560, 200);
+  g.shadowColor = "rgba(20,8,0,.9)"; g.shadowBlur = 14; g.fillStyle = PAPER; g.font = "116px TBPTwelve"; g.fillText("$" + v.toLocaleString("en-US"), 0, 104);
+  g.font = "500 27px JetBrainsMono"; g.letterSpacing = "1.5px"; g.fillText("NOVEMBER 29, 2026", 4, 156); g.letterSpacing = "0px";
+  P.nowT.needsUpdate = true; P.shown = v;
+}
+
+function build() {
+  P = {};
+  P.then = patch("#6a56c8", "#33286e"); P.now = patch("#b9670e", "#6b3a07");
+  P.thenTxt = pxPlane(cv(600, 240, (g) => {
+    g.shadowColor = "rgba(8,4,24,.9)"; g.shadowBlur = 14; g.fillStyle = PAPER; g.font = "116px TBPTwelve"; g.fillText("$1,695", 0, 104);
+    wrap(g, "SEPTEMBER 26, 2026 · HIGHEST SINCE LAUNCH WEEK", { x: 4, y: 156, maxW: 515, size: 27, lh: 1.35, font: "JetBrainsMono", weight: "500", ls: "1.5px", color: "#e4defa" });
+  }), TX + 96, BASE - HT + 24, 600, 240, 0.02, { depthWrite: false });
+  scene.add(P.thenTxt);
+  P.nowC = document.createElement("canvas"); P.nowC.width = 560; P.nowC.height = 200;
+  P.nowT = new THREE.CanvasTexture(P.nowC); P.nowT.colorSpace = THREE.SRGBColorSpace; P.nowT.anisotropy = 8;
+  P.nowTxt = pxPlane(P.nowT, 0, 0, 560, 200, 0.02, { depthWrite: false }); scene.add(P.nowTxt); drawNow(THEN);
+  // where the light used to reach: dashed outline, and the note in the wall it left
+  const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(18), 3));
+  P.ghost = new THREE.LineSegments(gg, new THREE.LineDashedMaterial({ color: UVC, dashSize: 0.1, gapSize: 0.08, transparent: true }));
+  P.ghost.frustumCulled = false; scene.add(P.ghost);
+  P.note = pxPlane(cv(520, 230, (g) => { g.fillStyle = "#cfcabb"; g.font = "42px TBPTwelve";
+    g.fillText("Not a forecast.", 0, 46); wrap(g, "A record of where it has been.", { x: 0, y: 112, maxW: 470, size: 42, lh: 1.25, color: "#cfcabb" }); }),
+    NX + 118, 196, 520, 230, 0.02, { depthWrite: false });
+  scene.add(P.note);
+  // skirting line and floor
+  scene.add(bar(-400, BASE, 2720, 4, "#2b2b31", 0.01)); scene.add(bar(-400, BASE + 4, 2720, 700, "#08080a", 0.01));
+}
+
+function renderAt(t) {
+  if (!P) build();
+  const k = 0.13 + 0.035 * Math.sin(t * 0.55), dx = 14 * Math.sin(t * 0.55 + 0.6);          // the lamp outside sways
+  const a1 = ease((t - 0.15) / 0.6) * (t < 0.5 ? 0.6 + 0.4 * Math.sin(t * 60) : 1);
+  const sink = ease((t - 1.05) / 1.25), h = HT + (HN - HT) * sink;
+  const a2 = ease((t - 0.75) / 0.35);
+  setPatch(P.then, TX + dx, HT, k); setPatch(P.now, NX + dx, h, k);
+  const fl = 0.94 + 0.06 * Math.sin(t * 2.3) * Math.sin(t * 0.9);
+  P.then.material.opacity = a1 * (1 - 0.3 * sink) * fl; P.now.material.opacity = a2 * fl;
+  P.thenTxt.material.opacity = a1; P.thenTxt.position.x = (TX + 96 + 300 - 960 + dx + (k - 0.13) * 440) / 100;
+  const v = Math.round(THEN + (NOW - THEN) * sink); if (v !== P.shown) drawNow(v);
+  P.nowTxt.material.opacity = a2;
+  P.nowTxt.position.set((NX + dx + k * h + 30 + 280 - 960) / 100, (540 - (BASE - h + 22 + 100)) / 100, 0.02);
+  // ghost of the earlier reach
+  const g = P.ghost.geometry.attributes.position, X = (x) => (x - 960) / 100, Y = (y) => (540 - y) / 100;
+  const xl = NX + dx, top = BASE - HT;
+  g.setXYZ(0, X(xl + k * HT), Y(top), 0); g.setXYZ(1, X(xl + PW + k * HT), Y(top), 0);
+  g.setXYZ(2, X(xl + k * h), Y(BASE - h), 0); g.setXYZ(3, X(xl + k * HT), Y(top), 0);
+  g.setXYZ(4, X(xl + PW + k * h), Y(BASE - h), 0); g.setXYZ(5, X(xl + PW + k * HT), Y(top), 0);
+  g.needsUpdate = true; P.ghost.computeLineDistances(); P.ghost.material.opacity = 0.75 * sink;
+  const n = ease((t - 1.75) / 0.6); P.note.material.opacity = n; P.note.position.x = (NX + 118 + 260 - 960 + dx) / 100;
+  // camera: a slow roll and slide, as if leaning on the opposite wall
+  const r = -0.04 + 0.0075 * t;
+  camera.up.set(Math.sin(r), Math.cos(r), 0);
+  camera.position.set(-0.55 + 0.13 * t, 0.35, dist + 1.0 - 0.09 * t);
+  camera.lookAt(0, 0.3, 0);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

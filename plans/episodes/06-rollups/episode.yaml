@@ -1,0 +1,733 @@
+# Production data for Episode 6, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, and what each [CHART] marker should draw.
+
+title: "Rollups Ate Ethereum"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 6
+
+# Ep 6's b-roll clips go in their own folder, so ids shared with other episodes never overwrite their clips.
+broll_dir: podcast/build/broll/ep06
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "HIO67": hio/067-optimistic-rollups-john-adler
+  "HIO151": hio/151-jordi-baylina-of-polygon-zkevm-zero-knowledge
+  "HIO89": hio/089-optimism-karl-floersch
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Types: tiles, steps, fork, compare, bars, scorecard.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: steps
+    title: "Round 1: who reached Ethereum mainnet first"
+    steps:
+      - "Dec 2019 · ZK · Loopring 3.0, an exchange protocol"
+      - "Jun 18, 2020 · ZK · zkSync, token transfers"
+      - "Dec 31, 2020 · Optimistic · Fuel v1, payments"
+      - "Jan 16, 2021 · Optimistic · Optimism soft launch · Aug 31: Arbitrum One opens"
+      - "Mar 24 & 27, 2023 · ZK · ZKsync Era, Polygon zkEVM: general smart contracts"
+    footnote: "ZK first to mainnet. Optimistic first to general-purpose smart contracts, by nearly 19 months."
+
+  - type: compare
+    title: "Round 6: value secured, by design"
+    asof: "ETHBEAT (formerly L2BEAT) · Nov 29, 2026"
+    live: true
+    left: { name: "OPTIMISTIC ROLLUPS", value: "$24.3B", note: "Base $13.7B · Arbitrum One $8.4B · OP Mainnet $1.3B" }
+    right: { name: "ZK ROLLUPS", value: "$2.6B", note: "Mantle $0.95B · Lighter $0.89B · Starknet $0.27B" }
+    callout: "9 to 1"
+
+  - type: bars   # video.py prints one decimal: 2025's $0.52B shows as $0.5B, 2026's $0.16B as $0.2B
+    title: "Round 7: transaction fees paid on Ethereum's main chain"
+    source: "DefiLlama, fees paid by users, calendar years; 2026 is Jan 1 – Nov 28"
+    unit: "$B"
+    live: true
+    bars:
+      - { label: "2021", value: 9.9 }
+      - { label: "2022", value: 4.3 }
+      - { label: "2023", value: 2.4 }
+      - { label: "2024", value: 2.5 }
+      - { label: "2025", value: 0.5 }
+      - { label: "2026", value: 0.2 }
+
+  - type: tiles
+    title: "The final card: six scored rounds"
+    asof: "Ten-point system · round 7 not scored"
+    tiles:
+      - { value: "57", label: "OPTIMISTIC", note: "R1 10 · R2 9 · R3 10 · R4 9 · R5 9 · R6 10" }
+      - { value: "57", label: "ZERO-KNOWLEDGE", note: "R1 10 · R2 10 · R3 10 · R4 10 · R5 9 · R6 8" }
+      - { value: "DRAW", label: "the decision", note: "security judge: ZK · gate judge: optimistic" }
+
+# Section names as the audience sees them (cards and YouTube chapters). The headings in
+# script.md are mixed case, so they pass through as written; only the first one gets
+# the episode title card.
+sections:
+  "Tale of the Tape": { title: "Tale of the Tape", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order, built into clips by
+# podcast/pipeline/broll.py and cut in under the narration by video.py.
+# Kinds: page (screenshot of a real page), code, video (film), three (3D scene).
+# The `three` entries below are stock-scene specs (quote | headline | stat | thennow):
+# they are the copy brief for the designers, who replace each with a bespoke scene.
+broll:
+  # ---------- Tale of the Tape ----------
+  fight-film:
+    kind: video
+    hold: 14
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/12/Leonard-Cushing_fight_%281894%29.webm"
+    start: 0
+    url: "Leonard–Cushing Fight (1894) · W. K. L. Dickson, Edison Manufacturing Co. · Wikimedia Commons"
+    tag: "Public domain"
+  red-corner:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "In the red corner · the optimistic rollup"
+    text: "Assume every batch is honest. Give the world days to prove otherwise."
+    hot: ["honest.", "days"]
+    who: ""
+    when: "Weapon: the fraud proof"
+    mark: false
+  blue-corner:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "In the blue corner · the zero-knowledge rollup"
+    text: "Take nobody's word. Every batch arrives with a proof."
+    hot: ["nobody's", "proof."]
+    who: ""
+    when: "Weapon: the validity proof"
+    mark: false
+  hio67-page:
+    kind: page
+    hold: 12
+    capture: "https://thebitcoinpodcast.com/episodes/hio/067-optimistic-rollups-john-adler"
+    url: "thebitcoinpodcast.com · Hashing It Out #67 · “Optimistic Rollups – John Adler”"
+    tag: "From the archive · released November 21, 2019"
+    leap: ["Optimistic", "Rollups", "Adler"]
+  adler-post:
+    kind: page
+    hold: 14
+    capture: "https://ethresear.ch/t/minimal-viable-merged-consensus/5617"
+    url: "ethresear.ch · “Minimal Viable Merged Consensus”"
+    tag: "John Adler · June 15, 2019"
+    leap: ["Merged", "Consensus", "permissionless"]
+  hio151-page:
+    kind: page
+    hold: 14
+    capture: "https://thebitcoinpodcast.com/episodes/hio/151-jordi-baylina-of-polygon-zkevm-zero-knowledge"
+    url: "thebitcoinpodcast.com · Hashing It Out #151 · “Jordi Baylina of Polygon zkEVM”"
+    tag: "From the archive · November 8, 2023"
+    leap: ["Baylina", "zkEVM", "Zero"]
+  brand-bell:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "TBP's: Then to Now"
+    date: "From The Bitcoin Podcast archive"
+    headline: "Optimistic vs. Zero-Knowledge. Seven rounds."
+    sub: "Each round: one question, with an answer on the record."
+  ten-point:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "How it's scored · the ten-point system"
+    text: "10 to the corner that takes the round. 9 to the corner that drops it. 10–10 when nobody earns it."
+    hot: ["10", "9", "10–10"]
+    who: ""
+    when: ""
+    mark: false
+
+  # ---------- Round 1 ----------
+  r1-claim:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "The red corner's claim · 2019"
+    text: "The first practical … design that actually gives us this in the history of blockchain."
+    hot: ["first", "practical"]
+    who: "John Adler"
+    when: "Hashing It Out #67 · 2019"
+    mark: true
+  loopring:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "The ZK corner, on Ethereum mainnet"
+    date: "December 2019 · June 18, 2020"
+    headline: "Loopring. Then zkSync."
+    sub: "An exchange protocol, then token transfers. No general smart contracts yet."
+  vitalik-two:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "The count · 2020"
+    text: "ZK roll-ups, huge progress. We have two of them on mainnet."
+    hot: ["two", "mainnet."]
+    who: "Vitalik Buterin"
+    when: "Hashing It Out · 2020"
+    mark: true
+  fuel-v1:
+    kind: page
+    hold: 12
+    capture: "https://ethbeat.org/scaling/projects/fuelv1"
+    url: "ethbeat.org · Fuel v1 · “First trustless Optimistic Rollup is live on Mainnet”"
+    tag: "Fuel v1 · December 31, 2020"
+    leap: ["Fuel", "Optimistic", "Mainnet"]
+  contracts-prize:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "The real title · 2020"
+    text: "Optimistic roll-ups … can support full smart contracts."
+    hot: ["full", "smart", "contracts."]
+    who: "Vitalik Buterin"
+    when: "Hashing It Out · 2020"
+    mark: true
+  optimistic-evm:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Optimistic rollups with smart contracts"
+    date: "January 16, 2021 · August 31, 2021"
+    headline: "Optimism soft-launches. Arbitrum One opens to everyone."
+    sub: ""
+  zkevm-week:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "ZK rollups with smart contracts"
+    date: "March 24 and March 27, 2023"
+    headline: "ZKsync Era, then Polygon zkEVM."
+    sub: "Nearly 19 months after Arbitrum One. Vitalik Buterin sent Polygon's first transaction."
+  r1-score:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Round 1 · First Bell"
+    value: 10
+    prefix: ""
+    suffix: "–10"
+    decimals: 0
+    label: "Even round"
+    note: "ZK first to mainnet. Optimistic first to smart contracts."
+    seed: 61
+
+  # ---------- Round 2 ----------
+  r2-setup:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Adler's warning · 2019"
+    text: "You can't do a fraud proof of EVM inside the EVM."
+    hot: ["can't", "inside"]
+    who: "John Adler"
+    when: "Hashing It Out #67 · 2019"
+    mark: true
+  ovm-attempt:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Optimism's first design, the OVM · 2020"
+    text: "We have a fraud proof that executes a full … EVM state transition function."
+    hot: ["full", "EVM"]
+    who: "Karl Floersch"
+    when: "Hashing It Out #89 · 2020"
+    mark: true
+  ovm-removed:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "OVM 2.0 upgrade · the fraud-proof system is removed"
+    date: "November 2021"
+    headline: "“We made a fatal error.”"
+    sub: "Karl Floersch to CoinDesk, March 2024"
+  no-proofs:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "OP Mainnet · November 2021 to June 10, 2024"
+    value: 31
+    prefix: ""
+    suffix: " months"
+    decimals: 0
+    label: "with no fraud proofs live"
+    note: "Two years and seven months of trusting the operator"
+    seed: 62
+  op-fault-proofs:
+    kind: page
+    hold: 10
+    capture: "https://optimism.io/blog/permissionless-fault-proofs-and-stage-1-arrive-to-the-op-stack"
+    url: "optimism.io · “Permissionless Fault Proofs and Stage 1 Arrive to the OP Stack”"
+    tag: "Optimism · June 10, 2024"
+    leap: ["Permissionless", "Fault", "Stage"]
+  arbitrum-bold:
+    kind: page
+    hold: 12
+    capture: "https://docs.arbitrum.io/how-arbitrum-works/bold/gentle-introduction"
+    url: "docs.arbitrum.io · “A gentle introduction: BoLD”"
+    tag: "Arbitrum · permissionless validation since February 2025"
+    leap: ["BoLD", "permissionless", "validators"]
+  zk-always:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "The blue corner's rule"
+    text: "No proof, no batch. From the first day."
+    hot: ["No", "proof,", "first"]
+    who: ""
+    when: ""
+    mark: false
+  zk-keys:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "ETHBEAT stages · as we record"   # [DATA] 2026-11-29
+    value: 12
+    prefix: ""
+    suffix: " of 14"
+    decimals: 0
+    label: "ZK rollups rated Stage 0"
+    note: "Optimistic rollups: 2 of 9 at Stage 0, 5 at Stage 1"
+    seed: 63
+  zksync-pause:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "ZKsync Era · incident log"
+    date: "July 30, 2025"
+    headline: "Proof system paused by hand."
+    sub: "“Due to a vulnerability,” per ETHBEAT."
+  r2-score:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Round 2 · Show Me the Proof"
+    value: 10
+    prefix: "ZK "
+    suffix: "–9"
+    decimals: 0
+    label: "Round to the zero-knowledge corner"
+    note: "Its proofs were live while the other corner's were a promise."
+    seed: 64
+
+  # ---------- Round 3 ----------
+  r3-setup:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "A rollup's biggest bill"
+    text: "Rent: the price of parking its data on Ethereum."
+    hot: ["Rent:", "data"]
+    who: ""
+    when: ""
+    mark: false
+  eip2242-code:
+    kind: code
+    hold: 12
+    download: "https://raw.githubusercontent.com/ethereum/EIPs/master/EIPS/eip-2242.md"
+    lines: [23, 43]
+    notes:
+      26: "① a new, optional field: postdata"
+      35: "② data that goes on-chain but the EVM never reads"
+      43: "③ priced at 1 gas per byte"
+    url: "github.com/ethereum/EIPs · EIP-2242 · Transaction Postdata · status: Stagnant"
+    tag: "John Adler · August 16, 2019"
+  eip4844-page:
+    kind: page
+    hold: 12
+    capture: "https://eips.ethereum.org/EIPS/eip-4844"
+    url: "eips.ethereum.org · EIP-4844 · “Shard Blob Transactions”"
+    tag: "Buterin, Feist and five co-authors · created February 25, 2022 · Final"
+    leap: ["Blob", "Transactions", "data-availability"]
+  dencun:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Ethereum's Dencun upgrade"
+    date: "March 13, 2024"
+    headline: "EIP-4844 ships. Rollups get blobs."
+    sub: "Data that Ethereum stores but never executes."
+  fee-drop:
+    kind: three
+    scene: thennow
+    hold: 12
+    kicker: "Base · median transaction fee · The Block, citing Dune"
+    then: { value: 0.50, prefix: "$", suffix: "", decimals: 2, label: "March 13, 2024" }
+    now: { value: 0.0012, prefix: "$", suffix: "", decimals: 4, label: "after Dencun" }
+    scale: log
+    note: "Starknet (ZK): an average swap fell from over $6.80 to $0.04"
+  activity-page:
+    kind: page
+    hold: 12
+    capture: "https://ethbeat.org/scaling/activity"
+    url: "ethbeat.org · Scaling · Activity"
+    tag: "As we record · November 2026"   # [DATA] re-capture on recording day
+    leap: ["Activity", "Base", "Ethereum"]
+  lighter:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "Lighter · a ZK rollup for one exchange · as we record"   # [DATA] ETHBEAT, 30 days to 2026-11-28
+    value: 2100
+    prefix: "~"
+    suffix: " /sec"
+    decimals: 0
+    label: "operations a second, 30-day average"
+    note: "About 90 times Ethereum's 23 a second"
+    seed: 65
+  zkevm-day:
+    kind: three
+    scene: thennow
+    hold: 9
+    kicker: "Transactions on November 8, 2023, the day of the interview · ETHBEAT"
+    then: { value: 59277, prefix: "", suffix: "", decimals: 0, label: "Polygon zkEVM" }
+    now: { value: 1066274, prefix: "", suffix: "", decimals: 0, label: "Ethereum" }
+    scale: log
+    note: "The goal: 100 times Ethereum. That day: about one-eighteenth."
+  r3-score:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Round 3 · The Price of a Punch"
+    value: 10
+    prefix: ""
+    suffix: "–10"
+    decimals: 0
+    label: "Even round"
+    note: "Both got cheap through the same door. Neither built it."
+    seed: 66
+
+  # ---------- Round 4 ----------
+  week-formula:
+    kind: three
+    scene: quote
+    hold: 14
+    kicker: "Where the week comes from · 2020"
+    text: "It's been DOS for three days. And then … you multiply that by two and add a day."
+    hot: ["three", "two", "add", "day."]
+    who: "Karl Floersch"
+    when: "Hashing It Out #89 · 2020"
+    mark: true
+  clocks-now:
+    kind: three
+    scene: thennow
+    hold: 9
+    kicker: "Challenge period before a withdrawal · ETHBEAT, as we record"   # [DATA] 2026-11-29
+    then: { value: 6.33, prefix: "", suffix: " days", decimals: 2, label: "Arbitrum One (6 days 8 hours)" }
+    now: { value: 7, prefix: "", suffix: " days", decimals: 0, label: "OP Mainnet (3.5 + 3.5)" }
+    scale: linear
+    note: "Three days, times two, plus one: the 2020 sum still runs the clock."
+  zk-clock:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "The ZK corner's clock · ETHBEAT, as we record"   # [DATA] 2026-11-29
+    value: 1
+    prefix: "~"
+    suffix: " day"
+    decimals: 0
+    label: "ZKsync Era's execution delay"
+    note: "Mantle: 12 hours"
+    seed: 67
+  fast-bridges:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "The business that got built"
+    text: "Paid out in a minute or two. The bridge waits out the window and keeps a fee."
+    hot: ["minute", "fee."]
+    who: ""
+    when: "Example: Across, by its own account"
+    mark: false
+  r4-score:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Round 4 · The Long Count"
+    value: 10
+    prefix: "ZK "
+    suffix: "–9"
+    decimals: 0
+    label: "Round to the zero-knowledge corner"
+    note: "But Adler's 2019 workaround is now a standard way out."
+    seed: 68
+
+  # ---------- Round 5 ----------
+  sequencer-2021:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "The sequencer · July 2021"
+    text: "…which is currently run by Optimism. … You only have one sequencer at a time."
+    hot: ["currently", "one"]
+    who: "The Optimism team"
+    when: "Hashing It Out #105 · July 8, 2021"
+    mark: true
+  base-page:
+    kind: page
+    hold: 10
+    capture: "https://ethbeat.org/scaling/projects/base"
+    url: "ethbeat.org · Base · Stage 1 Optimistic Rollup"
+    tag: "As we record · November 2026"   # [DATA] re-capture on recording day
+    leap: ["Base", "Sequencer", "Stage"]
+  base-outage:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Base · sequencer handoff fails"
+    date: "August 5, 2025 · 06:07–06:40 UTC"
+    headline: "No blocks for 33 minutes."
+    sub: "Per Base's own post-mortem."
+  zk-same:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "The blue corner, same problem"
+    date: "March 2024"
+    headline: "Polygon zkEVM stalls for 13 hours."
+    sub: "ZKsync Era: “permissioned operators,” per ETHBEAT."
+  escape-hatch:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "The fire exit"
+    text: "If the sequencer ignores you, send it through Ethereum. Wait 12 hours to a day."
+    hot: ["Ethereum.", "12", "day."]
+    who: ""
+    when: "Base and OP Mainnet: up to 12 hours · Arbitrum One: up to 1 day"
+    mark: false
+  stage-two:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "The three rollups ETHBEAT rates Stage 2 · as we record"   # [DATA] 2026-11-29
+    value: 85000
+    prefix: "$"
+    suffix: ""
+    decimals: 0
+    label: "held between them"
+    note: "Out of about $27 billion in rollups"
+    seed: 69
+  r5-score:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Round 5 · Who Rings the Bell"
+    value: 9
+    prefix: ""
+    suffix: "–9"
+    decimals: 0
+    label: "A point off each corner"
+    note: "Both promised a ring anyone could step into."
+    seed: 70
+
+  # ---------- Round 6 ----------
+  ethbeat-summary:
+    kind: page
+    hold: 10
+    capture: "https://ethbeat.org/scaling/summary"
+    url: "ethbeat.org · Scaling · Summary · value secured"
+    tag: "ETHBEAT, formerly L2BEAT · as we record"   # [DATA] re-capture on recording day
+    leap: ["Base", "Arbitrum", "Optimistic"]
+  mantle:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "The biggest ZK rollup · about $950 million"   # [DATA] 2026-11-29
+    date: "September 16, 2025"
+    headline: "Mantle switches to validity proofs."
+    sub: "Built on optimistic-rollup software. Remember that."
+  hermez-deal:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Polygon buys Hermez, Baylina's team"
+    date: "August 2021"
+    headline: "250 million MATIC. About $250 million."
+    sub: ""
+  zkevm-peak:
+    kind: three
+    scene: thennow
+    hold: 9
+    kicker: "Value secured on March 14, 2024 · ETHBEAT"
+    then: { value: 0.185, prefix: "$", suffix: "B", decimals: 3, label: "Polygon zkEVM, its peak" }
+    now: { value: 19.6, prefix: "$", suffix: "B", decimals: 1, label: "Arbitrum One, same day" }
+    scale: log
+    note: "About one dollar in a hundred"
+  sunset-post:
+    kind: page
+    hold: 14
+    capture: "https://forum.polygon.technology/t/sunsetting-polygon-zkevm-mainnet-beta-in-2026/21020"
+    url: "forum.polygon.technology · “Sunsetting Polygon zkEVM Mainnet Beta in 2026”"
+    tag: "Polygon Labs · June 11, 2025"
+    leap: ["Sunsetting", "zkEVM", "short"]
+  zkevm-notice:
+    kind: page
+    hold: 12
+    capture: "https://polygon.technology/polygon-zkevm"
+    url: "polygon.technology · Polygon zkEVM · sunset notice and claims"
+    tag: "Sequencer sunset · July 2026"
+    leap: ["sunset", "sequencer", "Claims"]
+  fuel-now:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "The red corner's own gym"
+    date: "As we record"   # [DATA] 2026-11-29
+    headline: "Fuel: about $14 million."
+    sub: "LazyLedger, Adler's other 2019 project, launched as Celestia on October 31, 2023."
+  r6-score:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Round 6 · The Gate"
+    value: 10
+    prefix: "OPTIMISTIC "
+    suffix: "–8"
+    decimals: 0
+    label: "A knockdown round"
+    note: "Nine dollars to one."
+    seed: 71
+
+  # ---------- Round 7 ----------
+  r7-setup:
+    kind: three
+    scene: quote
+    hold: 7
+    kicker: "The question, asked early · 2020"
+    text: "Ethereum becomes just … a hub for many different roll-ups."
+    hot: ["hub"]
+    who: "Karl Floersch"
+    when: "Hashing It Out #89 · 2020"
+    mark: true
+  month-compare:
+    kind: three
+    scene: thennow
+    hold: 10
+    kicker: "Fees paid on Ethereum's main chain · DefiLlama"   # [DATA] 30 days to 2026-11-28
+    then: { value: 605, prefix: "$", suffix: "M", decimals: 0, label: "March 2024, the month blobs arrived" }
+    now: { value: 13.6, prefix: "$", suffix: "M", decimals: 1, label: "the last 30 days" }
+    scale: log
+    note: "Base alone, same 30 days: $2.9M from its own users"
+  gas-limit:
+    kind: three
+    scene: thennow
+    hold: 8
+    kicker: "Ethereum's block gas limit"
+    then: { value: 30, prefix: "", suffix: "M", decimals: 0, label: "start of 2025" }
+    now: { value: 60, prefix: "", suffix: "M", decimals: 0, label: "since November 2025" }
+    scale: linear
+    note: "The house cut its own prices too."
+  gwei:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "Ethereum base fee · median, last day of blocks · as we record"   # [DATA] 2026-11-29
+    value: 0.046
+    prefix: ""
+    suffix: " gwei"
+    decimals: 3
+    label: "a plain transfer costs a fraction of a cent"
+    note: "7,168 blocks to block 26,522,550"
+    seed: 72
+  overfunded:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "On paying for security · 2020"
+    text: "Right now, security is massively overfunded. … In the future … it might be underfunded."
+    hot: ["overfunded.", "underfunded."]
+    who: "Karl Floersch"
+    when: "Hashing It Out #89 · 2020"
+    mark: true
+
+  # ---------- The Cards ----------
+  ring-film:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/14/Corbett_and_Courtney_Before_the_Kinetograph_%281894%29.webm"
+    start: 5
+    url: "Corbett and Courtney Before the Kinetograph (1894) · W. K. L. Dickson · Wikimedia Commons"
+    tag: "Public domain"
+  three-judges:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "It depends which judge you ask"
+    text: "Score security, and ZK won. Score the gate, and optimistic won nine to one. A split draw."
+    hot: ["security,", "gate,", "split", "draw."]
+    who: ""
+    when: ""
+    mark: false
+  base-azul:
+    kind: page
+    hold: 14
+    capture: "https://docs.base.org/upgrades/azul/proofs"
+    url: "docs.base.org · Azul · Proofs"
+    tag: "Base · multiproof live May 26, 2026"
+    leap: ["TEE", "ZK", "proof"]
+  zk-fraud:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "Base · state validation, per ETHBEAT · as we record"   # [DATA] 2026-11-29
+    text: "Fraud proofs (1R, ZK)"
+    hot: ["ZK)"]
+    who: ""
+    when: "Still filed as: Optimistic Rollup"
+    mark: false
+  ef-proving:
+    kind: page
+    hold: 14
+    capture: "https://blog.ethereum.org/2025/12/18/zkevm-security-foundations"
+    url: "blog.ethereum.org · “Shipping an L1 zkEVM #2: The Security Foundations”"
+    tag: "Ethereum Foundation · December 18, 2025"
+    leap: ["16", "seconds", "99%"]
+  vitalik-2026:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "The promoter · February 3, 2026"
+    text: "The original vision of L2s and their role in Ethereum no longer makes sense, and we need a new path."
+    hot: ["no", "longer", "new", "path."]
+    who: "Vitalik Buterin"
+    when: "Post on X · February 3, 2026"
+    mark: true
+  adler-right:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "Red corner · John Adler's card"
+    text: "Smart contracts first: yes. The interactive proof: yes. A market in fast exits: yes. A permissionless ring: not built."
+    hot: ["yes.", "not", "built."]
+    who: ""
+    when: ""
+    mark: false
+  baylina-right:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "Blue corner · Jordi Baylina's card"
+    text: "A proof checked in milliseconds: now on Ethereum's own roadmap. His chain: switched off, July 2026."
+    hot: ["milliseconds:", "switched", "off,"]
+    who: ""
+    when: ""
+    mark: false
+  ate:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "Then / Now"
+    date: "2019 → 2026"
+    headline: "Rollups ate Ethereum's traffic."
+    sub: "Its fee income fell with it. Ethereum wants some of that back."
+  next-bout:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Next time · Then / Now"
+    date: "Episode 7"
+    headline: "Privacy Coins Under Pressure"
+    sub: ""

@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e04 coinme-terms: the shredder</title>
+<!-- Token notes are fed one at a time into a shredder and come out the bottom as ribbons that pile up in the
+     bin. The lines are fed down the left side the same way, and the last word is cut into strips that slip. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  .scrim { background: linear-gradient(90deg, rgba(12,11,11,.92) 0%, rgba(12,11,11,.74) 36%, rgba(12,11,11,0) 58%); }
+  #kicker { left: 120px; top: 124px; }
+  #kicker i { font-style: normal; color: #9b978d; margin-left: 28px; }
+  .ln { left: 120px; font: 800 70px/1.06 InterTight; letter-spacing: -.02em; white-space: nowrap; }
+  #a1 { top: 176px; } #a2 { top: 252px; } #a3 { top: 364px; }
+  #cut { position: absolute; left: 112px; top: 452px; width: 1000px; height: 190px; }
+  #cut div { position: absolute; left: 0; top: 0; font: 400 176px/1 TBPTwelve; color: #f7931a; white-space: nowrap; text-shadow: 0 2px 18px rgba(0,0,0,.7); opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="scrim"></div>
+<div class="d dk" id="kicker">UpToken · SEC settlement<i>April 2023</i></div>
+<div class="d ln" id="a1">About $3.9 million</div>
+<div class="d ln" id="a2">in penalties.</div>
+<div class="d ln" id="a3">The UpToken they held,</div>
+<div id="cut"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, start, cashStage, table, blob, noteTex, noteMesh, metal, box, P, put, $, W } from "./_D-kit.js";
+
+start(() => {
+  const { scene, camera, composer } = cashStage({ fov: 30, side: -W * 0.235, up: 40, bloom: [0.25, 0.5, 0.9], key: 1.5,
+    glows: [[0.78, 0.35, 560, "255,111,181", 0.14], [0.55, 0.95, 420, "247,147,26", 0.08]] });
+  table(scene, { size: 40, pool: "#3a312b" });
+  blob(scene, 0.2, 0.1, 3.2, 2.0, 0.75);
+
+  // the shredder: a head with a slot, on a clear bin
+  const head = new THREE.Group(); scene.add(head);
+  const dark = metal("#3a3734", 0.55, 0.4);
+  head.add(box(3.9, 0.95, 1.9, dark, 0, 3.5, 0));
+  head.add(box(3.95, 0.07, 1.95, metal(P.orange, 0.5, 0.3), 0, 4.0, 0));
+  head.add(box(3.1, 0.03, 0.2, metal("#050505", 1, 0), 0, 4.04, 0));
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: P.red })); lamp.position.set(1.55, 3.6, 0.96); head.add(lamp);
+  head.add(box(1.0, 0.16, 0.03, metal("#55514c", 0.6, 0.3), -1.2, 3.6, 0.96));
+  const binG = new THREE.BoxGeometry(3.7, 3.0, 1.75);
+  const bin = new THREE.Mesh(binG, new THREE.MeshStandardMaterial({ color: "#cfd6d8", transparent: true, opacity: 0.1, roughness: 0.15, metalness: 0, depthWrite: false }));
+  bin.position.set(0, 1.5, 0); bin.renderOrder = 3; scene.add(bin);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(binG), new THREE.LineBasicMaterial({ color: "#8d8a84" })); edges.position.copy(bin.position); scene.add(edges);
+
+  // token notes going in (long edge first), in a loop
+  const maps = [noteTex(P.mag, 2), noteTex(P.mag, 7)], FEED = 4, T = 1.5;
+  const feed = Array.from({ length: FEED }, (_, i) => { const m = noteMesh(maps[i % 2], "#cfc9ba"); m.scale.setScalar(1.08); scene.add(m); return m; });
+
+  // ribbons: falling ones (looping) and the heap that grows
+  const sg = new THREE.PlaneGeometry(0.11, 1.0, 1, 5);
+  const sm = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, side: THREE.DoubleSide });
+  const FALL = 150, HEAP = 420;
+  const fall = new THREE.InstancedMesh(sg, sm, FALL), heap = new THREE.InstancedMesh(sg, sm, HEAP);
+  fall.frustumCulled = heap.frustumCulled = false; scene.add(fall, heap);
+  const o = new THREE.Object3D(), col = new THREE.Color(), tint = (i) => { const r = rnd(i, 40); return r < 0.3 ? col.set(P.mag).multiplyScalar(0.8) : col.setScalar(0.62 + rnd(i, 41) * 0.2); };
+  for (let i = 0; i < FALL; i++) fall.setColorAt(i, tint(i));
+  for (let i = 0; i < HEAP; i++) heap.setColorAt(i, tint(i + 500));
+
+  // the last word, cut into strips
+  const WORD = "destroyed.", SL = 16, cut = $("cut"), slices = [];
+  for (let k = 0; k < SL; k++) { const d = document.createElement("div"); d.textContent = WORD; cut.appendChild(d); slices.push(d); }
+  let wordW = 0;
+
+  return function renderAt(t) {
+    feed.forEach((m, i) => {
+      const u = ((t / (T * FEED) - i / FEED) % 1 + 1) % 1, s = u * FEED;   // each is in play for one beat in four
+      m.visible = s < 1.03;
+      const y = 6.6 - Math.min(s, 1.03) * 2.9;
+      m.position.set((rnd(i, 3) - 0.5) * 0.25, y, 0); m.rotation.set(0, 0, 0.03 * Math.sin(t * 23 + i) * (y < 4.9 ? 1 : 0));
+    });
+    lamp.material.color.set(Math.sin(t * 9) > 0 ? P.red : "#5a1f1a");
+    head.position.x = 0.012 * Math.sin(t * 41); head.position.y = 0.008 * Math.sin(t * 37);
+
+    const grown = clamp((t - 0.6) / 7.5);
+    for (let i = 0; i < FALL; i++) {
+      const u = ((t / 1.9 + rnd(i, 1)) % 1), x = (rnd(i, 2) - 0.5) * 3.0, z = (rnd(i, 3) - 0.5) * 0.35 + (rnd(i, 6) - 0.5) * u * 1.0;
+      const floorY = 0.25 + grown * 1.0;
+      const y = 3.05 - u * u * (3.05 - floorY);
+      o.position.set(x + Math.sin(u * 6 + i) * 0.12, y, z); o.rotation.set(u * 4 * (rnd(i, 4) - 0.5), u * 9 * (rnd(i, 5) - 0.5) + i, 0.25 * Math.sin(u * 8 + i));
+      o.scale.setScalar(t > 0.55 + rnd(i, 1) * 0.5 ? 1 : 0.0001); o.updateMatrix(); fall.setMatrixAt(i, o.matrix);
+    }
+    for (let i = 0; i < HEAP; i++) {
+      const on = clamp((t - 0.9 - (i / HEAP) * 7.2) / 0.3), lvl = (i / HEAP) * 1.15;
+      o.position.set((rnd(i, 11) - 0.5) * 3.3 * (1 - lvl * 0.25), 0.08 + lvl * (0.75 + 0.5 * rnd(i, 15)) + (1 - on) * 0.5, (rnd(i, 12) - 0.5) * 1.4);
+      o.rotation.set(Math.PI / 2 + (rnd(i, 13) - 0.5) * 1.3, rnd(i, 14) * 6.28, (rnd(i, 16) - 0.5) * 1.2);
+      o.scale.setScalar(on > 0 ? 1 : 0.0001); o.updateMatrix(); heap.setMatrixAt(i, o.matrix);
+    }
+    fall.instanceMatrix.needsUpdate = heap.instanceMatrix.needsUpdate = true;
+
+    const a = -0.42 + 0.05 * t, d = 19.5 - 0.38 * t;
+    camera.position.set(d * Math.sin(a), 4.4 - 0.1 * t, d * Math.cos(a));
+    camera.lookAt(0, 2.75, 0);
+    composer.render();
+
+    put($("kicker"), ease(t / 0.5));
+    [["a1", 0.3], ["a2", 0.55], ["a3", 1.0]].forEach(([id, t0]) => {
+      const f = easeOut((t - t0) / 0.5);
+      $(id).style.clipPath = `inset(${(1 - f) * 100}% 0 -12% 0)`; put($(id), f * 3, `translateY(${(1 - f) * -46}px)`);
+    });
+    if (!wordW) wordW = slices[0].getBoundingClientRect().width || 900;
+    const w = easeOut((t - 1.5) / 0.45), c = ease((t - 2.0) / 0.7);
+    slices.forEach((d, k) => {
+      const x0 = (k / SL) * wordW, x1 = ((k + 1) / SL) * wordW;
+      d.style.clipPath = `inset(-30px ${Math.max(0, wordW - x1 - 0.5)}px -30px ${x0}px)`;
+      const slip = c * ((rnd(k, 51) - 0.5) * 22 + 4 * Math.sin(t * 1.1 + k * 1.9));
+      d.style.opacity = clamp(w * 2); d.style.transform = `translateY(${(1 - w) * -60 + slip}px)`;
+    });
+  };
+});
+</script>
+</body>
+</html>

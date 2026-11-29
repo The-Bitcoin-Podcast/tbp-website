@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>nov-2025</title>
+<!-- One window, one venetian blind. It hangs a sliver open ($40), then is hauled to the top ($750). -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { color: #a78bfa; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Zcash, autumn 2025</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { stageA, haloTex, cv, night, pxPlane, bar, slatBank, motes, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer, dist } = stageA({ fov: 30, bloom: [0.38, 0.7, 0.72] });
+night(scene, [[300, 1000, 900, "167,139,250", 0.08], [1260, 420, 1000, "247,147,26", 0.04]]);
+const WX = 830, WY = 112, WW = 870, WH = 590, N = 30;
+const THEN = 40, NOW = 750, sliver = WH * THEN / NOW;        // linear: the opening is the price
+let P = null;
+
+function build() {
+  P = {};
+  // the lit glass, with the figure on it
+  P.glass = pxPlane(cv(WW, WH, (g, w, h) => {
+    g.fillStyle = "#2a1705"; g.fillRect(0, 0, w, h);
+    let r = g.createRadialGradient(w / 2, h * 0.95, 0, w / 2, h * 0.9, h * 1.1);
+    r.addColorStop(0, "rgba(247,147,26,.85)"); r.addColorStop(0.55, "rgba(180,96,14,.5)"); r.addColorStop(1, "rgba(60,30,6,0)");
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,220,170,${0.02 + rnd(i, 5) * 0.05})`; g.fillRect(rnd(i, 1) * w, rnd(i, 2) * h, 2 + rnd(i, 3) * 3, 2); }
+    g.fillStyle = PAPER; g.textAlign = "center"; g.font = "250px TBPTwelve"; g.fillText("$750", w / 2, 340);
+    g.font = "500 32px JetBrainsMono"; g.letterSpacing = "2px"; g.fillText("NOVEMBER 7, 2025", w / 2, 420);
+    // mullions
+    g.fillStyle = "rgba(15,12,8,.75)"; g.fillRect(w / 2 - 4, 0, 8, h);
+  }), WX, WY, WW, WH, -0.14);
+  scene.add(P.glass);
+  // halo of light around the window
+  P.halo = pxPlane(haloTex("247,150,40", 0.4),
+    WX - 420, WY - 330, WW + 840, WH + 660, -0.6, { blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(P.halo);
+  // frame, sill, valance
+  const fc = "#19191c";
+  [[WX - 22, WY - 10, 22, WH + 32], [WX + WW, WY - 10, 22, WH + 32], [WX - 22, WY + WH, WW + 44, 22]].forEach((b) => scene.add(bar(...b, fc, 0.12)));
+  scene.add(bar(WX - 48, WY + WH + 22, WW + 96, 14, "#222226", 0.16));
+  scene.add(bar(WX - 30, 4, WW + 60, WY - 4 + 8, "#151517", 0.3));
+  scene.add(bar(WX - 30, WY + 10, WW + 60, 3, "#3a3a3d", 0.31));
+  // slats
+  const st = cv(64, 32, (g) => { const l = g.createLinearGradient(0, 0, 0, 32); l.addColorStop(0, "#56503f"); l.addColorStop(0.18, "#2c2a26"); l.addColorStop(1, "#141413"); g.fillStyle = l; g.fillRect(0, 0, 64, 32); });
+  P.bank = slatBank({ tex: st, x: WX + 4, y: WY, w: WW - 8, h: WH, n: N, z: 0.04, slice: false, gap: 1 });
+  scene.add(P.bank.group);
+  P.rail = bar(WX + 2, 0, WW - 4, 15, "#3b3832", 0.06); scene.add(P.rail);
+  P.railHi = bar(WX + 2, 0, WW - 4, 3, OR, 0.07); scene.add(P.railHi);
+  // pull cord
+  P.cord = new THREE.Group(); P.cord.position.set((WX + WW - 46 - 960) / 100, (540 - WY) / 100, 0.2);
+  P.cordLine = new THREE.Mesh(new THREE.PlaneGeometry(0.025, 1), new THREE.MeshBasicMaterial({ color: "#8a8578" }));
+  P.tassel = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.3), new THREE.MeshBasicMaterial({ color: OR }));
+  P.cord.add(P.cordLine, P.tassel); scene.add(P.cord);
+  // then: the figure beside the sliver
+  P.then = pxPlane(cv(640, 220, (g) => {
+    g.fillStyle = UVC; g.font = "132px TBPTwelve"; g.fillText("$40", 0, 120);
+    g.fillStyle = MUTED; g.font = "500 30px JetBrainsMono"; g.letterSpacing = "2px"; g.fillText("SEPTEMBER 1, 2025", 4, 180);
+  }), 130, 512, 640, 220, 0.1);
+  scene.add(P.then);
+  P.tick = bar(0, 0, 100, 3, UVC, 0.1); scene.add(P.tick);
+  // the span between the two levels
+  P.span = bar(0, 0, 3, 100, OR, 0.1); scene.add(P.span);
+  P.capA = bar(752, 0, 34, 3, OR, 0.1); P.capB = bar(752, 0, 34, 3, OR, 0.1); scene.add(P.capA, P.capB);
+  P.note = pxPlane(cv(520, 110, (g) => { g.fillStyle = OR; g.font = "64px TBPTwelve"; g.textAlign = "right"; g.fillText("Ten weeks", 510, 78); }), 218, 318, 520, 110, 0.1);
+  scene.add(P.note);
+  P.motes = motes(scene, 260, [-1.6, 8.2, -2.2, 4.6, 0.3, 2.4], "#ffd9a0", 0.03, 0.5);
+  P.motesObj = scene.children[scene.children.length - 1];
+}
+const setY = (m, y) => { m.position.y = (540 - y) / 100; };
+const setX = (m, x) => { m.position.x = (x - 960) / 100; };
+
+function renderAt(t) {
+  if (!P) build();
+  const p = ease((t - 0.9) / 1.5);                                   // the haul
+  const bottom = WY + WH, yb = (bottom - sliver) + (WY - (bottom - sliver)) * p - 8;
+  const wob = Math.exp(-Math.max(0, t - 2.4) * 0.7) * (t > 0.9 ? 1 : 0);
+  P.bank.slats.forEach((s, i) => {
+    const y0 = WY + (i + 0.5) * (WH / N), y = Math.min(y0, yb - (N - 1 - i) * 3.2 - 8);
+    setY(s, y);
+    s.rotation.x = 0.14 + 0.1 * wob * Math.sin(t * 9 + i * 0.5) + 0.025 * Math.sin(t * 1.3 + i * 0.3);
+    s.position.z = 0.04 + (y < y0 ? 0.002 * i : 0);
+  });
+  setY(P.rail, yb); setY(P.railHi, yb + 8);
+  const glow = 0.5 + 0.5 * p + 0.03 * Math.sin(t * 2.1);
+  P.glass.material.color.setScalar(glow);
+  P.halo.material.opacity = 0.4 * (0.08 + 0.62 * p) * (0.94 + 0.06 * Math.sin(t * 1.7));
+  P.motesObj.material.opacity = 0.08 + 0.5 * p; P.motes(t);
+  // cord: pulled down as the blind goes up, then swinging
+  const L = 1.5 + 2.6 * p;
+  P.cordLine.scale.y = L; P.cordLine.position.y = -L / 2; P.tassel.position.y = -L - 0.15;
+  P.cord.rotation.z = 0.05 * Math.sin(t * 1.9) * (0.4 + wob) + 0.012 * Math.sin(t * 0.8);
+  // then label + tick
+  const a = ease((t - 0.15) / 0.6);
+  P.then.material.opacity = a; P.then.position.x = (130 + 320 - 960) / 100 - (1 - a) * 0.4;
+  const tw = 240 * easeOut((t - 0.3) / 0.6); P.tick.scale.x = Math.max(tw, 1) / 100; setX(P.tick, WX - 24 - tw / 2); setY(P.tick, bottom - sliver / 2);
+  // span grows with the blind
+  const top = (bottom - sliver) + (WY - (bottom - sliver)) * p, sh = Math.max(bottom - top, 1);
+  P.span.scale.y = sh / 100; setX(P.span, 769); setY(P.span, (top + bottom) / 2);
+  setY(P.capA, top); setY(P.capB, bottom);
+  [P.span, P.capA, P.capB].forEach((m) => { m.material.transparent = true; m.material.opacity = ease((t - 0.9) / 0.4); });
+  const n = ease((t - 2.0) / 0.5); P.note.material.opacity = n; P.note.position.y = (540 - 373) / 100 - (1 - n) * 0.25;
+
+  camera.position.set(0.7 - 0.13 * t, -0.55 + 0.1 * t, dist + 1.1 - 0.19 * t);
+  camera.lookAt(0.15, 0.05, 0);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

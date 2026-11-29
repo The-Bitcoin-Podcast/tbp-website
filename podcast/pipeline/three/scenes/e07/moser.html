@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>moser</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #col { position: absolute; left: 1010px; top: 112px; width: 800px; color: #f5f3ee; text-shadow: 0 2px 22px rgba(0,0,0,.9); }
+  #kick { font: 500 24px/1.4 JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #a78bfa; }
+  #fig { margin-top: 26px; white-space: nowrap; font: 268px/0.92 TBPTwelve; color: #f7931a; }
+  #fig small { font: 76px/1 TBPTwelve; color: #f5f3ee; margin-right: 22px; }
+  #lab { margin-top: 18px; font: 700 47px/1.12 InterTight; letter-spacing: -.01em; }
+  #note { margin-top: 26px; font: 500 23px/1.4 JetBrainsMono; color: #9b978d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="col"><div id="kick"></div><div id="fig"></div><div id="lab"></div><div id="note"></div></div>
+<script type="module">
+// moser: a fingerprint blooms on the glass from its core outward, in violet; as the count runs, about six ridges in
+// ten turn orange: read anyway. The print turns slowly under the lens as we ease back from it.
+import { THREE, P, clamp, ease, easeOut, seg, lerp, fonts, stage, bokeh, screenQuad, fmt, ready, $ } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Möser et al. · “An Empirical Analysis of Traceability in the Monero Blockchain”", value: 62, prefix: "about ", suffix: "%",
+  label: "of early Monero inputs with decoys could be deduced", note: "Posted 2017, published 2018 · data from before hidden amounts and mandatory decoys" };
+
+const { scene, camera, composer } = stage({ fov: 34, bloom: [0.28, 0.5, 0.8], glows: [[0.27, 0.38, 760, "167,139,250", 0.13], [0.95, 1.0, 800, "247,147,26", 0.06]] });
+camera.position.set(0, 0, 10);
+const bk = bokeh(scene, { n: 46, box: [50, 18], z: -26, size: 4.2, seed: 6, opacity: 0.2, speed: 0.4 });
+
+const print = screenQuad(`
+  uniform float grow; uniform float cnt; uniform float rot; uniform float zoom;
+  void main(){
+    vec2 p = px(); vec2 q = (p - vec2(520., 400.))/zoom;
+    float cs = cos(rot), sn = sin(rot); q = mat2(cs, -sn, sn, cs)*q;
+    vec2 w = q + 20.*vec2(fbm(q*0.0055 + 3.), fbm(q*0.0055 + 11.)) - 10.;
+    w.y -= 30.;
+    float f = length(w*vec2(1., 0.80 + 0.22*smoothstep(0., 300., w.y)));
+    float lam = 15.5;
+    float ring = floor(f/lam), fr = fract(f/lam);
+    float ridge = 1. - smoothstep(0.13, 0.27, abs(fr - .5));
+    float ang = atan(w.y, w.x)/6.2832 + .5 + hash1(ring*3.7);
+    float nsec = floor(2. + ring*0.75);
+    float sa = fract(ang)*nsec, sec = floor(sa), fs = fract(sa);
+    float arc = max(f, 8.)*6.2832/nsec;
+    float gap = smoothstep(0., 7./arc, fs)*smoothstep(1., 1. - 7./arc, fs);
+    float h = hash1(ring*37. + sec*1.31 + 5.);
+    float inside = smoothstep(1.03, 0.93, length(q/vec2(290., 350.)) + 0.07*fbm(q*0.012));
+    float rev = smoothstep(grow*400. + 30., grow*400. - 30., f);
+    float lit = smoothstep(h - 0.015, h + 0.015, 0.62*cnt)*step(0.001, cnt);
+    float pore = 0.72 + 0.28*vnoise(p*0.35);
+    float scan = exp(-pow((f - mod(t*70., 520.))/26., 2.));
+    vec3 col = mix(vec3(0.36, 0.28, 0.80)*0.62, vec3(0.92, 0.30, 0.025), lit)*(1. + 0.45*scan);
+    float a = ridge*gap*inside*rev*pore;
+    float halo = inside*rev*0.05 + 0.04*exp(-dot(q/vec2(380., 440.), q/vec2(380., 440.))*1.6)*grow;
+    gl_FragColor = vec4(mix(vec3(0.3, 0.28, 0.42), col, clamp(a/(a + halo + 1e-4), 0., 1.)), clamp(a + halo, 0., 1.));
+  }`, { grow: { value: 0 }, cnt: { value: 0 }, rot: { value: 0 }, zoom: { value: 1 } });
+scene.add(print);
+
+$("kick").textContent = S.kicker; $("lab").textContent = S.label; $("note").textContent = S.note;
+
+function renderAt(t) {
+  bk(t);
+  const u = print.material.uniforms, cnt = easeOut(seg(t, 0.7, 2.3));
+  u.t.value = t; u.grow.value = easeOut(seg(t, 0.15, 2.2)); u.cnt.value = cnt;
+  u.rot.value = lerp(0.42, -0.16, t / 8.5); u.zoom.value = lerp(1.5, 1.04, easeOut(seg(t, 0, 3.2))) - 0.05 * (t / 8.5);
+  composer.render();
+  const dev = (el, a, b) => { const p = ease(seg(t, a, b)); el.style.opacity = p; el.style.filter = `blur(${(1 - p) * 16}px)`; el.style.letterSpacing = ""; };
+  dev($("kick"), 0.1, 0.7); dev($("fig"), 0.4, 1.3); dev($("lab"), 1.3, 2.1); dev($("note"), 2.2, 2.9);
+  $("fig").innerHTML = `<small>${S.prefix.trim()}</small>${fmt(S.value * cnt, 0)}${S.suffix}`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

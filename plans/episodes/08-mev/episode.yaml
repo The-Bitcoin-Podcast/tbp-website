@@ -1,0 +1,606 @@
+# Production data for Episode 8, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker draws, and what each [BROLL] cue shows.
+
+title: "MEV: The Invisible Tax"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 8
+broll_dir: podcast/build/broll/ep08
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "HIO89": hio/089-optimism-karl-floersch
+  "HIO91": hio/091-paradigm-dan-robinson
+  "HIO105": hio/105-optimism
+  "HIO114": hio/114-personals-ari-juels
+  "HIO176": hio/176-pol-lanski-dappnode-mev-smoothing-protocol
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: steps
+    title: "Schedule A: the three taxable events"
+    steps:
+      - "1. Arbitrage: two markets disagree on a price; a bot closes the gap"
+      - "2. Liquidation: a loan falls below its collateral; the first bot to close it is paid a bonus"
+      - "3. The sandwich: buy ahead of a waiting purchase, sell straight after it"
+    footnote: "Named “miner extractable value” in Flash Boys 2.0, April 10, 2019."
+
+  - type: tiles
+    title: "Who builds Ethereum's blocks"
+    asof: "relayscan.io · 7 days to Nov 29, 2026"
+    live: true
+    tiles:
+      - { value: "54%", label: "Titan", note: "25,198 of 46,551 MEV-Boost blocks" }
+      - { value: "20%", label: "Quasar", note: "9,350 blocks" }
+      - { value: "12%", label: "BuilderNet", note: "5,756 blocks · top three: 87%" }
+
+  - type: tiles
+    title: "The rate, three ways"
+    asof: "Flashbots MEV-Explore · EigenPhi via Cointelegraph · EigenPhi"
+    tiles:
+      - { value: "~$675M", label: "taken on Ethereum, Jan 2020 – Sept 2022", note: "Flashbots' count, a lower bound" }
+      - { value: "<0.01%", label: "sandwich losses against all DEX trading", note: "~$60M a year, Nov 2024 – Oct 2025" }
+      - { value: "97.6%", label: "paid by one trader, March 12, 2025", note: "220,800 USDC in · 5,273 USDT out" }
+
+  - type: steps
+    title: "United States v. Peraire-Bueno"
+    steps:
+      - "April 2, 2023: a validator exploits a relay bug; sandwich bots lose ~$20–25M"
+      - "May 2024: two brothers charged with wire fraud and related counts"
+      - "Autumn 2025: a trial of nearly four weeks; the jury cannot agree; mistrial"
+      - "November 16, 2026: judgment of acquittal on all counts"
+    footnote: "S.D.N.Y. 24-CR-293 (JGLC), Opinion and Order, document 294."
+
+# Section names as the audience sees them (cards and YouTube chapters).
+sections:
+  "Preamble: A Tax Nobody Voted For": { title: "Preamble: A Tax Nobody Voted For", card: title }
+
+# One entry per [BROLL] marker id in script.md.
+# Kinds: page (screenshot of a real page), code, video (film), three (graphic scene).
+# Graphic cues are written as stock-scene specs (quote | headline | stat | thennow):
+# they are the copy brief for the bespoke scenes that will replace them.
+broll:
+  # ---- archival pages (all 14 test-captured headless on 2026-11-29)
+  paradigm-post:
+    kind: page
+    capture: "https://www.paradigm.xyz/2020/08/ethereum-is-a-dark-forest"
+    url: "paradigm.xyz · Ethereum is a Dark Forest"
+    tag: "Dan Robinson, Georgios Konstantopoulos · August 28, 2020"
+    leap: ["Dark", "Forest", "horror"]
+  flashboys-arxiv:
+    kind: page
+    capture: "https://arxiv.org/abs/1904.05234"
+    url: "arxiv.org/abs/1904.05234 · Flash Boys 2.0"
+    tag: "Daian, Goldfeder, Kell, Li, Zhao, Bentov, Breidenbach, Juels · April 10, 2019"
+    leap: ["Flash", "Frontrunning", "MEV"]
+    hold: 10
+  eigenphi-post:
+    kind: page
+    capture: "https://eigenphi.substack.com/p/6-sandwiches-in-5-minutes-with-650k-losses"
+    url: "eigenphi.substack.com · 1 Builder, 1 Searcher, 6 Sandwiches in 5 Minutes Causing $714K Losses"
+    tag: "EigenPhi · March 19, 2025"
+    leap: ["Sandwiches", "$714K", "Losses"]
+  limits-post:
+    kind: page
+    capture: "https://writings.flashbots.net/mev-and-the-limits-of-scaling"
+    url: "writings.flashbots.net · MEV and the Limits of Scaling"
+    tag: "Robert Miller, Flashbots · June 16, 2025"
+    leap: ["Limits", "Scaling", "spam"]
+    hold: 12
+  fb-crisis:
+    kind: page
+    capture: "https://writings.flashbots.net/frontrunning-mev-crisis"
+    url: "writings.flashbots.net · Flashbots: Frontrunning the MEV Crisis"
+    tag: "November 23, 2020"
+    leap: ["Frontrunning", "MEV", "Crisis"]
+    hold: 10
+  hio176-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/hio/176-pol-lanski-dappnode-mev-smoothing-protocol"
+    url: "thebitcoinpodcast.com · Hashing It Out · Pol Lanski: Dappnode | MEV Smoothing Protocol"
+    tag: "October 9, 2024"
+    leap: ["Lanski", "Dappnode", "Smoothing"]
+  relayscan-live:
+    kind: page
+    capture: "https://www.relayscan.io/overview?t=7d"
+    url: "relayscan.io · MEV-Boost Analytics · last 7 days"
+    tag: "As we record · November 29, 2026"   # [DATA] re-capture on recording day
+    leap: ["Titan", "Quasar", "BuilderNet"]
+  meva-post:
+    kind: page
+    capture: "https://ethresear.ch/t/mev-auction-auctioning-transaction-ordering-rights-as-a-solution-to-miner-extractable-value/6788"
+    url: "ethresear.ch · MEV Auction: Auctioning transaction ordering rights as a solution to Miner Extractable Value"
+    tag: "Karl Floersch · January 15, 2020"
+    leap: ["Auction", "ordering", "Extractable"]
+    hold: 10
+  arbitrum-aip:
+    kind: page
+    capture: "https://forum.arbitrum.foundation/t/constitutional-aip-transition-arbitrum-one-ordering-policy-to-priority-gas-auctions-pga/30942"
+    url: "forum.arbitrum.foundation · AIP: Transition Arbitrum One ordering policy to Priority Gas Auctions"
+    tag: "Offchain Labs · June 3, 2026"
+    leap: ["Priority", "Gas", "Auctions"]
+    hold: 12
+  mevblocker-site:
+    kind: page
+    capture: "https://mevblocker.io/"
+    url: "mevblocker.io"
+    tag: "As we record · November 29, 2026"   # [DATA] re-capture on recording day
+    start_y: 500
+    leap: ["5.5K+", "$219B+", "protection"]
+  smooth-site:
+    kind: page
+    capture: "https://smooth.dappnode.io/"
+    url: "smooth.dappnode.io · Smooth, the MEV Smoothing Pool by Dappnode"
+    tag: "As we record · November 29, 2026"   # [DATA] re-capture on recording day
+    leap: ["Smooth", "Smoothing", "Solo"]
+  postmortem:
+    kind: page
+    capture: "https://collective.flashbots.net/t/post-mortem-april-3rd-2023-mev-boost-relay-incident-and-related-timing-issue/1540"
+    url: "collective.flashbots.net · Post mortem: April 3rd, 2023 mev-boost relay incident and related timing issue"
+    tag: "Flashbots · April 2023"
+    leap: ["mortem", "relay", "incident"]
+    hold: 10
+  acquittal:
+    kind: page
+    capture: "https://www.theblock.co/news/regulation/2026-11-16-peraire-bueno-brothers-acquitted-ethereum-mev-wire-fraud-441425"
+    url: "theblock.co · Peraire-Bueno brothers acquitted of wire fraud in $25 million Ethereum MEV case"
+    tag: "November 16, 2026"
+    start_y: 80
+    leap: ["acquitted", "$25", "MEV"]
+  glamsterdam:
+    kind: page
+    capture: "https://ethereum.org/roadmap/glamsterdam/"
+    url: "ethereum.org/roadmap/glamsterdam"
+    tag: "As we record · November 29, 2026"   # [DATA] re-capture on recording day
+    leap: ["Glamsterdam", "status", "ePBS"]
+
+  # ---- code
+  pair-code:
+    kind: code
+    hold: 12   # "The rescue was one call to one function… and arrived first."
+    download: "https://raw.githubusercontent.com/Uniswap/v2-core/master/contracts/UniswapV2Pair.sol"
+    lines: [133, 149]
+    notes: { 134: "① external: anyone may call it", 140: "② whatever liquidity tokens sit in the contract…", 148: "③ …are paid out to the address the caller names" }
+    url: "github.com/Uniswap/v2-core · UniswapV2Pair.sol · burn()"
+    tag: "Uniswap V2 · 2020"
+  eip-7732:
+    kind: code
+    hold: 10   # "Proposal 7732 would write the builder's role… trusted middleware."
+    download: "https://raw.githubusercontent.com/ethereum/EIPs/master/EIPS/eip-7732.md"
+    lines: [21, 30]
+    notes: { 25: "① most proposers already outsource block building", 30: "② “removes the need to use trusted middleware”" }
+    url: "github.com/ethereum/EIPs · EIP-7732 · Enshrined Proposer-Builder Separation · Motivation"
+    tag: "Created June 28, 2024 · status: Last Call"
+
+  # ---- footage (public domain or CC, Wikimedia Commons)
+  toll-plaza:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/1b/The_O%27Hare_Toll_Plaza_on_the_Northwest_Tollway_in_1988.webm"
+    start: 5
+    hold: 10
+    url: "The O'Hare Toll Plaza on the Northwest Tollway in 1988 · Minnesota Moose · Wikimedia Commons"
+    tag: "Public domain"
+  sandwich-film:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/2/25/PBJvideo.ogv"
+    start: 4
+    hold: 12
+    url: "The making of a peanut butter and jelly sandwich · K9taylor · Wikimedia Commons"
+    tag: "CC BY-SA 3.0"
+  auction-hall:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/2/21/Veilinggebouw_met_elektrische_afmijninstallatie-508946.ogv"
+    start: 6
+    hold: 10
+    url: "Veilinggebouw met elektrische afmijninstallatie · Polygoon-Profilti / Beeld en Geluid · Wikimedia Commons"
+    tag: "CC BY-SA 3.0 NL"
+
+  # ---- graphic cues: stock-scene specs, the copy brief for the bespoke scenes
+  no-receipt:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Assessment"
+    text: "Charged between the moment a transaction is sent and the moment it is written into a block."
+    hot: ["sent", "written"]
+    mark: false
+  devoured:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Dan Robinson and Georgios Konstantopoulos · August 28, 2020"
+    text: "The monsters had devoured us."
+    hot: ["devoured"]
+    mark: true
+  schedule-cover:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "TBP's: Then to Now · from The Bitcoin Podcast archive"
+    date: "2020 → 2026"
+    headline: "Schedule of an unlegislated tax."
+    sub: "Taxed · Payer · Collector · Rate · Rebates · Loopholes · Reforms"
+  block-is-a-list:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "Section 1 · Definitions"
+    text: "A block is a list. Whoever assembles it decides the order. On an exchange, order is money."
+    hot: ["list.", "order", "money."]
+    mark: false
+  reddit-2014:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "r/ethereum · thread 2d84yv"
+    date: "August 11, 2014"
+    headline: "“Miners Frontrunning”"
+    sub: "Filed 353 days before Ethereum launched."
+  tbp361-question:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "TBP host · The Bitcoin Podcast #361 · July 26, 2021"
+    text: "how much value can the miners extract from the users?"
+    hot: ["extract", "users?"]
+    mark: true
+  m-for-maximal:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Amendment to the title"
+    date: "2019 → 2021"
+    headline: "Miner Extractable Value → Maximal Extractable Value"
+    sub: "Miners retired September 15, 2022. The tax stayed."
+  event-arbitrage:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Taxable event 1"
+    text: "Arbitrage. Two markets disagree on a price. A bot closes the gap and keeps the difference."
+    hot: ["Arbitrage.", "difference."]
+    mark: false
+  event-liquidation:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Taxable event 2"
+    text: "Liquidation. A loan falls below its collateral. The first bot to close it is paid a bonus."
+    hot: ["Liquidation.", "first"]
+    mark: false
+  payer-one:
+    kind: three
+    scene: headline
+    hold: 6
+    kicker: "Section 2 · Who pays"
+    date: ""
+    headline: "First payer: the trader in the middle."
+    sub: ""
+  sixty-million:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "Sandwich losses on Ethereum · EigenPhi via Cointelegraph, Dec 4, 2025"
+    value: 60
+    prefix: "~$"
+    suffix: "M"
+    decimals: 0
+    label: "a year lost by traders"
+    note: "Monthly take: ~$10M in late 2024 → ~$2.5M in October 2025"
+    seed: 1
+  jared:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "jaredfromsubway.eth · EigenPhi via Cointelegraph"
+    value: 70
+    prefix: "~"
+    suffix: "%"
+    decimals: 0
+    label: "of sandwich attacks linked to one operator"
+    note: "Average profit per sandwich: just over $3"
+    seed: 2
+  march-12:
+    kind: three
+    scene: thennow
+    hold: 10
+    kicker: "One swap on Uniswap · March 12, 2025 · EigenPhi"
+    then: { value: 220800, prefix: "", suffix: " USDC", label: "sent" }
+    now: { value: 5273, prefix: "", suffix: " USDT", label: "received" }
+    scale: log
+    note: "Visible in the public mempool. No minimum price set."
+  twelve-cents:
+    kind: three
+    scene: stat
+    hold: 10
+    kicker: "One winning arbitrage on Base · Flashbots, June 2025"
+    value: 0.12
+    prefix: "$"
+    suffix: ""
+    decimals: 2
+    label: "earned"
+    note: "~350 failed attempts · ~132 million gas · about four Ethereum blocks of capacity"
+    seed: 3
+  collectors-2020:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "Section 3 · Who collects"
+    date: "2020"
+    headline: "Collectors: anonymous bots."
+    sub: "Miners were paid by accident, through the fees the bots bid."
+  four-links:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "The chain of collection since September 15, 2022 · MEV-Boost"
+    text: "Searcher → Builder → Relay → Validator"
+    hot: ["Builder", "Validator"]
+    mark: false
+  titan-kept:
+    kind: three
+    scene: stat
+    hold: 9
+    kicker: "Titan Builder · last 12 months · DefiLlama"   # [DATA] DefiLlama dailyRevenue total1y, 2026-11-29
+    value: 110
+    prefix: "~$"
+    suffix: "M"
+    decimals: 0
+    label: "kept after payments to validators"
+    note: "DefiLlama's definition: fees and MEV collected, minus what was paid to validators"
+    seed: 4
+  six-sandwiches:
+    kind: three
+    scene: headline
+    hold: 9
+    kicker: "Blocks 22,029,746 – 22,029,771 · EigenPhi"
+    date: "March 12, 2025"
+    headline: "Six sandwiches. Five minutes. $714,000 lost."
+    sub: "One searcher. One builder."
+  split-bot:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "Division of $714,000 · EigenPhi's accounting"
+    text: "Bot: ~$29,000. Builder: ~$427,000. Validators: ~$194,000."
+    hot: ["~$29,000.", "~$427,000."]
+    mark: false
+  four-percent:
+    kind: three
+    scene: stat
+    hold: 8
+    kicker: "Share kept by the party that did the taking"
+    value: 4
+    prefix: ""
+    suffix: "%"
+    decimals: 0
+    label: "the rest was paid upward, for inclusion"
+    note: "$29K of $714K"
+    seed: 5
+  mev-explore:
+    kind: three
+    scene: stat
+    hold: 10
+    kicker: "Section 4 · The rate · Flashbots MEV-Explore (retired)"
+    value: 675
+    prefix: "~$"
+    suffix: "M"
+    decimals: 0
+    label: "taken on Ethereum, January 2020 – September 2022"
+    note: "Described by Flashbots as a lower bound"
+    seed: 6
+  hundredth:
+    kind: three
+    scene: stat
+    hold: 10
+    kicker: "Sandwich losses ÷ all DEX trading on Ethereum · 2025"
+    value: 0.01
+    prefix: "<"
+    suffix: "%"
+    decimals: 2
+    label: "the average rate"
+    note: "~$60M a year against $65B to $100B+ of trading a month"
+    seed: 7
+  big-blocks:
+    kind: three
+    scene: thennow
+    hold: 10
+    kicker: "Single-block payments to one validator"
+    then: { value: 689, suffix: " ETH", label: "April 2023" }
+    now: { value: 584, suffix: " ETH", label: "July 30, 2023 · Curve exploit" }
+    scale: linear
+    note: "Lanski, 2024: “blocks with 400 and 500” ether"
+  solana-tips:
+    kind: three
+    scene: thennow
+    hold: 12
+    kicker: "Jito tips on Solana · DefiLlama"   # [DATA] DefiLlama Jito MEV Tips, 2026-11-29
+    then: { value: 24.4, prefix: "$", suffix: "M", label: "one day: January 20, 2025" }
+    now: { value: 3.3, prefix: "$", suffix: "M", label: "the last 30 days" }
+    scale: log
+    note: "$1.44 billion since January 2023"
+  timeboost:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Arbitrum · Timeboost"
+    date: "April 2025 – June 2026"
+    headline: "A fast lane, sold at auction."
+    sub: "About $7.5 million to the treasury in fourteen months."
+  april-2023:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Section 5 · Rebates"
+    date: "April 2023"
+    headline: "MEV-Share and MEV Blocker open."
+    sub: "Send privately. Bots bid to trade behind you. Most of the bid comes back."
+  median-mean:
+    kind: three
+    scene: thennow
+    hold: 10
+    kicker: "Smooth · 11,253 blocks since November 15, 2023"   # [DATA] sp-api.dappnode.io, 2026-11-29
+    then: { value: 0.019, suffix: " ETH", label: "median block" }
+    now: { value: 0.050, suffix: " ETH", label: "average block" }
+    scale: linear
+    note: "The top 1% of blocks carried 27% of the money"
+  smooth-ledger:
+    kind: three
+    scene: quote
+    hold: 12
+    kicker: "Smooth's books, as we record"   # [DATA] sp-api.dappnode.io/memory/statistics, 2026-11-29
+    text: "Largest block: 13.8 ETH. Subscribed validators: 457. Paid out: 565 ETH. 400-ETH blocks received: 0."
+    hot: ["13.8", "0."]
+    mark: false
+  one-promise:
+    kind: three
+    scene: quote
+    hold: 8
+    kicker: "Section 6 · Loopholes"
+    text: "The validator commits to a block before seeing what is inside it."
+    hot: ["before"]
+    mark: false
+  twenty-million:
+    kind: three
+    scene: stat
+    hold: 10
+    kicker: "Slot 6,137,846 · April 2, 2023 · Flashbots post mortem"
+    value: 20
+    prefix: "~$"
+    suffix: "M"
+    decimals: 0
+    label: "lost by sandwich bots to one validator"
+    note: "The government later put it at $25 million, in twelve seconds"
+    seed: 8
+  indictment:
+    kind: three
+    scene: headline
+    hold: 12
+    kicker: "Southern District of New York · 24-CR-293"
+    date: "May 2024"
+    headline: "United States v. Anton and James Peraire-Bueno"
+    sub: "Wire fraud · conspiracy to commit wire fraud · conspiracy to commit money laundering"
+  order-quote-1:
+    kind: three
+    scene: quote
+    hold: 9
+    kicker: "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026"
+    text: "The question before the Court is not whether the Peraire-Buenos' conduct was right or moral"
+    hot: ["not", "right", "moral"]
+    mark: true
+  order-quote-2:
+    kind: three
+    scene: quote
+    hold: 14
+    kicker: "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026"
+    text: "the Government failed to prove that the Peraire-Buenos made any material misrepresentations"
+    hot: ["failed", "material", "misrepresentations"]
+    mark: true
+  jito-mempool:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Solana · Jito Labs"
+    date: "March 8, 2024"
+    headline: "Jito shuts its public mempool."
+    sub: "“…a cat-and-mouse game with MEV searchers”"
+  private-rooms:
+    kind: three
+    scene: stat
+    hold: 10
+    kicker: "Sandwich bots on Solana · Ghostlogs estimate, May 2025"
+    value: 370
+    prefix: "$"
+    suffix: "–500M"
+    decimals: 0
+    label: "made in sixteen months"
+    note: "After the public mempool closed, through private channels"
+    seed: 9
+  two-schools:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "Section 7 · Reforms on file"
+    date: "Cornell Tech"
+    headline: "School one: democratize it. School two: reduce it."
+    sub: "Philip Daian co-founded Flashbots. Ari Juels preferred the other road."
+  sanctions:
+    kind: three
+    scene: headline
+    hold: 12
+    kicker: "US Treasury · Office of Foreign Assets Control"
+    date: "August 8, 2022"
+    headline: "Tornado Cash is sanctioned."
+    sub: "MEV-Boost goes live five weeks later. Its most-used relays filter."
+  seventy-nine:
+    kind: three
+    scene: thennow
+    hold: 10
+    kicker: "Blocks through relays that filtered · MEV Watch"
+    then: { value: 79, suffix: "%", label: "November 21, 2022" }
+    now: { value: 27, suffix: "%", label: "May 2023" }
+    scale: linear
+    note: "Validators moved to relays that did not filter"
+  treasury-delist:
+    kind: three
+    scene: headline
+    hold: 8
+    kicker: "US Treasury"
+    date: "March 21, 2025"
+    headline: "Tornado Cash sanctions withdrawn."
+    sub: "After a federal appeals court ruled against them in November 2024."
+  hegota:
+    kind: three
+    scene: headline
+    hold: 10
+    kicker: "EIP-7805 · FOCIL · ethereum.org roadmap"
+    date: "Hegotá · expected 2027"
+    headline: "A committee of validators can force a transaction in."
+    sub: "Scheduled for the upgrade after Glamsterdam."
+  buildernet:
+    kind: three
+    scene: stat
+    hold: 10
+    kicker: "BuilderNet · opened November 26, 2024 · relayscan.io, last 7 days"   # [DATA]
+    value: 12
+    prefix: ""
+    suffix: "%"
+    decimals: 0
+    label: "of blocks built by a jointly operated builder"
+    note: "Titan: 54%"
+    seed: 10
+  summary-taxed:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "Schedule, as it stands · November 29, 2026"
+    text: "Taxed: order. Payer: whoever shows a hand in public. Collectors: a short list of builders, and the validator whose turn it is."
+    hot: ["order.", "public.", "builders,"]
+    mark: false
+  summary-rate:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "Schedule, as it stands · November 29, 2026"
+    text: "Rate: whatever the block will bear. Rebates: available, to those who know to ask. Reform: pending."
+    hot: ["bear.", "ask.", "pending."]
+    mark: false
+  one-note:
+    kind: three
+    scene: quote
+    hold: 10
+    kicker: "Note to the schedule"
+    text: "Before sending a large trade, find out who will see it first, and set the lowest price you will accept."
+    hot: ["first,", "lowest"]
+    mark: false
+  end-of-schedule:
+    kind: three
+    scene: headline
+    hold: 6
+    kicker: "Then / Now · Episode 8"
+    date: "November 29, 2026"
+    headline: "End of schedule."
+    sub: "Nothing here is investment advice."

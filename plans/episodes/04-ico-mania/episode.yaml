@@ -1,0 +1,507 @@
+# Production data for Episode 4, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, and what each [CHART] marker should draw.
+
+title: "ICO Mania Post-Mortem"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 4
+
+# Ep 4's b-roll clips go in their own folder, so ids shared with Ep 1 (such as dc)
+# never overwrite Ep 1's built clips.
+broll_dir: podcast/build/broll/ep04
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP133": tbp/165-tbp133-ico-woes-with-myetherwallet
+  "TBP166": tbp/250-tbp166-atms-and-icos
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Types: tiles, steps, fork, compare, bars, scorecard.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: bars
+    title: "The biggest raises"
+    source: "SEC filings and court records; press for EOS, Bancor"
+    unit: "$B"   # video.py prints one decimal: Filecoin $0.26B shows as $0.3B, Tezos $0.23B as $0.2B
+    bars:
+      - { label: "EOS", value: 4.1 }
+      - { label: "Telegram", value: 1.7 }
+      - { label: "Filecoin", value: 0.26 }
+      - { label: "Tezos", value: 0.23 }
+      - { label: "Bancor", value: 0.15 }
+      - { label: "Kik", value: 0.1 }
+
+  - type: tiles
+    title: "What the big raises are worth today"
+    asof: "Nov 23, 2026 · CoinGecko"
+    live: true
+    tiles:
+      - { value: "$0.11B", label: "Vaulta (ex-EOS)", note: "raised ~$4.1B" }
+      - { value: "$0.23B", label: "Tezos (XTZ)", note: "raised ~$232M" }
+      - { value: "$0.45B", label: "Filecoin (FIL)", note: "raised ~$257M" }
+      - { value: "$2.78B", label: "TON (community-run)", note: "Telegram refunded $1.2B of $1.7B" }
+
+# Section names as the audience sees them (cards and YouTube chapters). The script
+# keeps its production names. card: title shows the episode title card instead of a
+# numbered part card.
+sections:
+  "A Pretty Website": { card: title }
+  "Case File: Eos": { title: "Case File: EOS" }
+
+# One entry per [BROLL] marker id in script.md, built into clips by
+# podcast/pipeline/broll.py and cut in under the narration by video.py.
+# Kinds: page (screenshot of a real page), code, video (film), motion, three (3D scene).
+# Generic 3D scenes: stat, quote, headline, thennow (same fields as Ep 1's v10 specs).
+# url / tag are the on-screen credit. Every source is public-domain, CC, open-source
+# code, or an archival / government web page; all are credited again in the show notes.
+broll:
+  # ---- archival pages
+  tbp133-page:
+    leap: ["ICO", "MyEtherWallet", "Taylor"]
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/165-tbp133-ico-woes-with-myetherwallet"
+    url: "thebitcoinpodcast.com · TBP133 · ICO Woes with MyEtherWallet"
+    tag: "June 16, 2017"
+    hold: 8
+  tbp166-page:
+    leap: ["UpToken", "ICO", "Willett"]
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/250-tbp166-atms-and-icos"
+    url: "thebitcoinpodcast.com · TBP166 · ATMs and ICOs"
+    tag: "Nov 12, 2017"
+  ether-sale:
+    leap: ["ether", "sale", "BTC"]
+    kind: page
+    capture: "https://blog.ethereum.org/2014/07/22/launching-the-ether-sale"
+    url: "blog.ethereum.org · Launching the Ether Sale"
+    tag: "July 22, 2014"
+  eip20:
+    leap: ["Token", "transfer", "approve"]
+    kind: page
+    capture: "https://eips.ethereum.org/EIPS/eip-20"
+    url: "eips.ethereum.org · ERC-20: Token Standard"
+    tag: "Created Nov 19, 2015"
+    start_y: 120
+  sec-dao-callback:
+    leap: ["Securities", "Investigative", "Tokens"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2017-131"
+    url: "sec.gov · Investigative Report: DAO Tokens Were Securities"
+    tag: "July 25, 2017"
+    start_y: 150
+  telegram-sec:
+    leap: ["Telegram", "Billion", "Penalty"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2020-146"
+    url: "sec.gov · Telegram to Return $1.2 Billion to Investors…"
+    tag: "June 26, 2020"
+    start_y: 150
+  blockone-sec:
+    leap: ["Block.one", "Penalty", "ICO"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2019-202"
+    url: "sec.gov · SEC Orders Blockchain Company to Pay $24 Million Penalty…"
+    tag: "Sept 30, 2019"
+    start_y: 150
+  kik-sec:
+    leap: ["Kik", "Kin", "Penalty"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2020-262"
+    url: "sec.gov · Kik Interactive · final judgment"
+    tag: "Oct 21, 2020"
+    start_y: 150
+  munchee:
+    leap: ["Munchee", "ICO", "Securities"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2017-227"
+    url: "sec.gov · Company Halts ICO After SEC Raises Registration Concerns"
+    tag: "Dec 11, 2017"
+    start_y: 150
+  airfox-paragon:
+    leap: ["Penalties", "ICO", "Registration"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2018-264"
+    url: "sec.gov · Two ICO Issuers Settle SEC Registration Charges"
+    tag: "Nov 16, 2018"
+    start_y: 150
+  mayweather:
+    leap: ["Mayweather", "Khaled", "ICO"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2018-268"
+    url: "sec.gov · Floyd Mayweather Jr. and DJ Khaled charged…"
+    tag: "Nov 29, 2018"
+    start_y: 150
+  bitconnect-doj:
+    leap: ["BitConnect", "indicted", "billion"]
+    kind: page
+    capture: "https://www.justice.gov/archives/opa/pr/bitconnect-founder-indicted-global-24-billion-cryptocurrency-scheme"
+    url: "justice.gov · BitConnect Founder Indicted in Global $2.4 Billion Cryptocurrency Scheme"
+    tag: "Feb 25, 2022"
+    start_y: 150
+  coinme-sec:
+    leap: ["Coinme", "UpToken", "misleading"]
+    kind: page
+    capture: "https://www.sec.gov/enforce/33-11179-s"
+    url: "sec.gov · Coinme Inc., Up Global SEZC and Neil Bergquist · AP Summary"
+    tag: "April 28, 2023"
+    start_y: 120
+  howey-opinion:
+    leap: ["citrus", "investment", "contract"]
+    kind: page
+    capture: "https://supreme.justia.com/cases/federal/us/328/293/"
+    url: "SEC v. W.J. Howey Co., 328 U.S. 293 · via Justia"
+    tag: "U.S. Supreme Court · 1946"
+    start_y: 300
+  hinman:
+    leap: ["Howey", "Ether", "decentralized"]
+    kind: page
+    capture: "https://www.sec.gov/news/speech/speech-hinman-061418"
+    url: "sec.gov · Digital Asset Transactions: When Howey Met Gary (Plastic)"
+    tag: "June 14, 2018"
+    start_y: 200
+  reg-crypto:
+    leap: ["Regulation", "Crypto", "Assets"]
+    kind: page
+    capture: "https://www.sec.gov/newsroom/press-releases/2026-76-sec-proposes-new-regulation-crypto-assets"
+    url: "sec.gov · SEC Proposes New Regulation Crypto Assets"
+    tag: "Aug 18, 2026"
+    start_y: 150
+
+  # ---- code
+  crowdsale-code:
+    kind: code
+    hold: 16   # "You send ether to the contract…" through "…straight to the team's wallet."
+    download: "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-solidity/v1.3.0/contracts/crowdsale/Crowdsale.sol"
+    lines: [63, 91]
+    notes: { 76: "① tokens = the ether you sent × a fixed rate", 81: "② new tokens are minted to your address", 90: "③ your ether goes straight to the team's wallet" }
+    url: "github.com/OpenZeppelin · Crowdsale.sol v1.3.0 · buyTokens()"
+    tag: "MIT licence · 2017"
+
+  # ---- film (public domain / CC)
+  gold-rush:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/2/21/The_Gold_Rush_%281925%29.webm"
+    start: 120   # the prospectors' trek in the opening reel: check the frame on first build
+    url: "The Gold Rush · Charlie Chaplin · Wikimedia Commons"
+    tag: "Public domain · 1925"
+  dc:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3f/Washington_DC_b-roll.webm/Washington_DC_b-roll.webm.1080p.vp9.webm
+    start: 12
+    url: Washington DC b-roll · Wikimedia Foundation · Wikimedia Commons
+    tag: CC BY-SA 3.0
+  slot-machines:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/8/89/Slot_machines_-_kanagawa_japan_2024_may_15.webm"
+    start: 0
+    url: "Slot machines, Kanagawa · Nesnad · Wikimedia Commons"
+    tag: "CC BY 4.0"
+  n-78:
+    kind: three
+    scene: e04/n-78
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Satis Group · July 2018", value: 78, prefix: "", suffix: "%", decimals: 0, label: "of ICOs, by count, classified as scams", note: "Remember this number", seed: 22 }
+  mastercoin:
+    kind: three
+    scene: e04/mastercoin
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "The first ICO", date: "Summer 2013", headline: "Mastercoin.", sub: "Sold at 100 tokens per bitcoin, from one address and a white paper." }
+  own-a-piece:
+    kind: three
+    scene: e04/own-a-piece
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "File this away", text: "Own a piece of what I'm building.", hot: ["piece"], who: "J.R. Willett", when: "TBP166 · 2017", mark: true }
+  n-31c:
+    kind: three
+    scene: e04/n-31c
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Ethereum's sale · July 2014", value: 0.31, prefix: "$", suffix: "", decimals: 2, label: "roughly what one ether cost at the opening rate", note: "2,000 ether per bitcoin", seed: 24 }
+  afternoon:
+    kind: three
+    scene: e04/afternoon
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "ERC-20", text: "Launching a new token took an afternoon.", hot: ["afternoon."], who: "", when: "", mark: false }
+  mew-funnel:
+    kind: three
+    scene: e04/mew-funnel
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "MyEtherWallet · June 2017", text: "The path of least resistance into these sales.", hot: ["least", "resistance"], who: "TBP host", when: "TBP133", mark: true }
+  n-153m:
+    kind: three
+    scene: e04/n-153m
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Bancor · June 12, 2017", value: 153, prefix: "$", suffix: "M", decimals: 0, label: "raised in under three hours", note: "", seed: 25 }
+  gnosis:
+    kind: three
+    scene: e04/gnosis
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Gnosis · April 24, 2017", date: "About 5% of tokens sold", headline: "$12.5 million, in minutes.", sub: "An implied valuation above $300 million, before launch." }
+  tezos-filecoin:
+    kind: three
+    scene: e04/tezos-filecoin
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Summer 2017", date: "July · September", headline: "Tezos: ~$232M. Filecoin: $257M+.", sub: "" }
+  n-52m:
+    kind: three
+    scene: e04/n-52m
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Filecoin · August 2017", value: 52, prefix: "$", suffix: "M", decimals: 0, label: "raised first, in a presale to advisers", note: "Before the public price", seed: 26 }
+  china-ban:
+    kind: three
+    scene: e04/china-ban
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "People's Bank of China + six agencies", date: "September 4, 2017", headline: "ICOs declared illegal fundraising.", sub: "Ordered to stop immediately." }
+  perfect-sale:
+    kind: three
+    scene: e04/perfect-sale
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Our own intro · November 2017", text: "The perfect token sale.", hot: ["perfect"], who: "TBP166", when: "2017", mark: true }
+  satis:
+    kind: three
+    scene: e04/satis
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Reading the 78%", text: "Counted by projects: 78%. Counted by dollars: about 11%.", hot: ["projects:", "dollars:"], who: "Satis Group", when: "July 2018", mark: false }
+  wsj-271:
+    kind: three
+    scene: e04/wsj-271
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "The Wall Street Journal · May 2018", value: 271, prefix: "", suffix: "", decimals: 0, label: "of 1,450 offerings showed red flags", note: "Plagiarism, missing teams, promised returns", seed: 27 }
+  two-problems:
+    kind: three
+    scene: e04/two-problems
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Two problems, not one", text: "A long tail of sketchy sales. A short list of huge ones.", hot: ["huge"], who: "", when: "", mark: false }
+  underwriters:
+    kind: three
+    scene: e04/underwriters
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "SEC v. Telegram · S.D.N.Y.", date: "March 24, 2020", headline: "The 175 first buyers: underwriters.", sub: "Judge P. Kevin Castel blocks the Gram distribution." }
+  n-12b:
+    kind: three
+    scene: e04/n-12b
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Telegram settles · June 26, 2020", value: 1.2, prefix: "$", suffix: "B", decimals: 1, label: "returned to investors", note: "Plus an $18.5M penalty", seed: 28 }
+  vaulta:
+    kind: three
+    scene: e04/vaulta
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "EOS", date: "March 2025", headline: "Rebranded as Vaulta.", sub: "A one-for-one token swap." }
+  tn-eos:
+    kind: three
+    scene: e04/tn-eos
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: thennow, hold: 8, kicker: "EOS: raised vs. worth today", then: { value: 4.1, prefix: "$", suffix: "B", decimals: 1, label: "raised, 2017–18" }, now: { value: 0.11, prefix: "$", suffix: "B", decimals: 2, label: "Vaulta, Nov 2026 [DATA]" }, scale: linear, note: "Under 3% of the raise" }
+  tezos-25m:
+    kind: three
+    scene: e04/tezos-25m
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Tezos", date: "Mainnet Sept 2018 · Settlement 2020", headline: "A $25 million class-action settlement.", sub: "No court ruled on whether the sale was a security." }
+  filecoin-mainnet:
+    kind: three
+    scene: e04/filecoin-mainnet
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Filecoin", date: "October 15, 2020", headline: "Mainnet, three years after the sale.", sub: "" }
+  clayton:
+    kind: three
+    scene: e04/clayton
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Senate Banking Committee", text: "I believe every ICO I've seen is a security.", hot: ["every"], who: "SEC Chairman Jay Clayton", when: "Feb 6, 2018", mark: true }
+  n-8yrs:
+    kind: three
+    scene: e04/n-8yrs
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Centra Tech · March 2021", value: 8, prefix: "", suffix: " years", decimals: 0, label: "in prison for co-founder Sohrab Sharma", note: "After a guilty plea to fraud", seed: 29 }
+  coinme-terms:
+    kind: three
+    scene: e04/coinme-terms
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "UpToken · SEC settlement", text: "About $3.9 million in penalties. The UpToken they held, destroyed.", hot: ["destroyed."], who: "", when: "April 2023", mark: false }
+  honest:
+    kind: three
+    scene: e04/honest
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Straight about it", text: "This show gave that sale a friendly interview.", hot: ["friendly"], who: "", when: "", mark: false }
+  erc20-shape:
+    kind: three
+    scene: e04/erc20-shape
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Contract one · the token", text: "Balances. Transfers. Approvals. That's it.", hot: ["That's", "it."], who: "", when: "", mark: false }
+  no-escrow:
+    kind: three
+    scene: e04/no-escrow
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Contract two · the sale", text: "No escrow. No milestones. The money leaves the moment it arrives.", hot: ["leaves"], who: "", when: "", mark: false }
+  gas-war:
+    kind: three
+    scene: e04/gas-war
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Gas wars · 2017", text: "Paying miners for a place in a line that didn't exist.", hot: ["line"], who: "", when: "", mark: false }
+  robots:
+    kind: three
+    scene: e04/robots
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Monahan's prediction", text: "Bots buy first. Regular people buy later, higher.", hot: ["later,", "higher."], who: "", when: "", mark: false }
+  presale-saft:
+    kind: three
+    scene: e04/presale-saft
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "The presale", text: "SAFT: a simple agreement for future tokens.", hot: ["future"], who: "", when: "", mark: false }
+  howey-four:
+    kind: three
+    scene: e04/howey-four
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "The Howey test · 1946", text: "Money. Common enterprise. Expected profit. Efforts of others.", hot: ["others."], who: "", when: "", mark: false }
+  prong-money:
+    kind: three
+    scene: e04/prong-money
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 6, kicker: "Prong one", text: "Ether counts as money.", hot: ["money."], who: "", when: "", mark: false }
+  prong-common:
+    kind: three
+    scene: e04/prong-common
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 6, kicker: "Prong two", text: "Everyone's ether lands in one wallet.", hot: ["one"], who: "", when: "", mark: false }
+  prong-profit:
+    kind: three
+    scene: e04/prong-profit
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 6, kicker: "Prong three", text: "Listings promised. Prices watched.", hot: ["watched."], who: "", when: "", mark: false }
+  prong-others:
+    kind: three
+    scene: e04/prong-others
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 6, kicker: "Prong four", text: "Only the team could build it.", hot: ["team"], who: "", when: "", mark: false }
+  own-a-piece-2:
+    kind: three
+    scene: e04/own-a-piece-2
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "Back to 2013", text: "Anybody who sends money to that address will own a piece of what I'm building.", hot: ["own", "piece"], who: "J.R. Willett", when: "TBP166", mark: true }
+  worst-of-both:
+    kind: three
+    scene: e04/worst-of-both
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "The worst of both", text: "The legal risk of a security, without the rights of one.", hot: ["without"], who: "", when: "", mark: false }
+  framework-38:
+    kind: three
+    scene: e04/framework-38
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "SEC staff framework · April 2019", value: 38, prefix: "", suffix: "", decimals: 0, label: "separate considerations for applying Howey to a token", note: "Per Commissioner Hester Peirce", seed: 30 }
+  hypothetical:
+    kind: three
+    scene: e04/hypothetical
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "A hypothetical", text: "Buyers depending on a team's efforts, with nothing in the code to force them.", hot: ["force"], who: "", when: "", mark: false }
+  no-contract:
+    kind: three
+    scene: e04/no-contract
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "The limit of code", text: "Perfect records. It couldn't make anyone build anything.", hot: ["build"], who: "", when: "", mark: false }
+  same-question:
+    kind: three
+    scene: e04/same-question
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "2017 → 2026", text: "Whose efforts are you counting on?", hot: ["efforts"], who: "", when: "", mark: false }
+  tn-bancor:
+    kind: three
+    scene: e04/tn-bancor
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: thennow, hold: 8, kicker: "Bancor: raised vs. worth today", then: { value: 153, prefix: "$", suffix: "M", decimals: 0, label: "raised, June 2017" }, now: { value: 20, prefix: "$", suffix: "M", decimals: 0, label: "BNT market cap [DATA]" }, scale: linear, note: "Not dead. Circling." }
+  tn-raised:
+    kind: three
+    scene: e04/tn-raised
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "2017 → 2026", date: "Then / Now", headline: "An address and a white paper. Then: disclosure rules.", sub: "Regulation Crypto Assets is a proposal, not a final rule." }
+  show-notes-4:
+    kind: three
+    scene: e04/show-notes-4
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Then / Now", date: "Show notes", headline: "Every fact, dated and sourced.", sub: "With links to the full archive episodes we quoted." }
+  next-time-5:
+    kind: three
+    scene: e04/next-time-5
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Then / Now · Episode 5", date: "Next time", headline: "MakerDAO to Sky.", sub: "A stablecoin with no bank behind it. What held?" }
+
+  case-stamp:
+    kind: three
+    scene: e04/case-stamp
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Then / Now · Episode 4", date: "The case files", headline: "Follow the money.", sub: "Each big raise, traced to where it ended up." }
+  case-telegram:
+    kind: three
+    scene: e04/case-telegram
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Case file · Telegram", date: "Raised 2018: ~$1.7B", headline: "Refunded.", sub: "" }
+  ton-today:
+    kind: three
+    scene: e04/ton-today
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "After the case", date: "Today", headline: "The code lives on as TON.", sub: "Run by an independent community, not Telegram." }
+  case-eos:
+    kind: three
+    scene: e04/case-eos
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Case file · EOS", date: "Raised June 2017 – June 2018: ~$4.1B", headline: "Settled.", sub: "" }
+  case-shipped:
+    kind: three
+    scene: e04/case-shipped
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "Case files · Tezos and Filecoin", date: "Raised 2017: ~$232M and $257M+", headline: "Shipped. Slowly.", sub: "" }
+  terribly-wrong:
+    kind: three
+    scene: e04/terribly-wrong
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "June 2017", text: "Something is going to go terribly wrong.", hot: ["terribly"], who: "Taylor Monahan", when: "TBP133", mark: true }

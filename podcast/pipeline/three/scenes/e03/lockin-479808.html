@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8"><title>lockin-479808</title>
+<!-- A sign board framed by two rows of lamps: the "window". A chase runs round the frame until the loop closes,
+     every lamp holds steady, and four orange studs drive home. Text lines open like shutters. Slow lens zoom. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, dust, ready } from "../stage.js";
+import { fonts, backdrop, grit, words, mono, lampField, col, sstep, mix, std, box, cyl, G, O, P, M } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "Lock-in", date: "August 9, 2017 · Block 479,808", headline: "Every block in the window signals. SegWit is locked in." };
+const { scene, camera, composer, renderer } = makeStage({ fov: 40, shift: 0, bloom: [0.55, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#060707", glows: [] });
+const wt = grit("#1a1e1c", { n: 12000, seams: 4, a: 0.09 }); wt.repeat.set(5, 2.5);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(70, 35), new THREE.MeshBasicMaterial({ map: wt, color: "#9aa8a1" })); wall.position.z = -1; scene.add(wall);
+const motes = dust(scene, 500, 6, 16); motes.material.size = 0.035;
+
+const CY = 1.15, HW = 6.55, HH = 2.6;
+const boardM = new THREE.MeshBasicMaterial({ color: "#0a0c0b" });
+const board = box(2 * HW + 0.7, 2 * HH + 0.7, 0.3, boardM); board.position.set(0, CY, -0.3); scene.add(board);
+const lip = box(2 * HW + 0.9, 2 * HH + 0.9, 0.2, new THREE.MeshBasicMaterial({ color: "#2b322f" })); lip.position.set(0, CY, -0.42); scene.add(lip);
+for (const x of [-4.5, 4.5]) { const h = cyl(0.035, 10, new THREE.MeshBasicMaterial({ color: "#3a413e" }), 6); h.position.set(x, CY + HH + 5.3, -0.5); scene.add(h); }
+
+// lamps round the frame: perimeter of a rounded rectangle, clockwise from top-left
+const ring = (hw, hh, r, step) => {
+  const pts = [], segs = [[-hw + r, hh, hw - r, hh], [hw, hh - r, hw, -hh + r], [hw - r, -hh, -hw + r, -hh], [-hw, -hh + r, -hw, hh - r]];
+  const cs = [[hw - r, hh - r, Math.PI / 2], [hw - r, -hh + r, 0], [-hw + r, -hh + r, -Math.PI / 2], [-hw + r, hh - r, Math.PI]];
+  segs.forEach(([x0, y0, x1, y1], k) => {
+    const len = Math.hypot(x1 - x0, y1 - y0), n = Math.round(len / step);
+    for (let i = 0; i < n; i++) pts.push([mix(x0, x1, i / n), mix(y0, y1, i / n)]);
+    const [cx, cy, a0] = cs[k], m = Math.max(1, Math.round((r * Math.PI / 2) / step));
+    for (let i = 0; i < m; i++) { const a = a0 - (i / m) * Math.PI / 2; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  });
+  return pts;
+};
+const outer = ring(HW, HH, 0.5, 0.3), inner = ring(HW - 0.36, HH - 0.36, 0.3, 0.3).reverse();
+const N = outer.length + inner.length, L = lampField(N, { r: 0.085, seg: 12 }); scene.add(L.mesh);
+outer.forEach(([x, y], i) => L.put(i, x, CY + y, 0));
+inner.forEach(([x, y], i) => L.put(outer.length + i, x, CY + y, 0));
+// four studs that lock the frame
+const studM = new THREE.MeshBasicMaterial({ color: O }), studs = [];
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const s = cyl(0.17, 0.5, studM, 6); s.rotation.x = Math.PI / 2; s.userData.p = [sx * (HW - 0.95), CY + sy * (HH - 0.95)]; scene.add(s); studs.push(s); }
+
+const kick = mono(spec.kicker, { align: "center" }); kick.group.position.set(0, CY + 1.72, 0); scene.add(kick.group);
+const l1 = words("Every block in the window signals.", { size: 0.62, align: "center", split: "line" }); l1.group.position.set(0, CY + 0.98, 0); scene.add(l1.group);
+const l2 = words("SegWit is locked in.", { size: 1.02, align: "center", split: "line" }); l2.group.position.set(0, CY - 0.08, 0); scene.add(l2.group);
+const date = mono(spec.date, { align: "center", color: P, size: 0.29 }); date.group.position.set(0, CY - 1.12, 0); scene.add(date.group);
+const shut = (w, t, t0, dur = 0.3) => { const a = easeOut((t - t0) / dur), m = w.parts[0].mesh; m.scale.set(1 + 0.25 * (1 - a), Math.max(a + 0.25 * Math.sin(a * Math.PI) * (1 - a), 0.001), 1); m.material.opacity = clamp((t - t0) / 0.06); };
+
+const cg = col(G), cw = col("#f2fff6"), tmp = new THREE.Color(), T1 = 2.0;
+function renderAt(t) {
+  const pr = clamp((t - 0.3) / (T1 - 0.3)), prog = pr * pr * (3 - 2 * pr), flash = t > T1 ? Math.exp(-(t - T1) * 2.6) : 0;
+  const breathe = 1.2 + 0.22 * Math.sin((t - T1) * 1.5);
+  for (let i = 0; i < N; i++) {
+    const o = i < outer.length, k = o ? i / outer.length : (i - outer.length) / inner.length;
+    const on = clamp((prog - k) * (o ? outer.length : inner.length)), head = t < T1 ? clamp(1 - (prog - k) * 14) * on : 0;
+    tmp.copy(cg).lerp(cw, Math.max(head, flash * 0.85));
+    const b = t < T1 ? on * (1.1 + 1.3 * head) : breathe + 0.9 * flash + 0.12 * Math.sin(t * 3.1 + i * 0.9);
+    L.tint(i, tmp, b, 0.06);
+  }
+  L.commit();
+  const drive = easeOut((t - T1) / 0.22);
+  studs.forEach((s, i) => { s.position.set(s.userData.p[0], s.userData.p[1], mix(2.2, -0.05, drive)); s.rotation.y = (1 - drive) * 2 + i; s.visible = t > T1 - 0.25; });
+  studM.color.copy(col(O)).multiplyScalar(1 + 1.8 * flash);
+  boardM.color.set("#0a0c0b").lerp(col("#12241a"), 0.6 * flash + (t > T1 ? 0.25 + 0.08 * Math.sin((t - T1) * 1.5) : 0));
+  shut(kick, t, 0.35); shut(l1, t, 0.75, 0.35); shut(l2, t, T1 - 0.05, 0.3); shut(date, t, T1 + 0.2);
+
+  const q = t / 8.5;
+  camera.fov = mix(40.5, 34.2, ease(q) * 0.4 + q * 0.6); camera.updateProjectionMatrix();
+  camera.position.set(0.5 * Math.sin(q * 2.4 + 0.4), 0.35 + 0.15 * Math.cos(q * 2.0), 14);
+  camera.lookAt(0, 0.12, 0);
+  motes.rotation.y = t * 0.02; motes.position.y = 0.05 * t;
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

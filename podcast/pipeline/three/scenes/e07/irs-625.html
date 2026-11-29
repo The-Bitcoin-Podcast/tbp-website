@@ -1,0 +1,116 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>irs-625</title>
+<!-- A glass tank of still water. Two needles each release a charge of dye; the plumes sink, spread and thin out to nothing. The figure is etched on the front glass and fills from the bottom as the dye goes in. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .c { position: absolute; left: 0; width: 1920px; text-align: center; opacity: 0; }
+  #kicker { top: 120px; font: 500 27px JetBrainsMono; letter-spacing: .08em; color: #a78bfa; text-transform: uppercase; }
+  #fig { top: 300px; height: 230px; opacity: 1; }
+  #fig .lay { position: absolute; left: 0; width: 1920px; top: 0; font: 200px/230px TBPTwelve; white-space: nowrap; }
+  #fig .up { font-size: 70px; margin-right: 26px; vertical-align: 0.5em; }
+  #fig .d { display: inline-block; width: .66em; text-align: center; }
+  #out { color: transparent; -webkit-text-stroke: 2px rgba(167,139,250,.75); }
+  #fill { color: #f5f3ee; text-shadow: 0 0 34px rgba(0,0,0,.7); }
+  #label { top: 546px; font: 700 44px InterTight; color: #f5f3ee; text-shadow: 0 2px 16px rgba(0,0,0,.95); }
+  #note { top: 640px; font: 500 28px JetBrainsMono; letter-spacing: .08em; color: #f7931a; text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.95); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="c" id="kicker"></div>
+<div class="c" id="fig"><div class="lay" id="out"></div><div class="lay" id="fill"></div></div>
+<div class="c" id="label"></div><div class="c" id="note"></div>
+<script type="module">
+import { THREE, C, UV, clamp, ease, easeOut, rnd, lerp, $, labStage, dotTex, glass, show, ready } from "./_D-kit.js";
+
+const spec = { kicker: "IRS Criminal Investigation · September 30, 2020", value: 625000, prefix: "up to $", suffix: "", decimals: 0,
+  label: "each, to Chainalysis and to Integra FEC, to trace Monero", note: "No public result has followed" };
+const { scene, camera, composer } = labStage({ fov: 38, bloom: [0.5, 0.6, 0.35],
+  glows: [[0.5, 0.0, 900, "167,139,250", 0.12], [0.5, 1.1, 700, "167,139,250", 0.08]] });
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+const fmt = (v) => Math.round(v).toLocaleString("en-US");
+const figHTML = (v) => `<span class="up">up to</span>$${[...fmt(v)].map((ch) => /\d/.test(ch) ? `<span class="d">${ch}</span>` : ch).join("")}`;
+
+// the tank
+const TWd = 14, THt = 6.2, TD = 3.6, top = THt / 2, surf = top - 0.45;
+const box = new THREE.BoxGeometry(TWd, THt, TD);
+scene.add(new THREE.Mesh(box, glass(UV, { power: 3.0, base: 0.005, gain: 0.18 })));
+scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: "#bfb3f5", transparent: true, opacity: 0.6 })));
+const water = new THREE.Mesh(new THREE.BoxGeometry(TWd - 0.1, surf + top, TD - 0.1), new THREE.MeshBasicMaterial({ color: "#191533", transparent: true, opacity: 0.35, depthWrite: false }));
+water.position.y = (surf - top) / 2; scene.add(water);
+const sl = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(TWd - 0.1, TD - 0.1).rotateX(Math.PI / 2)), new THREE.LineBasicMaterial({ color: "#e4dcff", transparent: true, opacity: 0.55 }));
+sl.position.y = surf; scene.add(sl);
+const slab = new THREE.Mesh(new THREE.BoxGeometry(TWd + 3, 0.3, TD + 2), new THREE.MeshBasicMaterial({ color: "#141317" }));
+slab.position.y = -top - 0.16; scene.add(slab);
+// two needles, one per charge of dye
+const SRC = [-5.2, 5.2], COL = [C.orange, UV];
+for (const x of SRC) {
+  const n = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 5, 8), new THREE.MeshBasicMaterial({ color: "#8f8aa6" }));
+  n.position.set(x, surf - 0.25 + 2.5, 0); scene.add(n);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.7, 12), new THREE.MeshBasicMaterial({ color: "#3a3848" }));
+  hub.position.set(x, surf + 2.2, 0); scene.add(hub);
+}
+
+// dye: points moved in the vertex shader
+const N = 4200, plumes = [];
+SRC.forEach((x, s) => {
+  const seed = new Float32Array(N * 4), pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) seed.set([rnd(i, 1 + s * 10), rnd(i, 2 + s * 10), rnd(i, 3 + s * 10), rnd(i, 4 + s * 10)], i * 4);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("seed", new THREE.BufferAttribute(seed, 4));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { t: { value: 0 }, src: { value: new THREE.Vector3(x, surf - 0.25, 0) }, col: { value: COL[s].clone() }, map: { value: dotTex() },
+      t0: { value: 0.35 + s * 0.25 }, dir: { value: s ? -1 : 1 }, floorY: { value: -top + 0.15 } },
+    vertexShader: `attribute vec4 seed; uniform float t, t0, dir, floorY; uniform vec3 src; varying float va;
+      void main(){
+        float age = t - t0 - seed.x * 2.6; float a = max(age, 0.0);
+        float th = seed.z * 6.2832, rr = sqrt(seed.w);
+        float fall = (2.9 + 2.3 * seed.y) * (1.0 - exp(-a * (0.38 + 0.3 * seed.w)));
+        float spread = 0.07 + 2.6 * (1.0 - exp(-a * 0.22)) * (0.35 + 0.65 * rr);
+        vec3 p = src;
+        p.y -= fall;
+        p.x += cos(th) * spread * 1.7 + dir * 0.9 * (1.0 - exp(-a * 0.25));
+        p.z += sin(th) * spread * 0.55;
+        p.x += 0.55 * sin(p.y * 1.6 + t * 0.5 + seed.z * 5.0) * min(a * 0.8, 1.0) + 0.25 * sin(p.y * 4.1 - t * 0.9 + seed.x * 9.0) * min(a, 1.0);
+        p.y += 0.3 * sin(p.x * 1.3 - t * 0.4 + seed.x * 6.0) * min(a * 0.4, 1.0);
+        p.y = max(p.y, floorY + 0.3 * seed.y); p.x = sign(p.x) * min(abs(p.x), 5.9 + 0.8 * seed.w); p.z = clamp(p.z, -1.6, 1.6);
+        va = smoothstep(0.0, 0.25, age) * (exp(-a * 0.5) + 0.03);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = (0.16 + 0.34 * min(a * 0.3, 1.0)) * 1560.0 / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 col; varying float va;
+      void main(){ float a = texture2D(map, gl_PointCoord).a * va; gl_FragColor = vec4(col * a * 0.2, 1.0); }`,
+  });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts); plumes.push(m);
+});
+
+function renderAt(t) {
+  const az = 0.12 - 0.024 * t;
+  camera.position.set(16.4 * Math.sin(az), -0.9 + 0.24 * t, 16.4 * Math.cos(az));
+  camera.lookAt(0, 0.12, 0);
+  for (const m of plumes) m.uniforms.t.value = t;
+  sl.material.opacity = 0.45 + 0.12 * Math.sin(t * 1.3);
+  composer.render();
+
+  const p = easeOut((t - 0.5) / 1.7);
+  const html = figHTML(spec.value * p);
+  $("out").innerHTML = html; $("fill").innerHTML = html;
+  $("fill").style.clipPath = `inset(${(100 * (1 - ease((t - 0.7) / 1.5))).toFixed(2)}% 0 0 0)`;
+  $("out").style.opacity = ease((t - 0.25) / 0.4);
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("label"), ease((t - 1.5) / 0.6), 14);
+  show($("note"), ease((t - 1.9) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

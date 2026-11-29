@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>honest</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// honest: the investigator's own notepad; two pages are flipped over the spiral to the page where the admission is written.
+import { THREE, P, clamp, ease, rnd, ready, fonts, stage, desk, lamp, motes, canvasTex, paper, slab, pencil,
+  fitWrap, drawFit, cam, TW, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "Straight about it", text: "This show gave that sale a friendly interview.", hot: ["friendly"] };
+const { scene, camera, composer } = stage({ fov: 30 });
+desk(scene); lamp(scene, { pos: [-7, 16, -4], target: [0, 0, 0.5], angle: 0.66 });
+const mote = motes(scene);
+
+const PW = 13.2, PD = 7.0, CW = 2112, CH = 1120;
+const rules = (g, k) => { paper(g, CW, CH, "#f3efdf", k, 600);
+  g.fillStyle = "#b7c3cc"; for (let y = 292; y < CH - 40; y += 118) g.fillRect(0, y, CW, 4);
+  g.fillStyle = P.magenta; g.fillRect(196, 0, 5, CH); g.fillRect(212, 0, 5, CH); };
+let F, hb;
+const tex = canvasTex(CW, CH, (g) => { F = fitWrap(g, S.text, TW, CW - 340, 690, 3, 400, 0.5); });
+function draw(g, hi) {
+  rules(g, 5);
+  g.fillStyle = P.ink; g.font = MONO(54, 700); g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(S.kicker.toUpperCase(), 256, 228);
+  const top = 310 + (720 - (F.cap + F.step * (F.L.length - 1))) / 2;
+  if (!hb) hb = drawFit(g, F, 256, top, { hot: S.hot, chars: 0 }).find((b) => b.hot);
+  if (hi > 0) { g.fillStyle = "rgba(247,147,26,.92)"; g.beginPath(); g.moveTo(hb.x - 26, hb.y - F.cap - 20); g.lineTo(hb.x - 26 + (hb.wd + 52) * hi, hb.y - F.cap - 30);
+    g.lineTo(hb.x - 18 + (hb.wd + 52) * hi, hb.y + 30); g.lineTo(hb.x - 34, hb.y + 36); g.closePath(); g.fill(); }
+  drawFit(g, F, 256, top, { color: P.ink });
+}
+const pad = slab(PW, PD, tex, { h: 0.42, edge: "#d9d3c0" }); pad.position.y = 0.21; scene.add(pad);
+const back = slab(PW + 0.3, PD + 0.3, null, { h: 0.06, color: "#5a4a36", edge: "#4a3c2b" }); back.position.set(0, 0.03, 0.02); scene.add(back);
+// the spiral
+const coil = new THREE.InstancedMesh(new THREE.TorusGeometry(0.2, 0.035, 6, 14), new THREE.MeshLambertMaterial({ color: "#b9bcc0" }), 34);
+const m4 = new THREE.Matrix4();
+for (let i = 0; i < 34; i++) { m4.makeRotationY(Math.PI / 2 + 0.25); m4.setPosition(-PW / 2 + 0.45 + i * ((PW - 0.9) / 33), 0.42, -PD / 2 + 0.06); coil.setMatrixAt(i, m4); }
+coil.castShadow = true; scene.add(coil);
+// the pages that get turned
+const blank = canvasTex(CW / 2, CH / 2, (g) => { g.scale(0.5, 0.5); rules(g, 12); });
+const pages = [0, 1].map((i) => {
+  const piv = new THREE.Group(); piv.position.set(0, 0.44 + (1 - i) * 0.015, -PD / 2 + 0.05); scene.add(piv);
+  const geo = new THREE.PlaneGeometry(PW, PD, 1, 14); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, PD / 2);
+  const pg = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: blank, side: THREE.DoubleSide })); pg.castShadow = true; pg.receiveShadow = true; piv.add(pg);
+  pg.userData.base = geo.attributes.position.array.slice();
+  return { piv, pg };
+});
+function turn(P_, u) {   // u 0 flat on the pad → 1 flipped over behind the spiral, with a curl mid-turn
+  P_.piv.rotation.x = -u * Math.PI * 0.985;
+  const a = P_.pg.geometry.attributes.position, b = P_.pg.userData.base, curl = Math.sin(u * Math.PI) * 0.9;
+  for (let i = 0; i < a.count; i++) { const z = b[i * 3 + 2] / PD; a.array[i * 3 + 1] = -curl * z * z * 1.6 + (u > 0.97 ? 0 : 0); }
+  a.needsUpdate = true; P_.pg.geometry.computeVertexNormals();
+}
+const pen = pencil(6, P.orange); scene.add(pen);
+
+let key = "";
+function renderAt(t) {
+  const p = t / 8.5, hi = ease((t - 1.95) / 0.6);
+  const k = hi.toFixed(3); if (k !== key) { key = k; tex.redraw((g) => draw(g, hi)); }
+  turn(pages[0], ease((t - 0.25) / 1.0)); turn(pages[1], ease((t - 0.55) / 1.0));
+  pen.position.set(8.4 + 0.25 * Math.sin(t * 0.5), 0, 1.2 + 0.6 * p); pen.rotation.y = 1.32 + 0.05 * Math.sin(t * 0.4);
+  cam(camera, [0.5 - 1.0 * p, 19.4 - 2.4 * p, 8.6 + 1.6 * p], [0, 0, -0.25 + 0.2 * p]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>small-blocks</title>
+<!-- Fan-fold green-bar paper feeding out of a dot-matrix printer; the print head lays the words down line by line. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, std, layout, T } from "./_D-kit.js";
+
+const spec = { kicker: "Smaller blocks", text: "Every byte is checked by every full node, forever. Bigger blocks mean fewer people can run one.", hot: ["forever.", "fewer"] };
+const { scene, camera, composer } = room({ bloom: [0.22, 0.5, 0.9], gy: 0.25, glow: "245,243,238" });
+const CW = 1350, CH = 1800, PPU = 150, HEADY = 1650, LH = 98, X0 = 150, MAXW = 1050;
+const canvas = document.createElement("canvas"); canvas.width = CW; canvas.height = CH;
+const g = canvas.getContext("2d");
+const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+const paper = new THREE.Mesh(new THREE.PlaneGeometry(CW / PPU, CH / PPU), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.62, 0.62, 0.62) }));
+paper.geometry.translate(0, CH / PPU / 2 - (CH - HEADY) / PPU, 0);   // the print line sits at y = 0
+const pg = new THREE.Group(); pg.rotation.x = -0.4; pg.add(paper); scene.add(pg);
+
+// the printer: body, platen knobs, rail and the head that rides it
+const dark = std("#2f2d28", 0.6), steel = std("#8a8880", 0.35, 0.7);
+const body = new THREE.Mesh(new THREE.BoxGeometry(13.5, 3, 5.5), dark); body.position.set(0, -2.05, 1.2); scene.add(body);
+const lip = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.5, 0.5), dark); lip.position.set(0, -0.45, 1.5); scene.add(lip);
+for (const s of [-1, 1]) {
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.5, 24), std("#191816", 0.5)); knob.rotation.z = Math.PI / 2; knob.position.set(s * 6.2, -0.1, 0.1); scene.add(knob);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.3, 0.9), dark); post.position.set(s * 5.4, -0.1, 0.5); scene.add(post);
+}
+const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 10.8, 10), steel); rail.rotation.z = Math.PI / 2; rail.position.set(0, -0.12, 0.62); scene.add(rail);
+const head = new THREE.Group();
+const hb = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.55), std("#1c1b19", 0.5)); head.add(hb);
+const hs = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.57), new THREE.MeshBasicMaterial({ color: COL.o })); hs.position.y = 0.12; head.add(hs);
+const pinm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.3), steel); pinm.position.set(0, 0.3, -0.25); head.add(pinm);
+head.position.set(0, -0.12, 0.72); scene.add(head);
+desk(scene, -3.55);
+const lamp = new THREE.PointLight("#fff1d6", 60, 30, 2); lamp.position.set(-3, 5, 6); scene.add(lamp);
+
+let L, rows, N;
+const START = 0.3, SPAN = 2.0;
+function setup() {
+  L = layout(g, spec.text, spec.hot, "74px TBPTwelve", MAXW);
+  N = L.lines + 1; rows = N;
+}
+function state(t) {
+  const per = SPAN / N, u = (t - START) / per;
+  if (u < 0) return { feed: 0, k: -1, pr: 0, hx: 0 };
+  const k = Math.floor(u);
+  if (k >= N) { const e = t - START - SPAN; return { feed: N * LH + 1.3 * LH * ease(e / 0.5) + 5 * e, k: N, pr: 1, hx: 0.04 + 0.03 * Math.sin(e * 0.8) }; }
+  const ph = u - k, pr = clamp(ph / 0.72), back = ease((ph - 0.72) / 0.28);
+  return { feed: LH * (k + back), k, pr, hx: pr * (1 - back) };
+}
+function draw(t) {
+  const s = state(t);
+  g.globalAlpha = 1; g.fillStyle = "#ece8dc"; g.fillRect(0, 0, CW, CH);
+  const yOf = (j) => HEADY - s.feed + j * LH;
+  for (let j = -24; j < N + 4; j++) {
+    const y = yOf(j);
+    if (y < -LH || y > CH + LH) continue;
+    if ((j & 1) === 0) { g.fillStyle = "rgba(127,227,160,0.26)"; g.fillRect(104, y - 0.72 * LH, CW - 208, LH); }
+    g.fillStyle = "#1a1917";
+    for (const hy of [y - 0.47 * LH, y + 0.03 * LH]) for (const hx of [50, CW - 50]) { g.beginPath(); g.arc(hx, hy, 15, 0, 7); g.fill(); }
+    if (((j % 11) + 11) % 11 === 7) { g.strokeStyle = "rgba(20,20,16,0.35)"; g.lineWidth = 2; g.setLineDash([10, 9]); g.beginPath(); g.moveTo(0, y + 0.28 * LH); g.lineTo(CW, y + 0.28 * LH); g.stroke(); g.setLineDash([]); }
+  }
+  g.strokeStyle = "rgba(20,20,16,0.28)"; g.lineWidth = 2; g.setLineDash([5, 9]);
+  for (const x of [102, CW - 102]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, CH); g.stroke(); }
+  g.setLineDash([]);
+  for (let k = 0; k < N; k++) {
+    const pr = k < s.k ? 1 : k === s.k ? s.pr : 0; if (pr <= 0) continue;
+    const y = yOf(k);
+    g.save(); g.beginPath(); g.rect(X0 - 12, y - LH, pr * (MAXW + 30), LH * 1.35); g.clip();
+    if (k === 0) T(g, spec.kicker, X0, y - 4, "500 40px JetBrainsMono", "#b8650a");
+    else { g.font = L.font; for (const it of L.items) if (it.line === k - 1) { g.fillStyle = it.hot ? "#f7931a" : "#171713"; g.fillText(it.w, X0 + it.x, y); if (it.hot) g.fillRect(X0 + it.x, y + 10, it.width, 5); } }
+    g.restore();
+  }
+  const sh = g.createLinearGradient(0, 0, 0, CH); sh.addColorStop(0, "rgba(10,10,8,0.5)"); sh.addColorStop(0.75, "rgba(10,10,8,0)");
+  g.fillStyle = sh; g.fillRect(0, 0, CW, CH);
+  tex.needsUpdate = true;
+  head.position.x = (X0 - 30 + s.hx * (MAXW + 60) - CW / 2) / PPU;
+}
+function renderAt(t) {
+  if (!L) setup();
+  draw(t);
+  const cx = 1.3 - 0.3 * t;
+  camera.position.set(cx, 5.6 - 0.03 * t, 12.4 - 0.05 * t);
+  camera.lookAt(cx * 0.25, 1.75, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

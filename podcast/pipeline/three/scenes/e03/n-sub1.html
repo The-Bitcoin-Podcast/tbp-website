@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-sub1</title>
+<!-- A toll plaza at night seen from the gate: the barrier is down, the queue runs back to the horizon, and the gantry sign shows what they are offering. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, stageE, lights, canvasTex, fitFont, std } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ bloom: [0.55, 0.5, 0.5], base: "#0a0b0a", env: 0.1, pools: [[0.5, 0.5, 900, "rgba(127,227,160,.05)"]] });
+scene.fog = new THREE.Fog("#0a0b0a", 26, 150);
+lights(scene, { key: [4, 10, 12], keyI: 0.9, rim: [-6, 6, -30], rimI: 0.22, hemi: 0.2 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 700), std({ color: "#171816", roughness: 0.92, metalness: 0 }));
+ground.rotation.x = -Math.PI / 2; ground.position.z = -300; scene.add(ground);
+
+// gantry and sign
+const steel = std({ color: "#2b2c2b", roughness: 0.5, metalness: 0.7 });
+for (const x of [-8.3, 8.3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.4, 0.45), steel); p.position.set(x, 4.2, 0); scene.add(p); }
+const beam = new THREE.Mesh(new THREE.BoxGeometry(17.2, 0.4, 0.5), steel); beam.position.set(0, 8.0, 0); scene.add(beam);
+const back = new THREE.Mesh(new THREE.BoxGeometry(14.9, 4.7, 0.3), std({ color: "#101110", roughness: 0.6, metalness: 0.5 })); back.position.set(0, 5.3, 0.1); scene.add(back);
+const CW = 2048, CH = 600;
+const src = document.createElement("canvas"); src.width = CW; src.height = CH;
+{ const g = src.getContext("2d");
+  g.textBaseline = "alphabetic"; g.textAlign = "left";
+  g.font = "500 40px JetBrainsMono"; g.letterSpacing = "4px"; g.fillStyle = K.orange; g.fillText("THE WAITING ROOM · AS WE RECORD", 64, 84);
+  g.letterSpacing = "0px"; fitFont(g, "0.1 sat/vB", (p) => `${p}px TBPTwelve`, 330, CW - 140); g.fillStyle = K.green; g.fillText("0.1", 56, 392);
+  const w = g.measureText("0.1").width; g.fillStyle = K.paper; g.fillText(" sat/vB", 56 + w, 392);
+  g.fillStyle = K.paper; fitFont(g, "what tens of thousands of waiting transactions offer", (p) => `700 ${p}px InterTight`, 60, CW - 130);
+  g.fillText("what tens of thousands of waiting transactions offer", 64, 488);
+  g.font = "500 40px JetBrainsMono"; g.letterSpacing = "1px"; g.fillStyle = "#aeb5ac"; g.fillText("Bitcoin Core lowered its default minimum in 2025", 64, 560);
+}
+const mask = document.createElement("canvas"); mask.width = CW; mask.height = CH;
+{ const g = mask.getContext("2d"); g.fillStyle = "rgba(0,0,0,.34)"; for (let y = 96; y < 410; y += 7) g.fillRect(0, y, CW, 2); for (let x = 0; x < CW; x += 7) g.fillRect(x, 96, 2, 314); }
+const tex = canvasTex(CW, CH); const g = tex.userData.g;
+const sign = new THREE.Mesh(new THREE.PlaneGeometry(14.4, 14.4 * CH / CW), new THREE.MeshBasicMaterial({ map: tex })); sign.position.set(0, 5.3, 0.27); scene.add(sign);
+
+// the barrier, down
+const arm = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.36, 0.16), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 32, (c) => {
+  for (let i = 0; i < 24; i++) { c.fillStyle = i % 2 ? "#141414" : "#b86a10"; c.beginPath(); c.moveTo(i * 44, 0); c.lineTo(i * 44 + 44, 0); c.lineTo(i * 44 + 28, 32); c.lineTo(i * 44 - 16, 32); c.fill(); }
+}) })); arm.position.set(0, 1.25, 4); scene.add(arm);
+const reds = [-6, 0, 6].map((x) => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshBasicMaterial({ color: K.red })); l.position.set(x, 1.6, 4); scene.add(l); return l; });
+for (const x of [-8.9, 8.9]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5, 0.5), steel); p.position.set(x, 0.75, 4); scene.add(p); }
+
+// the queue
+const LANES = 9, ROWS = 250, N = LANES * ROWS, dummy = new THREE.Object3D();
+const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1.15, 0.62, 1.9), std({ color: "#222423", roughness: 0.6, metalness: 0.4 }), N);
+const lampGeo = new THREE.BoxGeometry(0.9, 0.09, 0.05);
+const lamps = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: "#fff" }), N);
+const col = new THREE.Color();
+for (let i = 0; i < N; i++) { const r = rnd(i, 9); col.set(r < 0.07 ? K.orange : K.green).multiplyScalar(r > 0.9 ? 0.25 : 0.55 + 0.45 * rnd(i, 8)); lamps.setColorAt(i, col); }
+scene.add(body, lamps);
+
+function renderAt(t) {
+  // sign: the rows light from the top down, then a refresh band keeps rolling through
+  const h = CH * ease((t - 0.3) / 1.45);
+  g.fillStyle = "#050605"; g.fillRect(0, 0, CW, CH);
+  g.save(); g.beginPath(); g.rect(0, 0, CW, h); g.clip(); g.globalAlpha = t < 1.9 ? 0.82 + 0.18 * rnd(Math.floor(t * 30), 3) : 1; g.drawImage(src, 0, 0); g.restore();
+  g.drawImage(mask, 0, 0);
+  if (h < CH) { g.fillStyle = "rgba(127,227,160,.85)"; g.fillRect(0, h - 3, CW, 5); }
+  const by = ((t * 0.3) % 1) * (CH + 200) - 100, gr = g.createLinearGradient(0, by - 90, 0, by + 90);
+  gr.addColorStop(0, "rgba(127,227,160,0)"); gr.addColorStop(0.5, "rgba(127,227,160,.07)"); gr.addColorStop(1, "rgba(127,227,160,0)");
+  g.fillStyle = gr; g.fillRect(0, by - 90, CW, 180);
+  tex.needsUpdate = true;
+
+  let n = 0;
+  for (let r = 0; r < ROWS; r++) for (let l = 0; l < LANES; l++, n++) {
+    const x = (l - (LANES - 1) / 2) * 1.95 + 0.25 * (rnd(n, 1) - 0.5);
+    // stop-and-go: a ripple of creeping forward that runs back down each lane
+    const z = 1.6 - r * 2.55 - 0.5 * rnd(n, 2) + 0.42 * Math.sin(t * 1.5 - r * 0.42 + l * 1.3) + 0.2 * Math.sin(t * 0.7 + l);
+    dummy.position.set(x, 0.42, z); dummy.scale.set(1, 0.85 + 0.5 * rnd(n, 3), 0.8 + 0.4 * rnd(n, 4)); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+    body.setMatrixAt(n, dummy.matrix);
+    dummy.position.set(x, 0.5, z + 0.98 * dummy.scale.z); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    lamps.setMatrixAt(n, dummy.matrix);
+  }
+  body.instanceMatrix.needsUpdate = true; lamps.instanceMatrix.needsUpdate = true;
+  reds.forEach((l, i) => { const b = Math.sin(t * 4.2 + i * Math.PI) > 0 ? 1 : 0.15; l.material.color.set(K.red).multiplyScalar(b); });
+  const p = ease(t / 8.5);
+  camera.position.set(-0.7 + 1.4 * p, 5.6 - 3.1 * p, 15.9 - 1.1 * p);
+  camera.lookAt(0, 3.05, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

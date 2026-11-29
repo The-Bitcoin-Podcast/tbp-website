@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>floor-open</title>
+<!-- The hoarding goes up plank by plank, each carrying a slice of the objection painted across it; light from
+     the lot leaks through the viewing slot and between the boards. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kicker { left: 120px; top: 84px; font-size: 28px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker"></div>
+<script type="module">
+import { THREE, V, CY, OR, PAPER, TW, MONO, clamp, ease, easeOut, easeIn, rnd, start, site, strand, span, tex, fit, flat, box, look, $ } from "./_B-kit.js";
+
+const spec = { kicker: "The floor is open", date: "First objection · Robin Linus, Hashing It Out #154, January 2024", headline: "The miners hold the keys." };
+const LINES = ["The miners", "hold the keys."];
+
+start(() => {
+  const { scene, camera, composer } = site({ fov: 36, key: [5, 9, 10], keyI: 1.5, hemi: 0.6, bloom: [0.45, 0.6, 0.8], span: 12 });
+  $("kicker").textContent = spec.kicker;
+  const FW = 14.4, FH = 4.3, NP = 24, PW = FW / NP, PPU = 180, SLOT = [0.6, 3.6, 1.38, 1.74];
+  const ft = tex(FW * PPU, FH * PPU, (g, w, h) => {
+    g.fillStyle = "#15252b"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < NP; i++) {                               // every board a slightly different coat
+      g.fillStyle = `rgba(${rnd(i, 1) > 0.5 ? "120,200,220" : "0,0,0"},${0.03 + rnd(i, 2) * 0.08})`; g.fillRect(i * PW * PPU, 0, PW * PPU, h);
+      for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd(i * 20 + k, 3) * 0.1})`; g.fillRect(i * PW * PPU + rnd(i * 20 + k, 4) * PW * PPU, 0, 1.5, h); }
+    }
+    g.fillStyle = "rgba(94,231,255,.5)"; g.fillRect(0, h - 0.5 * PPU, w, 3); g.fillRect(0, 0.16 * PPU, w, 3);
+    const cx = w / 2, maxW = 8.0 * PPU;
+    const size = fit(g, LINES, TW, 0.86 * PPU, maxW);
+    g.font = TW(size); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = PAPER;
+    const y1 = h - 3.38 * PPU, y2 = y1 + size * 1.0;
+    g.fillText(LINES[0], cx, y1); g.fillText(LINES[1], cx, y2);
+    // the notice pasted under it
+    const sw = 6.9 * PPU, sh = 0.36 * PPU, sx = cx - 4.0 * PPU, sy = h - 2.27 * PPU;
+    g.fillStyle = "#d6d3cb"; g.fillRect(sx, sy, sw, sh);
+    g.fillStyle = OR; g.fillRect(sx, sy, 0.1 * PPU, sh);
+    const ms = fit(g, [spec.date], (s) => MONO(s, 600), 0.17 * PPU, sw - 0.4 * PPU);
+    g.font = MONO(ms, 600); g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#101010"; g.fillText(spec.date, sx + 0.24 * PPU, sy + sh / 2 + 2);
+    // stencilled frame round the slot
+    g.strokeStyle = "rgba(245,243,238,.55)"; g.lineWidth = 4;
+    g.strokeRect((FW / 2 + SLOT[0] - 0.1) * PPU, h - (SLOT[3] + 0.1) * PPU, (SLOT[1] - SLOT[0] + 0.2) * PPU, (SLOT[3] - SLOT[2] + 0.2) * PPU);
+  });
+  const mat = new THREE.MeshStandardMaterial({ map: ft, emissiveMap: ft, emissive: "#ffffff", emissiveIntensity: 0.4, roughness: 0.8 });
+  const edge = flat("#05090b");
+  const planks = [];
+  for (let i = 0; i < NP; i++) {
+    const g = new THREE.Group(), x0 = -FW / 2 + i * PW, xc = x0 + PW / 2;
+    const inSlot = xc > SLOT[0] && xc < SLOT[1];
+    (inSlot ? [[0, SLOT[2]], [SLOT[3], FH]] : [[0, FH]]).forEach(([ya, yb]) => {
+      const geo = new THREE.PlaneGeometry(PW - 0.03, yb - ya), uv = geo.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, (x0 + 0.015 + uv.getX(k) * (PW - 0.03) + FW / 2) / FW, (ya + uv.getY(k) * (yb - ya)) / FH);
+      const m = new THREE.Mesh(geo, mat); m.position.set(xc, (ya + yb) / 2, 0); g.add(m);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(PW - 0.03, yb - ya, 0.06), edge); b.position.set(xc, (ya + yb) / 2, -0.035); g.add(b);
+    });
+    scene.add(g); planks.push({ g, t0: 0.08 + i * 0.05 + rnd(i, 8) * 0.1 });
+  }
+  // the lot behind: a warm haze, and stakes and string in silhouette
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(26, 3.7), new THREE.MeshBasicMaterial({ fog: false, transparent: true, map: tex(512, 128, (g) => {
+    g.translate(300, 70); g.scale(240, 62); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, "rgba(255,179,71,1)"); q.addColorStop(0.3, "rgba(247,147,26,.95)"); q.addColorStop(1, "rgba(247,147,26,0)");
+    g.fillStyle = q; g.fillRect(-3, -3, 6, 6); }) }));
+  glow.position.set(0, 1.8, -5); scene.add(glow);
+  const dark = flat("#070707");
+  [-0.2, 1.3, 2.7, 4.4].forEach((x, i) => { const s = box(0.1, 2.2, 0.1, dark, false); s.position.set(x, 1.1, -1.6 - i * 0.3); scene.add(s); });
+  const sl = strand("#070707", 0.02); span(sl, V(-0.2, 1.62, -1.6), V(4.4, 1.5, -2.5)); scene.add(sl);
+  // light spilling out of the slot
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute("position", new THREE.BufferAttribute(new Float32Array([SLOT[0], SLOT[2], 0.04, SLOT[1], SLOT[2], 0.04, SLOT[1], SLOT[3], 0.04, SLOT[0], SLOT[3], 0.04, -0.6, 0.02, 6.5, 4.8, 0.02, 6.5]), 3));
+  sg.setIndex([0, 4, 5, 0, 5, 1, 3, 4, 5, 3, 5, 2]);
+  const shaft = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: OR, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  scene.add(shaft);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, map: tex(256, 256, (g) => {
+    const q = g.createRadialGradient(128, 128, 0, 128, 128, 128); q.addColorStop(0, "rgba(247,147,26,.5)"); q.addColorStop(1, "rgba(247,147,26,0)"); g.fillStyle = q; g.fillRect(0, 0, 256, 256); }) }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(2.1, 0.02, 2.4); scene.add(pool);
+  const NM = 140, mp = new Float32Array(NM * 3), mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.BufferAttribute(mp, 3));
+  const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#ffc27a", size: 0.035, transparent: true, opacity: 0.9 })); scene.add(motes);
+
+  return (t) => {
+    planks.forEach(({ g, t0 }, i) => {
+      const d = t - t0, p = clamp(d / 0.34);
+      g.visible = d > 0;
+      g.position.y = 7 * (1 - easeIn(p)) + (d > 0.34 ? 0.07 * Math.exp(-(d - 0.34) * 9) * Math.abs(Math.sin((d - 0.34) * 22)) : 0);
+      g.rotation.z = d > 0.34 ? 0.012 * Math.exp(-(d - 0.34) * 6) * Math.sin((d - 0.34) * 30 + i) : 0.02 * (rnd(i, 5) - 0.5);
+    });
+    const fl = 0.85 + 0.15 * Math.sin(t * 1.7) * Math.sin(t * 0.9 + 1);
+    shaft.material.opacity = 0.11 * fl; pool.material.opacity = fl;
+    for (let i = 0; i < NM; i++) {
+      const u = (rnd(i, 1) + t * (0.03 + rnd(i, 2) * 0.04)) % 1, v = rnd(i, 3);
+      mp[i * 3] = SLOT[0] + (SLOT[1] - SLOT[0]) * rnd(i, 4) + (rnd(i, 4) - 0.5) * 2.4 * u + 0.12 * Math.sin(t * 0.8 + i);
+      mp[i * 3 + 1] = (SLOT[2] + (SLOT[3] - SLOT[2]) * v) * (1 - u) + 0.05 * Math.sin(t + i * 1.7) + 0.02;
+      mp[i * 3 + 2] = 0.1 + u * 6.2;
+    }
+    mg.attributes.position.needsUpdate = true;
+    const cx = -0.4 + 0.094 * t;
+    look(camera, [cx, 2.0 + 0.012 * t, 9.7 - 0.125 * t], [cx * 0.7, 2.42, 0]);
+    composer.render();
+    $("kicker").style.opacity = ease(t / 0.5);
+  };
+});
+</script>
+</body>
+</html>
