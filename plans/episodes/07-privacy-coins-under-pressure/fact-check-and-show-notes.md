@@ -12,19 +12,19 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 4 | ZEC rose about seven times in a few months, 2025 | 🔴 | CoinGecko price history |
 | 5 | Monero uses ring signatures and hidden amounts | 🟡 | getmonero.org docs |
 | 6 | Mimblewimble hides amounts and prunes old data | 🟢 (guest, on air) | MM Poelstra episode |
-| 7 | Grin mainnet Jan 15, 2019; Beam Jan 3, 2019 | 🔴 | Grin and Beam launch announcements |
+| 7 | Grin mainnet Jan 15, 2019; Beam Jan 3, 2019 | 🟢 (headlines) | CoinDesk (2019-01-03) "The first cryptocurrency to use Mimblewimble privacy tech is now live" (Beam); The Block (2019-01-15) "Privacy coin Grin goes live" |
 | 8 | Litecoin MWEB activated May 2022 | 🔴 | Litecoin Foundation announcement |
 | 9 | Tornado Cash launched 2019 | 🟡 | Tornado Cash history |
 | 10 | Ronin bridge hack ~$620M by Lazarus (2022), part moved through Tornado | 🔴 | FBI statement (Apr 2022); Chainalysis |
 | 11 | ⚖️ Treasury sanctioned Tornado contracts Aug 8, 2022 | 🟡 | US Treasury press release (2022-08-08) |
-| 12 | ⚖️ Fifth Circuit, Van Loon v. Treasury, Nov 2024: immutable contracts not "property" | 🔴 | Court opinion (5th Cir., Nov 26, 2024) |
+| 12 | ⚖️ Fifth Circuit, Van Loon v. Treasury, Nov 2024: immutable contracts not "property" | 🟢 (opinion and law-firm summaries) | 5th Cir. opinion No. 23-50669; Mayer Brown (2024-12-03); Jones Day (Dec 2024) |
 | 13 | ⚖️ Treasury removed sanctions Mar 21, 2025 | 🟢 (headline) | US Treasury press release (2025-03-21) |
-| 14 | ⚖️ Alexey Pertsev convicted in the Netherlands, May 2024, 64 months; appeal status | 🟡 / 🔴 appeal | Court of 's-Hertogenbosch ruling (2024-05-14) |
-| 15 | ⚖️ Roman Storm convicted Aug 2025 on unlicensed money transmitting conspiracy; jury hung on laundering and sanctions | 🟢 (headline) / 🔴 sentencing, retrial | DOJ SDNY press release; court docket |
+| 14 | ⚖️ Alexey Pertsev convicted in the Netherlands, May 2024, 64 months; appeal status | 🟢 (headlines) / 🔴 appeal | Axios (2024-05-14); The Block "Tornado Cash developer Alexey Pertsev sentenced to 64 months" |
+| 15 | ⚖️ Roman Storm convicted Aug 2025 on unlicensed money transmitting conspiracy; jury hung on laundering and sanctions; retrial sought, pushed to April 2027 | 🟢 (headlines) / 🔴 re-check date and counts | The Block (2026-03-10) "US prosecutors seek October 2026 retrial"; The Block (2026-08-26) "retrial pushed back to April 2027"; Crypto Briefing ("April 26, 2027") |
 | 16 | ⚖️ Roman Semenov charged, not arrested | 🔴 | DOJ indictment (Aug 2023) |
-| 17 | ⚖️ Samourai Wallet developers pleaded guilty and were sentenced, 2025 | 🔴 dates and terms | DOJ SDNY press releases |
-| 18 | Binance delisted Monero, Feb 2024 | 🟡 | Binance announcement |
-| 19 | Qubic claimed majority hash rate and reorged Monero blocks, Aug 2025 | 🔴 wording | Monero community statements; news coverage |
+| 17 | ⚖️ Samourai Wallet founders pleaded guilty; sentenced Nov 2025 to five years (Rodriguez) and four years (Hill) | 🟢 (DOJ headline) | DOJ SDNY "Founders of Samourai Wallet cryptocurrency mixing service sentenced to five and four years in prison"; Bloomberg (2025-11-19) |
+| 18 | Binance announced Monero delisting, Feb 2024 | 🟢 (headlines) | The Block "Binance to delist Monero"; Decrypt "Binance finalizes Monero delisting" |
+| 19 | Qubic claimed majority hash rate and reorged Monero blocks, Aug 2025 | 🟢 (headlines) / 🟡 keep "claimed" | The Block "Monero faces chain reorganization fears after Qubic says it controls 51% of hashrate"; Halborn explainer; Monero community statements; news coverage |
 | 20 | FCMP++ upgrade in development | 🔴 status | getmonero.org, Monero research lab |
 | 21 | 0xbow launched Privacy Pools on Ethereum Mar 31, 2025; Vitalik an early user | 🟢 (headline) / 🔴 deposits | 0xbow announcement; news coverage |
 | 22 | Association set providers wait about a week before approving deposits | 🔴 | 0xbow docs |

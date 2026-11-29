@@ -43,6 +43,6 @@ charts:
     rows:
       - { then: "Nobody uses shielded transactions (2017)", now: "About a quarter of ZEC supply is shielded [DATA]", mark: "mixed" }
       - { then: "You need to hide in a crowd (2017)", now: "Explains Zcash's growth, Grin's stall and Tornado's sanctions", mark: "hit" }
-      - { then: "Grin will be the first real Mimblewimble (2017)", now: "Beam launched about two weeks earlier [DATA]", mark: "miss" }
+      - { then: "Grin will be the first real Mimblewimble (2017)", now: "Beam launched about two weeks earlier", mark: "miss" }
       - { then: "Proofs of innocence keep privacy legal (2023)", now: "Privacy Pools live; regulators undecided", mark: "mixed" }
       - { then: "Privacy is fake; privacy coins pump last (Nov 2025)", now: "[DATA] ZEC and XMR since Nov 12, 2025", mark: "mixed" }

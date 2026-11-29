@@ -11,15 +11,15 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 3 | Taproot activated Nov 14, 2021, about 25 months after the interview | 🟡 | Bitcoin Core release notes |
 | 4 | Block announced Square bitcoin payments May 2025; ~4M merchants by 2026; option to keep part in BTC | 🟢 (headline) / 🔴 details | Block press release (2025-05-27) |
 | 5 | BitPay supported SegWit2x (2017) | 🟡 | BitPay blog, Oct 2017 |
-| 6 | Dorier publicly promised to make BitPay obsolete | 🔴 wording and date | Dorier's tweet, 2017 |
+| 6 | Dorier's tweet: lies, trust broken, "I will make you obsolete" | 🟢 (primary blog title) / 🔴 exact wording and date | BTCPay blog "This is lies... you're now obsolete"; Bitcoin Magazine "BTCPay Server Is Bitcoin's Open-Source Unicorn" |
 | 7 | BTCPay is free, open source, self-hosted, non-custodial | 🟡 | btcpayserver.org docs |
 | 8 | Funding from Square Crypto and open-source grant funds | 🔴 | BTCPay Foundation site; Spiral grants |
 | 9 | BTCPay Server Foundation set up 2021 | 🔴 | foundation.btcpayserver.org |
 | 10 | Plugins for WooCommerce and Shopify; POS and crowdfunding apps | 🟡 / 🔴 Shopify status | btcpayserver.org integrations |
 | 11 | On-chain fee spikes in 2023 and around the April 2024 halving | 🟡 / 🔴 peak | mempool.space |
 | 12 | Lightning capacity today | 🔴 | 1ML, mempool.space |
-| 13 | Steak 'n Shake accepted bitcoin over Lightning in May 2025 | 🟢 (headline) / 🔴 processor | Company announcement; news |
-| 14 | El Salvador legal tender 2021; acceptance made voluntary Jan 2025 under IMF deal | 🟡 | El Salvador legislative assembly; IMF press release |
+| 13 | Steak 'n Shake accepted bitcoin over Lightning from May 16, 2025, via Speed | 🟢 (headlines) | Yahoo Finance "Bitcoin Payments to Be Accepted at Steak 'n Shake US Locations Starting May 16"; Speed blog "Steak 'n Shake partners with Speed" |
+| 14 | El Salvador legal tender 2021; acceptance made voluntary Jan 2025 under IMF deal | 🟢 (headlines) / 🟡 legal tender wording disputed | Reason (2025-02-03) "El Salvador walks back its bitcoin law"; Yahoo Finance "El Salvador changes Bitcoin rules to qualify for $1.4 billion in IMF cash"; Benzinga (says legal tender status remains) |
 | 15 | xpub lets server make addresses without spending keys; Lightning node is a hot wallet | 🟡 | BTCPay docs (security) |
 | 16 | Card fees ~2 to 3% in the US; chargebacks | 🔴 | Federal Reserve / processor fee data |
 | 17 | Confidential transactions on Liquid, not Bitcoin | 🟡 | Blockstream Liquid docs |

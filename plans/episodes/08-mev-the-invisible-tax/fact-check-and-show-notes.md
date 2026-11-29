@@ -18,7 +18,7 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 10 | L2 sequencers mostly run by one company | 🟡 | L2BEAT |
 | 11 | Solana sandwich bots a major issue | 🔴 | Helius, Jito and news reports |
 | 12 | Ethereum sandwich volume | 🔴 | EigenPhi, Dune |
-| 13 | ePBS is EIP-7732, planned for Glamsterdam | 🟢 (headline) / 🔴 status | eips.ethereum.org; Ethereum All Core Devs notes |
+| 13 | ePBS is EIP-7732, planned for Glamsterdam; in testing late 2026 | 🟢 (headlines) / 🔴 mainnet date | ethereum.org/roadmap/glamsterdam; Crypto Briefing "Glamsterdam upgrade clears rehearsal for October 6 test"; EF blog Checkpoint 9 (2026-04-10) |
 | 14 | FOCIL lets many validators force-include transactions | 🟡 / 🔴 status | EIP-7805; ethresear.ch |
 | 15 | Smooth numbers, 0.149 vs. 0.281 ETH per year | 🟢 (on air) / 🔴 refresh | HIO #176 @ 47:46; smooth.dappnode.io |
 | 16 | Pectra, May 2025, EIP-7251 lets validators consolidate | 🟡 | Ethereum Foundation blog |

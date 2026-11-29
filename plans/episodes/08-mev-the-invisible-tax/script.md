@@ -104,7 +104,7 @@ So what happened next?
 > "will be sort of like enshrined with proposer builder separation"
 
 **NARRATOR:**
-Enshrined means built into Ethereum itself, so validators wouldn't need to trust outside relays. A version called ePBS, EIP-7732, is planned for Ethereum's Glamsterdam upgrade. Another proposal, FOCIL, would let many validators force transactions into blocks, so no single builder can leave them out. `[DATA: status of Glamsterdam, ePBS and FOCIL on production day]`
+Enshrined means built into Ethereum itself, so validators wouldn't need to trust outside relays. A version called ePBS, EIP-7732, is planned for Ethereum's Glamsterdam upgrade, which was in testing in late 2026. Another proposal, FOCIL, would let many validators force transactions into blocks, so no single builder can leave them out. `[DATA: status of Glamsterdam, ePBS and FOCIL on production day]`
 
 **And smoothing pools kept going.** DAppNode's Smooth, the subject of the interview, pools the execution rewards of home stakers. Its live numbers at the time showed participants earning a lot more, on average, than they would alone:
 

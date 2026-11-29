@@ -14,13 +14,13 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 6 | 51% hash rate can censor Lightning justice transactions | 🟢 (guest, on air) | HIO #158 @ 41:37 |
 | 7 | All BIP300 sidechain fees go to L1 miners | 🟢 (guest, on air) | HIO #158 @ 42:37; BIP 301 (blind merged mining) |
 | 8 | CTV and CSFS proposals debated, not activated | 🟡 / 🔴 status | bitcoin-dev mailing list; Delving Bitcoin |
-| 9 | Bitcoin Core v30 relaxed OP_RETURN limits (Oct 2025); some switched to Knots | 🟡 / 🔴 dates and share | Bitcoin Core release notes; coin.dance, bitnodes |
+| 9 | Bitcoin Core v30 relaxed OP_RETURN limits (Oct 2025); some switched to Knots | 🟢 (headlines) / 🔴 Knots share | Cointelegraph "Bitcoin Core v30 ... controversial OP_RETURN function now live"; CoinDesk (2025-06-10); coin.dance, bitnodes |
 | 10 | BitVM proposed 2023 by Robin Linus | 🟡 | bitvm.org whitepaper |
 | 11 | Citrea, Babylon, Ark, Spark status | 🔴 | Project sites; bitcoinlayers.org |
 | 12 | Liquid and Rootstock use federations | 🟡 | Project docs |
-| 13 | Sztorc announced eCash hard fork for Aug 2026 with drivechains; BTC holders get matching coins | 🟢 (headline) / 🔴 details | LayerTwo Labs announcements; news coverage |
-| 14 | Criticism over plans for coins in old unmoved wallets, including Satoshi-linked | 🔴 high risk: confirm or cut | Primary statements from LayerTwo Labs |
-| 15 | Test chain reported; multi-phase launch began Aug 2026 | 🟢 (headline) / 🔴 status | News coverage, Nov 2026 |
+| 13 | Sztorc announced eCash hard fork (April 2026) for Aug 2026 with drivechains; BTC holders get matching coins | 🟢 (headlines) / 🔴 exact announcement date | Cointelegraph "Blockchain developer Paul Sztorc announces BTC hard fork eCash"; CoinDesk (2026-04-28) |
+| 14 | Criticism over a plan to reassign the fork's copies of Satoshi-linked coins; BTC itself untouched | 🟢 (headlines) / 🟡 read full text | CoinDesk (2026-04-28) "Not a theft, but a statement: Inside the Bitcoin proposal to reassign Satoshi-linked coins"; Decrypt "Bitcoin Developer Plans to 'Reassign' Coins Linked to Satoshi Nakamoto in Hard Fork"; Protos |
+| 15 | Fork launched; Bitcoin holders received eCash | 🟢 (headline) / 🔴 date and status | Cointelegraph "Bitcoin holders have received eCash: what can you do with it" |
 | 16 | BitVM challenger sets often permissioned today | 🔴 | bitcoinlayers.org; project docs |
 | 17 | Miner fee share of revenue, 2024 to 2026 | 🔴 | mempool.space, Glassnode |
 | 18 | Lightning capacity trend | 🔴 | 1ML, mempool.space |

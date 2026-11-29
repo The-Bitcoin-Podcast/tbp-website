@@ -95,7 +95,7 @@ So what happened?
 
 **No soft fork.** Bitcoin has not activated a soft fork since Taproot. Drivechains never got the support they needed among developers, and a newer set of proposals, such as OP_CTV and OP_CHECKSIGFROMSTACK, also known as CSFS, has been debated without activation. `[DATA: status of CTV and CSFS on production day]`
 
-**The fight moved somewhere else.** The biggest argument in Bitcoin in 2025 wasn't about scaling at all. Bitcoin Core version 30 relaxed the limit on how much data a transaction can carry with OP_RETURN, and some node runners switched to an alternative client, Bitcoin Knots, in protest. `[DATA: Core v30 release date, Oct 2025; Knots node share, coin.dance or bitnodes]` It was a reminder of Sztorc's point: even small changes are now fought over hard.
+**The fight moved somewhere else.** The biggest argument in Bitcoin in 2025 wasn't about scaling at all. Bitcoin Core version 30, released in October 2025, relaxed the limit on how much data a transaction can carry with OP_RETURN, and some node runners switched to an alternative client, Bitcoin Knots, in protest. `[DATA: Knots node share, coin.dance or bitnodes]` It was a reminder of Sztorc's point: even small changes are now fought over hard.
 
 **Layer 2s got built anyway.** Without a soft fork, builders used what Bitcoin already has:
 
@@ -107,7 +107,7 @@ So what happened?
 
 Most of these, by Sztorc's argument, pay their fees to someone other than miners. `[DATA: L2BEAT-style "Bitcoin layers" risk ratings, e.g. bitcoinlayers.org]`
 
-**And then the fork.** In 2025, Sztorc announced plans for a hard fork of Bitcoin, called eCash, to launch in August 2026 with drivechains built in. Bitcoin holders would get matching coins on the new chain. It drew strong criticism, especially over reported plans for coins in very old, unmoved wallets, including those linked to Satoshi Nakamoto. `[DATA: confirm details of the coin allocation plan before using this sentence]` A test chain was reported, and a multi-phase launch began in August. `[DATA: status, exchanges listing, hash rate, price on production day]`
+**And then the fork.** In April 2026, Sztorc announced a hard fork of Bitcoin, called eCash, to launch that August with drivechains built in. Bitcoin holders would get matching coins on the new chain. It drew strong criticism, especially over a plan to reassign the new chain's copies of coins linked to Satoshi Nakamoto. Sztorc's side pointed out that nothing on Bitcoin itself would be touched. `[DATA: read the CoinDesk and Decrypt pieces in full and match their wording]` The launch went ahead, and Bitcoin holders received eCash. `[DATA: status, exchanges listing, hash rate, price on production day]`
 
 That's a striking turn. On the show, Sztorc called himself the person who "picked up" Blockstream's sidechain idea after they abandoned it. Now he's picked up the whole chain.
 

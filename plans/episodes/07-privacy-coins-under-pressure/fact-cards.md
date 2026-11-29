@@ -6,7 +6,7 @@ Claims mined from the four source episodes, in the shape the plan uses for the a
 |---|---|---|---|---|---|---|---|
 | 1 | Only one or two percent of Zcash transactions are shielded | Andrew Poelstra | MM Poelstra @ 41:24 | 2017 | zcash, adoption | no | fact then, outdated now |
 | 2 | You need to hide in a crowd; you can't be the only one wearing a mask | Andrew Poelstra | MM Poelstra @ 41:51 | 2017 | anonymity set | no | holds |
-| 3 | Grin will be the first real-life Mimblewimble | Andrew Poelstra | MM Poelstra @ 1:07:20 | 2017 | mimblewimble, grin | yes | miss (Beam first) [DATA] |
+| 3 | Grin will be the first real-life Mimblewimble | Andrew Poelstra | MM Poelstra @ 1:07:20 | 2017 | mimblewimble, grin | yes | miss (Beam first) |
 | 4 | Privacy Pools let users say "I'm not the bad guys. Here's proof." | Ameen Soleimani | HIO #153 @ 1:02:09 | 2023 | privacy pools, compliance | yes | mixed (live 2025) |
 | 5 | Using Tornado as is could mean up to 20 years in prison | Ameen Soleimani | HIO #153 @ 25:53 | 2023 | legal, tornado | no | his view; not legal advice |
 | 6 | Proofs of innocence weaken privacy somewhat | Ameen Soleimani | HIO #153 @ 33:02 | 2023 | trade-offs | no | holds |

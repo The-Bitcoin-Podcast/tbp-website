@@ -61,7 +61,7 @@ Bitcoin was meant to remove the middleman. But building on Bitcoin directly was 
 > "everything is great when everybody gets along. But, you know, when the middleware starts imposing rules, you know that it's going bad."
 
 **NARRATOR:**
-What went bad, in 2017, was a fight over Bitcoin's future called SegWit2x, a plan backed by many big companies to change Bitcoin's block size. BitPay supported it. Dorier opposed it, and promised publicly to make BitPay obsolete. `[DATA: confirm BitPay's SegWit2x support and the wording and date of Dorier's tweet]` Fees were high that winter too, and BitPay was getting expensive for users.
+What went bad, in 2017, was a fight over Bitcoin's future called SegWit2x, a plan backed by many big companies to change Bitcoin's block size. BitPay supported it. Dorier opposed it. He answered a BitPay announcement with a now-famous tweet: this is lies, my trust in you is broken, I will make you obsolete. `[DATA: copy the exact tweet wording and date from the BTCPay blog post]` Fees were high that winter too, and BitPay was getting expensive for users.
 
 His answer was BTCPay Server. It's a free, open-source program a shop can run itself, on its own computer or a rented server. The customer pays straight into the shop's own wallet. No company holds the money, sets the fees, or decides who's allowed to pay.
 
@@ -102,9 +102,9 @@ Two years. Somewhere in the middle.
 
 **Fees didn't stay cheap.** In 2023 and around the April 2024 halving, on-chain fees spiked as people used Bitcoin for tokens and inscriptions. Paying for a coffee on-chain could cost more than the coffee. `[DATA: peak average fee, April 2024, mempool.space]` That's the case Dorier described: if you want small payments to stay cheap, you need Lightning. `[DATA: Lightning network capacity today, 1ML or mempool.space]`
 
-**The other road went mainstream.** Big companies made bitcoin payments easy, but mostly the processor way. Block announced in May 2025 that Square merchants could accept bitcoin, with nearly 4 million eligible by 2026, and an option to keep part of each sale in bitcoin. `[DATA: confirm details and rollout]` Steak 'n Shake started taking bitcoin over Lightning at its US restaurants in May 2025. `[DATA: confirm processor and date]`
+**The other road went mainstream.** Big companies made bitcoin payments easy, but mostly the processor way. Block announced in May 2025 that Square merchants could accept bitcoin, with nearly 4 million eligible by 2026, and an option to keep part of each sale in bitcoin. `[DATA: confirm details and rollout]` Steak 'n Shake started taking bitcoin over Lightning at its US restaurants on May 16th, 2025, through a payments company called Speed.
 
-**And a country tried the top-down road.** In 2021, El Salvador made bitcoin legal tender and required businesses to accept it. In January 2025, as part of a loan deal with the International Monetary Fund, it made acceptance voluntary again. `[DATA: confirm dates and wording]` That's a lesson in itself. Forcing people to use bitcoin didn't make them use it.
+**And a country tried the top-down road.** In 2021, El Salvador made bitcoin legal tender and required businesses to accept it. In January 2025, as part of a loan deal with the International Monetary Fund, it made acceptance voluntary again. `[DATA: sources disagree on whether bitcoin is still "legal tender"; keep to "voluntary"]` That's a lesson in itself. Forcing people to use bitcoin didn't make them use it.
 
 ---
 
