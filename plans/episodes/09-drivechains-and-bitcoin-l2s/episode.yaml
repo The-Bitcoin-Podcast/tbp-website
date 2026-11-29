@@ -1,0 +1,46 @@
+# Production data for Episode 9, read by podcast/pipeline/make.py.
+# Values marked live: true, or containing [DATA], must be refreshed or
+# verified before recording. The eCash fork lines move fast.
+
+title: "Drivechains and the Bitcoin Layer 2 Race"
+show: "Then / Now"
+number: 9
+
+sources:
+  "HIO #158": hio/158-paul-sztorc-of-layertwo-labs-drivechains-scaling
+
+charts:
+  - type: tiles
+    title: "Drivechains in three numbers"
+    tiles:
+      - { value: "BIP 300", label: "the drivechain proposal", note: "written 2017, never activated [DATA]" }
+      - { value: "46 months", label: "Taproot, proposal to activation", note: "Paul Sztorc, on air" }
+      - { value: "~5 years", label: "since the last soft fork", note: "Taproot, Nov 2021 [DATA]" }
+
+  - type: bars
+    title: "Months from proposal to activation, and the wait since"
+    source: "Sztorc on air (SegWit, Taproot); [DATA] months since Nov 14, 2021"
+    unit: "months"
+    live: true
+    bars:
+      - { label: "SegWit", value: 20 }
+      - { label: "Taproot", value: 46 }
+      - { label: "Since Taproot", value: 60 }
+
+  - type: steps
+    title: "Four ways to hold bitcoin on a layer 2"
+    steps:
+      - "A federation: a group of known signers (Liquid)"
+      - "Miners vote, slowly and in public (drivechains)"
+      - "Anyone can challenge a bad withdrawal (BitVM)"
+      - "You hold your own exit (Lightning, Ark)"
+    footnote: "Risk ratings: bitcoinlayers.org [DATA]"
+
+  - type: scorecard
+    title: "Signal vs. noise"
+    rows:
+      - { then: "Victory is a pathway to many defeats", now: "Bitcoin stayed hard to change; 2025 fights were bitter", mark: "mixed" }
+      - { then: "Get soft forks back down to months", now: "About five years and none [DATA]", mark: "miss" }
+      - { then: "Stalemate while drivechains are controversial", now: "Never adopted; now on the eCash fork [DATA]", mark: "hit" }
+      - { then: "L2 fees will grow and leave miners out", now: "Too early; miner fees still mostly L1 [DATA]", mark: "mixed" }
+      - { then: "Lightning is not a scaling messiah", now: "Ark, BitVM and others built alongside it", mark: "hit" }
