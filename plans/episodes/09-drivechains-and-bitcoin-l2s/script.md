@@ -1,7 +1,7 @@
 # Episode 9: Drivechains and the Bitcoin Layer 2 Race
 
 **Status:** draft 1, 2026-11-29. Not yet fact-checked by a second pass. Every claim is listed in `fact-check-and-show-notes.md` with its status. Anything marked `[DATA]` is a live number, a guess, or a claim that still needs a source. The eCash fork section is fast-moving: re-check it the week of recording.
-**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft:** about 1,437 narration words, so it runs short; expand the Now and Mechanism sections or add spare clips.
+**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft (2):** about 1,760 narration words, roughly 14 to 17 minutes with clips. Add spare clips from the cut sheet to reach 20:00.
 **Archive source:** HIO #158 *Paul Sztorc of LayerTwo Labs: Drivechains and Scaling* (published 2024-03-08; likely recorded in late 2023, see fact-check row 2)
 
 **Markers**
@@ -111,6 +111,15 @@ Most of these, by Sztorc's argument, pay their fees to someone other than miners
 
 That's a striking turn. On the show, Sztorc called himself the person who "picked up" Blockstream's sidechain idea after they abandoned it. Now he's picked up the whole chain.
 
+**NARRATOR:**
+It's worth being fair to the other side of this argument, because Bitcoin's caution isn't just stubbornness.
+
+Bitcoin's pitch to the world is that its rules don't change under your feet. Twenty-one million coins, the same today as in 2009. Every upgrade, however clever, asks holders to trust that the people making the change got it right, and that the next change won't be the one that breaks something. For an asset worth well over a trillion dollars, "we tried something and it mostly worked" is not good enough. `[DATA: Bitcoin market cap on production day]`
+
+Critics of drivechains had a specific worry too. If miners can vote to move sidechain money, then miners have a new way to make money by misbehaving, and a reason to coordinate. Sztorc's answer was that the slow, public vote makes theft obvious and self-defeating. His critics' answer was: why add the temptation at all? `[DATA: cite one or two named critiques, e.g. from the bitcoin-dev mailing list]`
+
+Both sides were arguing about the same thing: what the miners will do once the block reward is small.
+
 ---
 
 ## MECHANISM: WHO HOLDS THE KEYS, WHO GETS THE FEES (12:30–17:00)
@@ -141,6 +150,15 @@ He summed up his whole philosophy in nine words:
 
 **NARRATOR:**
 The irony is that developers did compete, on top of Bitcoin, without drivechains.
+
+**NARRATOR:**
+Here's the money problem underneath all of this, in plain numbers.
+
+Every four years, the number of new bitcoin paid to miners is cut in half. It was fifty coins per block at the start. Since April 2024, it's been 3.125. `[DATA: confirm; next halving expected 2028]` Miners' other income is transaction fees. For Bitcoin to stay secure decades from now, fees have to grow to replace the shrinking reward, or the price has to keep doubling to make up for it.
+
+Think of a toll bridge whose government grant is cut in half every four years. Eventually, the tolls have to pay for the guards. If most of the traffic moves to a second bridge built on top, and that bridge keeps its own tolls, the guards on the bottom bridge have a problem.
+
+That's Sztorc's argument in one picture. You can disagree with his fix and still agree he's pointing at a real gap. `[DATA: fees as a share of miner revenue, last 12 months, mempool.space or Glassnode]`
 
 ---
 

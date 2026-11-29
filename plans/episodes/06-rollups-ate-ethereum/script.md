@@ -1,7 +1,7 @@
 # Episode 6: Rollups Ate Ethereum
 
 **Status:** draft 1, 2026-11-29. Not yet fact-checked by a second pass. Every claim is listed in `fact-check-and-show-notes.md` with its status. Anything marked `[DATA]` is a live number, a guess, or a claim that still needs a source.
-**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft:** about 1,707 narration words, so it runs short; expand the Now and Mechanism sections or add spare clips.
+**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft (2):** about 2,038 narration words, roughly 14 to 17 minutes with clips. Add spare clips from the cut sheet to reach 20:00.
 **Archive sources:** HIO #67 *Optimistic Rollups, John Adler* (listed 2020-08-22; the conversation itself sounds like late 2019 `[DATA: confirm recording date]`); HIO #151 *Jordi Baylina of Polygon zkEVM* (2023-11-08)
 
 **Markers**
@@ -127,6 +127,13 @@ That target wasn't met by his product. In June 2025, Polygon announced it would 
 
 But here's the twist: ZK proving itself had a huge couple of years. Proving got so fast and cheap that teams started proving *Ethereum's own blocks* in close to real time, inside the 12-second slot. `[DATA: confirm "real-time proving" milestone, 2025, e.g. Succinct SP1 Hypercube]` The Ethereum Foundation has since made a ZK-proven Ethereum part of its plan. `[DATA: confirm EF announcement]` The product lost. The math won.
 
+**NARRATOR:**
+One more change is easy to miss, because it's about money, not technology. In 2019, Adler assumed rollups would pay Ethereum for the space their data takes up, and that this rent would be the main chain's reward for securing them. For a while, that's how it worked. Rollups were some of Ethereum's biggest fee payers.
+
+Then blobs arrived, and the rent collapsed. Rollups got a cheap lane of their own, and they filled it for pennies. `[DATA: total blob fees paid per month, 2024 to 2026, Dune or ultrasound.money]` Users on rollups won. Holders of ether asked a harder question: if the activity and the fees move to the layer on top, what's left for the layer underneath? That argument ran through 2025, and it's part of why Ethereum's developers turned back to making the main chain itself faster. `[DATA: confirm L1 gas limit increases and dates]`
+
+Think of a city that builds fast suburbs with cheap highways into town. The suburbs boom. The city's own shops get quieter. Nobody planned that. It's just what cheap roads do.
+
 ---
 
 ## MECHANISM: WHO WATCHES THE KITCHEN (12:30–17:00)
@@ -157,6 +164,15 @@ Baylina made a point about risk on our show that's worth repeating, because it r
 
 **NARRATOR:**
 In context, he means a smart contract bug or a missing constraint in a circuit is far more likely than a broken hash function. That has held up. The rollup incidents people remember were bugs, upgrades and outages, not broken math. `[DATA: cite one or two rollup incidents, e.g. sequencer outages, from L2BEAT or Rekt]`
+
+**NARRATOR:**
+There's a simple test you can run on any rollup yourself, and it follows straight from what Adler said in 2019. Ask what happens on the worst day.
+
+Suppose the company running the rollup disappears overnight. Can you still get your money back to Ethereum, using only data that's already on the main chain? If yes, it's working the way Adler described. If you need the company's permission, or its servers, it's closer to a bank with a blockchain logo.
+
+Then ask what happens if the code has a bug. Almost every rollup today keeps an emergency group that can pause or upgrade the system. That's a sensible seat belt for new software. It's also exactly the "governed by people socially" risk Adler named. The honest rollups publish who is in that group and how many signatures it takes. `[DATA: example security council sizes and thresholds, L2BEAT]`
+
+A good way to hold both ideas: the math decides the normal days, and people still decide the emergencies. The whole project of the last few years has been shrinking the list of emergencies.
 
 ---
 

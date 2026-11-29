@@ -25,6 +25,12 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 17 | Confidential transactions on Liquid, not Bitcoin | 🟡 | Blockstream Liquid docs |
 | 18 | Host names on the episode | ☐ listen and confirm | n/a |
 
+### Added in draft 2 (new passages)
+| Claim or number needed | Status |
+|---|---|
+| examples of hosted BTCPay providers today | 🔴 |
+| one documented example of a legal business being dropped by a processor | 🔴 |
+
 ### Live data to pull on recording day
 | Item | Source |
 |---|---|

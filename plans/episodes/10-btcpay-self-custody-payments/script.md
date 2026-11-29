@@ -1,7 +1,7 @@
 # Episode 10: Self-Custody Payments, BTCPay at Scale
 
 **Status:** draft 1, 2026-11-29. Not yet fact-checked by a second pass. Every claim is listed in `fact-check-and-show-notes.md` with its status. Anything marked `[DATA]` is a live number, a guess, or a claim that still needs a source.
-**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft:** about 1,287 narration words, so it runs short; expand the Now and Mechanism sections or add spare clips.
+**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft (2):** about 1,640 narration words, roughly 14 to 17 minutes with clips. Add spare clips from the cut sheet to reach 20:00.
 **Archive source:** TBP #277 *Nicolas Dorier, BTCPay* (2019-10-10)
 
 **Markers**
@@ -106,6 +106,15 @@ Two years. Somewhere in the middle.
 
 **And a country tried the top-down road.** In 2021, El Salvador made bitcoin legal tender and required businesses to accept it. In January 2025, as part of a loan deal with the International Monetary Fund, it made acceptance voluntary again. `[DATA: sources disagree on whether bitcoin is still "legal tender"; keep to "voluntary"]` That's a lesson in itself. Forcing people to use bitcoin didn't make them use it.
 
+**NARRATOR:**
+One thing that didn't change is how BTCPay is paid for, and it's unusual enough to explain.
+
+BTCPay doesn't take a cut of payments. There's no company that owns it and no token. It runs on donations and grants, plus developers who get paid by businesses for specific features. Dorier said on the show that this is how support for other coins got added. Someone paid a contributor to build it.
+
+That model has a cost. There's no sales team and no support line. If your server breaks on a Saturday, you're reading the documentation or asking in a community chat. For many small shops, that's a deal-breaker, which is why hosted versions run by third parties exist, as Dorier mentioned. `[DATA: examples of hosted BTCPay providers today]` The more you hand over, the closer you drift back to the processor model.
+
+It's the same trade as growing your own vegetables. They're yours, nobody can cut you off, and it's cheaper per tomato. You also have to do the gardening.
+
 ---
 
 ## MECHANISM: HOW A SHOP GETS PAID WITH NO ONE IN THE MIDDLE (12:30–17:00)
@@ -136,6 +145,17 @@ He had one more prediction, about privacy:
 
 **NARRATOR:**
 Confidential transactions hide the amount of each payment. They exist on Liquid, a Bitcoin sidechain we covered in Episode 9, but not on Bitcoin itself. Seven years in, that call is holding. And it connects to Episode 7: for shops, every payment on Bitcoin is still public.
+
+**NARRATOR:**
+So who actually needs the hard way?
+
+Start with businesses that payment companies refuse. Card networks have long lists of "high risk" categories, and the list changes with politics and with the processor's own taste for risk. A shop that's legal but unpopular can lose its payments overnight, with money frozen for months. `[DATA: one documented example of a legal business being dropped by a processor]`
+
+Next, sellers with customers all over the world. Dorier's own story fits here: a foreigner in Japan whose card kept getting declined. For a small software seller, taking a payment from a customer in Nigeria or Argentina through card networks can be slow, expensive, or impossible.
+
+Then there are charities and campaigns that might be cut off for who they support, and people in countries where the local money is losing value fast.
+
+For the coffee shop on the corner in a rich country, a processor like Square is probably fine. The self-hosted option is for everyone the processor doesn't want. That's a smaller market, but it's the one where the tool matters most.
 
 ---
 

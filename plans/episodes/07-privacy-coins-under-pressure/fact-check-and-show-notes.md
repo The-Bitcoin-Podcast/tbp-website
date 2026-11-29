@@ -34,6 +34,12 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 26 | Grin and Beam market caps today | 🔴 | CoinGecko |
 | 27 | Speaker names on clip 7 ("TBP host") | ☐ listen and name the host | n/a |
 
+### Added in draft 2 (new passages)
+| Claim or number needed | Status |
+|---|---|
+| confirm; note known tracing research and the 2024 Chainalysis Monero video leak | 🔴 |
+| share of deposits approved by the main association set, 0xbow | 🔴 |
+
 ### Live data to pull on recording day
 | Item | Source |
 |---|---|

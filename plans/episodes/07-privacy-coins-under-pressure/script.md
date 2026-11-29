@@ -1,7 +1,7 @@
 # Episode 7: Privacy Coins Under Pressure
 
 **Status:** draft 1, 2026-11-29. Not yet fact-checked by a second pass. Every claim is listed in `fact-check-and-show-notes.md` with its status. Anything marked `[DATA]` is a live number, a guess, or a claim that still needs a source. Legal claims in this episode need extra care: say "charged," "convicted on," and "alleged" exactly as the sources do.
-**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft:** about 1,767 narration words, so it runs short; expand the Now and Mechanism sections or add spare clips.
+**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft (2):** about 2,097 narration words, roughly 14 to 17 minutes with clips. Add spare clips from the cut sheet to reach 20:00.
 **Archive sources:** *Monero Monitor: Mimblewimble with Andrew Poelstra*, rebroadcast on TBP (2017-12-11); HIO #153 *Ameen Soleimani of Privacy Pools* (2023-11-29); HIO #166 *Railgun, Kieran Mesquita* (2024-06-12); TBP S02E08 *Hacks, Zcash, and Air Fryers* (2025-11-12)
 
 **Markers**
@@ -124,6 +124,13 @@ Score that later. `[DATA: ZEC price on production day vs. Nov 2025]`
 **NARRATOR:**
 Railgun has its own version of Ameen's idea, called Private Proofs of Innocence, which checks new deposits against lists of known bad addresses. `[DATA: confirm feature name and launch]`
 
+**NARRATOR:**
+Step back and look at what those threads have in common. In every case, the cryptography held. Nobody broke Zcash's proofs. Nobody unmasked Monero's ring signatures at scale. `[DATA: confirm; note known tracing research and the 2024 Chainalysis Monero video leak]` Tornado Cash's contracts still run today exactly as written.
+
+What moved was everything around the math. Exchanges decided what to list. Courts decided what counts as property. Prosecutors decided who to charge. And users decided whether privacy was worth the trouble.
+
+It's a bit like a door lock. The lock on a privacy coin is very good. But whether you feel safe depends on the neighborhood: who else lives there, whether the shops will serve you, and whether owning that kind of lock makes you look suspicious. Since 2022, the fight has been about the neighborhood.
+
 ---
 
 ## MECHANISM: HOW TO PROVE YOU'RE NOT THE BAD GUY (12:30–17:00)
@@ -156,6 +163,15 @@ Third, **the burden flips.** Critics worry that proving you're innocent becomes 
 That brings us back to Zcash, which took the other road: one big shielded pool, with privacy by default, and optional "viewing keys" if you choose to show your history to an auditor. Same goal, opposite starting point. One starts public and lets you hide. The other starts private and lets you show.
 
 And the regulators haven't settled on either. The European Union's new anti-money-laundering rules are set to stop regulated crypto firms from handling anonymous accounts and privacy coins from July 2027. `[DATA: confirm AMLR article and date]` In the US, the Tornado ruling narrowed what Treasury can sanction, but the Storm conviction shows prosecutors can still go after the people who run the services. `[DATA: have a lawyer read this paragraph]`
+
+**NARRATOR:**
+Here's a way to picture why the size of the crowd matters so much, with real numbers.
+
+Say you withdraw from a pool on a Tuesday. If ten people deposited that week, an observer has a one in ten chance of guessing which deposit was yours, before they even start looking at amounts and timing. If ten thousand people deposited, it's one in ten thousand. Privacy isn't a yes or no. It's those odds.
+
+Now apply a clean list. If the list keeps nine thousand of those ten thousand deposits, you've barely lost anything. If a strict list keeps only fifty, you're back to a small room. So the design question for Privacy Pools isn't just "can we exclude criminals." It's "can we exclude them without shrinking the room." `[DATA: share of deposits approved by the main association set, 0xbow]`
+
+The same logic explains Zcash's rally. Every coin that moves into the shielded pool makes everyone else in it harder to pick out. Poelstra's mask in a field is the one in ten case. A quarter of the supply is a stadium.
 
 ---
 

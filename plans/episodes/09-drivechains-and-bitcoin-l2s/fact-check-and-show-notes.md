@@ -26,6 +26,14 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 18 | Lightning capacity trend | 🔴 | 1ML, mempool.space |
 | 19 | Host names on the episode (Corey Petty and co-hosts) | ☐ listen and confirm | HIO #158 @ 0:26 |
 
+### Added in draft 2 (new passages)
+| Claim or number needed | Status |
+|---|---|
+| Bitcoin market cap on production day | 🔴 |
+| cite one or two named critiques, e.g. from the bitcoin-dev mailing list | 🔴 |
+| confirm; next halving expected 2028 | 🔴 |
+| fees as a share of miner revenue, last 12 months, mempool.space or Glassnode | 🔴 |
+
 ### Live data to pull on recording day
 | Item | Source |
 |---|---|

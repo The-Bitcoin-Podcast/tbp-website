@@ -1,7 +1,7 @@
 # Episode 8: MEV, the Invisible Tax
 
 **Status:** draft 1, 2026-11-29. Not yet fact-checked by a second pass. Every claim is listed in `fact-check-and-show-notes.md` with its status. Anything marked `[DATA]` is a live number, a guess, or a claim that still needs a source.
-**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft:** about 1,446 narration words, so it runs short; expand the Now and Mechanism sections or add spare clips.
+**Target runtime:** 20:00 (about 2,400 narration words plus about 3:00 of archive clips). **This draft (2):** about 1,787 narration words, roughly 14 to 17 minutes with clips. Add spare clips from the cut sheet to reach 20:00.
 **Archive source:** HIO #176 *Pol Lanski of DAppNode: the MEV Smoothing Protocol* (2024-10-09)
 
 **Markers**
@@ -114,6 +114,13 @@ Enshrined means built into Ethereum itself, so validators wouldn't need to trust
 **NARRATOR:**
 That's close to double, though it depends on the period. `[DATA: current Smooth participant count and reward comparison, smooth.dappnode.io]` Meanwhile, Ethereum's Pectra upgrade in May 2025 let big operators merge many validators into one larger validator, which changes how the lottery is counted. `[DATA: confirm EIP-7251 effect and Pectra date]`
 
+**NARRATOR:**
+It helps to put a size on this. MEV is hard to measure, because the best trades are the ones nobody announces. But the payments from builders to validators are public, and they add up to hundreds of thousands of ether since the Merge. `[DATA: cumulative MEV-Boost payments, mevboost.pics]` That's the visible part of the tax.
+
+Who pays it? Mostly traders on decentralized exchanges, through slightly worse prices. If you've ever set a "slippage tolerance" in a wallet, that setting is the most you're willing to lose to exactly this. Set it wide on a thin market and you're leaving money on the table for a bot. Set it tight and your trade may fail. Most people never touch the setting, which is part of why the tax is invisible.
+
+There's a fair defense of some of it. Arbitrage bots keep prices in line across exchanges, and liquidation bots keep lending markets solvent. That work has to be paid for somehow. The trouble is that the same pipes carry the useful trades and the predatory ones.
+
 ---
 
 ## MECHANISM: THE MEDIAN, NOT THE AVERAGE (12:30–17:00)
@@ -138,6 +145,15 @@ A smoothing pool is a lottery syndicate. Everyone agrees to send their execution
 There are trade-offs. A smoothing pool only works if members can't cheat by keeping a big block for themselves, so Smooth bans validators that don't pay in. `[DATA: confirm ban rule]` And it doesn't fix the cost to the trader at the start of the chain. It only changes who collects the money at the end.
 
 That's the honest summary of MEV in 2026. The tax still exists. The fights are about who sees your order, who orders the block, and who keeps the profit. Ethereum's answer has been to move those choices into the protocol, step by step.
+
+**NARRATOR:**
+One more way to see the lottery problem: think about paychecks.
+
+Imagine two jobs with the same average pay. In the first, you get a steady check every month. In the second, you get almost nothing most months, and once every few years you might get a huge bonus, or you might not. Most people with rent to pay take the first job, even though the averages match. Steady income is worth more than lumpy income.
+
+That's the choice a new staker faces. Join a giant pool and get the steady check. Or stake at home and take the lumpy one. Every person who picks the steady check makes the big pools bigger. Nobody is being greedy. They're being sensible, and the network gets more concentrated anyway.
+
+A smoothing pool tries to offer the steady check without the giant company. That's the whole pitch. And proposals that change how block rewards work at the protocol level are trying to remove the lottery itself. `[DATA: status of MEV-burn or similar proposals]`
 
 ---
 

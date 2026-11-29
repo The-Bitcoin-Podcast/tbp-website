@@ -27,6 +27,12 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 19 | Smooth participants vs. home staker count | 🔴 | smooth.dappnode.io; rated.network |
 | 20 | Speaker names on clips 7 and 8 ("host") | ☐ listen and name the host | n/a |
 
+### Added in draft 2 (new passages)
+| Claim or number needed | Status |
+|---|---|
+| cumulative MEV-Boost payments, mevboost.pics | 🔴 |
+| status of MEV-burn or similar proposals | 🔴 |
+
 ### Live data to pull on recording day
 | Item | Source |
 |---|---|
