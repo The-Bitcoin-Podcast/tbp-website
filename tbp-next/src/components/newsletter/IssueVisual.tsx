@@ -69,6 +69,148 @@ export function IssueVisual({ visual, dark = false }: { visual: Visual; dark?: b
     );
   }
 
+  if (visual.type === "donut") {
+    const total = visual.items.reduce((sum, item) => sum + item.value, 0);
+    const R = 42;
+    const C = 2 * Math.PI * R;
+    let offset = 0;
+    return (
+      <figure className={tone}>
+        {visual.title && <figcaption className="nl-label mb-5">{visual.title}</figcaption>}
+        <div className="flex flex-col items-center gap-8 sm:flex-row sm:gap-10">
+          <div className="relative w-[200px] shrink-0">
+            <svg viewBox="0 0 100 100" className="block w-full -rotate-90" aria-hidden>
+              {visual.items.map((item, n) => {
+                const length = (item.value / total) * C;
+                // A hairline gap between slices keeps neighbours apart.
+                const dash = `${Math.max(0, length - 0.8)} ${C}`;
+                const el = (
+                  <circle
+                    key={item.label}
+                    cx="50"
+                    cy="50"
+                    r={R}
+                    fill="none"
+                    strokeWidth="14"
+                    strokeDasharray={dash}
+                    strokeDashoffset={-offset}
+                    className={`nl-slice nl-slice-${Math.min(n, 4)}`}
+                  />
+                );
+                offset += length;
+                return el;
+              })}
+            </svg>
+            {visual.center && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="nl-number text-[1.9rem]">{visual.center.value}</span>
+                {visual.center.label && (
+                  <span className="nl-label mt-1 max-w-[110px] !text-[0.6rem] !tracking-[0.1em]">
+                    {visual.center.label}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <ul className="w-full min-w-0 flex-1">
+            {visual.items.map((item, n) => (
+              <li key={item.label} className="nl-legend-row">
+                <span className={`nl-swatch nl-slice-${Math.min(n, 4)}`} aria-hidden />
+                <span className="min-w-0 flex-1 text-sm font-medium leading-snug">{item.label}</span>
+                <span className="nl-number text-xl sm:text-2xl">{item.display}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {visual.note && <p className="nl-note mt-5">{visual.note}</p>}
+      </figure>
+    );
+  }
+
+  if (visual.type === "columns") {
+    const max = Math.max(...visual.items.map((item) => item.value));
+    return (
+      <figure className={tone}>
+        {visual.title && <figcaption className="nl-label mb-5">{visual.title}</figcaption>}
+        <div className="nl-columns">
+          {visual.items.map((item) => (
+            <div key={item.label} className="nl-column">
+              <span className="nl-number text-base sm:text-2xl">{item.display}</span>
+              <div
+                className={item.highlight ? "nl-col nl-bar-hot" : "nl-col"}
+                style={{ height: `calc((100% - 3rem) * ${Math.max(0.015, item.value / max)})` }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="nl-columns-labels">
+          {visual.items.map((item) => (
+            <span key={item.label}>{item.label}</span>
+          ))}
+        </div>
+        {visual.note && <p className="nl-note mt-5">{visual.note}</p>}
+      </figure>
+    );
+  }
+
+  if (visual.type === "line") {
+    const max = Math.max(...visual.points.map((point) => point.value));
+    const last = visual.points.length - 1;
+    // Chart box in viewBox units. Points sit between 6% and 94% across so the
+    // end labels have room; the line never touches the top edge.
+    const pts = visual.points.map((point, n) => ({
+      ...point,
+      px: 6 + (point.x ?? (last === 0 ? 0.5 : n / last)) * 88,
+      py: 100 - (point.value / max) * 78,
+    }));
+    // End points hug the chart edge; a point crowded by its right neighbour leans left.
+    const edgeOf = (n: number) =>
+      n === 0
+        ? "start"
+        : n === last || pts[n + 1].px - pts[n].px < 28
+          ? "end"
+          : undefined;
+    const path = pts.map((p, n) => `${n === 0 ? "M" : "L"}${p.px} ${p.py}`).join(" ");
+    const area = `${path} L${pts[last].px} 100 L${pts[0].px} 100 Z`;
+    return (
+      <figure className={tone}>
+        {visual.title && <figcaption className="nl-label mb-5">{visual.title}</figcaption>}
+        <div className="nl-line">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {[25, 50, 75].map((y) => (
+              <line key={y} x1="0" x2="100" y1={y} y2={y} className="nl-grid" />
+            ))}
+            <path d={area} className="nl-line-area" />
+            <path d={path} className="nl-line-path" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {pts.map((p, n) => (
+            <div
+              key={p.label}
+              className="nl-line-point"
+              style={{ left: `${p.px}%`, top: `${p.py}%` }}
+              data-edge={edgeOf(n)}
+            >
+              <span className="nl-number text-lg sm:text-3xl">{p.display}</span>
+              <i aria-hidden />
+            </div>
+          ))}
+        </div>
+        <div className="nl-line-labels">
+          {pts.map((p, n) => (
+            <span
+              key={p.label}
+              style={{ left: `${p.px}%` }}
+              data-edge={edgeOf(n)}
+            >
+              {p.label}
+            </span>
+          ))}
+        </div>
+        {visual.note && <p className="nl-note mt-5">{visual.note}</p>}
+      </figure>
+    );
+  }
+
   return (
     <figure className={tone}>
       {visual.title && <figcaption className="nl-label mb-5">{visual.title}</figcaption>}

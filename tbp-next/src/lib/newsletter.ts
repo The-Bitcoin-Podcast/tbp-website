@@ -36,14 +36,43 @@ export interface StepsVisual {
   title?: string;
   items: { when: string; what: string }[];
 }
-export type Visual = StatsVisual | BarsVisual | ShareVisual | StepsVisual;
+/** Parts of a whole. Values are in any one unit; the ring is drawn from their sum. */
+export interface DonutVisual {
+  type: "donut";
+  title?: string;
+  center?: { value: string; label?: string };
+  items: { label: string; value: number; display: string }[];
+  note?: string;
+}
+/** Vertical columns for comparing a handful of figures. */
+export interface ColumnsVisual {
+  type: "columns";
+  title?: string;
+  items: { label: string; value: number; display: string; highlight?: boolean }[];
+  note?: string;
+}
+/** A line through a few dated figures. `x` (0 to 1) places a point in time; left out, points are evenly spaced. */
+export interface LineVisual {
+  type: "line";
+  title?: string;
+  points: { label: string; value: number; display: string; x?: number }[];
+  note?: string;
+}
+export type Visual =
+  | StatsVisual
+  | BarsVisual
+  | ShareVisual
+  | StepsVisual
+  | DonutVisual
+  | ColumnsVisual
+  | LineVisual;
 
 export interface IssueStory {
   id: string;
   number: number;
   title: string;
   html: string;
-  visual?: Visual;
+  visuals: Visual[];
 }
 
 export interface QuickStat {
@@ -70,7 +99,7 @@ export interface Issue extends IssueSummary {
   coverStats: { value: string; label: string }[];
   introHtml: string;
   stories: IssueStory[];
-  deepDive?: { title: string; html: string; visual?: Visual };
+  deepDive?: { title: string; html: string; visuals: Visual[] };
   quickStats: QuickStat[];
   sourcesHtml?: string;
   disclaimerHtml?: string;
@@ -175,7 +204,12 @@ export async function getIssue(slug: string): Promise<Issue | null> {
   const index = all.findIndex((issue) => issue.slug === slug);
   if (index === -1) return null;
   const raw = all[index];
-  const visuals = (raw.data.visuals ?? {}) as Record<string, Visual>;
+  const visuals = (raw.data.visuals ?? {}) as Record<string, Visual | Visual[]>;
+  // A story can carry one visual or a list of them.
+  const visualsFor = (key: string): Visual[] => {
+    const entry = visuals[key];
+    return entry ? (Array.isArray(entry) ? entry : [entry]) : [];
+  };
 
   // Text before the first "## " heading is the intro; drop its "Week of" line.
   const parts = raw.body.split(/^(?=##\s)/m);
@@ -211,7 +245,7 @@ export async function getIssue(slug: string): Promise<Issue | null> {
       deepDive = {
         title: heading.replace(/^deep dive\s*[:—–-]?\s*/i, ""),
         html: await processMarkdown(md),
-        visual: visuals.deepDive,
+        visuals: visualsFor("deepDive"),
       };
     } else {
       const numbered = heading.match(/^(\d+)\.\s*(.+)$/);
@@ -221,7 +255,7 @@ export async function getIssue(slug: string): Promise<Issue | null> {
         number,
         title: numbered ? numbered[2] : heading,
         html: await processMarkdown(md),
-        visual: visuals[String(number)],
+        visuals: visualsFor(String(number)),
       });
     }
   }

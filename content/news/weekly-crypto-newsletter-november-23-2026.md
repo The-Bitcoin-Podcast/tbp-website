@@ -18,36 +18,66 @@ coverStats:
     label: "Stablecoin market cap"
 visuals:
   "1":
-    type: stats
-    items:
-      - value: "-25.22%"
-        label: "From the November open"
-      - value: "$582M"
-        label: "ETF outflows on November 20"
-      - value: "$1.5B"
-        label: "Liquidations in the flash crash"
+    - type: stats
+      items:
+        - value: "-25.22%"
+          label: "From the November open"
+        - value: "<$60K"
+          label: "Flash crash low, November 21"
+        - value: "$1.5B"
+          label: "Liquidations in the flash crash"
+    - type: donut
+      title: "Spot Bitcoin ETF outflows, November"
+      center:
+        value: "$4B"
+        label: "Month total"
+      items:
+        - label: "November 20 alone"
+          value: 582
+          display: "$582M"
+        - label: "Rest of the month"
+          value: 3418
+          display: "$3.4B"
+      note: "About one dollar in seven left on a single day, the third largest daily outflow since the funds launched."
   "2":
-    type: share
-    percent: 91
-    display: "91%"
-    label: "of the $321.6 billion stablecoin market sits with two issuers, USDT and USDC"
-    rest: "Everyone else combined: about 9%"
-  "3":
-    type: bars
-    title: "Fee revenue, past quarter (DEX = 1x)"
+    type: donut
+    title: "Who holds the stablecoin market"
+    center:
+      value: "$321.6B"
+      label: "Total market"
     items:
+      - label: "USDT and USDC together"
+        value: 91
+        display: "91%"
+      - label: "Every other issuer"
+        value: 9
+        display: "9%"
+    note: "The two leaders' combined share has grown over the past twelve months, even with new issuers entering."
+  "3":
+    type: columns
+    title: "Fee revenue, past quarter (decentralized exchanges = 1x)"
+    items:
+      - label: "Decentralized exchanges"
+        value: 1
+        display: "1x"
       - label: "DeFi lending protocols"
         value: 6
         display: "6x"
         highlight: true
-      - label: "Decentralized exchanges"
-        value: 1
-        display: "1x"
   "4":
-    type: share
-    percent: 60
-    display: "60%+"
-    label: "Bitcoin dominance through the fourth quarter. The forecast altcoin season has not arrived."
+    type: donut
+    title: "Share of the crypto market"
+    center:
+      value: "60%+"
+      label: "Bitcoin"
+    items:
+      - label: "Bitcoin dominance, held through Q4"
+        value: 60
+        display: "60%+"
+      - label: "Every other coin"
+        value: 40
+        display: "<40%"
+    note: "The altcoin season many analysts forecast for 2026 has not arrived."
   "5":
     type: steps
     title: "MiCA 2: the road ahead"
@@ -59,17 +89,48 @@ visuals:
       - when: "2029"
         what: "Earliest possible implementation"
   deepDive:
-    type: bars
-    title: "Tokenized real world assets on chain, 2026"
-    items:
-      - label: "January 1"
-        value: 14.1
-        display: "$14.1B"
-      - label: "October"
-        value: 46.2
-        display: "$46.2B"
-        highlight: true
-    note: "A 227% increase in ten months. Yet 56% of tracked assets recorded no secondary transfers in a week."
+    - type: line
+      title: "Tokenized real world assets on chain, 2026"
+      points:
+        - label: "January 1"
+          value: 14.1
+          display: "$14.1B"
+        - label: "October"
+          value: 46.2
+          display: "$46.2B"
+      note: "A 227% increase in ten months."
+    - type: columns
+      title: "How big by 2030? Five forecasts, in trillions of dollars"
+      items:
+        - label: "Keyrock and Securitize"
+          value: 0.4
+          display: "$0.4T"
+          highlight: true
+        - label: "McKinsey"
+          value: 2
+          display: "$2T"
+        - label: "Morgan Stanley (top of range)"
+          value: 10
+          display: "$10T"
+        - label: "BCG"
+          value: 16.1
+          display: "$16.1T"
+        - label: "Standard Chartered (by 2034)"
+          value: 30.1
+          display: "$30.1T"
+      note: "Morgan Stanley's range runs from $3 trillion to $10 trillion. The gap between the lowest and highest forecast is about 75 times."
+    - type: donut
+      title: "Tracked tokenized assets, by weekly activity"
+      center:
+        value: "56%"
+        label: "Did not move"
+      items:
+        - label: "No secondary transfers in a week"
+          value: 56
+          display: "56%"
+        - label: "At least one transfer"
+          value: 44
+          display: "44%"
 ---
 
 ### Week of November 23, 2026

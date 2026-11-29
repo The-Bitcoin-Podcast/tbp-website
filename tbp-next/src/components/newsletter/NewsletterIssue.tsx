@@ -127,7 +127,9 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
               {pad(story.number)}
             </p>
             <h2 className="nl-story-title">{story.title}</h2>
-            {story.visual && <IssueVisual visual={story.visual} />}
+            {story.visuals.map((visual, i) => (
+              <IssueVisual key={i} visual={visual} />
+            ))}
             <div
               className="prose prose-lg nl-prose max-w-none"
               dangerouslySetInnerHTML={{ __html: story.html }}
@@ -143,10 +145,15 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
             <div className="mx-auto max-w-[760px] px-6 py-14 sm:px-8 sm:py-20">
               <p className="nl-label nl-label-hot">Deep dive</p>
               <h2 className="nl-deep-title mt-5">{issue.deepDive.title}</h2>
-              {issue.deepDive.visual && <IssueVisual visual={issue.deepDive.visual} dark />}
+              {issue.deepDive.visuals.slice(0, 1).map((visual, i) => (
+                <IssueVisual key={i} visual={visual} dark />
+              ))}
             </div>
           </div>
           <div className="mx-auto max-w-[760px] px-6 py-14 sm:px-8">
+            {issue.deepDive.visuals.slice(1).map((visual, i) => (
+              <IssueVisual key={i} visual={visual} />
+            ))}
             <div
               className="prose prose-lg nl-prose nl-prose-deep max-w-none"
               dangerouslySetInnerHTML={{ __html: issue.deepDive.html }}

@@ -27,11 +27,19 @@ visuals:
       - value: "$343M"
         label: "ETH longs liquidated in one session"
   "2":
-    type: share
-    percent: 74
-    display: "$125.5M"
-    label: "of the industry's $170.5 million in election spending went to Republican candidates who lost"
-    rest: "That is roughly 74 cents of every dollar spent."
+    type: donut
+    title: "Where the industry's election money went"
+    center:
+      value: "$170.5M"
+      label: "Total spent"
+    items:
+      - label: "Republican candidates who lost (at least)"
+        value: 125.5
+        display: "$125.5M"
+      - label: "Everything else"
+        value: 45
+        display: "$45M"
+    note: "Roughly 74 cents of every dollar backed a losing race."
   "3":
     type: steps
     title: "Coinbase National Trust Company"
@@ -41,7 +49,7 @@ visuals:
       - when: "November 9"
         what: "Full charter approval"
   "4":
-    type: bars
+    type: columns
     title: "Travel rule reporting threshold"
     items:
       - label: "Proposed for crypto (withdrawn)"
@@ -75,17 +83,57 @@ visuals:
       - value: "150ms"
         label: "Finality after the Alpenglow upgrade"
   deepDive:
-    type: bars
-    title: "Tokenized real world assets on chain, 2026"
-    items:
-      - label: "Start of 2026"
-        value: 21.5
-        display: "$21.5B"
-      - label: "Around October 13"
-        value: 40
-        display: "$40B"
-        highlight: true
-    note: "Tokenized US Treasuries are the largest slice: $14.54 billion across 76 products and about 58,700 holders."
+    - type: line
+      title: "Tokenized real world assets on chain"
+      points:
+        - label: "2022"
+          value: 2
+          display: "$2B"
+          x: 0
+        - label: "Start of 2026"
+          value: 21.5
+          display: "$21.5B"
+          x: 0.82
+        - label: "October 2026"
+          value: 40
+          display: "$40B"
+          x: 1
+      note: "A 920 percent expansion over four years, with most of it arriving in the last one."
+    - type: columns
+      title: "One market, three measurements"
+      items:
+        - label: "RWA.xyz (narrow, October 15)"
+          value: 39.2
+          display: "$39.2B"
+        - label: "Token Terminal (broader, October 25)"
+          value: 46.3
+          display: "$46.3B"
+        - label: "Bernstein (with private credit, May)"
+          value: 51
+          display: "$51B"
+          highlight: true
+      note: "The spread comes from methodology, not from any one tracker being wrong."
+    - type: donut
+      title: "Where the assets live, by chain"
+      center:
+        value: "47%"
+        label: "Ethereum"
+      items:
+        - label: "Ethereum"
+          value: 47
+          display: "47%"
+        - label: "BNB Chain"
+          value: 12
+          display: "12%"
+        - label: "Solana"
+          value: 10
+          display: "10%"
+        - label: "Stellar"
+          value: 9
+          display: "9%"
+        - label: "All other networks"
+          value: 22
+          display: "22%"
 ---
 
 ### Week of November 9, 2026
