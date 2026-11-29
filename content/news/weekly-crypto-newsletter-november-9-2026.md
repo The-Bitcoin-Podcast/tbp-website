@@ -6,19 +6,155 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of November 9, 2026."
+layout: premium
+coverKicker: "Weekly Crypto Briefing"
+coverHeadline: "The midterms reset the crypto map"
+coverStats:
+  - value: "$73,477"
+    label: "Bitcoin weekly low"
+  - value: "$170.5M"
+    label: "Industry election spending"
+  - value: "$40B"
+    label: "Real world assets on chain"
+visuals:
+  "1":
+    - type: stats
+      items:
+        - value: "$73,477"
+          label: "Bitcoin low, November 8"
+        - value: "<$2,100"
+          label: "Ethereum, November 8"
+        - value: "$343M"
+          label: "ETH longs liquidated in one session"
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-10-10"
+      to: "2026-11-08"
+      marks:
+        - date: "2026-10-21"
+          label: "30 day high"
+  "2":
+    type: donut
+    title: "Where the industry's election money went"
+    center:
+      value: "$170.5M"
+      label: "Total spent"
+    items:
+      - label: "Republican candidates who lost (at least)"
+        value: 125.5
+        display: "$125.5M"
+      - label: "Everything else"
+        value: 45
+        display: "$45M"
+    note: "Roughly 74 cents of every dollar backed a losing race."
+  "3":
+    type: steps
+    title: "Coinbase National Trust Company"
+    items:
+      - when: "7 months ago"
+        what: "Conditional approval from the OCC"
+      - when: "November 9"
+        what: "Full charter approval"
+  "4":
+    type: columns
+    title: "Travel rule reporting threshold"
+    items:
+      - label: "Proposed for crypto (withdrawn)"
+        value: 250
+        display: "$250"
+      - label: "Existing threshold (stays)"
+        value: 3000
+        display: "$3,000"
+        highlight: true
+  "5":
+    type: steps
+    title: "Binance in Belgium, France, the Netherlands and Poland"
+    items:
+      - when: "November 29"
+        what: "Account fees begin"
+      - when: "December 31"
+        what: "Accounts close and services stop"
+  "6":
+    type: steps
+    title: "UK crypto regime"
+    items:
+      - when: "Now"
+        what: "DeFi compliance and cryptoasset exclusion consultations open"
+      - when: "October 2027"
+        what: "Full regime deadline. Firms need FCA authorization."
+  "7":
+    type: stats
+    items:
+      - value: "$5B"
+        label: "Real world assets on Solana"
+      - value: "150ms"
+        label: "Finality after the Alpenglow upgrade"
+  deepDive:
+    - type: line
+      title: "Tokenized real world assets on chain"
+      points:
+        - label: "2022"
+          value: 2
+          display: "$2B"
+          x: 0
+        - label: "Start of 2026"
+          value: 21.5
+          display: "$21.5B"
+          x: 0.82
+        - label: "October 2026"
+          value: 40
+          display: "$40B"
+          x: 1
+      note: "A 920 percent expansion over four years, with most of it arriving in the last one."
+    - type: columns
+      title: "One market, three measurements"
+      items:
+        - label: "RWA.xyz (narrow, October 15)"
+          value: 39.2
+          display: "$39.2B"
+        - label: "Token Terminal (broader, October 25)"
+          value: 46.3
+          display: "$46.3B"
+        - label: "Bernstein (with private credit, May)"
+          value: 51
+          display: "$51B"
+          highlight: true
+      note: "The spread comes from methodology, not from any one tracker being wrong."
+    - type: donut
+      title: "Where the assets live, by chain"
+      center:
+        value: "47%"
+        label: "Ethereum"
+      items:
+        - label: "Ethereum"
+          value: 47
+          display: "47%"
+        - label: "BNB Chain"
+          value: 12
+          display: "12%"
+        - label: "Solana"
+          value: 10
+          display: "10%"
+        - label: "Stellar"
+          value: 9
+          display: "9%"
+        - label: "All other networks"
+          value: 22
+          display: "22%"
 ---
 
 ### Week of November 9, 2026
 
 ---
 
-The defining story this week is the fallout from Tuesday's midterm elections, where Democrats swept both chambers of Congress and delivered an immediate blow to crypto markets. Bitcoin fell to a low not seen in two months, trading near \$73,708 on November 7, while Ethereum collapsed below \$2,100, its lowest level against Bitcoin since July. The Democratic victory effectively ends the CLARITY Act in its current form, the market structure bill the industry spent over \$170 million backing, and positions Senator Elizabeth Warren to chair the Senate Banking Committee. Against that turbulence, Coinbase received full approval from the Office of the Comptroller of the Currency for its national trust company, a historic milestone for federally regulated crypto custody in the United States; FinCEN and the Federal Reserve withdrew a proposed rule that would have expanded remittance reporting requirements to cover crypto transfers at or above \$250; and Binance confirmed it will close accounts in four EU countries by December 31 as the MiCA compliance window closes. Our deep dive this week covers the real world asset tokenization market, which reached approximately \$40 billion in October 2026, and examines the structural challenges that will determine whether that figure can scale toward the trillions analysts project by 2030.
+The defining story this week is the fallout from Tuesday's midterm elections, where Democrats swept both chambers of Congress and delivered an immediate blow to crypto markets. Bitcoin fell to a low not seen in two and a half months, trading near \$73,477 on November 8, while Ethereum collapsed below \$2,100, its lowest level against Bitcoin since July. The Democratic victory effectively ends the CLARITY Act in its current form, the market structure bill the industry spent over \$170 million backing, and positions Senator Elizabeth Warren to chair the Senate Banking Committee. Against that turbulence, Coinbase received full approval from the Office of the Comptroller of the Currency for its national trust company, a historic milestone for federally regulated crypto custody in the United States; FinCEN and the Federal Reserve withdrew a proposed rule that would have expanded remittance reporting requirements to cover crypto transfers at or above \$250; and Binance confirmed it will close accounts in four EU countries by December 31 as the MiCA compliance window closes. Our deep dive this week covers the real world asset tokenization market, which reached approximately \$40 billion in October 2026, and examines the structural challenges that will determine whether that figure can scale toward the trillions analysts project by 2030.
 
 ---
 
 ## 1. Bitcoin and Ethereum Drop to Two Month Lows as Markets Process the Midterm Results
 
-Bitcoin fell to approximately \$73,708 on November 7, its lowest level since early September, before stabilizing near \$75,866 by November 8. Ethereum dropped harder in relative terms, falling below \$2,100 with \$343 million in long liquidations recorded in a single session. The ETH to BTC ratio reached its lowest point since July, marking a week of sustained pressure on the second largest asset.
+Bitcoin fell to approximately \$73,477 on November 8, its lowest level since late August, before closing the day near \$74,754. Ethereum dropped harder in relative terms, falling below \$2,100 with \$343 million in long liquidations recorded in a single session. The ETH to BTC ratio reached its lowest point since July, marking a week of sustained pressure on the second largest asset.
 
 The selloff followed the Democratic Party's sweep of both chambers in Tuesday's elections, an outcome markets read as a setback for the near term regulatory outlook. Traders who had positioned for a more favorable legislative environment under a Republican Congress began unwinding those positions immediately after results were called. Funding rates shifted negative on major perpetual exchanges, indicating continued caution rather than a sharp reversal heading into the week.
 
@@ -144,7 +280,7 @@ The honest summary is this: the \$40 billion headline is real and represents gen
 
 ## Quick Stats for the Week
 
-Bitcoin (BTC): approximately \$73,708 at its weekly low on November 7; approximately \$75,866 on November 8.
+Bitcoin (BTC): approximately \$73,477 at its weekly low on November 8; closed near \$74,754 that day.
 
 Ethereum (ETH): below \$2,100 on November 8, with \$343 million in long liquidations in a single session; ETH to BTC ratio at its lowest since July.
 

@@ -314,3 +314,571 @@ body {
   50% { height: 100%; }
 }
 .eq-bar { animation: eq-bar 0.7s ease-in-out infinite; }
+
+/* ─── Newsletter issues (Fergulati Finds) ───
+   Set in TBP Twelve, the show's own display face (built in
+   podcast/pipeline/three/fonts). Solid is the plain letterform; Cut carries the
+   thin horizontal break and is kept for the biggest type. The face has one
+   weight and draws lowercase as small caps. */
+@font-face {
+  font-family: "TBP Twelve";
+  src: url("/fonts/TBPTwelve-Solid.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "TBP Twelve Cut";
+  src: url("/fonts/TBPTwelve-Cut.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.nl,
+.nl-archive {
+  --nl-display: "TBP Twelve", var(--font-display);
+  --nl-cut: "TBP Twelve Cut", "TBP Twelve", var(--font-display);
+  --nl-ink: #101010;
+  --nl-paper: #f4f4f2;
+  --nl-dim: #a3a39e;
+}
+
+.nl-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.nl-label-dim { color: var(--nl-dim); }
+.nl-label-hot { color: var(--color-brand); }
+.nl-label-accent { color: var(--color-accent); }
+.nl-hot { color: var(--color-accent); }
+
+.nl-number {
+  font-family: var(--nl-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+/* Cover */
+.nl-cover {
+  background: var(--nl-ink);
+  color: #ffffff;
+  overflow: hidden;
+}
+.nl-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.nl-wordmark-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--color-brand);
+}
+.nl-headline {
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: clamp(2.6rem, 8.2vw, 6.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  max-width: 14ch;
+  text-wrap: balance;
+}
+.nl-cover-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 2rem 2.5rem;
+  border-top: 1px solid #333330;
+  padding-top: 2rem;
+}
+.nl-cover-stats .nl-number {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  color: var(--color-brand);
+}
+.nl-chain {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 72px;
+  margin-top: 2.5rem;
+  padding: 0 3px;
+}
+.nl-chain span {
+  flex: 1;
+  background: var(--color-brand);
+  border-radius: 2px 2px 0 0;
+}
+.nl-chain span:nth-child(3n) { opacity: 0.45; }
+.nl-chain span:nth-child(5n) { opacity: 0.2; }
+
+/* The brief */
+.nl-lede {
+  font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+  line-height: 1.7;
+  color: #2a2a2a;
+}
+.nl-lede p + p { margin-top: 1.25rem; }
+.nl-lede > p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: 4.6em;
+  line-height: 0.82;
+  padding: 0.06em 0.12em 0 0;
+  color: var(--color-brand);
+}
+
+.nl-contents { border-top: 2px solid var(--nl-ink); }
+.nl-contents a {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.35;
+  transition: color 0.2s;
+}
+.nl-contents a:hover { color: var(--color-accent); }
+.nl-contents .nl-number { font-size: 1.15rem; }
+
+/* Stories */
+.nl-story {
+  padding-top: 4.5rem;
+  scroll-margin-top: 5rem;
+}
+.nl-story + .nl-story {
+  margin-top: 4.5rem;
+  border-top: 1px solid var(--color-border);
+}
+.nl-numeral {
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: clamp(4.5rem, 12vw, 7.5rem);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+  -webkit-text-stroke: 4px var(--color-brand);
+  paint-order: stroke fill;
+}
+.nl-story-title,
+.nl-section-title {
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.nl-story-title { margin-top: 1.5rem; }
+.nl-prose { margin-top: 2rem; font-size: 1.0625rem; line-height: 1.75; }
+.nl-prose p + p { margin-top: 1.35em; }
+.nl-prose > p:first-child {
+  font-size: 1.2em;
+  line-height: 1.6;
+  color: #101010;
+}
+.nl-prose h3 {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 3px solid var(--color-brand);
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* Figures */
+.nl-figure {
+  margin-top: 2rem;
+  padding: 1.75rem;
+  background: var(--nl-paper);
+  border-radius: 1rem;
+  color: var(--nl-ink);
+}
+.nl-figure-dark {
+  background: #1c1c1a;
+  color: #ffffff;
+  margin-top: 2.5rem;
+}
+.nl-figure-dark .nl-label,
+.nl-figure-dark .nl-note { color: var(--nl-dim); }
+.nl-note {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.nl-track {
+  height: 0.75rem;
+  background: rgba(16, 16, 16, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.nl-figure-dark .nl-track { background: rgba(255, 255, 255, 0.14); }
+.nl-bar {
+  height: 100%;
+  background: var(--nl-ink);
+  border-radius: 999px;
+}
+.nl-figure-dark .nl-bar { background: #ffffff; }
+.nl-bar-hot,
+.nl-figure-dark .nl-bar-hot { background: var(--color-brand); }
+.nl-steps li {
+  border-top: 2px solid currentColor;
+  position: relative;
+}
+.nl-step-dot {
+  display: block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-top: -0.45rem;
+  border-radius: 999px;
+  background: var(--color-brand);
+}
+
+/* Deep dive */
+.nl-deep-head {
+  background: var(--nl-ink);
+  color: #ffffff;
+}
+.nl-deep-title {
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 5.5vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* The week in numbers */
+.nl-numbers { background: var(--nl-paper); }
+.nl-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1rem;
+}
+.nl-tile {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+.nl-tile .nl-number { font-size: 2.5rem; }
+
+/* Sources and disclaimer */
+.nl-sources {
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  padding: 1.1rem 1.4rem;
+}
+.nl-sources summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.nl-sources ul {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.nl-sources li { padding: 0.4rem 0; border-top: 1px solid var(--color-border); }
+.nl-sources a { color: var(--color-accent); }
+.nl-sources a:hover { text-decoration: underline; }
+.nl-disclaimer {
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* Archive */
+.nl-issue-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 15rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.nl-issue-card:hover {
+  border-color: var(--nl-ink);
+  transform: translateY(-2px);
+}
+.nl-issue-card h3 {
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.nl-issue-no {
+  font-family: var(--nl-display);
+  font-weight: 800;
+  font-size: 3rem;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+  -webkit-text-stroke: 3px var(--color-brand);
+  paint-order: stroke fill;
+}
+
+/* TBP Twelve has a single weight and its own spacing: no faux bold, no tight tracking. */
+.nl-number,
+.nl-wordmark,
+.nl-headline,
+.nl-numeral,
+.nl-story-title,
+.nl-section-title,
+.nl-deep-title,
+.nl-issue-card h3,
+.nl-issue-no,
+.nl-lede > p:first-of-type::first-letter {
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+}
+.nl-headline,
+.nl-deep-title,
+.nl-numeral,
+.nl-issue-no,
+.nl-cover-stats .nl-number {
+  font-family: var(--nl-cut);
+}
+.nl-headline {
+  font-size: clamp(2.1rem, 6.6vw, 5rem);
+  line-height: 1.08;
+  max-width: 17ch;
+  text-transform: uppercase;
+}
+.nl-deep-title { line-height: 1.12; font-size: clamp(1.7rem, 4.4vw, 3rem); text-transform: uppercase; }
+.nl-story-title,
+.nl-section-title {
+  font-size: clamp(1.5rem, 3.3vw, 2.15rem);
+  line-height: 1.18;
+}
+.nl-numeral,
+.nl-issue-no {
+  color: var(--color-brand);
+  -webkit-text-stroke: 0;
+  letter-spacing: 0.02em;
+}
+.nl-prose h3 {
+  font-family: var(--nl-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+.nl-issue-card h3 { font-size: 1.1rem; line-height: 1.25; }
+
+/* Charts: donut, columns, line */
+.nl-slice { stroke: currentColor; }
+.nl-slice-0 { color: var(--color-brand); }
+.nl-slice-1 { color: var(--nl-ink); }
+.nl-slice-2 { color: #8a8a85; }
+.nl-slice-3 { color: #bdbdb7; }
+.nl-slice-4 { color: #dcdcd7; }
+.nl-figure-dark .nl-slice-1 { color: #ffffff; }
+.nl-figure-dark .nl-slice-2 { color: #8a8a85; }
+.nl-figure-dark .nl-slice-3 { color: #5c5c58; }
+.nl-figure-dark .nl-slice-4 { color: #3a3a37; }
+.nl-swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 3px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.nl-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid rgba(16, 16, 16, 0.12);
+}
+.nl-legend-row:first-child { border-top: 0; }
+.nl-figure-dark .nl-legend-row { border-color: rgba(255, 255, 255, 0.16); }
+.nl-legend-row > span:not(.nl-swatch) { color: var(--nl-ink); }
+.nl-figure-dark .nl-legend-row > span:not(.nl-swatch) { color: #ffffff; }
+
+.nl-columns {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.5rem, 2.5vw, 1.5rem);
+  height: 15rem;
+  border-bottom: 2px solid currentColor;
+}
+.nl-column {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.6rem;
+}
+.nl-column .nl-number { white-space: nowrap; }
+.nl-col {
+  width: 100%;
+  background: var(--nl-ink);
+  border-radius: 4px 4px 0 0;
+  flex-shrink: 0;
+  max-height: 100%;
+}
+.nl-column { position: relative; }
+.nl-figure-dark .nl-col { background: #ffffff; }
+.nl-col.nl-bar-hot,
+.nl-figure-dark .nl-col.nl-bar-hot { background: var(--color-brand); }
+.nl-columns-labels {
+  display: flex;
+  gap: clamp(0.5rem, 2.5vw, 1.5rem);
+  margin-top: 0.75rem;
+}
+.nl-columns-labels span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.nl-line {
+  position: relative;
+  height: 15rem;
+  border-bottom: 2px solid currentColor;
+}
+.nl-line svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nl-grid {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.nl-line-path {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.nl-line-area { fill: var(--color-brand); fill-opacity: 0.16; }
+.nl-line-point {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0;
+  white-space: nowrap;
+}
+.nl-line-point i {
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-bottom: -0.45rem;
+  border-radius: 999px;
+  background: var(--color-brand);
+  border: 3px solid var(--nl-paper);
+  box-sizing: content-box;
+}
+.nl-figure-dark .nl-line-point i { border-color: #1c1c1a; }
+.nl-line-point[data-edge="start"] { transform: translate(-0.7rem, -100%); align-items: flex-start; }
+.nl-line-point[data-edge="end"] { transform: translate(calc(-100% + 0.7rem), -100%); align-items: flex-end; }
+.nl-line-labels {
+  position: relative;
+  height: 1.5rem;
+  margin-top: 0.75rem;
+}
+.nl-line-labels span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nl-line-labels span[data-edge="start"] { transform: translateX(-0.7rem); }
+.nl-line-labels span[data-edge="end"] { transform: translateX(calc(-100% + 0.7rem)); }
+
+/* Price chart (Coinbase daily closes) */
+.nl-price {
+  position: relative;
+  height: 16rem;
+  margin-right: 3.25rem;
+  border-bottom: 2px solid currentColor;
+}
+.nl-price svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nl-price-path { stroke-width: 3; }
+.nl-price-tick {
+  position: absolute;
+  left: calc(100% + 0.6rem);
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.nl-figure-dark .nl-price-tick { color: var(--nl-dim); }
+.nl-price-end {
+  position: absolute;
+  right: 0;
+  width: 0.8rem;
+  height: 0.8rem;
+  transform: translate(50%, -50%);
+  border-radius: 999px;
+  background: var(--color-brand);
+  border: 3px solid var(--nl-paper);
+  box-sizing: content-box;
+}
+/* Above the line: label, price, dot. Below it: dot, price, label. */
+.nl-price-mark {
+  position: absolute;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+}
+.nl-price-mark[data-place="below"] { flex-direction: column; transform: translate(-50%, 0); }
+.nl-price-mark i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--nl-ink);
+  border: 3px solid var(--nl-paper);
+  box-sizing: content-box;
+}
+.nl-price-mark[data-place="above"] i { margin-bottom: -0.5rem; }
+.nl-price-mark[data-place="below"] i { margin-top: -0.5rem; }
+/* Near an edge the dot stays on the point and the text runs inward. */
+.nl-price-mark[data-edge="start"] { align-items: flex-start; --mark-x: -0.54rem; }
+.nl-price-mark[data-edge="end"] { align-items: flex-end; --mark-x: calc(-100% + 0.54rem); }
+.nl-price-mark[data-edge] { transform: translate(var(--mark-x), -100%); }
+.nl-price-mark[data-edge][data-place="below"] { transform: translate(var(--mark-x), 0); }
+.nl-figure-dark .nl-price-mark i { background: #ffffff; border-color: #1c1c1a; }
+.nl-credit { font-size: 0.62rem; letter-spacing: 0.12em; }
