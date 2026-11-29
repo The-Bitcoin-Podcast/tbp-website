@@ -87,13 +87,32 @@ export default async function SponsorPartnerPage() {
         </header>
 
         <dl className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="bg-surface-light px-4 py-6 text-center">
-              <dd className="font-display text-3xl font-extrabold">{stat.value}</dd>
-              <dt className="mt-1 text-[13px] text-muted">{stat.label}</dt>
-            </div>
-          ))}
+          {stats.map((stat) =>
+            "placeholder" in stat && stat.placeholder ? (
+              <div
+                key={stat.label}
+                className="bg-[repeating-linear-gradient(135deg,#fff4e0_0_10px,#fdebc8_10px_20px)] px-4 py-6 text-center text-[#7a4a00]"
+                data-placeholder="audience"
+              >
+                <dd className="font-display text-3xl font-extrabold">TBD</dd>
+                <dt className="mt-1 text-[13px]">{stat.label}</dt>
+                <span className="mt-2 inline-block rounded-full bg-[#7a4a00] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
+                  Placeholder
+                </span>
+              </div>
+            ) : (
+              <div key={stat.label} className="bg-surface-light px-4 py-6 text-center">
+                <dd className="font-display text-3xl font-extrabold">{stat.value}</dd>
+                <dt className="mt-1 text-[13px] text-muted">{stat.label}</dt>
+              </div>
+            )
+          )}
         </dl>
+        {config.audienceNote && (
+          <p className="mx-auto mt-3 max-w-4xl text-center text-[13px] text-muted">
+            {config.audienceNote}
+          </p>
+        )}
 
         <section id="placements" aria-labelledby="placements-heading" className="mt-20 scroll-mt-24">
           <h2 id="placements-heading" className="font-display text-3xl font-extrabold sm:text-4xl">
@@ -258,6 +277,7 @@ export default async function SponsorPartnerPage() {
           <SponsorInquiry
             formAction={config.inquiryFormAction}
             contactEmail={config.contactEmail}
+            contactEmailPlaceholder={config.contactEmailPlaceholder}
             discordUrl={getLandingConfig().discordUrl}
           />
         </div>
