@@ -26,26 +26,23 @@ title: Sponsors
 # builds leave it off, so the live page keeps the Discord button and shows no
 # audience number until a real one replaces TBD.
 inquiryFormAction: ""
-contactEmail: "TBD"   # PLACEHOLDER: the address sponsor inquiries should go to
+contactEmail: "demetrick@thebitcoinpodcast.com"
 
 # Audience numbers shown at the top of the page, before the catalog counts
 # (episodes, shows, hours, guests), which are worked out automatically.
-# Each TBD below is a PLACEHOLDER waiting for a real figure, e.g. value: "25k".
-# Delete any row you don't want to show.
+# Write a figure still to come as TBD (see PLACEHOLDERS above).
 audience:
-  - value: "TBD"   # PLACEHOLDER
-    label: monthly downloads
-  - value: "TBD"   # PLACEHOLDER
+  - value: "25k to 30k"
+    label: downloads per month
+  - value: "6.9k"
     label: YouTube subscribers
-  - value: "TBD"   # PLACEHOLDER
-    label: newsletter subscribers
-  - value: "TBD"   # PLACEHOLDER
-    label: average listens per episode
+  - value: "500 to 2k"
+    label: downloads per episode
 
 # One line under the numbers saying when they were taken and where from, so
 # buyers can trust them. Example:
 #   audienceNote: "Figures as of November 2026, from Spotify, Apple Podcasts and YouTube Studio."
-audienceNote: ""
+audienceNote: "Audience figures as of November 2026."
 
 # Starting prices, shown on each placement as written. Placements without one
 # say "Rates on request". Keys: network, show, episode, newsletter, reports,

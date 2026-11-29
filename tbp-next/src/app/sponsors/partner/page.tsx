@@ -54,7 +54,16 @@ export default async function SponsorPartnerPage() {
     { value: hours.toLocaleString(), label: "hours recorded" },
     { value: guests.toLocaleString(), label: "guests" },
   ];
-  const stats = [...config.audience, ...catalog];
+  // Audience figures get a row of their own, so any number of them lines up
+  // above the four catalog counts. Static class names, so Tailwind keeps them.
+  const audienceCols =
+    ["sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-4"][
+      Math.min(config.audience.length, 4) - 1
+    ] ?? "sm:grid-cols-4";
+  const statRows = [
+    { stats: config.audience, cols: audienceCols },
+    { stats: catalog, cols: "sm:grid-cols-4" },
+  ].filter((row) => row.stats.length > 0);
 
   return (
     <>
@@ -86,27 +95,34 @@ export default async function SponsorPartnerPage() {
           </div>
         </header>
 
-        <dl className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">
-          {stats.map((stat) =>
-            "placeholder" in stat && stat.placeholder ? (
-              <div
-                key={stat.label}
-                className="bg-[repeating-linear-gradient(135deg,#fff4e0_0_10px,#fdebc8_10px_20px)] px-4 py-6 text-center text-[#7a4a00]"
-                data-placeholder="audience"
-              >
-                <dd className="font-display text-3xl font-extrabold">TBD</dd>
-                <dt className="mt-1 text-[13px]">{stat.label}</dt>
-                <span className="mt-2 inline-block rounded-full bg-[#7a4a00] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
-                  Placeholder
-                </span>
-              </div>
-            ) : (
-              <div key={stat.label} className="bg-surface-light px-4 py-6 text-center">
-                <dd className="font-display text-3xl font-extrabold">{stat.value}</dd>
-                <dt className="mt-1 text-[13px] text-muted">{stat.label}</dt>
-              </div>
-            )
-          )}
+        <dl className="mx-auto mt-12 grid max-w-4xl gap-px overflow-hidden rounded-2xl border border-border bg-border">
+          {statRows.map((row, rowIndex) => (
+            <div key={rowIndex} className={`grid grid-cols-2 gap-px ${row.cols}`}>
+              {row.stats.map((stat) =>
+                "placeholder" in stat && stat.placeholder ? (
+                  <div
+                    key={stat.label}
+                    className="bg-[repeating-linear-gradient(135deg,#fff4e0_0_10px,#fdebc8_10px_20px)] px-4 py-6 text-center text-[#7a4a00] odd:last:col-span-2 sm:odd:last:col-span-1"
+                    data-placeholder="audience"
+                  >
+                    <dd className="font-display text-3xl font-extrabold">TBD</dd>
+                    <dt className="mt-1 text-[13px]">{stat.label}</dt>
+                    <span className="mt-2 inline-block rounded-full bg-[#7a4a00] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
+                      Placeholder
+                    </span>
+                  </div>
+                ) : (
+                  <div
+                    key={stat.label}
+                    className="bg-surface-light px-4 py-6 text-center odd:last:col-span-2 sm:odd:last:col-span-1"
+                  >
+                    <dd className="font-display text-3xl font-extrabold">{stat.value}</dd>
+                    <dt className="mt-1 text-[13px] text-muted">{stat.label}</dt>
+                  </div>
+                )
+              )}
+            </div>
+          ))}
         </dl>
         {config.audienceNote && (
           <p className="mx-auto mt-3 max-w-4xl text-center text-[13px] text-muted">
