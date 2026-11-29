@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 26, 2026."
+coverHeadline: "Bitcoin tests $80,000 as markets watch the Fed"
 ---
 
 ### Week of October 26, 2026

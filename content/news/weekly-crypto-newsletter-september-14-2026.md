@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of September 14, 2026."
+coverHeadline: "The CLARITY Act hits its deadline moment"
 ---
 
 ### Week of September 14, 2026

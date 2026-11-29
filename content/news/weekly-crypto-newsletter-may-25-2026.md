@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of May 25, 2026."
+coverHeadline: "Bitcoin slides to a two week low as $917M gets wiped"
 ---
 
 Cryptocurrency · Bitcoin · Blockchain · Strategy

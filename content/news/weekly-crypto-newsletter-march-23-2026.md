@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of March 23, 2026."
+coverHeadline: "16 crypto assets are now officially digital commodities"
 ---
 
 Week of March 23, 2026  ·  Your edge in the digital asset space

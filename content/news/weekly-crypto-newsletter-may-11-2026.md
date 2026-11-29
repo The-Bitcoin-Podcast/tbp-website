@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of May 11, 2026."
+coverHeadline: "Three signals converge as Bitcoin eyes $85,000"
 ---
 
 Crypto Consulting Intelligence

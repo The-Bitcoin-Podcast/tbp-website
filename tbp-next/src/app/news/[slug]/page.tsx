@@ -35,10 +35,10 @@ export default async function NewsDetailPage({
   const decoded = decodeURIComponent(slug);
   const sponsor = <SponsorSlot slot="newsletter" target={decoded} className="mb-10" />;
 
-  // Newsletter issues get the magazine layout. For now only issues that opt in
-  // with `layout: premium`; anything else keeps the plain article page.
+  // Every newsletter issue gets the magazine layout. `layout: plain` in an
+  // issue's frontmatter keeps the plain article page for that one.
   const page = await getPageContent(`news/${decoded}.md`);
-  const issue = page?.frontmatter.layout === "premium" ? await getIssue(decoded) : null;
+  const issue = page && page.frontmatter.layout !== "plain" ? await getIssue(decoded) : null;
   if (issue) {
     return <NewsletterIssue issue={issue} sponsor={sponsor} footer={<NewsletterSignup />} />;
   }

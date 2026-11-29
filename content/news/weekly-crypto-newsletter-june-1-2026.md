@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of June 1, 2026."
+coverHeadline: "The Clarity Act advances to a full Senate vote"
 ---
 
 ### Week of June 1, 2026

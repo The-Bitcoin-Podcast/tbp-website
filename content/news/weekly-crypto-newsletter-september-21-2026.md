@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of September 21, 2026."
+coverHeadline: "Bitcoin posts its best quarter since late 2024"
 ---
 
 The signals that matter • September 21, 2026

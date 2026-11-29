@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 19, 2026."
+coverHeadline: "Bitcoin holds above $80,000 as inflation surprises"
 ---
 
 ### Week of October 19, 2026

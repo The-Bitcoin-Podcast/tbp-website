@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of June 15, 2026."
+coverHeadline: "Bitcoin surges as the US and Iran strike a deal"
 ---
 
 ## Week of June 15 2026

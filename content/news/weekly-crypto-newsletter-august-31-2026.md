@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 31, 2026."
+coverHeadline: "Bitcoin reclaims $80,000 before the Fed pushes back"
 ---
 
 Week of August 31, 2026  |  Crypto Consulting Insights

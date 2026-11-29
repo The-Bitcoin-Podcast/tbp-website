@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of March 9, 2026."
+coverHeadline: "Bitcoin's whipsaw week: $74K high to $68K finish"
 ---
 
 Your curated briefing on Bitcoin, blockchain & digital assets

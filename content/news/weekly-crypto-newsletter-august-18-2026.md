@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 18, 2026."
+coverHeadline: "The biggest regulatory story is what did not happen"
 ---
 
 ### August 18, 2026

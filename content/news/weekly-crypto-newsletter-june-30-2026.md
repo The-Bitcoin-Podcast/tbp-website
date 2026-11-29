@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of June 30, 2026."
+coverHeadline: "Bitcoin's June collapse and what comes next"
 ---
 
 ### Week of June 30, 2026

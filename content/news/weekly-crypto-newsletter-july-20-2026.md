@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of July 20, 2026."
+coverHeadline: "Ethereum ETF flows surge as Bitcoin stabilizes"
 ---
 
 ## Week of July 20, 2026

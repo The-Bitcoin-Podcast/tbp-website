@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of November 2, 2026."
+coverHeadline: "A $6.36 billion hack: the largest in crypto history"
 ---
 
 ### Week of November 2, 2026

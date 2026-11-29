@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 12, 2026."
+coverHeadline: "Bitcoin holds above $65K as ETF capital returns"
 ---
 
 ## August 12, 2026

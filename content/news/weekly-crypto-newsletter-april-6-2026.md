@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of April 6, 2026."
+coverHeadline: "Bitcoin battles the $71,500 ceiling"
 ---
 
 Weekly Crypto Newsletter
