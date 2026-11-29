@@ -6,6 +6,70 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of November 23, 2026."
+layout: premium
+coverKicker: "Weekly Crypto Roundup"
+coverHeadline: "Bitcoin’s second worst November on record"
+coverStats:
+  - value: "-25.22%"
+    label: "Bitcoin in November"
+  - value: "$4B"
+    label: "Spot ETF outflows"
+  - value: "$321.6B"
+    label: "Stablecoin market cap"
+visuals:
+  "1":
+    type: stats
+    items:
+      - value: "-25.22%"
+        label: "From the November open"
+      - value: "$582M"
+        label: "ETF outflows on November 20"
+      - value: "$1.5B"
+        label: "Liquidations in the flash crash"
+  "2":
+    type: share
+    percent: 91
+    display: "91%"
+    label: "of the $321.6 billion stablecoin market sits with two issuers, USDT and USDC"
+    rest: "Everyone else combined: about 9%"
+  "3":
+    type: bars
+    title: "Fee revenue, past quarter (DEX = 1x)"
+    items:
+      - label: "DeFi lending protocols"
+        value: 6
+        display: "6x"
+        highlight: true
+      - label: "Decentralized exchanges"
+        value: 1
+        display: "1x"
+  "4":
+    type: share
+    percent: 60
+    display: "60%+"
+    label: "Bitcoin dominance through the fourth quarter. The forecast altcoin season has not arrived."
+  "5":
+    type: steps
+    title: "MiCA 2: the road ahead"
+    items:
+      - when: "Now"
+        what: "European Commission consultation paper published"
+      - when: "Mid 2027"
+        what: "Legislative proposal expected"
+      - when: "2029"
+        what: "Earliest possible implementation"
+  deepDive:
+    type: bars
+    title: "Tokenized real world assets on chain, 2026"
+    items:
+      - label: "January 1"
+        value: 14.1
+        display: "$14.1B"
+      - label: "October"
+        value: 46.2
+        display: "$46.2B"
+        highlight: true
+    note: "A 227% increase in ten months. Yet 56% of tracked assets recorded no secondary transfers in a week."
 ---
 
 ### Week of November 23, 2026

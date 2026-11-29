@@ -6,6 +6,86 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of November 9, 2026."
+layout: premium
+coverKicker: "Weekly Crypto Briefing"
+coverHeadline: "The midterms reset the crypto map"
+coverStats:
+  - value: "$73,708"
+    label: "Bitcoin weekly low"
+  - value: "$170.5M"
+    label: "Industry election spending"
+  - value: "$40B"
+    label: "Real world assets on chain"
+visuals:
+  "1":
+    type: stats
+    items:
+      - value: "$73,708"
+        label: "Bitcoin low, November 7"
+      - value: "<$2,100"
+        label: "Ethereum, November 8"
+      - value: "$343M"
+        label: "ETH longs liquidated in one session"
+  "2":
+    type: share
+    percent: 74
+    display: "$125.5M"
+    label: "of the industry's $170.5 million in election spending went to Republican candidates who lost"
+    rest: "That is roughly 74 cents of every dollar spent."
+  "3":
+    type: steps
+    title: "Coinbase National Trust Company"
+    items:
+      - when: "7 months ago"
+        what: "Conditional approval from the OCC"
+      - when: "November 9"
+        what: "Full charter approval"
+  "4":
+    type: bars
+    title: "Travel rule reporting threshold"
+    items:
+      - label: "Proposed for crypto (withdrawn)"
+        value: 250
+        display: "$250"
+      - label: "Existing threshold (stays)"
+        value: 3000
+        display: "$3,000"
+        highlight: true
+  "5":
+    type: steps
+    title: "Binance in Belgium, France, the Netherlands and Poland"
+    items:
+      - when: "November 29"
+        what: "Account fees begin"
+      - when: "December 31"
+        what: "Accounts close and services stop"
+  "6":
+    type: steps
+    title: "UK crypto regime"
+    items:
+      - when: "Now"
+        what: "DeFi compliance and cryptoasset exclusion consultations open"
+      - when: "October 2027"
+        what: "Full regime deadline. Firms need FCA authorization."
+  "7":
+    type: stats
+    items:
+      - value: "$5B"
+        label: "Real world assets on Solana"
+      - value: "150ms"
+        label: "Finality after the Alpenglow upgrade"
+  deepDive:
+    type: bars
+    title: "Tokenized real world assets on chain, 2026"
+    items:
+      - label: "Start of 2026"
+        value: 21.5
+        display: "$21.5B"
+      - label: "Around October 13"
+        value: 40
+        display: "$40B"
+        highlight: true
+    note: "Tokenized US Treasuries are the largest slice: $14.54 billion across 76 products and about 58,700 holders."
 ---
 
 ### Week of November 9, 2026
