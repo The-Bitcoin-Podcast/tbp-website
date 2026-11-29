@@ -18,14 +18,22 @@ coverStats:
     label: "Real world assets on chain"
 visuals:
   "1":
-    type: stats
-    items:
-      - value: "$73,708"
-        label: "Bitcoin low, November 7"
-      - value: "<$2,100"
-        label: "Ethereum, November 8"
-      - value: "$343M"
-        label: "ETH longs liquidated in one session"
+    - type: stats
+      items:
+        - value: "$73,708"
+          label: "Bitcoin low, November 7"
+        - value: "<$2,100"
+          label: "Ethereum, November 8"
+        - value: "$343M"
+          label: "ETH longs liquidated in one session"
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-10-10"
+      to: "2026-11-08"
+      marks:
+        - date: "2026-10-21"
+          label: "30 day high"
   "2":
     type: donut
     title: "Where the industry's election money went"

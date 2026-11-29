@@ -58,7 +58,27 @@ export interface LineVisual {
   points: { label: string; value: number; display: string; x?: number }[];
   note?: string;
 }
+/**
+ * Daily closing prices for one market, read from the saved Coinbase candles in
+ * data/prices/coinbase (refresh them with scripts/prices/fetch-coinbase.mjs).
+ * Frontmatter names the market and the date range; `days` is filled in when
+ * the issue is loaded and should not be written by hand.
+ */
+export interface PriceVisual {
+  type: "price";
+  /** A Coinbase product id such as BTC-USD or ETH-USD. */
+  product: string;
+  title?: string;
+  /** First and last UTC day to draw, as YYYY-MM-DD. */
+  from: string;
+  to: string;
+  /** Days to call out on the line, such as a crash low. */
+  marks?: { date: string; label: string }[];
+  note?: string;
+  days?: { date: string; close: number }[];
+}
 export type Visual =
+  | PriceVisual
   | StatsVisual
   | BarsVisual
   | ShareVisual
@@ -194,6 +214,30 @@ function parseQuickStats(md: string): QuickStat[] {
     });
 }
 
+const PRICES_DIR = path.join(process.cwd(), "data", "prices", "coinbase");
+
+/** Attaches the saved daily closes a price chart asks for. A missing file or an empty range fails the build rather than drawing a blank chart. */
+/** YAML turns an unquoted 2026-11-08 into a Date; either spelling works. */
+const isoDay = (value: unknown) =>
+  value instanceof Date ? value.toISOString().slice(0, 10) : String(value);
+
+function withPrices(visual: PriceVisual): PriceVisual {
+  const file = path.join(PRICES_DIR, `${visual.product}.json`);
+  if (!fs.existsSync(file)) throw new Error(`No saved Coinbase prices for ${visual.product} (${file})`);
+  const from = isoDay(visual.from);
+  const to = isoDay(visual.to);
+  const marks = visual.marks?.map((mark) => ({ ...mark, date: isoDay(mark.date) }));
+  const saved = JSON.parse(fs.readFileSync(file, "utf8")) as { days: { date: string; close: number }[] };
+  const days = saved.days
+    .filter((d) => d.date >= from && d.date <= to)
+    .map((d) => ({ date: d.date, close: d.close }));
+  if (days.length < 2) throw new Error(`Saved ${visual.product} prices do not cover ${from} to ${to}`);
+  for (const mark of marks ?? []) {
+    if (!days.some((d) => d.date === mark.date)) throw new Error(`${visual.product} mark ${mark.date} is outside ${from} to ${to}`);
+  }
+  return { ...visual, from, to, marks, days };
+}
+
 /**
  * Splits a markdown issue into its parts: intro, numbered stories, deep dive,
  * quick stats, disclaimer and sources. Returns null for anything that is not a
@@ -208,7 +252,8 @@ export async function getIssue(slug: string): Promise<Issue | null> {
   // A story can carry one visual or a list of them.
   const visualsFor = (key: string): Visual[] => {
     const entry = visuals[key];
-    return entry ? (Array.isArray(entry) ? entry : [entry]) : [];
+    const list = entry ? (Array.isArray(entry) ? entry : [entry]) : [];
+    return list.map((visual) => (visual.type === "price" ? withPrices(visual) : visual));
   };
 
   // Text before the first "## " heading is the intro; drop its "Week of" line.

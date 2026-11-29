@@ -26,6 +26,14 @@ visuals:
           label: "Flash crash low, November 21"
         - value: "$1.5B"
           label: "Liquidations in the flash crash"
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin in November"
+      from: "2026-10-31"
+      to: "2026-11-22"
+      marks:
+        - date: "2026-11-20"
+          label: "Lowest close"
     - type: donut
       title: "Spot Bitcoin ETF outflows, November"
       center:

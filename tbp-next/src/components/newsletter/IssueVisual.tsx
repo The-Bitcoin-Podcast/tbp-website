@@ -1,4 +1,113 @@
-import type { Visual } from "@/lib/newsletter";
+import type { PriceVisual, Visual } from "@/lib/newsletter";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-11-08" as "Nov 8". */
+const shortDay = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+const usd = (value: number) =>
+  `$${value.toLocaleString("en-US", { maximumFractionDigits: value >= 1000 ? 0 : 2 })}`;
+/** Axis prices: $74K above ten thousand, $2,100 below. */
+const usdTick = (value: number) => (value >= 10000 ? `$${Math.round(value / 1000)}K` : usd(value));
+
+/** A round step that gives four to six gridlines across the price range. */
+function niceStep(range: number) {
+  const raw = range / 5;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  return ([1, 2, 5, 10].find((m) => m * power >= raw) ?? 10) * power;
+}
+
+/** Daily closes from Coinbase, on a price scale that fits the range rather than starting at zero. */
+function PriceChart({ visual, tone }: { visual: PriceVisual; tone: string }) {
+  const days = visual.days ?? [];
+  const first = days[0];
+  const last = days[days.length - 1];
+  const closes = days.map((d) => d.close);
+  const step = niceStep(Math.max(...closes) - Math.min(...closes));
+  const lo = Math.floor(Math.min(...closes) / step) * step;
+  const hi = Math.ceil(Math.max(...closes) / step) * step;
+  const ticks: number[] = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v);
+  // The line uses 8% to 86% of the height so mark labels fit above and below it.
+  const x = (n: number) => (n / (days.length - 1)) * 100;
+  const y = (v: number) => 86 - ((v - lo) / (hi - lo || 1)) * 78;
+  const path = days.map((d, n) => `${n === 0 ? "M" : "L"}${x(n)} ${y(d.close)}`).join(" ");
+  const area = `${path} L100 100 L0 100 Z`;
+  const change = (last.close / first.close - 1) * 100;
+  const changeText = `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(1)}%`;
+  const marks = (visual.marks ?? []).map((mark) => {
+    const n = days.findIndex((d) => d.date === mark.date);
+    const close = days[n].close;
+    // A dip gets its label underneath, so the text sits clear of the line.
+    const dip =
+      close <= (days[n - 1]?.close ?? Infinity) && close <= (days[n + 1]?.close ?? Infinity);
+    return { ...mark, n, close, dip };
+  });
+  // Date labels at both ends and the middle.
+  const labelled = [0, Math.round((days.length - 1) / 2), days.length - 1];
+  const market = visual.product.split("-")[0];
+
+  return (
+    <figure className={tone}>
+      {visual.title && <figcaption className="nl-label mb-5">{visual.title}</figcaption>}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div>
+          <p className="nl-number text-[clamp(2.25rem,6vw,3.5rem)]">{usd(last.close)}</p>
+          <p className="nl-label mt-2">
+            {market} close, {shortDay(last.date)}
+          </p>
+        </div>
+        <div className="sm:text-right">
+          <p className={`nl-number text-[clamp(1.5rem,3.6vw,2.25rem)] ${change < 0 ? "nl-hot" : ""}`}>
+            {changeText}
+          </p>
+          <p className="nl-label mt-2">Since {shortDay(first.date)} close</p>
+        </div>
+      </div>
+      <div className="nl-price mt-12">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          {ticks.map((t) => (
+            <line key={t} x1="0" x2="100" y1={y(t)} y2={y(t)} className="nl-grid" />
+          ))}
+          <path d={area} className="nl-line-area" />
+          <path d={path} className="nl-line-path nl-price-path" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {ticks.map((t) => (
+          <span key={t} className="nl-price-tick" style={{ top: `${y(t)}%` }}>
+            {usdTick(t)}
+          </span>
+        ))}
+        {marks.map((m) => (
+          <div
+            key={m.date}
+            className="nl-price-mark"
+            style={{ left: `${x(m.n)}%`, top: `${y(m.close)}%` }}
+            data-place={m.dip ? "below" : "above"}
+            data-edge={x(m.n) < 15 ? "start" : x(m.n) > 85 ? "end" : undefined}
+          >
+            <i aria-hidden />
+            <span className="nl-number text-lg sm:text-2xl">{usd(m.close)}</span>
+            <span className="nl-label !text-[0.62rem]">
+              {m.label}, {shortDay(m.date)}
+            </span>
+          </div>
+        ))}
+        <span className="nl-price-end" style={{ top: `${y(last.close)}%` }} aria-hidden />
+      </div>
+      <div className="nl-line-labels">
+        {labelled.map((n, i) => (
+          <span
+            key={n}
+            style={{ left: `${x(n)}%` }}
+            data-edge={i === 0 ? "start" : i === labelled.length - 1 ? "end" : undefined}
+          >
+            {shortDay(days[n].date)}
+          </span>
+        ))}
+      </div>
+      {visual.note && <p className="nl-note mt-5">{visual.note}</p>}
+      <p className="nl-label nl-credit mt-4">Source: Coinbase, daily close</p>
+    </figure>
+  );
+}
 
 /**
  * A graphic attached to a newsletter story. Everything is plain HTML and CSS
@@ -7,6 +116,8 @@ import type { Visual } from "@/lib/newsletter";
  */
 export function IssueVisual({ visual, dark = false }: { visual: Visual; dark?: boolean }) {
   const tone = dark ? "nl-figure nl-figure-dark" : "nl-figure";
+
+  if (visual.type === "price") return <PriceChart visual={visual} tone={tone} />;
 
   if (visual.type === "stats") {
     return (

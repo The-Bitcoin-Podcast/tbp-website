@@ -816,3 +816,69 @@ body {
 }
 .nl-line-labels span[data-edge="start"] { transform: translateX(-0.7rem); }
 .nl-line-labels span[data-edge="end"] { transform: translateX(calc(-100% + 0.7rem)); }
+
+/* Price chart (Coinbase daily closes) */
+.nl-price {
+  position: relative;
+  height: 16rem;
+  margin-right: 3.25rem;
+  border-bottom: 2px solid currentColor;
+}
+.nl-price svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nl-price-path { stroke-width: 3; }
+.nl-price-tick {
+  position: absolute;
+  left: calc(100% + 0.6rem);
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.nl-figure-dark .nl-price-tick { color: var(--nl-dim); }
+.nl-price-end {
+  position: absolute;
+  right: 0;
+  width: 0.8rem;
+  height: 0.8rem;
+  transform: translate(50%, -50%);
+  border-radius: 999px;
+  background: var(--color-brand);
+  border: 3px solid var(--nl-paper);
+  box-sizing: content-box;
+}
+/* Above the line: label, price, dot. Below it: dot, price, label. */
+.nl-price-mark {
+  position: absolute;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+}
+.nl-price-mark[data-place="below"] { flex-direction: column; transform: translate(-50%, 0); }
+.nl-price-mark i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--nl-ink);
+  border: 3px solid var(--nl-paper);
+  box-sizing: content-box;
+}
+.nl-price-mark[data-place="above"] i { margin-bottom: -0.5rem; }
+.nl-price-mark[data-place="below"] i { margin-top: -0.5rem; }
+/* Near an edge the dot stays on the point and the text runs inward. */
+.nl-price-mark[data-edge="start"] { align-items: flex-start; --mark-x: -0.54rem; }
+.nl-price-mark[data-edge="end"] { align-items: flex-end; --mark-x: calc(-100% + 0.54rem); }
+.nl-price-mark[data-edge] { transform: translate(var(--mark-x), -100%); }
+.nl-price-mark[data-edge][data-place="below"] { transform: translate(var(--mark-x), 0); }
+.nl-figure-dark .nl-price-mark i { background: #ffffff; border-color: #1c1c1a; }
+.nl-credit { font-size: 0.62rem; letter-spacing: 0.12em; }
