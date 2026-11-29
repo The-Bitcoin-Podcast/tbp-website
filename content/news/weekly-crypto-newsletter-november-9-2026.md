@@ -10,7 +10,7 @@ layout: premium
 coverKicker: "Weekly Crypto Briefing"
 coverHeadline: "The midterms reset the crypto map"
 coverStats:
-  - value: "$73,708"
+  - value: "$73,477"
     label: "Bitcoin weekly low"
   - value: "$170.5M"
     label: "Industry election spending"
@@ -20,8 +20,8 @@ visuals:
   "1":
     - type: stats
       items:
-        - value: "$73,708"
-          label: "Bitcoin low, November 7"
+        - value: "$73,477"
+          label: "Bitcoin low, November 8"
         - value: "<$2,100"
           label: "Ethereum, November 8"
         - value: "$343M"
@@ -148,13 +148,13 @@ visuals:
 
 ---
 
-The defining story this week is the fallout from Tuesday's midterm elections, where Democrats swept both chambers of Congress and delivered an immediate blow to crypto markets. Bitcoin fell to a low not seen in two months, trading near \$73,708 on November 7, while Ethereum collapsed below \$2,100, its lowest level against Bitcoin since July. The Democratic victory effectively ends the CLARITY Act in its current form, the market structure bill the industry spent over \$170 million backing, and positions Senator Elizabeth Warren to chair the Senate Banking Committee. Against that turbulence, Coinbase received full approval from the Office of the Comptroller of the Currency for its national trust company, a historic milestone for federally regulated crypto custody in the United States; FinCEN and the Federal Reserve withdrew a proposed rule that would have expanded remittance reporting requirements to cover crypto transfers at or above \$250; and Binance confirmed it will close accounts in four EU countries by December 31 as the MiCA compliance window closes. Our deep dive this week covers the real world asset tokenization market, which reached approximately \$40 billion in October 2026, and examines the structural challenges that will determine whether that figure can scale toward the trillions analysts project by 2030.
+The defining story this week is the fallout from Tuesday's midterm elections, where Democrats swept both chambers of Congress and delivered an immediate blow to crypto markets. Bitcoin fell to a low not seen in two and a half months, trading near \$73,477 on November 8, while Ethereum collapsed below \$2,100, its lowest level against Bitcoin since July. The Democratic victory effectively ends the CLARITY Act in its current form, the market structure bill the industry spent over \$170 million backing, and positions Senator Elizabeth Warren to chair the Senate Banking Committee. Against that turbulence, Coinbase received full approval from the Office of the Comptroller of the Currency for its national trust company, a historic milestone for federally regulated crypto custody in the United States; FinCEN and the Federal Reserve withdrew a proposed rule that would have expanded remittance reporting requirements to cover crypto transfers at or above \$250; and Binance confirmed it will close accounts in four EU countries by December 31 as the MiCA compliance window closes. Our deep dive this week covers the real world asset tokenization market, which reached approximately \$40 billion in October 2026, and examines the structural challenges that will determine whether that figure can scale toward the trillions analysts project by 2030.
 
 ---
 
 ## 1. Bitcoin and Ethereum Drop to Two Month Lows as Markets Process the Midterm Results
 
-Bitcoin fell to approximately \$73,708 on November 7, its lowest level since early September, before stabilizing near \$75,866 by November 8. Ethereum dropped harder in relative terms, falling below \$2,100 with \$343 million in long liquidations recorded in a single session. The ETH to BTC ratio reached its lowest point since July, marking a week of sustained pressure on the second largest asset.
+Bitcoin fell to approximately \$73,477 on November 8, its lowest level since late August, before closing the day near \$74,754. Ethereum dropped harder in relative terms, falling below \$2,100 with \$343 million in long liquidations recorded in a single session. The ETH to BTC ratio reached its lowest point since July, marking a week of sustained pressure on the second largest asset.
 
 The selloff followed the Democratic Party's sweep of both chambers in Tuesday's elections, an outcome markets read as a setback for the near term regulatory outlook. Traders who had positioned for a more favorable legislative environment under a Republican Congress began unwinding those positions immediately after results were called. Funding rates shifted negative on major perpetual exchanges, indicating continued caution rather than a sharp reversal heading into the week.
 
@@ -280,7 +280,7 @@ The honest summary is this: the \$40 billion headline is real and represents gen
 
 ## Quick Stats for the Week
 
-Bitcoin (BTC): approximately \$73,708 at its weekly low on November 7; approximately \$75,866 on November 8.
+Bitcoin (BTC): approximately \$73,477 at its weekly low on November 8; closed near \$74,754 that day.
 
 Ethereum (ETH): below \$2,100 on November 8, with \$343 million in long liquidations in a single session; ETH to BTC ratio at its lowest since July.
 

@@ -10,7 +10,7 @@ layout: premium
 coverKicker: "Weekly Crypto Roundup"
 coverHeadline: "Bitcoin’s second worst November on record"
 coverStats:
-  - value: "-25.22%"
+  - value: "-24%"
     label: "Bitcoin in November"
   - value: "$4B"
     label: "Spot ETF outflows"
@@ -20,9 +20,9 @@ visuals:
   "1":
     - type: stats
       items:
-        - value: "-25.22%"
-          label: "From the November open"
-        - value: "<$60K"
+        - value: "-24%"
+          label: "From the November open, worst close"
+        - value: "$55.1K"
           label: "Flash crash low, November 21"
         - value: "$1.5B"
           label: "Liquidations in the flash crash"
@@ -145,15 +145,15 @@ visuals:
 
 ---
 
-The defining story of this week, and indeed of the entire month, is Bitcoin's historic November collapse, which at its worst clocked in at a 25.22% decline from the month's open, the second worst November performance on record for the asset and the most painful since 2018. Spot ETF outflows surpassed \$4 billion across the month, culminating in a flash crash that briefly pushed BTC below \$60,000 before an 11% single day rebound offered some relief heading into Thanksgiving. Meanwhile the stablecoin market crossed \$321.6 billion in total market capitalization, with USDC continuing to consolidate its position as the institutional standard under the GENIUS Act framework while Tether's offshore USAT product attempts a domestic counteroffensive in the American market. On the DeFi front, lending protocols have quietly generated six times the fee revenue of decentralized exchanges over the past quarter, a bifurcation that reflects the structural maturation of yield products and the ongoing compression of trading margins across automated market makers. The altcoin season that many analysts forecast for 2026 has largely failed to materialize, with Bitcoin dominance holding above 60% and Solana notably underperforming the broader market. And in regulatory news, the SEC and CFTC have published a joint progress report on their harmonized crypto framework, the GENIUS Act implementation guidelines face a missed rulemaking deadline, and MiCA 2 is officially entering the European legislative pipeline. Our deep dive this week covers the structural gaps inside the \$46 billion real world asset tokenization market, examining what the headline figure actually represents and what must change for the multi-trillion dollar forecasts to materialize.
+The defining story of this week, and indeed of the entire month, is Bitcoin's historic November collapse, which at its worst daily close was down about 24% from the month's open, the second worst November performance on record for the asset and the most painful since 2018. Spot ETF outflows surpassed \$4 billion across the month, culminating in a flash crash that briefly dragged BTC to about \$55,100 before a rebound of roughly 10% off that low offered some relief heading into Thanksgiving. Meanwhile the stablecoin market crossed \$321.6 billion in total market capitalization, with USDC continuing to consolidate its position as the institutional standard under the GENIUS Act framework while Tether's offshore USAT product attempts a domestic counteroffensive in the American market. On the DeFi front, lending protocols have quietly generated six times the fee revenue of decentralized exchanges over the past quarter, a bifurcation that reflects the structural maturation of yield products and the ongoing compression of trading margins across automated market makers. The altcoin season that many analysts forecast for 2026 has largely failed to materialize, with Bitcoin dominance holding above 60% and Solana notably underperforming the broader market. And in regulatory news, the SEC and CFTC have published a joint progress report on their harmonized crypto framework, the GENIUS Act implementation guidelines face a missed rulemaking deadline, and MiCA 2 is officially entering the European legislative pipeline. Our deep dive this week covers the structural gaps inside the \$46 billion real world asset tokenization market, examining what the headline figure actually represents and what must change for the multi-trillion dollar forecasts to materialize.
 
 ---
 
 ## 1. Bitcoin Posts Its Second Worst November on Record, Down More Than 20% With \$4 Billion in ETF Outflows
 
-Bitcoin's November 2026 rout has officially entered the record books. With approximately two weeks of the month behind us, BTC has fallen 25.22% from its November opening price, a drawdown that represents the second worst November performance in the asset's history and the most severe since the 2018 bear market accelerated through Thanksgiving of that year. The decline erased the summer's gains in a matter of weeks and pushed Bitcoin below \$62,000 for the first time since the summer consolidation period.
+Bitcoin's November 2026 rout has officially entered the record books. At its worst daily close on November 20, BTC was down about 24% from its November opening price, a drawdown that represents the second worst November performance in the asset's history and the most severe since the 2018 bear market accelerated through Thanksgiving of that year. The decline erased the summer's gains in a matter of weeks and pushed Bitcoin below \$62,000 for the first time since the summer consolidation period.
 
-The selling pressure arrived from multiple directions simultaneously. Spot Bitcoin ETFs recorded approximately \$582 million in outflows on November 20 alone, the third largest single day exodus in the products' history since their January 2024 launch. Total November ETF outflows are tracking toward \$4 billion for the month, with both institutional rebalancing ahead of year end and macro pressure from renewed Federal Reserve rate hike fears cited as contributing factors. A flash crash on November 21 briefly pushed BTC below \$60,000 for the first time in months, triggering approximately \$1.5 billion in liquidations across leveraged long positions before a 11% rebound the following session stabilized the price in the low \$60,000 range.
+The selling pressure arrived from multiple directions simultaneously. Spot Bitcoin ETFs recorded approximately \$582 million in outflows on November 20 alone, the third largest single day exodus in the products' history since their January 2024 launch. Total November ETF outflows are tracking toward \$4 billion for the month, with both institutional rebalancing ahead of year end and macro pressure from renewed Federal Reserve rate hike fears cited as contributing factors. BTC closed below \$60,000 on November 20 for the first time in months, and a flash crash on November 21 briefly dragged it to about \$55,100, triggering approximately \$1.5 billion in liquidations across leveraged long positions before a rebound of roughly 10% off the intraday low lifted it back near \$60,000 by the close and into the low \$60,000 range the next day.
 
 Ethereum has not been spared. ETH funds extended their own losing run through the same period, with ether tracking toward one of its weakest November performances relative to Bitcoin in several years. Bitcoin's dominance index, which has held above 60% for most of the fourth quarter, has remained elevated throughout the drawdown, indicating that rotation out of altcoins and into Bitcoin for relative safety has not been sufficient to prevent broad market selling.
 
@@ -259,13 +259,13 @@ The honest framing for consulting purposes is this: the \$46 billion figure is r
 
 ## Quick Stats for the Week
 
-Bitcoin (BTC): down 25.22% in November as of this writing, the second worst November return on record since 2018.
+Bitcoin (BTC): down about 24% from the November open at its worst daily close (November 20) and about 21% as of November 22, the second worst November return on record since 2018.
 
 BTC spot ETF outflows: approximately \$4 billion across November 2026; \$582 million on November 20 alone.
 
-Bitcoin flash crash low: briefly below \$60,000 on November 21; approximately \$1.5 billion in liquidations triggered.
+Bitcoin flash crash low: about \$55,100 on November 21, a day after the first close below \$60,000 in months; approximately \$1.5 billion in liquidations triggered.
 
-BTC rebound: approximately 11% single day recovery after the flash crash; price stabilizing in the low \$60,000 range.
+BTC rebound: roughly 10% from the November 21 intraday low to that day's high; price stabilizing in the low \$60,000 range.
 
 Stablecoin market cap: surpassed \$321.6 billion total; USDC and USDT together controlling approximately 91% of market share.
 
