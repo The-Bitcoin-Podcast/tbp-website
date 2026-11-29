@@ -1,0 +1,43 @@
+# Production data for Episode 10, read by podcast/pipeline/make.py.
+# Values marked live: true, or containing [DATA], must be refreshed or
+# verified before recording.
+
+title: "Self-Custody Payments: BTCPay at Scale"
+show: "Then / Now"
+number: 10
+
+sources:
+  "TBP #277": tbp/703-the-bitcoin-podcast-277-nicolas-dorier-btcpay
+
+charts:
+  - type: tiles
+    title: "Bitcoin at the checkout in three numbers"
+    tiles:
+      - { value: "~5,000", label: "BTCPay merchants, 2019 guess", note: "Nicolas Dorier: 'no way to be sure'" }
+      - { value: "25 months", label: "interview to Taproot", note: "activated Nov 14, 2021" }
+      - { value: "~4M", label: "Square merchants able to take bitcoin", note: "by 2026, per Block [DATA]" }
+
+  - type: steps
+    title: "A BTCPay payment, step by step"
+    steps:
+      - "The shop's server makes an invoice"
+      - "It shows a fresh address from the shop's own wallet"
+      - "You pay, on-chain or over Lightning"
+      - "The shop's own node sees the payment"
+      - "The coins are already in the shop's wallet"
+    footnote: "The server holds only a public key, so it can't spend the coins [DATA: Lightning exception]"
+
+  - type: compare
+    title: "Two ways to get paid"
+    left: { name: "Card processor", value: "~2 to 3%", note: "chargebacks; can refuse customers [DATA]" }
+    right: { name: "Self-hosted bitcoin", value: "network fee", note: "no chargebacks; no one to ask" }
+    callout: "vs"
+
+  - type: scorecard
+    title: "Signal vs. noise"
+    rows:
+      - { then: "Middleware that imposes rules is bad news (2019)", now: "BTCPay grew as the self-hosted option", mark: "hit" }
+      - { then: "Cheap payments will need Lightning (2019)", now: "Fee spikes 2023 to 2024; retail launches use Lightning", mark: "hit" }
+      - { then: "Taproot: two months to five years (2019)", now: "Two years (Nov 2021)", mark: "hit" }
+      - { then: "The edge is permissionless, not cheap (2019)", now: "Mainstream went through processors [DATA]", mark: "mixed" }
+      - { then: "No confidential transactions in his lifetime (2019)", now: "Still none on Bitcoin; Liquid only", mark: "hit" }

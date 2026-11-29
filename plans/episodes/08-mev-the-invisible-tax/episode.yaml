@@ -1,0 +1,43 @@
+# Production data for Episode 8, read by podcast/pipeline/make.py.
+# Values marked live: true, or containing [DATA], must be refreshed or
+# verified before recording.
+
+title: "MEV: The Invisible Tax"
+show: "Then / Now"
+number: 8
+
+sources:
+  "HIO #176": hio/176-pol-lanski-dappnode-mev-smoothing-protocol
+
+charts:
+  - type: tiles
+    title: "MEV in three numbers"
+    tiles:
+      - { value: "2019", label: "Flash Boys 2.0 names the problem", note: "Daian et al. [DATA]" }
+      - { value: "~90%", label: "of blocks built by outside builders", note: "via MEV-Boost [DATA]" }
+      - { value: "2.5", label: "blocks per year for one home validator", note: "Pol Lanski, 2024" }
+
+  - type: compare
+    title: "One company, two numbers"
+    left: { name: "Median salary", value: "$1,000", note: "what a typical worker gets" }
+    right: { name: "Average salary", value: "$10,000", note: "pulled up by the owner's $91,000" }
+    callout: "10×"
+
+  - type: steps
+    title: "How MEV money flows"
+    steps:
+      - "You send a trade"
+      - "A searcher spots the profit"
+      - "A builder bids for the block"
+      - "The validator takes the highest bid"
+      - "Smooth splits it among home stakers"
+    footnote: "ePBS (EIP-7732) would move the bidding into Ethereum itself [DATA: status]"
+
+  - type: scorecard
+    title: "Signal vs. noise"
+    rows:
+      - { then: "MEV has a centralization effect (2024)", now: "A few builders still make most blocks [DATA]", mark: "hit" }
+      - { then: "Local block building is 'so 2022' (2024)", now: "Most blocks still come through MEV-Boost [DATA]", mark: "hit" }
+      - { then: "PBS will be enshrined (2024)", now: "ePBS planned for Glamsterdam [DATA]", mark: "mixed" }
+      - { then: "Home stakers deserve equal pay (2024)", now: "Lido and exchanges still hold a large share [DATA]", mark: "mixed" }
+      - { then: "Smooth brings home stakers 'at par' (2024)", now: "Works for members; few join [DATA]", mark: "mixed" }

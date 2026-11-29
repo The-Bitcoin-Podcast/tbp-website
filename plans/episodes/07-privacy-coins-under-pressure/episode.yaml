@@ -1,0 +1,48 @@
+# Production data for Episode 7, read by podcast/pipeline/make.py.
+# Values marked live: true, or containing [DATA], must be refreshed or
+# verified before recording. Legal lines need a careful read before air.
+
+title: "Privacy Coins Under Pressure"
+show: "Then / Now"
+number: 7
+
+sources:
+  "MM Poelstra": tbp/267-monero-monitor-mimblewimble-with-andrew-poelstra
+  "HIO #153": hio/153-panel-ameen-soleimani-of-privacy-pools-unpacking
+  "HIO #166": hio/166-kieran-mesquita-railgun-transactional-privacy
+  "TBP S02E08": tbp/1011-the-bitcoin-podcast-s02e08-hacks-zcash-and-air
+
+charts:
+  - type: tiles
+    title: "Privacy in three numbers"
+    tiles:
+      - { value: "1 to 2%", label: "shielded Zcash transactions, 2017", note: "Andrew Poelstra, on air" }
+      - { value: "~4.5M ZEC", label: "in shielded pools, Oct 2025", note: "roughly a quarter of supply [DATA]" }
+      - { value: "Mar 21, 2025", label: "Tornado Cash sanctions lifted", note: "added Aug 8, 2022 [DATA]" }
+
+  - type: bars
+    title: "Zcash: how much is shielded?"
+    source: "Poelstra on air (2017, share of transactions); [DATA] zkp.baby / The Block (2025, share of supply)"
+    unit: "%"
+    live: true
+    bars:
+      - { label: "2017 (transactions)", value: 1.5 }
+      - { label: "Late 2025 (supply)", value: 25 }
+
+  - type: steps
+    title: "Privacy Pools in four steps"
+    steps:
+      - "Deposit into a shared pool"
+      - "An association set provider lists the deposits it considers clean"
+      - "Withdraw with a ZK proof that yours is in the clean list"
+      - "Nobody learns which deposit was yours"
+    footnote: "0xbow launched Privacy Pools on Ethereum, Mar 31, 2025 [DATA]"
+
+  - type: scorecard
+    title: "Signal vs. noise"
+    rows:
+      - { then: "Nobody uses shielded transactions (2017)", now: "About a quarter of ZEC supply is shielded [DATA]", mark: "mixed" }
+      - { then: "You need to hide in a crowd (2017)", now: "Explains Zcash's growth, Grin's stall and Tornado's sanctions", mark: "hit" }
+      - { then: "Grin will be the first real Mimblewimble (2017)", now: "Beam launched about two weeks earlier [DATA]", mark: "miss" }
+      - { then: "Proofs of innocence keep privacy legal (2023)", now: "Privacy Pools live; regulators undecided", mark: "mixed" }
+      - { then: "Privacy is fake; privacy coins pump last (Nov 2025)", now: "[DATA] ZEC and XMR since Nov 12, 2025", mark: "mixed" }
