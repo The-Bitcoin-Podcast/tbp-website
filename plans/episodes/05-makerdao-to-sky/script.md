@@ -109,7 +109,7 @@ Here's the part that matters for "perfect price discovery." An auction only disc
 
 Vault owners lost their whole collateral, not just the usual penalty. Maker governance voted not to compensate them.
 
-**Then the insurance paid out.** This is the part of the 2019 design that worked exactly as described. Maker ran a debt auction, printing new MKR and selling it for DAI to cover the hole. Investment firm Paradigm was reported to have bought most of it. `[DATA: confirm Paradigm share, The Block/crypto.news, March 2020]` MKR holders were diluted, and DAI holders were made whole. "DAI holders are number one." On that, Kunkel was right.
+**Then the insurance paid out.** This is the part of the 2019 design that worked exactly as described. Maker ran a debt auction, printing new MKR and selling it for DAI to cover the hole. Investment firm Paradigm was reported as the biggest buyer. `[DATA: confirm Paradigm share, The Block/crypto.news, March 2020]` MKR holders were diluted, and DAI holders were made whole. "DAI holders are number one." On that, Kunkel was right.
 
 But Black Thursday taught a second lesson, and it changed Maker for good. During the panic, DAI didn't trade *below* a dollar. It traded *above*, because everyone needed DAI to repay their loans and there wasn't enough. So, days later, governance added a new kind of collateral to keep the peg: **USDC**, the dollar stablecoin issued by Circle and backed by cash in banks. `[DATA: confirm vote date, mid-March 2020]`
 

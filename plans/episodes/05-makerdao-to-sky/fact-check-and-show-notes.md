@@ -10,23 +10,23 @@ This is a first pass, not the full second-pass check Episode 1 got. **🟢 check
 | 2 | Min. 150% collateral for ETH vaults in 2019 | 🟢 (guest, on air) | HIO #47 @ 8:48 |
 | 3 | Stability fee went from 0.5% at launch to 19.5% | 🟢 (guest, on air) | HIO #47 @ 19:38; MakerDAO governance history |
 | 4 | Debt ceiling for ETH was 100M DAI | 🟢 (guest, on air) | HIO #47 @ 23:49 |
-| 5 | Multi-collateral DAI launched Nov 18, 2019, with auctions and the DAI Savings Rate | 🟡 | MakerDAO blog, Nov 2019 |
+| 5 | Multi-collateral DAI launched Nov 18, 2019, with auctions and the DAI Savings Rate | 🟢 (headline) | The Block (2019-11-18) "Multi-Collateral Dai goes live on MakerDAO"; PR Newswire "Multi-Collateral Dai Launches and Introduces the Dai Savings Rate" |
 | 6 | Black Thursday, Mar 12, 2020: ETH from ~$190 to ~$110 in about a day | 🔴 | CoinGecko history |
 | 7 | ~$8.3M of ETH won with 0 DAI bids | 🟢 | "Black Thursday for MakerDAO: $8.32 million was liquidated for 0 DAI" (Medium, whiterabbit_hq); Maker post-mortem |
-| 8 | Bad debt of several million dollars (sources say ~$4M to ~$5.4M) | 🔴 pick one | The Block (2020-03-12) "MakerDAO protocol to auction MKR tokens to cover $4M bad debt"; Maker blog post-mortem |
+| 8 | Bad debt of several million dollars (early reports ~$4M; the debt auction later raised ~$5.3M) | 🟢 (headlines) range confirmed | The Block (2020-03-12) "MakerDAO protocol to auction MKR tokens to cover $4M bad debt"; Crypto Briefing "Maker Raises $5.3 Million from Auction to Restore Dai Deficit"; Cointelegraph "Maker debt crisis post-mortem recommends new safeguards" |
 | 9 | Network congestion and oracle lag caused keepers to fail | 🟡 | Maker post-mortem; Glassnode "What Really Happened To MakerDAO?" |
 | 10 | Governance voted not to compensate vault owners | 🟡 | Maker governance poll, 2020 |
-| 11 | MKR debt auction covered the debt; Paradigm bought most of it | 🟢 (headline) / 🔴 share | crypto.news "crypto venture firm Paradigm ... MakerDAO auction"; confirm the share |
+| 11 | MKR debt auction covered the debt; Paradigm was the biggest buyer | 🟢 (headline) / 🔴 share | The Block "MKR auctions conclude with crypto venture firm Paradigm emerging as the biggest winner"; say "biggest buyer" unless the share is confirmed |
 | 12 | DAI traded above $1 during the crash | 🟡 | CoinGecko DAI history, Mar 2020 |
 | 13 | USDC added as collateral days after Black Thursday | 🟡 | Maker executive vote, Mar 2020 |
 | 14 | Peg Stability Module launched by end of 2020 | 🟡 | Maker forum, Dec 2020 |
-| 15 | SVB failed Mar 10, 2023; Circle had ~$3.3B there; USDC ~$0.88, DAI ~$0.90 | 🟡 / 🔴 lows | Circle statement (2023-03-10); CoinGecko |
+| 15 | SVB failed Mar 10, 2023; Circle had ~$3.3B there; USDC ~$0.88, DAI ~$0.90 | 🟢 (headlines) / 🔴 exact lows | Fortune (2023-03-10) "Circle reveals $3.3 billion stuck"; The Block "USDC and DAI remain at about $0.90"; Fed FEDS Note (2025-12-17); CoinGecko for exact lows |
 | 16 | Maker put hundreds of millions, then billions, into Treasuries from 2022 | 🟡 / 🔴 peak | makerburn.com; Steakhouse Financial reports |
 | 17 | RWA was a large share of revenue in 2023 | 🔴 | makerburn.com |
-| 18 | Rebrand to Sky in Aug 2024; USDS; 1 MKR = 24,000 SKY; DAI↔USDS 1:1 | 🟡 | Sky announcement (Aug 2024) |
+| 18 | Rebrand to Sky in Aug 2024; USDS; 1 MKR = 24,000 SKY; DAI↔USDS 1:1 | 🟢 (headline) / 🟡 ratio | The Block (2024-08-27) "MakerDAO rebrands to Sky, DAI stablecoin optionally upgradeable to USDS"; confirm 24,000 ratio in the article body |
 | 19 | USDS supply above $10B (2025) | 🟢 (headline) / 🔴 refresh | Crypto Briefing, "Sky Ecosystem boosts USDS supply above $10B"; refresh on DefiLlama |
 | 20 | Spark lending arm; Endgame plan | 🟡 | sky.money docs; Blockworks "One year into Sky, adoption lags behind vision" |
-| 21 | GENIUS Act signed July 2025, full reserves in cash and short Treasuries | 🟡 | Congress.gov S.1582; White House (2025-07-18) |
+| 21 | GENIUS Act signed July 18, 2025, full reserves in cash and short Treasuries | 🟢 (headline) / 🟡 reserve wording | White House fact sheet (2025-07-18); Covington "The GENIUS Act: Key Takeaways" |
 | 22 | Tether ~$10B profit in first nine months of 2025 | 🟡 (hosts cite it on S02E08) | Tether Q3 2025 attestation |
 | 23 | Liquidations 2.0 (falling-price auctions) launched 2021 | 🟡 | Maker blog, Apr 2021 |
 | 24 | DSR raised to 8% in Aug 2023 | 🟡 | Maker executive vote, Aug 2023 |
