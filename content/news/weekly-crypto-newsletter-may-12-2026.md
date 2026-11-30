@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of May 12, 2026."
+coverHeadline: "Bitcoin closes its most bullish weekly candle of 2026"
 ---
 
 ## Week of May 12 2026

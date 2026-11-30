@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 5, 2026."
+coverHeadline: "Bitcoin near $85K as October headwinds build"
 ---
 
 ### Week of October 5, 2026

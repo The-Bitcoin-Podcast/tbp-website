@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 25, 2026."
+coverHeadline: "Bitcoin surges to a three month high near $80,000"
 ---
 
 ### Week of August 25, 2026

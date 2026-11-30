@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of April 13, 2026."
+coverHeadline: "Geopolitics and tariffs take the wheel for Bitcoin"
 ---
 
 Week of April 13, 2026  ·  Curated for forward-thinking investors

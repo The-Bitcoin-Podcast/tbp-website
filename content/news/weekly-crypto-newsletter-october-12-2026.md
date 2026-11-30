@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 12, 2026."
+coverHeadline: "Bitcoin falls below $83,000 as rate fears bite"
 ---
 
 ### Week of October 12 2026

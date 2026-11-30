@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of June 22, 2026."
+coverHeadline: "Tokenizing the real world"
 ---
 
 ## Week of June 16 to June 22 2026

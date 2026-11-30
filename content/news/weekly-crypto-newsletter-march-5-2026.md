@@ -8,6 +8,7 @@ tags:
   - regulation
   - defi
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of March 5, 2026."
+coverHeadline: "Bitcoin roars back, but hold the champagne"
 ---
 
 *Bitcoin · Blockchain · DeFi · Web3 — curated for crypto professionals*

@@ -123,6 +123,12 @@ export interface Issue extends IssueSummary {
   quickStats: QuickStat[];
   sourcesHtml?: string;
   disclaimerHtml?: string;
+  /**
+   * Set for issues that do not follow the numbered story format. The whole
+   * issue is then one styled article, with `sections` as its contents list.
+   */
+  bodyHtml?: string;
+  sections?: { id: string; title: string }[];
 }
 
 const unescape = (text: string) => text.replace(/\\\$/g, "$").trim();
@@ -164,6 +170,52 @@ function readIssues(): RawIssue[] {
 function firstStoryTitle(body: string): string | undefined {
   const heading = body.match(/^##\s+(?:\d+\.\s*)?(.+)$/m)?.[1];
   return heading ? unescape(heading) : undefined;
+}
+
+/** True when every "## " heading is a numbered story, the deep dive or the quick stats. */
+function isStandard(body: string): boolean {
+  const headings = [...body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1]);
+  const numbered = headings.filter((h) => /^\d+\.\s/.test(h)).length;
+  return (
+    numbered >= 3 &&
+    headings.every((h) => /^\d+\.\s/.test(h) || /^(deep dive|quick stats)/i.test(h))
+  );
+}
+
+const stripTags = (html: string) =>
+  html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x26;/g, "&").trim();
+
+/** Headings of one level, with the ids rehype-slug gave them. */
+function headingsOf(html: string, level: 2 | 3) {
+  const found = html.matchAll(new RegExp(`<h${level} id="([^"]+)">([\\s\\S]*?)</h${level}>`, "g"));
+  return [...found].map((m) => ({ id: m[1], title: stripTags(m[2]).replace(/\\$/, "").trim() }));
+}
+
+/** An issue in any other shape: the whole body becomes one styled article. */
+async function freeform(raw: RawIssue, index: number): Promise<Issue> {
+  let md = raw.body;
+  let sourcesHtml: string | undefined;
+  const sourcesAt = md.search(/^(\*\*Sources[^\n]*\*\*|#{2,4}\s+(Research )?Sources[^\n]*)$/m);
+  if (sourcesAt !== -1) {
+    sourcesHtml = await processMarkdown(md.slice(sourcesAt).replace(/^[^\n]*\n/, ""));
+    md = md.slice(0, sourcesAt);
+  }
+  // The cover already carries the name and the date; drop a repeated date line.
+  md = md.replace(/^#{2,3}\s+(Week of\s+)?[A-Z][a-z]+ \d{1,2}[^\n]*\d{4}\s*$/m, "");
+  const bodyHtml = await processMarkdown(md);
+  const h2 = headingsOf(bodyHtml, 2);
+  const sections = h2.length >= 3 ? h2 : headingsOf(bodyHtml, 3);
+  return {
+    ...summarize(raw, index),
+    kicker: raw.data.coverKicker as string | undefined,
+    coverStats: (raw.data.coverStats as Issue["coverStats"] | undefined) ?? [],
+    introHtml: "",
+    stories: [],
+    quickStats: [],
+    sourcesHtml,
+    bodyHtml,
+    sections: sections.length >= 3 && sections.length <= 14 ? sections : [],
+  };
 }
 
 function summarize(raw: RawIssue, index: number): IssueSummary {
@@ -248,6 +300,7 @@ export async function getIssue(slug: string): Promise<Issue | null> {
   const index = all.findIndex((issue) => issue.slug === slug);
   if (index === -1) return null;
   const raw = all[index];
+  if (!isStandard(raw.body)) return freeform(raw, index);
   const visuals = (raw.data.visuals ?? {}) as Record<string, Visual | Visual[]>;
   // A story can carry one visual or a list of them.
   const visualsFor = (key: string): Visual[] => {
@@ -305,8 +358,6 @@ export async function getIssue(slug: string): Promise<Issue | null> {
     }
   }
 
-  // An issue with no recognisable stories keeps the plain article layout.
-  if (stories.length === 0) return null;
 
   const curated = raw.data.coverStats as Issue["coverStats"] | undefined;
   const coverStats =

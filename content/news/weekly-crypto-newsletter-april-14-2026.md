@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of April 14, 2026."
+coverHeadline: "Bitcoin surges past $74,000 on ceasefire news"
 ---
 
 Fergulati Crypto Consulting

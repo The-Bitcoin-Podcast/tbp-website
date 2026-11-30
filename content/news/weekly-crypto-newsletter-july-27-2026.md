@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of July 27, 2026."
+coverHeadline: "Bitcoin bounces back to $65K after a geopolitical shock"
 ---
 
 Week of July 27, 2026  •  Cryptocurrency  •  Bitcoin  •  Blockchain

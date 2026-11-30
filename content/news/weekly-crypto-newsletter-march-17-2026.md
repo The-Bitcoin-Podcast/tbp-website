@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of March 17, 2026."
+coverHeadline: "The 20 millionth Bitcoin was mined"
 ---
 
 March 17, 2026  ·  Issue #1

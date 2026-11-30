@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of June 8, 2026."
+coverHeadline: "Bitcoin takes its hardest hit of 2026"
 ---
 
 ## Week of June 8, 2026

@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of March 9, 2026."
+coverHeadline: "Bitcoin fights to hold the $65K to $70K range"
 ---
 
 Week of March 9, 2026

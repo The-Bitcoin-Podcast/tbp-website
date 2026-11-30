@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 4, 2026."
+coverHeadline: "The Coldcard hardware wallet attack"
 ---
 
 ## Weekly Crypto Digest | August 4 2026

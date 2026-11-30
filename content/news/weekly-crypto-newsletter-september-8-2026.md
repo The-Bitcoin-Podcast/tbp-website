@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of September 8, 2026."
+coverHeadline: "Bitcoin rides a rates wave, then stumbles on jobs data"
 ---
 
 **Week of September 8, 2026**

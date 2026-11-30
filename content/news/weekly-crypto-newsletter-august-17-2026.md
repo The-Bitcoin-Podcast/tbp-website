@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 17, 2026."
+coverHeadline: "The SEC punts on its Regulation Crypto vote"
 ---
 
 **Week of August 17 2026**

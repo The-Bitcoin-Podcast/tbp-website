@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of June 29, 2026."
+coverHeadline: "Bitcoin falls below $60,000"
 ---
 
 ## Week of June 29 2026

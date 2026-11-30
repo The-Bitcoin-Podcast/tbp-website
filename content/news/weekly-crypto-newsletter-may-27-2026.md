@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of May 27, 2026."
+coverHeadline: "Bitcoin tumbles to $74,344 as liquidations erase $917M"
 ---
 
 Crypto Consulting Intelligence

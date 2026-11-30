@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of April 20, 2026."
+coverHeadline: "Bitcoin hovers near $75K after a two month high"
 ---
 
 **Week of April 20, 2026**

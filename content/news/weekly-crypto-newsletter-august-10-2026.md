@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 10, 2026."
+coverHeadline: "Strategy sells Bitcoin for the first time in years"
 ---
 
 ### Week of August 10, 2026

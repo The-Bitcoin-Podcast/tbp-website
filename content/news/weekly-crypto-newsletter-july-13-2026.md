@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of July 13, 2026."
+coverHeadline: "Bitcoin is now correlated with the Nasdaq"
 ---
 
 ## Week of July 13 2026

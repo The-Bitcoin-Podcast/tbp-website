@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of September 1, 2026."
+coverHeadline: "Bitcoin holds near $79K as September risk looms"
 ---
 
 ## September 1, 2026

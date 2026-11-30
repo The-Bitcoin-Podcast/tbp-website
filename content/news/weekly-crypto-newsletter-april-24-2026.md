@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of April 24, 2026."
+coverHeadline: "Strategy drops $2.54B on Bitcoin"
 ---
 
 Insight for builders, investors & operators in digital assets

@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of July 6, 2026."
+coverHeadline: "The Ethereum layer 2 race is basically over"
 ---
 
 ### Week of July 6 2026

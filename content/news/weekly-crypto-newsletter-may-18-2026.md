@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of May 18, 2026."
+coverHeadline: "Bond yields are talking. Bitcoin is listening."
 ---
 
 Weekly Crypto Intelligence for Serious Builders

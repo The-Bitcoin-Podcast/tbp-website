@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of July 7, 2026."
+coverHeadline: "Bitcoin ETFs break their outflow streak"
 ---
 
 ### Week of July 7, 2026

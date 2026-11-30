@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of March 30, 2026."
+coverHeadline: "A $14B options expiry triggers a market wide selloff"
 ---
 
 ### Week of March 30, 2026

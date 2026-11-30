@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of August 24, 2026."
+coverHeadline: "Bitcoin surges 22% in its best week since March 2024"
 ---
 
 ### Week of August 24, 2026

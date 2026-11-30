@@ -73,14 +73,49 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
           )}
 
           <p className="nl-label nl-label-dim mt-12">
-            {issue.readMinutes} minute read <span aria-hidden>/</span> {issue.stories.length}{" "}
-            stories{issue.deepDive ? " + deep dive" : ""}
+            {issue.readMinutes} minute read
+            {issue.stories.length > 0 && (
+              <>
+                {" "}
+                <span aria-hidden>/</span> {issue.stories.length} stories
+                {issue.deepDive ? " + deep dive" : ""}
+              </>
+            )}
           </p>
         </div>
         <CoverChain seed={issue.number} />
       </header>
 
+      {/* ─── Issues outside the numbered format: one styled article ─── */}
+      {issue.bodyHtml && (
+        <div className="mx-auto max-w-[760px] px-6 pt-14 sm:px-8 sm:pt-20">
+          {sponsor}
+          {issue.sections && issue.sections.length > 0 && (
+            <nav aria-labelledby="contents-heading" className="mb-12">
+              <h2 id="contents-heading" className="nl-label nl-label-accent">
+                In this issue
+              </h2>
+              <ol className="nl-contents mt-5">
+                {issue.sections.map((section, i) => (
+                  <li key={section.id}>
+                    <a href={`#${section.id}`}>
+                      <span className="nl-number">{pad(i + 1)}</span>
+                      <span>{section.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+          <div
+            className="prose prose-lg nl-prose nl-free max-w-none"
+            dangerouslySetInnerHTML={{ __html: issue.bodyHtml }}
+          />
+        </div>
+      )}
+
       {/* ─── The brief + contents ─── */}
+      {!issue.bodyHtml && (
       <div className="mx-auto grid max-w-[1160px] gap-12 px-6 py-14 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
         <section aria-labelledby="brief-heading">
           <h2 id="brief-heading" className="nl-label nl-label-accent">
@@ -116,8 +151,9 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
           </ol>
         </nav>
       </div>
+      )}
 
-      {sponsor && <div className="mx-auto max-w-[760px] px-6 sm:px-8">{sponsor}</div>}
+      {!issue.bodyHtml && sponsor && <div className="mx-auto max-w-[760px] px-6 sm:px-8">{sponsor}</div>}
 
       {/* ─── Stories ─── */}
       <div className="mx-auto max-w-[760px] px-6 sm:px-8">

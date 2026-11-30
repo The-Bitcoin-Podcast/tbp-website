@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of July 30, 2026."
+coverHeadline: "Institutional ETF inflows reshape the market"
 ---
 
 ## Week of July 28 to July 30 2026

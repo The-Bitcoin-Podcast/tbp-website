@@ -6,6 +6,7 @@ tags:
   - bitcoin
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of June 9, 2026."
+coverHeadline: "Bitcoin rebounds after a turbulent stretch"
 ---
 
 **Fergulati Finds** · Crypto Intelligence for Serious Investors · Week of June 9 2026  |  Issue #23
