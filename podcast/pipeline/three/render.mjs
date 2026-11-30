@@ -37,7 +37,7 @@ const browser = await puppeteer.launch({
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--hide-scrollbars",
          "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic",
          "--disable-extensions", `--window-size=${W},${H}`],
-  protocolTimeout: 120000, timeout: 90000, dumpio: !!process.env.THREE_DEBUG,
+  protocolTimeout: 900000, timeout: 600000, dumpio: !!process.env.THREE_DEBUG,
   defaultViewport: { width: W, height: H, deviceScaleFactor: 1 },
 });
 let ffmpeg;
@@ -47,8 +47,8 @@ try {
   page.on("pageerror", (e) => console.error("scene error:", e.message));
   const rel = path.relative(repo, path.join(here, "scenes", `${scene}.html`)).split(path.sep).join("/");
   const url = `http://127.0.0.1:${port}/${rel}#${encodeURIComponent(specJson)}`;
-  await page.goto(url, { waitUntil: "load" });
-  await page.waitForFunction("window.ready === true", { timeout: 60000 });
+  await page.goto(url, { waitUntil: "load", timeout: 600000 });
+  await page.waitForFunction("window.ready === true", { timeout: 600000 });
 
   ffmpeg = spawn("ffmpeg", ["-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-r", fps, "-i", "-",
     "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", out],

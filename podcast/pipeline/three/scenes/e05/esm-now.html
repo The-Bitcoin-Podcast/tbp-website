@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>esm-now</title>
+<!-- Ep 5 / C: an endless loop of punched tape crossed over two spools. Seen edge-on it is a strip; the camera comes round and it is the figure itself: ∞. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  #kick { left: 0; width: 1920px; text-align: center; top: 78px; opacity: 0; }
+  #la { left: 0; width: 1920px; text-align: center; top: 566px; font: 700 44px InterTight; color: #f5f3ee; }
+  #lb { left: 0; width: 1920px; text-align: center; top: 624px; font-size: 80px; line-height: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="abs mono" id="kick"></div>
+<div class="abs sh" id="la">MKR needed to trigger it:</div>
+<div class="abs t12 sh" id="lb">set to the maximum</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, bench, brass, steel, glowMat, mesh, tex, $, clamp, ease, rnd, ORANGE } from "./_C-kit.js";
+
+// Figure: the spec's suffix, ∞ (its value 0 is only the template's count-up start). The note carries a [DATA] marker and is left off.
+const spec = { kicker: "Emergency shutdown trigger · read on chain as we record", suffix: "∞", label: "MKR needed to trigger it: set to the maximum" };
+const { scene, camera, composer, tick } = bench({ glow: [0.5, -0.15], lamp: [-5, 15, 11], aim: [0, 4, 0], floorY: 0, power: 0.72, spotAngle: 0.7, bloom: [0.3, 0.5, 0.9], rim: 0.4 });
+
+const A = 5.5, CY = 4.9, TW = 1.25, N = 420, REP = 30;
+const pt = (s) => { const d = 1 + Math.sin(s) ** 2; return [A * Math.cos(s) / d, CY + A * Math.sin(s) * Math.cos(s) / d, 0.78 * Math.sin(s)]; };
+const pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx = [];
+let len = 0, prev = pt(0); const acc = [0];
+for (let i = 1; i <= N; i++) { const p = pt(i / N * Math.PI * 2); len += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); acc.push(len); prev = p; }
+for (let i = 0; i <= N; i++) {
+  const p = pt(i / N * Math.PI * 2);
+  pos.set([p[0], p[1], p[2] - TW / 2, p[0], p[1], p[2] + TW / 2], i * 6);
+  uv.set([acc[i] / len * REP, 0, acc[i] / len * REP, 1], i * 4);
+  if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+const tmap = tex(256, 128, (g) => {
+  g.fillStyle = "#e2dbc8"; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = "rgba(70,50,25,.3)"; g.fillRect(0, 0, 256, 4); g.fillRect(0, 124, 256, 4);
+  g.fillStyle = "#14110e";
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(32 + k * 64, 64, 5, 0, 7); g.fill(); }
+  for (let k = 0; k < 4; k++) for (const [r, y] of [[1, 22], [2, 42], [3, 86], [4, 106]]) if (rnd(k * 5 + r, 59) > 0.45) { g.beginPath(); g.arc(32 + k * 64, y, 9, 0, 7); g.fill(); }
+});
+tmap.wrapS = THREE.RepeatWrapping;
+const loop = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tmap, roughness: 0.88, side: THREE.DoubleSide, emissive: "#f2c84b", emissiveIntensity: 0.03, color: "#d6cdb8" }));
+loop.castShadow = true; loop.receiveShadow = true; scene.add(loop);
+// spools and their stand
+const spools = [];
+for (const s of [-1, 1]) {
+  const g = new THREE.Group(); g.position.set(s * A * 0.63, CY, 0); g.rotation.x = Math.PI / 2; scene.add(g); spools.push(g);
+  g.add(mesh(new THREE.CylinderGeometry(1.05, 1.05, 1.3, 40), brass({ color: "#8f7226", roughness: 0.4 })));
+  for (const y of [-0.7]) g.add(mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.08, 40), brass({ color: "#f2c84b", roughness: 0.25 }), 0, y, 0));
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.36, 12), steel({ color: "#1b1a18" }), Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62)); }
+  scene.add(mesh(new THREE.BoxGeometry(0.4, CY + 0.3, 0.4), steel({ color: "#161514" }), s * A * 0.63, (CY + 0.3) / 2, -1.5));
+  const ax = mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.6, 12), steel(), s * A * 0.63, CY, -0.5); ax.rotation.x = Math.PI / 2; scene.add(ax);
+}
+scene.add(mesh(new THREE.BoxGeometry(10.5, 0.2, 1.6), steel({ color: "#161514" }), 0, 0.15, -1.3));
+const eye = mesh(new THREE.SphereGeometry(0.16, 16, 12), glowMat(ORANGE, 2.4), 0, CY, 0, false); scene.add(eye);
+const eyeL = new THREE.PointLight(ORANGE, 14, 7, 1.6); eyeL.position.set(0, CY, 0); scene.add(eyeL);
+
+$("kick").textContent = spec.kicker;
+
+function renderAt(t) {
+  const run = 0.42 * t;
+  tmap.offset.x = -run;
+  for (const [i, g] of spools.entries()) g.rotation.y = (i ? 1 : -1) * run * (len / REP) / 1.05;
+  eyeL.intensity = 14 * (0.75 + 0.25 * Math.sin(t * 8.4));
+  const yaw = 1.32 * (1 - ease(t / 2.1)) - 0.028 * t, R = 20.5 - 0.1 * t;
+  camera.position.set(R * Math.sin(yaw), 10.8 - 0.08 * t, R * Math.cos(yaw));
+  camera.lookAt(0, 2.3, 0);
+  tick(t);
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  const a = ease((t - 1.5) / 0.7), b = ease((t - 1.75) / 0.7);
+  $("la").style.clipPath = `inset(0 ${50 - 50 * a}% 0 ${50 - 50 * a}%)`;
+  $("lb").style.clipPath = `inset(-10px ${50 - 50 * b}% -10px ${50 - 50 * b}%)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

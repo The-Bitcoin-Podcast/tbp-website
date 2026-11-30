@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Where the week comes from</title>
+<!-- Looking down at the far side of the canvas: the quote is chalked on word by word, and under it the count is
+     marked out in chalk rings: three, the same three again, and one more. The camera arcs slowly round the marks. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_A-kit.js";
+
+const spec = params({ kicker: "Where the week comes from · 2020",
+  text: "It's been DOS for three days. And then … you multiply that by two and add a day.", hot: ["three", "two", "add", "day."],
+  who: "Karl Floersch", when: "Hashing It Out #89 · 2020", mark: true });
+const { scene, camera, composer } = K.ringStage({ fov: 24, glow: [[0.5, -0.1, 0.8, "rgba(245,243,238,0.07)"]] });
+const ring = K.buildRing(scene, { canvas: "#3f3c37", ropeEmis: "#161514", padEmis: 0.08, pads: ["#3b3a37", "#3b3a37", "#3b3a37", "#3b3a37"] });
+K.L.uAmb.value.set("#161618");
+const tickC = K.seats(scene, { r0: 7, rows: 12, size: 0.16, dim: 0.18, rake: 0.3 });
+const tickM = K.motes(scene, { n: 380, center: [0, 1.5, -1.5], box: [8, 3.5, 5], size: 0.024, opacity: 0.3 });
+
+const BW = 2048, BH = 836, WW = 5.9, AS = 1.1;
+let bd, dec, lay, chalk, tWord = [];
+function init() {
+  bd = K.board(BW, BH);
+  lay = K.layout(bd.g, K.lines(spec.text, [6, 6, 6], false), { font: "InterTight", weight: "800", size: 132, lh: 1.1, hot: spec.hot });
+  for (let i = 0; i < lay.n; i++) tWord[i] = 0.35 + i * 0.115;
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(0,0,0,${0.25 + rnd(i, 7) * 0.6})`; g.fillRect(rnd(i, 1) * 256, rnd(i, 2) * 256, 1 + rnd(i, 3) * 2.2, 1 + rnd(i, 4) * 1.4); }
+  chalk = bd.g.createPattern(c, "repeat");
+  dec = K.decal(scene, bd, WW, BH * (WW / BW) * AS, 0, -1.68, { paintMin: 0.82 });
+  // footwork: dusty shoe prints crossing the near canvas, and the stick of chalk left by the last ring
+  const fb = K.board(1024, 640), f = fb.g;
+  for (let i = 0; i < 9; i++) {
+    const x = 90 + i * 104, y = 330 - i * 16 + (i % 2 ? 62 : -62) + rnd(i, 3) * 20, a = -0.25 + (i % 2 ? 0.16 : -0.1);
+    f.save(); f.translate(x, y); f.rotate(a); f.fillStyle = `rgba(214,210,198,${0.2 + 0.14 * rnd(i, 5)})`;
+    f.beginPath(); f.ellipse(18, 0, 44, 21, 0, 0, 6.3); f.fill(); f.beginPath(); f.ellipse(-48, 0, 19, 17, 0, 0, 6.3); f.fill(); f.restore();
+  }
+  f.globalCompositeOperation = "destination-out"; f.fillStyle = chalk; f.fillRect(0, 0, 1024, 640); f.fillRect(7, 5, 1024, 640);
+  fb.tex.needsUpdate = true;
+  K.decal(scene, fb, 5.6, 3.5, 0.3, 1.25, { paintMin: 0.5, order: 1 });
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 10), K.lit({ color: "#f5f3ee", emissive: "#3a3936" }));
+  stick.rotation.z = Math.PI / 2; stick.rotation.y = 0.7; stick.position.set(2.42, 0.035, -0.42); scene.add(stick);
+}
+const RX = [0, 1, 2, 3.35, 4.35, 5.35, 6.75], RT = [0.86, 0.98, 1.1, 1.92, 2.02, 2.12, 2.36];
+function paint(t) {
+  const g = bd.g; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, BW, BH);
+  g.textAlign = "left";
+  // kicker and quote mark
+  g.globalAlpha = ease((t - 0.1) / 0.4);
+  g.font = "500 42px JetBrainsMono"; g.letterSpacing = "4px"; g.fillStyle = K.COL.orange; g.fillText(spec.kicker.toUpperCase(), 170, 52);
+  g.letterSpacing = "0px";
+  if (spec.mark) { g.font = "800 250px InterTight"; g.fillText("“", 24, 268); }
+  g.globalAlpha = 1;
+  // the quote, written a word at a time
+  K.drawWords(g, lay, 170, 78, { each: (wd, x, y) => {
+    const f = clamp((t - tWord[wd.i]) / 0.17); if (f <= 0) return;
+    g.save(); g.beginPath(); g.rect(x - 6, y - 135, (wd.wd + 12) * f, 180); g.clip(); g.fillText(wd.w, x, y); g.restore();
+  } });
+  // attribution
+  g.globalAlpha = ease((t - 2.2) / 0.5); g.font = "500 40px JetBrainsMono"; g.letterSpacing = "3px"; g.fillStyle = "#b9b5aa";
+  g.fillText([spec.who, spec.when].filter(Boolean).join(" · ").toUpperCase(), 172, 566); g.letterSpacing = "0px"; g.globalAlpha = 1;
+  // the count in chalk rings: three, three again, one more
+  const x0 = 250, pitch = 190, cy = 706, R = 62;
+  RX.forEach((u, i) => {
+    const f = easeOut((t - RT[i]) / 0.34); if (f <= 0) return;
+    g.strokeStyle = i === 6 ? K.COL.orange : i > 2 ? "#cfcbc0" : K.COL.paper; g.lineWidth = 15; g.lineCap = "round";
+    g.beginPath(); g.arc(x0 + u * pitch, cy, R, -1.9 + i * 0.4, -1.9 + i * 0.4 + Math.PI * 2 * f * 0.985); g.stroke();
+    if (f > 0.9) { g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(x0 + u * pitch, cy, 9, 0, 6.3); g.fill(); }
+  });
+  [[0, 2, 1.2], [3.35, 5.35, 2.25], [6.75, 6.75, 2.6]].forEach(([a, b, t0], k) => {       // a chalk stroke under each group
+    const f = easeOut((t - t0) / 0.3); if (f <= 0) return;
+    g.strokeStyle = k === 2 ? K.COL.orange : "#9b978d"; g.lineWidth = 8;
+    const xa = x0 + a * pitch - R, xb = x0 + b * pitch + R;
+    g.beginPath(); g.moveTo(xa, cy + R + 30); g.lineTo(xa + (xb - xa) * f, cy + R + 30 + (k % 2 ? 3 : -2)); g.stroke();
+  });
+  g.globalCompositeOperation = "destination-out"; g.fillStyle = chalk; g.fillRect(0, 0, BW, BH);
+  g.globalCompositeOperation = "source-over";
+  bd.tex.needsUpdate = true;
+}
+let inited = false;
+
+function renderAt(t) {
+  if (!inited) { init(); inited = true; }
+  paint(t);
+  const q = t / 8.5, az = (-3.6 + 7.2 * ease(q)) * Math.PI / 180, el = 58 * Math.PI / 180, D = 10.5 - 0.5 * ease(q);
+  const tx = 0, tz = -1.16;
+  camera.position.set(tx + Math.sin(az) * Math.cos(el) * D, Math.sin(el) * D, tz + Math.cos(az) * Math.cos(el) * D);
+  camera.lookAt(tx, 0, tz);
+  K.pool(0, 0.8 * Math.sin(t * 0.45), -1.7 + 0.3 * Math.cos(t * 0.37), 3.9, 0.9 * ease(t / 0.6) * (1 + 0.03 * Math.sin(t * 5.7)), "#fff3df", 0.65);
+  K.pool(1, 1.87 + 0.15 * Math.sin(t * 0.8), -0.62, 0.9, 0.9 * ease((t - 2.4) / 0.6) * (0.8 + 0.2 * Math.sin(t * 2.2)), K.COL.orange, 0.7);
+  K.pool(2, 1.2 + 0.5 * Math.sin(t * 0.3), 1.6, 2.6, 0.32, "#fff3df", 0.9);
+  ring.ropes[0].forEach((r, i) => r.vib(0, -0.03 + 0.008 * Math.sin(t * 6 + i), 0.008 * Math.cos(t * 5 + i * 2), 1));
+  tickC(t); tickM(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

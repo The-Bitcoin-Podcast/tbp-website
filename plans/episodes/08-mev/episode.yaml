@@ -201,406 +201,586 @@ broll:
   # ---- graphic cues: stock-scene specs, the copy brief for the bespoke scenes
   no-receipt:
     kind: three
-    scene: quote
+    scene: e08/no-receipt
     hold: 8
-    kicker: "Assessment"
-    text: "Charged between the moment a transaction is sent and the moment it is written into a block."
-    hot: ["sent", "written"]
-    mark: false
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Assessment"
+    # text: "Charged between the moment a transaction is sent and the moment it is written into a block."
+    # hot: ["sent", "written"]
+    # mark: false
   devoured:
     kind: three
-    scene: quote
+    scene: e08/devoured
     hold: 8
-    kicker: "Dan Robinson and Georgios Konstantopoulos · August 28, 2020"
-    text: "The monsters had devoured us."
-    hot: ["devoured"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Dan Robinson and Georgios Konstantopoulos · August 28, 2020"
+    # text: "The monsters had devoured us."
+    # hot: ["devoured"]
+    # mark: true
   schedule-cover:
     kind: three
-    scene: headline
+    scene: e08/schedule-cover
     hold: 8
-    kicker: "TBP's: Then to Now · from The Bitcoin Podcast archive"
-    date: "2020 → 2026"
-    headline: "Schedule of an unlegislated tax."
-    sub: "Taxed · Payer · Collector · Rate · Rebates · Loopholes · Reforms"
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "TBP's: Then to Now · from The Bitcoin Podcast archive"
+    # date: "2020 → 2026"
+    # headline: "Schedule of an unlegislated tax."
+    # sub: "Taxed · Payer · Collector · Rate · Rebates · Loopholes · Reforms"
   block-is-a-list:
     kind: three
-    scene: quote
-    hold: 9
-    kicker: "Section 1 · Definitions"
-    text: "A block is a list. Whoever assembles it decides the order. On an exchange, order is money."
-    hot: ["list.", "order", "money."]
-    mark: false
+    scene: e08/block-is-a-list
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Section 1 · Definitions"
+    # text: "A block is a list. Whoever assembles it decides the order. On an exchange, order is money."
+    # hot: ["list.", "order", "money."]
+    # mark: false
   reddit-2014:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "r/ethereum · thread 2d84yv"
-    date: "August 11, 2014"
-    headline: "“Miners Frontrunning”"
-    sub: "Filed 353 days before Ethereum launched."
+    scene: e08/reddit-2014
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "r/ethereum · thread 2d84yv"
+    # date: "August 11, 2014"
+    # headline: "“Miners Frontrunning”"
+    # sub: "Filed 353 days before Ethereum launched."
   tbp361-question:
     kind: three
-    scene: quote
+    scene: e08/tbp361-question
     hold: 8
-    kicker: "TBP host · The Bitcoin Podcast #361 · July 26, 2021"
-    text: "how much value can the miners extract from the users?"
-    hot: ["extract", "users?"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "TBP host · The Bitcoin Podcast #361 · July 26, 2021"
+    # text: "how much value can the miners extract from the users?"
+    # hot: ["extract", "users?"]
+    # mark: true
   m-for-maximal:
     kind: three
-    scene: headline
+    scene: e08/m-for-maximal
     hold: 8
-    kicker: "Amendment to the title"
-    date: "2019 → 2021"
-    headline: "Miner Extractable Value → Maximal Extractable Value"
-    sub: "Miners retired September 15, 2022. The tax stayed."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Amendment to the title"
+    # date: "2019 → 2021"
+    # headline: "Miner Extractable Value → Maximal Extractable Value"
+    # sub: "Miners retired September 15, 2022. The tax stayed."
   event-arbitrage:
     kind: three
-    scene: quote
+    scene: e08/event-arbitrage
     hold: 8
-    kicker: "Taxable event 1"
-    text: "Arbitrage. Two markets disagree on a price. A bot closes the gap and keeps the difference."
-    hot: ["Arbitrage.", "difference."]
-    mark: false
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Taxable event 1"
+    # text: "Arbitrage. Two markets disagree on a price. A bot closes the gap and keeps the difference."
+    # hot: ["Arbitrage.", "difference."]
+    # mark: false
   event-liquidation:
     kind: three
-    scene: quote
+    scene: e08/event-liquidation
     hold: 8
-    kicker: "Taxable event 2"
-    text: "Liquidation. A loan falls below its collateral. The first bot to close it is paid a bonus."
-    hot: ["Liquidation.", "first"]
-    mark: false
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Taxable event 2"
+    # text: "Liquidation. A loan falls below its collateral. The first bot to close it is paid a bonus."
+    # hot: ["Liquidation.", "first"]
+    # mark: false
   payer-one:
     kind: three
-    scene: headline
-    hold: 6
-    kicker: "Section 2 · Who pays"
-    date: ""
-    headline: "First payer: the trader in the middle."
-    sub: ""
+    scene: e08/payer-one
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "Section 2 · Who pays"
+    # date: ""
+    # headline: "First payer: the trader in the middle."
+    # sub: ""
   sixty-million:
     kind: three
-    scene: stat
-    hold: 9
-    kicker: "Sandwich losses on Ethereum · EigenPhi via Cointelegraph, Dec 4, 2025"
-    value: 60
-    prefix: "~$"
-    suffix: "M"
-    decimals: 0
-    label: "a year lost by traders"
-    note: "Monthly take: ~$10M in late 2024 → ~$2.5M in October 2025"
-    seed: 1
+    scene: e08/sixty-million
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Sandwich losses on Ethereum · EigenPhi via Cointelegraph, Dec 4, 2025"
+    # value: 60
+    # prefix: "~$"
+    # suffix: "M"
+    # decimals: 0
+    # label: "a year lost by traders"
+    # note: "Monthly take: ~$10M in late 2024 → ~$2.5M in October 2025"
+    # seed: 1
   jared:
     kind: three
-    scene: stat
-    hold: 9
-    kicker: "jaredfromsubway.eth · EigenPhi via Cointelegraph"
-    value: 70
-    prefix: "~"
-    suffix: "%"
-    decimals: 0
-    label: "of sandwich attacks linked to one operator"
-    note: "Average profit per sandwich: just over $3"
-    seed: 2
+    scene: e08/jared
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "jaredfromsubway.eth · EigenPhi via Cointelegraph"
+    # value: 70
+    # prefix: "~"
+    # suffix: "%"
+    # decimals: 0
+    # label: "of sandwich attacks linked to one operator"
+    # note: "Average profit per sandwich: just over $3"
+    # seed: 2
   march-12:
     kind: three
-    scene: thennow
-    hold: 10
-    kicker: "One swap on Uniswap · March 12, 2025 · EigenPhi"
-    then: { value: 220800, prefix: "", suffix: " USDC", label: "sent" }
-    now: { value: 5273, prefix: "", suffix: " USDT", label: "received" }
-    scale: log
-    note: "Visible in the public mempool. No minimum price set."
+    scene: e08/march-12
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "One swap on Uniswap · March 12, 2025 · EigenPhi"
+    # then: { value: 220800, prefix: "", suffix: " USDC", label: "sent" }
+    # now: { value: 5273, prefix: "", suffix: " USDT", label: "received" }
+    # scale: log
+    # note: "Visible in the public mempool. No minimum price set."
   twelve-cents:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "One winning arbitrage on Base · Flashbots, June 2025"
-    value: 0.12
-    prefix: "$"
-    suffix: ""
-    decimals: 2
-    label: "earned"
-    note: "~350 failed attempts · ~132 million gas · about four Ethereum blocks of capacity"
-    seed: 3
+    scene: e08/twelve-cents
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "One winning arbitrage on Base · Flashbots, June 2025"
+    # value: 0.12
+    # prefix: "$"
+    # suffix: ""
+    # decimals: 2
+    # label: "earned"
+    # note: "~350 failed attempts · ~132 million gas · about four Ethereum blocks of capacity"
+    # seed: 3
   collectors-2020:
     kind: three
-    scene: headline
+    scene: e08/collectors-2020
     hold: 8
-    kicker: "Section 3 · Who collects"
-    date: "2020"
-    headline: "Collectors: anonymous bots."
-    sub: "Miners were paid by accident, through the fees the bots bid."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Section 3 · Who collects"
+    # date: "2020"
+    # headline: "Collectors: anonymous bots."
+    # sub: "Miners were paid by accident, through the fees the bots bid."
   four-links:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "The chain of collection since September 15, 2022 · MEV-Boost"
-    text: "Searcher → Builder → Relay → Validator"
-    hot: ["Builder", "Validator"]
-    mark: false
+    scene: e08/four-links
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The chain of collection since September 15, 2022 · MEV-Boost"
+    # text: "Searcher → Builder → Relay → Validator"
+    # hot: ["Builder", "Validator"]
+    # mark: false
   titan-kept:
     kind: three
-    scene: stat
-    hold: 9
-    kicker: "Titan Builder · last 12 months · DefiLlama"   # [DATA] DefiLlama dailyRevenue total1y, 2026-11-29
-    value: 110
-    prefix: "~$"
-    suffix: "M"
-    decimals: 0
-    label: "kept after payments to validators"
-    note: "DefiLlama's definition: fees and MEV collected, minus what was paid to validators"
-    seed: 4
+    scene: e08/titan-kept
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Titan Builder · last 12 months · DefiLlama"   # [DATA] DefiLlama dailyRevenue total1y, 2026-11-29
+    # value: 110
+    # prefix: "~$"
+    # suffix: "M"
+    # decimals: 0
+    # label: "kept after payments to validators"
+    # note: "DefiLlama's definition: fees and MEV collected, minus what was paid to validators"
+    # seed: 4
   six-sandwiches:
     kind: three
-    scene: headline
-    hold: 9
-    kicker: "Blocks 22,029,746 – 22,029,771 · EigenPhi"
-    date: "March 12, 2025"
-    headline: "Six sandwiches. Five minutes. $714,000 lost."
-    sub: "One searcher. One builder."
+    scene: e08/six-sandwiches
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Blocks 22,029,746 – 22,029,771 · EigenPhi"
+    # date: "March 12, 2025"
+    # headline: "Six sandwiches. Five minutes. $714,000 lost."
+    # sub: "One searcher. One builder."
   split-bot:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Division of $714,000 · EigenPhi's accounting"
-    text: "Bot: ~$29,000. Builder: ~$427,000. Validators: ~$194,000."
-    hot: ["~$29,000.", "~$427,000."]
-    mark: false
+    scene: e08/split-bot
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Division of $714,000 · EigenPhi's accounting"
+    # text: "Bot: ~$29,000. Builder: ~$427,000. Validators: ~$194,000."
+    # hot: ["~$29,000.", "~$427,000."]
+    # mark: false
   four-percent:
     kind: three
-    scene: stat
+    scene: e08/four-percent
     hold: 8
-    kicker: "Share kept by the party that did the taking"
-    value: 4
-    prefix: ""
-    suffix: "%"
-    decimals: 0
-    label: "the rest was paid upward, for inclusion"
-    note: "$29K of $714K"
-    seed: 5
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Share kept by the party that did the taking"
+    # value: 4
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "the rest was paid upward, for inclusion"
+    # note: "$29K of $714K"
+    # seed: 5
   mev-explore:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "Section 4 · The rate · Flashbots MEV-Explore (retired)"
-    value: 675
-    prefix: "~$"
-    suffix: "M"
-    decimals: 0
-    label: "taken on Ethereum, January 2020 – September 2022"
-    note: "Described by Flashbots as a lower bound"
-    seed: 6
+    scene: e08/mev-explore
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Section 4 · The rate · Flashbots MEV-Explore (retired)"
+    # value: 675
+    # prefix: "~$"
+    # suffix: "M"
+    # decimals: 0
+    # label: "taken on Ethereum, January 2020 – September 2022"
+    # note: "Described by Flashbots as a lower bound"
+    # seed: 6
   hundredth:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "Sandwich losses ÷ all DEX trading on Ethereum · 2025"
-    value: 0.01
-    prefix: "<"
-    suffix: "%"
-    decimals: 2
-    label: "the average rate"
-    note: "~$60M a year against $65B to $100B+ of trading a month"
-    seed: 7
+    scene: e08/hundredth
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Sandwich losses ÷ all DEX trading on Ethereum · 2025"
+    # value: 0.01
+    # prefix: "<"
+    # suffix: "%"
+    # decimals: 2
+    # label: "the average rate"
+    # note: "~$60M a year against $65B to $100B+ of trading a month"
+    # seed: 7
   big-blocks:
     kind: three
-    scene: thennow
-    hold: 10
-    kicker: "Single-block payments to one validator"
-    then: { value: 689, suffix: " ETH", label: "April 2023" }
-    now: { value: 584, suffix: " ETH", label: "July 30, 2023 · Curve exploit" }
-    scale: linear
-    note: "Lanski, 2024: “blocks with 400 and 500” ether"
+    scene: e08/big-blocks
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Single-block payments to one validator"
+    # then: { value: 689, suffix: " ETH", label: "April 2023" }
+    # now: { value: 584, suffix: " ETH", label: "July 30, 2023 · Curve exploit" }
+    # scale: linear
+    # note: "Lanski, 2024: “blocks with 400 and 500” ether"
   solana-tips:
     kind: three
-    scene: thennow
-    hold: 12
-    kicker: "Jito tips on Solana · DefiLlama"   # [DATA] DefiLlama Jito MEV Tips, 2026-11-29
-    then: { value: 24.4, prefix: "$", suffix: "M", label: "one day: January 20, 2025" }
-    now: { value: 3.3, prefix: "$", suffix: "M", label: "the last 30 days" }
-    scale: log
-    note: "$1.44 billion since January 2023"
+    scene: e08/solana-tips
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 12
+    # kicker: "Jito tips on Solana · DefiLlama"   # [DATA] DefiLlama Jito MEV Tips, 2026-11-29
+    # then: { value: 24.4, prefix: "$", suffix: "M", label: "one day: January 20, 2025" }
+    # now: { value: 3.3, prefix: "$", suffix: "M", label: "the last 30 days" }
+    # scale: log
+    # note: "$1.44 billion since January 2023"
   timeboost:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "Arbitrum · Timeboost"
-    date: "April 2025 – June 2026"
-    headline: "A fast lane, sold at auction."
-    sub: "About $7.5 million to the treasury in fourteen months."
+    scene: e08/timeboost
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Arbitrum · Timeboost"
+    # date: "April 2025 – June 2026"
+    # headline: "A fast lane, sold at auction."
+    # sub: "About $7.5 million to the treasury in fourteen months."
   april-2023:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "Section 5 · Rebates"
-    date: "April 2023"
-    headline: "MEV-Share and MEV Blocker open."
-    sub: "Send privately. Bots bid to trade behind you. Most of the bid comes back."
+    scene: e08/april-2023
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Section 5 · Rebates"
+    # date: "April 2023"
+    # headline: "MEV-Share and MEV Blocker open."
+    # sub: "Send privately. Bots bid to trade behind you. Most of the bid comes back."
   median-mean:
     kind: three
-    scene: thennow
-    hold: 10
-    kicker: "Smooth · 11,253 blocks since November 15, 2023"   # [DATA] sp-api.dappnode.io, 2026-11-29
-    then: { value: 0.019, suffix: " ETH", label: "median block" }
-    now: { value: 0.050, suffix: " ETH", label: "average block" }
-    scale: linear
-    note: "The top 1% of blocks carried 27% of the money"
+    scene: e08/median-mean
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Smooth · 11,253 blocks since November 15, 2023"   # [DATA] sp-api.dappnode.io, 2026-11-29
+    # then: { value: 0.019, suffix: " ETH", label: "median block" }
+    # now: { value: 0.050, suffix: " ETH", label: "average block" }
+    # scale: linear
+    # note: "The top 1% of blocks carried 27% of the money"
   smooth-ledger:
     kind: three
-    scene: quote
-    hold: 12
-    kicker: "Smooth's books, as we record"   # [DATA] sp-api.dappnode.io/memory/statistics, 2026-11-29
-    text: "Largest block: 13.8 ETH. Subscribed validators: 457. Paid out: 565 ETH. 400-ETH blocks received: 0."
-    hot: ["13.8", "0."]
-    mark: false
+    scene: e08/smooth-ledger
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "Smooth's books, as we record"   # [DATA] sp-api.dappnode.io/memory/statistics, 2026-11-29
+    # text: "Largest block: 13.8 ETH. Subscribed validators: 457. Paid out: 565 ETH. 400-ETH blocks received: 0."
+    # hot: ["13.8", "0."]
+    # mark: false
   one-promise:
     kind: three
-    scene: quote
+    scene: e08/one-promise
     hold: 8
-    kicker: "Section 6 · Loopholes"
-    text: "The validator commits to a block before seeing what is inside it."
-    hot: ["before"]
-    mark: false
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Section 6 · Loopholes"
+    # text: "The validator commits to a block before seeing what is inside it."
+    # hot: ["before"]
+    # mark: false
   twenty-million:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "Slot 6,137,846 · April 2, 2023 · Flashbots post mortem"
-    value: 20
-    prefix: "~$"
-    suffix: "M"
-    decimals: 0
-    label: "lost by sandwich bots to one validator"
-    note: "The government later put it at $25 million, in twelve seconds"
-    seed: 8
+    scene: e08/twenty-million
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Slot 6,137,846 · April 2, 2023 · Flashbots post mortem"
+    # value: 20
+    # prefix: "~$"
+    # suffix: "M"
+    # decimals: 0
+    # label: "lost by sandwich bots to one validator"
+    # note: "The government later put it at $25 million, in twelve seconds"
+    # seed: 8
   indictment:
     kind: three
-    scene: headline
-    hold: 12
-    kicker: "Southern District of New York · 24-CR-293"
-    date: "May 2024"
-    headline: "United States v. Anton and James Peraire-Bueno"
-    sub: "Wire fraud · conspiracy to commit wire fraud · conspiracy to commit money laundering"
+    scene: e08/indictment
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "Southern District of New York · 24-CR-293"
+    # date: "May 2024"
+    # headline: "United States v. Anton and James Peraire-Bueno"
+    # sub: "Wire fraud · conspiracy to commit wire fraud · conspiracy to commit money laundering"
   order-quote-1:
     kind: three
-    scene: quote
-    hold: 9
-    kicker: "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026"
-    text: "The question before the Court is not whether the Peraire-Buenos' conduct was right or moral"
-    hot: ["not", "right", "moral"]
-    mark: true
+    scene: e08/order-quote-1
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026"
+    # text: "The question before the Court is not whether the Peraire-Buenos' conduct was right or moral"
+    # hot: ["not", "right", "moral"]
+    # mark: true
   order-quote-2:
     kind: three
-    scene: quote
-    hold: 14
-    kicker: "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026"
-    text: "the Government failed to prove that the Peraire-Buenos made any material misrepresentations"
-    hot: ["failed", "material", "misrepresentations"]
-    mark: true
+    scene: e08/order-quote-2
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 14
+    # kicker: "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026"
+    # text: "the Government failed to prove that the Peraire-Buenos made any material misrepresentations"
+    # hot: ["failed", "material", "misrepresentations"]
+    # mark: true
   jito-mempool:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "Solana · Jito Labs"
-    date: "March 8, 2024"
-    headline: "Jito shuts its public mempool."
-    sub: "“…a cat-and-mouse game with MEV searchers”"
+    scene: e08/jito-mempool
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Solana · Jito Labs"
+    # date: "March 8, 2024"
+    # headline: "Jito shuts its public mempool."
+    # sub: "“…a cat-and-mouse game with MEV searchers”"
   private-rooms:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "Sandwich bots on Solana · Ghostlogs estimate, May 2025"
-    value: 370
-    prefix: "$"
-    suffix: "–500M"
-    decimals: 0
-    label: "made in sixteen months"
-    note: "After the public mempool closed, through private channels"
-    seed: 9
+    scene: e08/private-rooms
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Sandwich bots on Solana · Ghostlogs estimate, May 2025"
+    # value: 370
+    # prefix: "$"
+    # suffix: "–500M"
+    # decimals: 0
+    # label: "made in sixteen months"
+    # note: "After the public mempool closed, through private channels"
+    # seed: 9
   two-schools:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "Section 7 · Reforms on file"
-    date: "Cornell Tech"
-    headline: "School one: democratize it. School two: reduce it."
-    sub: "Philip Daian co-founded Flashbots. Ari Juels preferred the other road."
+    scene: e08/two-schools
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Section 7 · Reforms on file"
+    # date: "Cornell Tech"
+    # headline: "School one: democratize it. School two: reduce it."
+    # sub: "Philip Daian co-founded Flashbots. Ari Juels preferred the other road."
   sanctions:
     kind: three
-    scene: headline
-    hold: 12
-    kicker: "US Treasury · Office of Foreign Assets Control"
-    date: "August 8, 2022"
-    headline: "Tornado Cash is sanctioned."
-    sub: "MEV-Boost goes live five weeks later. Its most-used relays filter."
+    scene: e08/sanctions
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "US Treasury · Office of Foreign Assets Control"
+    # date: "August 8, 2022"
+    # headline: "Tornado Cash is sanctioned."
+    # sub: "MEV-Boost goes live five weeks later. Its most-used relays filter."
   seventy-nine:
     kind: three
-    scene: thennow
-    hold: 10
-    kicker: "Blocks through relays that filtered · MEV Watch"
-    then: { value: 79, suffix: "%", label: "November 21, 2022" }
-    now: { value: 27, suffix: "%", label: "May 2023" }
-    scale: linear
-    note: "Validators moved to relays that did not filter"
+    scene: e08/seventy-nine
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Blocks through relays that filtered · MEV Watch"
+    # then: { value: 79, suffix: "%", label: "November 21, 2022" }
+    # now: { value: 27, suffix: "%", label: "May 2023" }
+    # scale: linear
+    # note: "Validators moved to relays that did not filter"
   treasury-delist:
     kind: three
-    scene: headline
+    scene: e08/treasury-delist
     hold: 8
-    kicker: "US Treasury"
-    date: "March 21, 2025"
-    headline: "Tornado Cash sanctions withdrawn."
-    sub: "After a federal appeals court ruled against them in November 2024."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "US Treasury"
+    # date: "March 21, 2025"
+    # headline: "Tornado Cash sanctions withdrawn."
+    # sub: "After a federal appeals court ruled against them in November 2024."
   hegota:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "EIP-7805 · FOCIL · ethereum.org roadmap"
-    date: "Hegotá · expected 2027"
-    headline: "A committee of validators can force a transaction in."
-    sub: "Scheduled for the upgrade after Glamsterdam."
+    scene: e08/hegota
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "EIP-7805 · FOCIL · ethereum.org roadmap"
+    # date: "Hegotá · expected 2027"
+    # headline: "A committee of validators can force a transaction in."
+    # sub: "Scheduled for the upgrade after Glamsterdam."
   buildernet:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "BuilderNet · opened November 26, 2024 · relayscan.io, last 7 days"   # [DATA]
-    value: 12
-    prefix: ""
-    suffix: "%"
-    decimals: 0
-    label: "of blocks built by a jointly operated builder"
-    note: "Titan: 54%"
-    seed: 10
+    scene: e08/buildernet
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "BuilderNet · opened November 26, 2024 · relayscan.io, last 7 days"   # [DATA]
+    # value: 12
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "of blocks built by a jointly operated builder"
+    # note: "Titan: 54%"
+    # seed: 10
   summary-taxed:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Schedule, as it stands · November 29, 2026"
-    text: "Taxed: order. Payer: whoever shows a hand in public. Collectors: a short list of builders, and the validator whose turn it is."
-    hot: ["order.", "public.", "builders,"]
-    mark: false
+    scene: e08/summary-taxed
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Schedule, as it stands · November 29, 2026"
+    # text: "Taxed: order. Payer: whoever shows a hand in public. Collectors: a short list of builders, and the validator whose turn it is."
+    # hot: ["order.", "public.", "builders,"]
+    # mark: false
   summary-rate:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Schedule, as it stands · November 29, 2026"
-    text: "Rate: whatever the block will bear. Rebates: available, to those who know to ask. Reform: pending."
-    hot: ["bear.", "ask.", "pending."]
-    mark: false
+    scene: e08/summary-rate
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Schedule, as it stands · November 29, 2026"
+    # text: "Rate: whatever the block will bear. Rebates: available, to those who know to ask. Reform: pending."
+    # hot: ["bear.", "ask.", "pending."]
+    # mark: false
   one-note:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Note to the schedule"
-    text: "Before sending a large trade, find out who will see it first, and set the lowest price you will accept."
-    hot: ["first,", "lowest"]
-    mark: false
+    scene: e08/one-note
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Note to the schedule"
+    # text: "Before sending a large trade, find out who will see it first, and set the lowest price you will accept."
+    # hot: ["first,", "lowest"]
+    # mark: false
   end-of-schedule:
     kind: three
-    scene: headline
-    hold: 6
-    kicker: "Then / Now · Episode 8"
-    date: "November 29, 2026"
-    headline: "End of schedule."
-    sub: "Nothing here is investment advice."
+    scene: e08/end-of-schedule
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "Then / Now · Episode 8"
+    # date: "November 29, 2026"
+    # headline: "End of schedule."
+    # sub: "Nothing here is investment advice."

@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hop-now</title>
+<!-- A plumb bob let go over a scribed brass plate: it swings wide, the swing dies down, and only then is there a
+     reading. The figure sways with the bob and comes to rest with it. The camera winds down around the line. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kicker { left: 1010px; top: 150px; white-space: normal; width: 800px; line-height: 1.4; }
+  #num { left: 1004px; top: 250px; font-size: 190px; }
+  #label { left: 1010px; top: 462px; font-size: 84px; }
+  #note { left: 1010px; top: 580px; text-transform: none; color: #b5b1a6; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t k" id="kicker">The ether feed's delay ·<br>read on chain as we record</div>
+<div class="t d" id="num"><span id="nv">3,600</span><span class="hot"> s</span></div>
+<div class="t d" id="label">one hour</div>
+<div class="t m" id="note">PIP_ETH · hop()</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, fmt, workbench, mats, motes, rod, shadows, proj, orbit, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer } = workbench({ shift: -0.2, lamp: [-4, 12, 6], aim: [0, 0, 0], power: 1.3, angle: 0.5 });
+const M = mats(), dustAt = motes(scene, 220, [14, 9, 12], [0, 4.5, 0]);
+// the scribed plate
+const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d");
+g.fillStyle = "#c79b38"; g.fillRect(0, 0, 512, 512); g.strokeStyle = "#2a1d08"; g.lineWidth = 3;
+for (const r of [40, 90, 140, 190, 240]) { g.beginPath(); g.arc(256, 256, r, 0, 7); g.stroke(); }
+g.beginPath(); g.moveTo(256, 6); g.lineTo(256, 506); g.moveTo(6, 256); g.lineTo(506, 256); g.stroke();
+g.lineWidth = 1.5; for (let i = 0; i < 72; i++) { const a = i * Math.PI / 36; g.beginPath(); g.moveTo(256 + 228 * Math.cos(a), 256 + 228 * Math.sin(a)); g.lineTo(256 + 240 * Math.cos(a), 256 + 240 * Math.sin(a)); g.stroke(); }
+g.fillStyle = "#2a1d08"; g.beginPath(); g.arc(256, 256, 7, 0, 7); g.fill();
+const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+const face = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.75, roughness: 0.42 });
+const plate = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.05, 0.1, 64), [M.brass, face, M.brass]); plate.position.y = 0.05; plate.receiveShadow = true; scene.add(plate);
+// the bob on its line
+const TOP = 34, L = TOP - 0.32, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const line = new THREE.Group(); line.position.set(0, TOP, 0); scene.add(line);
+const prof = [[0, 0], [0.06, 0.16], [0.26, 0.78], [0.33, 1.02], [0.3, 1.2], [0.14, 1.32], [0.1, 1.44], [0.14, 1.5], [0, 1.5]].map(([x, y]) => new THREE.Vector2(x, y));
+const bob = new THREE.Mesh(new THREE.LatheGeometry(prof, 36), M.brass); bob.position.y = -L; line.add(bob);
+line.add(rod(V(0, -L + 1.5, 0), V(0, 0, 0), 0.012, M.cord, 6));
+shadows(line);
+
+const bobAt = (t) => {
+  const A = 2.3 * Math.exp(-1.55 * t) + 0.045, w = 3.3 * t, pr = 0.2 * t;
+  const x = A * Math.cos(w), z = 0.32 * A * Math.sin(w);
+  return [x * Math.cos(pr) - z * Math.sin(pr), x * Math.sin(pr) + z * Math.cos(pr)];
+};
+function renderAt(t) {
+  const [bx, bz] = bobAt(t);
+  line.rotation.z = Math.asin(bx / L); line.rotation.x = -Math.asin(bz / L);
+  dustAt(t);
+  const k = ease(t / 2.4), u = t / 8.5;
+  orbit(camera, [0, 0.45, 0], -0.55 + 0.085 * t, lerp(1.02, 0.52, k) - 0.05 * u, 13.4 - 0.6 * u);
+  composer.render();
+
+  const B = proj(camera, bx, 0.3, bz), B0 = proj(camera, 0, 0.3, 0), dx = (B[0] - B0[0]) * 0.55;
+  const n = $("num"); n.style.opacity = ease((t - 0.3) / 0.4); n.style.transform = `translateX(${dx}px)`;
+  $("nv").textContent = fmt(3600 * easeOut((t - 0.4) / 1.9));
+  const l = $("label"); l.style.opacity = ease((t - 1.9) / 0.5); l.style.transform = `translateX(${-dx * 0.6}px)`;
+  $("kicker").style.opacity = ease(t / 0.5); $("note").style.opacity = ease((t - 2.2) / 0.5);
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

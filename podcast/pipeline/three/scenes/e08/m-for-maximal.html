@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>m-for-maximal</title>
+<!-- Two big chips from straight overhead: the old title lies still, the new one rolls in on edge and rattles flat beside it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kick { left: 130px; top: 50px; }
+  #date { right: 130px; top: 38px; font-size: 46px; color: #f7931a; }
+  #sub { left: 0; width: 1920px; text-align: center; top: 680px; font: 700 37px/1.1 InterTight; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="o kick" id="kick">Amendment to the title</div>
+<div class="o disp" id="date">2019 → 2021</div>
+<div class="o" id="sub">Miners retired September 15, 2022. The tax stayed.</div>
+<script type="module">
+import { THREE, clamp, ease, rnd, show, ready } from "../stage.js";
+import { P, TH, DISPLAY, room, heroChip, decal, motes, fit, lerp } from "./_B-kit.js";
+
+await Promise.all([document.fonts.load("64px TBPTwelve"), document.fonts.load("800 64px InterTight")]);
+const R = 2.9, X0 = 5.25;
+const { scene, camera, composer, lamp } = room({ fov: 34, lampAt: [0, 19, 4], lampTo: [0, 0, 0], angle: 0.72, power: 4.4, rim: 0.3 });
+const dustAt = motes(scene, { at: [0, 0, 0], r: 11, h: 8, n: 160 });
+
+// the printed face of a chip: three words on a dark inlay
+function face(words, cols) {
+  const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d");
+  g.fillStyle = "#191918"; g.beginPath(); g.arc(512, 512, 512, 0, 7); g.fill();
+  g.strokeStyle = cols[3]; g.lineWidth = 7; g.beginPath(); g.arc(512, 512, 478, 0, 7); g.stroke();
+  g.textAlign = "center"; const f = (s) => `${s}px ${DISPLAY}`;
+  fit(g, words[0], 790, 200, f); g.fillStyle = cols[0]; g.fillText(words[0], 512, 400);
+  fit(g, words[1], 900, 140, f); g.fillStyle = cols[1]; g.fillText(words[1], 512, 585);
+  g.font = f(140); g.fillStyle = cols[2]; g.fillText(words[2], 512, 760);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.82, 72), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: 0.55 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = TH * R / 2 + 0.006; m.receiveShadow = true;
+  return m;
+}
+const oldChip = heroChip(scene, "#6d6a62", R, { insertCol: P.coal });
+oldChip.add(face(["Miner", "Extractable", "Value"], ["#b9b4a8", "#8f8b81", "#8f8b81", "#6d6a62"]));
+const neu = heroChip(scene, P.orange, R, { insertCol: P.clay });
+neu.add(face(["Maximal", "Extractable", "Value"], [P.orange, P.paper, P.paper, P.orange]));
+const outer = new THREE.Group(), mid = new THREE.Group(); scene.add(outer); outer.add(mid); mid.add(neu);
+
+// felt print: the arrow between them and the seat the new chip lands on
+decal(scene, 3.6, 1.6, 512, 228, (g) => { g.fillStyle = P.lime; g.textAlign = "center"; g.font = `230px ${DISPLAY}`; g.fillText("→", 256, 190); }, { x: 0, z: 0.05 });
+decal(scene, 8, 8, 512, 512, (g) => {
+  g.strokeStyle = P.lime; g.lineWidth = 3; g.setLineDash([10, 9]); g.beginPath(); g.arc(256, 256, 201, 0, 7); g.stroke();
+}, { x: X0, z: 0, gain: 0.9 });
+
+const $ = (id) => document.getElementById(id);
+function renderAt(t) {
+  // the new chip: one full turn on edge, then down like a spun plate
+  const s = clamp((t - 0.2) / 1.15), q = 1 - Math.pow(1 - s, 1.7), u = clamp((t - 1.35) / 1.05);
+  const al = (Math.PI / 2) * Math.pow(1 - u, 2.6), phi = 2.5 * u + 15 * u * u;
+  outer.position.set(X0 + 2 * Math.PI * R * (1 - q), R * Math.sin(al) + (TH * R / 2) * Math.cos(al), 0);
+  outer.rotation.y = phi; mid.rotation.x = al; neu.rotation.y = -phi + 2 * Math.PI * q;
+  // the old one is eased off toward the edge of the light
+  const w = ease((t - 2.5) / 6);
+  oldChip.position.set(-X0 - 0.55 * w, TH * R / 2, 0.12 * w); oldChip.rotation.y = 0.05 * w;
+  lamp.target.position.set(lerp(-1.5, 3.4, ease((t - 1) / 7.5)), 0, 0.3 * Math.sin(t * 0.5));
+  const p = t / 8.5, roll = 0.014 * Math.sin(t * 0.45);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.position.set(0.25 * Math.sin(t * 0.3), lerp(20.2, 19.3, p), 1.87);
+  camera.lookAt(0.25 * Math.sin(t * 0.3), 0, 1.85);
+  dustAt(t);
+  composer.render();
+  show($("kick"), ease((t - 0.2) / 0.5), 0);
+  show($("date"), ease((t - 0.4) / 0.5), 0);
+  const a = ease((t - 2.6) / 0.7);
+  $("sub").style.opacity = a; $("sub").style.letterSpacing = `${(1 - a) * 0.12}em`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

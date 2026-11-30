@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>r2-score</title>
+<!-- Ep 6 · D the corners. Straight down on a corner between rounds: the stool swings in on its arm under the
+     ropes, the score stamped on its seat, and the widening ring light finds the verdict painted on the canvas.
+     The camera sinks toward it with a slow roll. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, makeStage, ready } from "../stage.js";
+import { P, tex, redraw, fit, printMat, mat, motes, floor, rope, V, post, back, RoundedBoxGeometry } from "./_D-kit.js";
+
+const spec = { kicker: "Round 2 · Show Me the Proof", value: 10, prefix: "ZK ", suffix: "–9",
+  label: "Round to the zero-knowledge corner", note: "Its proofs were live while the other corner's were a promise." };
+
+const { scene, camera, composer, renderer } = makeStage({ fov: 30, shift: 0, bloom: [0.3, 0.5, 0.8] });
+scene.background = new THREE.Color("#060607");
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight("#8a8f9c", "#201014", 0.22));
+const key = new THREE.SpotLight("#fff8ea", 0, 0, 0.1, 0.5, 0);
+key.position.set(1.5, 30, 2.5); key.target.position.set(-1, 0, -1); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.001; key.shadow.radius = 4; key.shadow.camera.near = 5; key.shadow.camera.far = 50;
+scene.add(key, key.target);
+const rim = new THREE.PointLight(P.crimson, 2.5, 0, 0); rim.position.set(-14, 3, -9); scene.add(rim);
+floor(scene, { y: 0, color: "#55575b", shadow: true, rep: 30 });
+const drift = motes(scene, 300, [22, 6, 14], [0, 7, 0], 0.06);
+
+// the corner: post top-left, ropes away along the top and down the side
+const CX = -8.3, CZ = -4.5;
+post(scene, CX, CZ, 0, 5.4, 0.3);
+[1.3, 2.5, 3.7, 4.9].forEach((y, i) => {
+  const c = i % 2 ? P.crimson : P.paper;
+  rope(scene, [V(CX, y, CZ), V(30, y, CZ)], { r: 0.1, color: c, segs: 4, shadow: true });
+  rope(scene, [V(CX, y, CZ), V(CX, y, 30)], { r: 0.1, color: c, segs: 4, shadow: true });
+  const tb = new THREE.Mesh(new RoundedBoxGeometry(1.2, 0.9, 1.2, 3, 0.3), mat(i % 2 ? "#b3203a" : "#1c1c1f"));
+  tb.position.set(CX + 0.35, y, CZ + 0.35); tb.rotation.y = Math.PI / 4; scene.add(tb);
+});
+// bucket and sponge by the post
+const bucket = new THREE.Group();
+bucket.add(new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.0, 1.8, 40, 1, true), mat("#a3a8b0", { roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide })));
+const water = new THREE.Mesh(new THREE.CircleGeometry(1.15, 40), mat("#46525c", { roughness: 0.08, metalness: 0.4, emissive: "#1a2228" }));
+water.rotation.x = -Math.PI / 2; water.position.y = 0.45; bucket.add(water);
+bucket.position.set(-7.0, 0.9, 4.2); bucket.traverse((o) => { o.castShadow = true; }); scene.add(bucket);
+const sponge = new THREE.Mesh(new RoundedBoxGeometry(1.3, 0.5, 0.9, 3, 0.18), mat("#d8a23a", { roughness: 1 }));
+sponge.position.set(-4.9, 0.25, 4.6); sponge.rotation.y = 0.5; sponge.castShadow = true; scene.add(sponge);
+
+// the stool on its swing arm
+const SX = -3.9, SZ = -1.2, SR = 2.7;
+const arm = new THREE.Group(); arm.position.set(CX, 0, CZ); scene.add(arm);
+const dx = SX - CX, dz = SZ - CZ, len = Math.hypot(dx, dz), ang = Math.atan2(dz, dx);
+const hold = new THREE.Group(); hold.rotation.y = -ang; arm.add(hold);
+const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.22, 0.4), mat("#8a8d92", { roughness: 0.35, metalness: 0.8 }));
+bar.position.set(len / 2, 1.35, 0); bar.castShadow = true; hold.add(bar);
+const seatG = new THREE.Group(); seatG.position.set(len, 0, 0); seatG.rotation.y = ang; hold.add(seatG);
+const seat = new THREE.Mesh(new THREE.CylinderGeometry(SR, SR * 0.96, 0.4, 72), mat("#17171a", { roughness: 0.5 }));
+seat.position.y = 1.7; seat.castShadow = true; seatG.add(seat);
+const ringT = new THREE.Mesh(new THREE.TorusGeometry(SR, 0.09, 8, 72), mat("#b9bcc2", { roughness: 0.3, metalness: 0.8 }));
+ringT.rotation.x = Math.PI / 2; ringT.position.y = 1.9; seatG.add(ringT);
+
+let seatTex, decal, built = false, shown = -1;
+const drawSeat = (g, w, h, n) => {
+  g.fillStyle = "#1b1b1e"; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill();
+  g.strokeStyle = P.crimson; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 44, 0, 7); g.stroke();
+  g.textBaseline = "middle"; g.textAlign = "left";
+  const full = spec.prefix + spec.value + spec.suffix;
+  fit(g, full, (p) => `${p}px TBPTwelve`, w * 0.74, 300);
+  let x = w / 2 - g.measureText(full).width / 2;
+  const numW = g.measureText(String(spec.value)).width;
+  g.fillStyle = P.paper; g.fillText(spec.prefix, x, h / 2 + 10); x += g.measureText(spec.prefix).width;
+  g.fillStyle = P.orange; g.textAlign = "right"; g.fillText(String(n), x + numW, h / 2 + 10); g.textAlign = "left"; x += numW;
+  g.fillStyle = P.paper; g.fillText(spec.suffix, x, h / 2 + 10);
+};
+function build() {
+  seatTex = tex(1024, 1024, drawSeat, 0);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(SR - 0.06, 72), printMat(seatTex, { em: 0.75, rough: 0.55, transparent: true }));
+  top.rotation.x = -Math.PI / 2; top.position.y = 1.905; seatG.add(top);
+  // painted on the canvas
+  const S = 150, DW = 8.7, DH = 5.6;
+  const t = tex(DW * S, DH * S, (g, w, h) => {
+    g.textBaseline = "middle";
+    g.fillStyle = P.orange; g.font = "500 46px JetBrainsMono"; g.fillText(spec.kicker.toUpperCase(), 6, 60);
+    g.fillStyle = P.crimson; g.fillRect(6, 112, 150, 8);
+    const words = spec.label.split(" "), l = [words.slice(0, 3).join(" "), words.slice(3).join(" ")];
+    g.fillStyle = "#f5f3ee";
+    let px = 400; for (const s of l) px = Math.min(px, fit(g, s, (p) => `${p}px TBPTwelve`, w - 20, 170));
+    g.font = `${px}px TBPTwelve`;
+    l.forEach((s, i) => g.fillText(s, 2, 230 + i * (px + 22)));
+    let y = 230 + 2 * (px + 22) + 6, line = "";
+    g.fillStyle = "#cfcabd"; g.font = "600 54px InterTight";
+    for (const wd of spec.note.split(" ")) {
+      if (g.measureText(line + wd).width > w - 40) { g.fillText(line.trim(), 6, y); y += 70; line = ""; }
+      line += wd + " ";
+    }
+    g.fillText(line.trim(), 6, y);
+  });
+  decal = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9,
+    emissive: "#ffffff", emissiveMap: t, emissiveIntensity: 0.0 }));
+  decal.rotation.x = -Math.PI / 2; decal.position.set(0.35 + DW / 2, 0.02, -4.0 + DH / 2); decal.receiveShadow = true;
+  scene.add(decal);
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const k = t / 8.5;
+  const h = 28 - 6 * (0.65 * easeOut(t / 3.2) + 0.35 * k), roll = -0.085 + 0.13 * k;
+  camera.position.set(-0.4 + 0.4 * k, h, 0.15 - 0.25 * k);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.lookAt(-0.4 + 0.4 * k, 0, 0.149 - 0.25 * k);
+  drift(t);
+  // light: snaps on over the stool, then opens out across the canvas
+  const on = clamp((t - 0.35) / 0.12) * (t < 0.62 && t > 0.52 ? 0.35 : 1);
+  key.intensity = 3.4 * on;
+  key.angle = 0.11 + 0.25 * ease((t - 0.9) / 1.3) + 0.012 * Math.sin(t * 0.9);
+  decal.material.emissiveIntensity = 0.38 * ease((t - 1.3) / 0.9);
+  decal.material.opacity = 0.25 + 0.75 * ease((t - 1.1) / 0.9);
+  // stool swings in
+  const a = back((t - 0.3) / 0.9);
+  arm.rotation.y = (1 - a) * -1.75 + 0.012 * Math.sin(t * 1.7) * (t > 1.3 ? 1 : 0);
+  // count
+  const n = Math.round(spec.value * ease((t - 1.0) / 0.95));
+  if (n !== shown) { redraw(seatTex, n); shown = n; }
+  water.rotation.z = 0.2 * t; water.position.y = 0.45 + 0.02 * Math.sin(t * 2.2);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

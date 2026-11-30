@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>no-receipt</title>
+<!-- A card crosses the felt from the hand to the squared deck; the sentence is printed on the felt between,
+     and only shows once the lamp swings over it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { P, fonts, table, tex, makeCard, pose, rich, backArt, faceBase, diamond, feltPrint, motes, deckBlock, mono } from "./_A-kit.js";
+await fonts();
+
+const spec = { kicker: "Assessment", text: "Charged between the moment a transaction is sent and the moment it is written into a block.", hot: ["sent", "written"] };
+const { scene, camera, composer, spot, lampAt } = table({ lamp: [-17, 12, -2.6], angle: 0.74, penumbra: 0.7, intensity: 3.3, ambient: 0.22 });
+const drift = motes(scene, 220, [22, 8, 10], [0, 4, -2.5]);
+
+const U = 128, ZC = -1.9;
+const print = feltPrint(scene, 16.4, 4.0, U, (g, w, h) => {
+  mono(g, spec.kicker, 0.2 * U, 0.5 * U, 0.3 * U, P.orange);
+  g.fillStyle = P.lime; g.fillRect(0.2 * U, 0.68 * U, 1.1 * U, 4);
+  rich(g, spec.text, 0.2 * U, 1.56 * U, { size: 0.74 * U, family: "InterTight", weight: 800, maxW: 16.0 * U, lh: 1.17,
+    color: P.paper, hot: spec.hot, hotFamily: "TBPTwelve", spacing: "-1px" });
+}, { emissive: 0 });
+print.position.z = -4.5;
+
+// the lane: a dashed lime rule printed on the felt, and a solid one drawn behind the card
+const lane = feltPrint(scene, 15, 0.2, 64, (g, w, h) => {
+  g.fillStyle = "rgba(198,244,50,.55)"; for (let x = 0; x < w; x += 26) g.fillRect(x, h / 2 - 2, 13, 4);
+}, { emissive: 0.5 });
+lane.position.set(-1.2, 0.005, -1.5);
+const trail = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.07), new THREE.MeshBasicMaterial({ color: P.lime }));
+trail.rotation.x = -Math.PI / 2; trail.position.set(0, 0.008, -1.5); scene.add(trail);
+
+const back = tex(717, 512, backArt);
+const face = tex(717, 512, (g, w, h) => {
+  faceBase(g, w, h);
+  g.fillStyle = P.orange; diamond(g, w / 2, h / 2, h * 0.24); g.fill();
+  g.fillStyle = P.ink; diamond(g, w * 0.1, h * 0.16, h * 0.06); g.fill(); diamond(g, w * 0.9, h * 0.84, h * 0.06); g.fill();
+});
+const card = makeCard({ w: 3.5, h: 2.5, face, back }); scene.add(card);
+const deck = deckBlock({ w: 3.5, d: 2.5, hgt: 0.56, top: back }); deck.position.set(6.6, 0.28, -1.5); scene.add(deck);
+
+function renderAt(t) {
+  const cx = -0.45 + 0.1 * t;
+  camera.position.set(cx, 19.6 - 0.05 * t, ZC + 3.6); camera.lookAt(cx, 0, ZC);
+  const sw = easeOut((t - 0.1) / 2.2);
+  const lx = -17 + 17 * sw + 0.8 * Math.sin((t - 2.3) * 0.7) * clamp((t - 2.3) / 1.5);
+  lampAt(lx, -2.6 + 0.4 * Math.sin(t * 0.5));
+  print.material.emissiveIntensity = 0.3 * ease((t - 1.0) / 1.3);
+  print.material.opacity = 0.25 + 0.75 * ease((t - 0.7) / 1.4);
+
+  let x, y = 0.03, yaw = 0.02 * Math.sin(t * 0.9);
+  if (t < 7.2) x = -6.9 + 10.0 * (t / 7.2);
+  else { const u = ease((t - 7.2) / 1.15); x = 3.1 + 3.5 * u; y = 0.03 + 0.58 * ease(Math.min(1, u * 2.4)); }
+  pose(card, { x, y, z: -1.5, yaw });
+  const x0 = -8.7, x1 = Math.min(x - 1.75, 4.85);
+  trail.scale.x = Math.max(0.001, x1 - x0); trail.position.x = (x0 + x1) / 2;
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

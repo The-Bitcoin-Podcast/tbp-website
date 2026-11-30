@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>adler-right</title>
+<!-- Ep 6 / arena: the banners in the rafters. Three drop and unroll, one per call he got right. The fourth
+     hook holds only a dashed outline where a banner would hang: not built. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { position: absolute; left: 146px; top: 62px; font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #f7931a;
+    text-transform: uppercase; opacity: 0; text-shadow: 0 2px 14px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, makeStage, ready } from "../stage.js";
+import { HEX, col, loadFonts, tex, backdrop, fit, wrap, glow, beam, aim } from "./_E-kit.js";
+
+const spec = { kicker: "Red corner · John Adler's card",
+  text: "Smart contracts first: yes. The interactive proof: yes. A market in fast exits: yes. A permissionless ring: not built.",
+  hot: ["yes.", "not", "built."] };
+await loadFonts();
+document.getElementById("kicker").textContent = spec.kicker;
+const pairs = [...spec.text.matchAll(/([^:.]+:)\s*([^.]+\.)/g)].map((m) => [m[1].trim(), m[2].trim()]);
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.3, 0.6, 0.75] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, [[0, "#050505"], [0.6, "#040404"], [1, "#0b0908"]]);
+camera.setViewOffset(1920, 1080, 0, 160, 1920, 1080);
+
+const BW = 5.6, BH = 7.74, TOP = 3 + BH / 2, TW = 960, TH = 1326;
+function bannerTex(claim, verdict, built) {
+  return tex(TW, TH, (g) => {
+    if (built) {
+      const l = g.createLinearGradient(0, 0, 0, TH); l.addColorStop(0, "#24221f"); l.addColorStop(1, "#151413");
+      g.fillStyle = l; g.fillRect(0, 0, TW, TH);
+      for (let y = 0; y < TH; y += 4) { g.fillStyle = "rgba(0,0,0,.13)"; g.fillRect(0, y, TW, 1.5); }
+      g.fillStyle = HEX.crimson; g.fillRect(0, 0, TW, 30); g.fillRect(0, TH - 12, TW, 12);
+      g.fillStyle = "#0a0a0a"; g.fillRect(0, 30, TW, 6);
+    } else { g.fillStyle = "#000"; g.fillRect(0, 0, TW, TH); }
+    g.textBaseline = "alphabetic"; g.textAlign = "left";
+    let cs = 106; for (; cs > 80; cs -= 2) { g.font = `800 ${cs}px InterTight`; if (wrap(g, claim, TW - 104).length <= 2) break; }
+    g.fillStyle = HEX.paper;
+    wrap(g, claim, TW - 104).forEach((ln, i) => g.fillText(ln, 56, 226 + i * 120));
+    const vs = verdict.split(" ");
+    let s = 330; for (const w of vs) s = Math.min(s, fit(g, w, "TBPTwelve", "", 330, TW - 136));
+    g.font = `${s}px TBPTwelve`; g.fillStyle = HEX.orange;
+    vs.forEach((w, i) => g.fillText(w, 68, TH - 120 - (vs.length - 1 - i) * s * 0.98));
+  });
+}
+const VS = `varying vec2 vUv; varying float vSh; uniform float uT; uniform float uPh;
+  void main(){ vUv = uv; float hang = 1.0 - uv.y; vec3 p = position;
+    float w = hang * 5.0 + uT * 1.3 + uPh;
+    p.z += (sin(w) * 0.17 + sin(position.x * 1.1 + uT * 0.9 + uPh * 2.0) * 0.06) * hang;
+    p.x += sin(uT * 0.6 + uPh) * 0.09 * hang;
+    vSh = cos(w) * hang;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+const banners = pairs.map(([claim, verdict], i) => {
+  const built = !/not/.test(verdict), x = (i - 1.5) * 6.4, ph = i * 1.9;
+  const grp = new THREE.Group(); grp.position.set(x, 0, 0); scene.add(grp);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: bannerTex(claim, verdict, built) }, uT: { value: 0 }, uPh: { value: ph }, uRev: { value: 0 }, uA: { value: 0 }, uCr: { value: col(HEX.crimson) } },
+    vertexShader: built ? VS : `varying vec2 vUv; varying float vSh; uniform float uT; uniform float uPh;
+      void main(){ vUv = uv; vSh = 0.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: built
+      ? `uniform sampler2D map; uniform float uRev; varying vec2 vUv; varying float vSh;
+         void main(){ float hang = 1.0 - vUv.y; if (hang > uRev) discard;
+           vec3 c = texture2D(map, vUv).rgb * (0.86 + 0.3 * vSh) * (0.8 + 0.2 * vUv.y + 0.25 * smoothstep(0.06, 0.0, uRev - hang));
+           gl_FragColor = vec4(c, 1.0); }`
+      : `uniform sampler2D map; uniform float uRev; uniform float uA; uniform float uT; uniform vec3 uCr; varying vec2 vUv;
+         void main(){ vec2 p = vUv * vec2(${BW.toFixed(2)}, ${BH.toFixed(2)}); vec2 e = min(p, vec2(${BW.toFixed(2)}, ${BH.toFixed(2)}) - p);
+           float onx = step(e.y, e.x);                               // 1 = nearest a top/bottom edge
+           float s = mix(p.y, p.x, onx);
+           float b = smoothstep(0.075, 0.045, min(e.x, e.y)) * step(0.5, fract(s * 1.6 - uT * 0.22));
+           float drawn = step(1.0 - vUv.y, uRev * 1.02);
+           vec3 c = uCr * b * drawn * 0.95 + texture2D(map, vUv).rgb * uA + uCr * 0.035 * drawn * (0.6 + 0.4 * sin(uT * 1.4));
+           gl_FragColor = vec4(c, 1.0); }`,
+    side: THREE.DoubleSide, transparent: !built, blending: built ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: built,
+  });
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH, 10, 28), mat); cloth.position.y = 3; grp.add(cloth);
+  const poleM = new THREE.MeshBasicMaterial({ color: "#4a463f" });
+  const pg = new THREE.CylinderGeometry(0.09, 0.09, BW + 0.5, 10); pg.rotateZ(Math.PI / 2);
+  const pole = new THREE.Mesh(pg, poleM); pole.position.y = TOP + 0.02; grp.add(pole);
+  const cg = new THREE.BufferGeometry(); cg.setAttribute("position", new THREE.Float32BufferAttribute(
+    [-BW / 2 + 0.3, TOP, 0, -BW / 2 + 0.8, TOP + 9, -1, BW / 2 - 0.3, TOP, 0, BW / 2 - 0.8, TOP + 9, -1], 3));
+  grp.add(new THREE.LineSegments(cg, new THREE.LineBasicMaterial({ color: "#3a3833" })));
+  let roll = null;
+  if (built) { const rg = new THREE.CylinderGeometry(0.16, 0.16, BW + 0.3, 12); rg.rotateZ(Math.PI / 2);
+    roll = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: "#2b2926" })); grp.add(roll); }
+  return { mat, roll, built, ph, t0: 0.25 + i * 0.42 };
+});
+
+// what's behind: more rafters, far house lights, two slow beams
+const tm = new THREE.MeshBasicMaterial({ color: "#161514" });
+for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(160, 0.45, 0.45), tm); b.position.set(0, 9 + k * 2.2, -14 - k * 13); scene.add(b);
+  const b2 = b.clone(); b2.position.y += 1.3; scene.add(b2); }
+const far = [];
+for (let i = 0; i < 60; i++) {
+  const hue = rnd(i, 1) < 0.16 ? HEX.crimson : rnd(i, 1) < 0.3 ? HEX.orange : HEX.paper;
+  const s = glow(hue, 1.4 + rnd(i, 2) * 2.4, 0.2);
+  s.position.set((rnd(i, 3) - 0.5) * 150, -19 + Math.floor(rnd(i, 4) * 6) * 3.4 + rnd(i, 7) * 0.5, -45 - rnd(i, 5) * 40); scene.add(s); far.push(s);
+}
+const b1 = beam(HEX.crimson, { r0: 0.03, power: 2.4, end: 1 }), b2 = beam("#fff0dc", { r0: 0.03, power: 2.4, end: 1 });
+scene.add(b1, b2);
+const A1 = new THREE.Vector3(-46, 10, -30), A2 = new THREE.Vector3(48, 11, -38), T1 = new THREE.Vector3(), T2 = new THREE.Vector3();
+
+function renderAt(t) {
+  for (const b of banners) {
+    const rev = b.built ? easeOut((t - b.t0) / 0.95) : ease((t - b.t0) / 0.8);
+    b.mat.uniforms.uT.value = t; b.mat.uniforms.uRev.value = rev;
+    if (b.built) {
+      const w = rev * 5.0 + t * 1.3 + b.ph;
+      b.roll.position.set(Math.sin(t * 0.6 + b.ph) * 0.09 * rev, TOP - rev * BH, Math.sin(w) * 0.17 * rev + 0.05);
+      b.roll.rotation.x = -rev * 24;
+    } else b.mat.uniforms.uA.value = ease((t - b.t0 - 0.35) / 0.6);
+  }
+  far.forEach((s, i) => { s.material.opacity = 0.1 + 0.16 * (0.5 + 0.5 * Math.sin(t * (0.6 + rnd(i, 6)) + i * 2.1)); });
+  T1.set(-16 + 9 * Math.sin(t * 0.3), -22, -24); T2.set(14 + 8 * Math.sin(t * 0.26 + 2), -22, -30);
+  aim(b1, A1, T1, 5); aim(b2, A2, T2, 5.5);
+  b1.material.uniforms.uOp.value = 0.07; b2.material.uniforms.uOp.value = 0.035; b1.material.uniforms.uT.value = t; b2.material.uniforms.uT.value = t;
+  const cx = -1.3 + 0.306 * t;
+  camera.position.set(cx, -4 + 0.04 * t, 30 - 0.08 * t);
+  camera.lookAt(cx * 0.25, 3, 0);
+  composer.render();
+  document.getElementById("kicker").style.opacity = ease((t - 0.2) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

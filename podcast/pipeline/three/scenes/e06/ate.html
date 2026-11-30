@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ate</title>
+<!-- The last bill of the night, made of separate sheets, one word each: they come down through the lamplight,
+     turning, and stick to the wall. Torn scraps keep falling afterwards. Camera rises slowly. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, U, SANS, DISP, stageB, paper, distress, typeset, fitSize, label, tornPath, bill, rig, haze, brickWall } from "./_B-kit.js";
+
+const spec = { kicker: "Then / Now", date: "2019 → 2026", rows: [["Rollups", "ate"], ["Ethereum's", "traffic."]],
+  sub: "Its fee income fell with it. Ethereum wants some of that back." };
+
+const { scene, camera, composer } = stageB();
+const { spot } = rig(scene, { amb: 0.2, pos: [3, 9, 8], at: [0, 0, 0], power: 3.9, angle: 0.62, pen: 0.8 });
+const sheets = [], scraps = [];
+let built = false;
+
+function build() {
+  brickWall(scene, { seed: 16 });
+  const mg = document.createElement("canvas").getContext("2d");
+  const SH = 1.46, PAD = 0.26, GAP = 0.14, MAXW = 9.3;
+  // one size for all four words, set by the longer row
+  mg.font = "100px TBPTwelve";
+  const wAt100 = (s) => mg.measureText(s).width;
+  const rowW = (r) => r.reduce((a, s) => a + wAt100(s), 0);
+  const size = Math.min(236, Math.floor(100 * (MAXW - GAP - 4 * PAD) * U / Math.max(...spec.rows.map(rowW))));
+  let n = 0;
+  spec.rows.forEach((row, ri) => {
+    const ws = row.map((s) => wAt100(s) * size / 100 / U + 2 * PAD);
+    const total = ws.reduce((a, b) => a + b, 0) + GAP * (row.length - 1);
+    let x = -total / 2;
+    row.forEach((word, wi) => {
+      const hot = word === "ate", wu = ws[wi];
+      const b = bill(wu, SH, (g, w, h) => {
+        g.clearRect(0, 0, w, h); g.save(); tornPath(g, w, h, { m: 6, amp: 4, step: 30, seed: 60 + n }); g.clip();
+        paper(g, w, h, hot ? { base: P.orange, age: 0.45, seed: n, folds: 0 } : { age: 0.5, seed: n + 3, folds: 0 });
+        typeset(g, word, { x: PAD * U, y: (h - size) / 2 + size * 0.04, size, color: P.ink });
+        distress(g, w, h, hot ? P.orange : P.paper, 500, n + 2); g.restore();
+      }, { alpha: true });
+      scene.add(b);
+      sheets.push({ m: b, x: x + wu / 2, y: 0.98 - ri * (SH + 0.1), tilt: (rnd(n, 4) - 0.5) * 0.045, land: 0.95 + n * 0.34, n });
+      x += wu + GAP; n++;
+    });
+  });
+  const strip = (wu, hu, y, land, draw, tilt) => {
+    const b = bill(wu, hu, draw); scene.add(b);
+    sheets.push({ m: b, x: 0, y, tilt, land, n: n++ });
+  };
+  strip(4.6, 0.46, 2.07, 0.6, (g, w, h) => {
+    paper(g, w, h, { base: "#1a1917", dark: true, age: 0.4, seed: 5, folds: 0 });
+    label(g, spec.kicker, 30, h * 0.5 + 15, { size: 42, color: P.orange, weight: "700" });
+    label(g, spec.date, w - 30, h * 0.5 + 15, { size: 42, color: P.paper, weight: "600", align: "right" });
+    g.fillStyle = P.crimson; g.fillRect(w * 0.44, h * 0.5 - 3, w * 0.1, 6);
+  }, 0.006);
+  strip(7.6, 0.56, -1.86, 2.3, (g, w, h) => {
+    paper(g, w, h, { age: 0.45, seed: 8, folds: 0 });
+    const s = fitSize(g, [spec.sub], { font: SANS, weight: "700", maxW: w - 70, max: 48 });
+    typeset(g, spec.sub, { x: 35, y: (h - s) / 2 + 2, size: s, font: SANS, weight: "700", maxW: w - 70, align: "center" });
+  }, -0.005);
+
+  // scraps that keep coming down through the light
+  for (let i = 0; i < 34; i++) {
+    const s = 0.08 + 0.13 * rnd(i, 1);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s * (0.6 + 0.8 * rnd(i, 2))),
+      new THREE.MeshStandardMaterial({ color: rnd(i, 3) > 0.8 ? P.orange : rnd(i, 3) > 0.68 ? P.crimson : "#d8d4c8", roughness: 1, side: THREE.DoubleSide }));
+    scene.add(m); scraps.push(m);
+  }
+  const shaft = haze(scene, 15, 5, 0.045); shaft.aim(new THREE.Vector3(3, 9, 8), new THREE.Vector3(0, -3, 0.5));
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  sheets.forEach((s) => {
+    const p = clamp((t - (s.land - 1.15)) / 1.15), f = 1 - p, k = s.n;
+    s.m.visible = p > 0;
+    const flutter = Math.sin(p * 7 + k * 2.3);
+    s.m.position.set(s.x + 1.5 * f * flutter + 0.8 * f * (k % 2 ? 1 : -1), s.y + 7.5 * Math.pow(f, 1.4), 0.035 + k * 0.002 + 3.2 * f);
+    s.m.rotation.set(1.9 * f * Math.cos(p * 5 + k), 0.9 * f * flutter, s.tilt + 0.7 * f * Math.sin(p * 4 + k * 1.7));
+  });
+  scraps.forEach((m, i) => {
+    const sp = 0.55 + 0.6 * rnd(i, 5), ph = rnd(i, 6) * 13;
+    const yy = 6 - ((t * sp + ph) % 13);
+    m.position.set((rnd(i, 7) - 0.5) * 15 + 0.5 * Math.sin(t * (0.8 + rnd(i, 8)) + i), yy, 1.2 + 4.5 * rnd(i, 9));
+    m.rotation.set(t * (1 + 2 * rnd(i, 10)) + i, t * (0.7 + 1.5 * rnd(i, 11)), i);
+  });
+  spot.target.position.set(0.5 * Math.sin(t * 0.5), 0.2 * Math.sin(t * 0.4), 0);
+  camera.position.set(0.7 - 0.06 * t, -1.1 + 0.15 * t, 10.9 - 0.08 * t);
+  camera.lookAt(0, 0.03, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

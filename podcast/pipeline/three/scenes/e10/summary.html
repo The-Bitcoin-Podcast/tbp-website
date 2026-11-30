@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>summary</title>
+<!-- The drying room, end to end: the camera runs down nine lines of hung proofs, one for each year, and stops at the last broadside on the end wall. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, tex, paper, fit, wrap, type, label, salt, greek, crop, woodTex, slab, makeSheet, hang, motes, fadeIn } from "./_C-kit.js";
+
+const spec = { kicker: "Nine years of release notes", date: "August 2017 → November 2026", headline: ["No company. No token.", "No usage numbers."],
+  sub: "A server that belongs to whoever runs it, including on the night it breaks." };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.35, key: 2.5, keyPos: [-5, 9, 14], rim: 0.4 });
+scene.fog = new THREE.Fog(0x0b0a09, 5, 44);
+const wallM = slab(woodTex(4, [64, 50, 41], 5), 80, 40, { wall: true, z: -3, color: "#d8d0c8" }); wallM.rotation.z = Math.PI / 2; wallM.material.fog = false; scene.add(wallM);
+const floor = slab(woodTex(8, [30, 23, 19], 6), 80, 200, { y: -6.2, z: 50 }); scene.add(floor);
+const drift = motes(scene, 220, [26, 12, 12]);
+const ropeMat = new THREE.MeshLambertMaterial({ color: "#b9a37c" });
+let last, hung = [];
+
+function build() {
+  const W = 1640, H = 700, [c, g] = paper(W, H, { seed: 22 });
+  crop(g, W, H);
+  g.fillStyle = K.orange; g.fillRect(84, 84, 54, 6);
+  label(g, spec.kicker, 156, 97, { size: 30 });
+  label(g, spec.date, W - 84, 97, { size: 30, align: "right", color: "rgba(15,15,15,.75)" });
+  const s = fit(g, spec.headline, "TBPTwelve", W - 170, 170), y1 = 140 + s * 0.82;
+  type(g, spec.headline, { x: 80, y: y1, size: s, lh: 1.03 });
+  const y2 = y1 + s * 1.03 + 52; g.fillStyle = K.teal; g.fillRect(84, y2 - 12, W - 168, 3);
+  const lines = wrap(g, spec.sub, "700 41px InterTight", W - 170);
+  type(g, lines, { x: 84, y: y2 + 50, size: 41, lh: 1.22, family: "InterTight", weight: "700", color: "rgba(15,15,15,.92)" });
+  salt(g, W, H);
+  last = makeSheet(W / 100, H / 100, tex(c), null, { sx: 24, sy: 16 });
+  last.userData.mf.fog = false; last.position.set(0, 4.72 - H / 200, 0); scene.add(last);
+  const bat = new THREE.Mesh(new THREE.BoxGeometry(W / 100 + 0.5, 0.36, 0.22), new THREE.MeshLambertMaterial({ map: woodTex(1, [120, 84, 56], 2), fog: false })); bat.position.set(0, H / 200 + 0.1, 0.05); last.add(bat);
+  for (const x of [-6.4, 6.4]) { const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 6, 5), new THREE.MeshLambertMaterial({ color: "#b9a37c", fog: false })); cord.position.set(x * 0.72, H / 200 + 3.1, 0); cord.rotation.z = x > 0 ? 0.3 : -0.3; last.add(cord); }
+  // nine lines of proofs between here and there
+  const maps = [0, 1, 2].map((i) => { const [pc, pg] = paper(300, 390, { tone: ["#d6cfbf", "#c9c2b2", "#ded8ca"][i], seed: 110 + i }); pg.fillStyle = "rgba(15,15,15,.7)"; pg.fillRect(28, 34, 120 + i * 30, 22); greek(pg, 28, 84, 244, 13, 21, "rgba(15,15,15,.5)", i + 2, 7); return tex(pc); });
+  const geo = new THREE.PlaneGeometry(4.3, 5.6);
+  for (const x of [-9.3, 9.3]) { const piv = new THREE.Group(); piv.position.set(x, 4.9, 4.5); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: maps[x > 0 ? 1 : 2], side: THREE.DoubleSide, color: "#8d8779", fog: false })); m.position.y = -2.85; piv.add(m); piv.userData = { ph: x, z: -99 }; scene.add(piv); hung.push(piv); }
+  for (let k = 0; k < 9; k++) {
+    const z = 25.5 + 6 * k, gap = (rnd(k, 3) - 0.5) * 2.2;
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 50, 5), ropeMat); r.rotation.z = Math.PI / 2; r.position.set(0, 4.95, z); scene.add(r);
+    for (let j = -4; j <= 3; j++) {
+      const x = gap + (j + 0.5) * 4.75 + (j >= 0 ? 0.9 : -0.9);
+      const piv = new THREE.Group(); piv.position.set(x, 4.9, z);
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: maps[(k + j + 8) % 3], side: THREE.DoubleSide })); m.position.y = -2.85; piv.add(m);
+      piv.userData = { ph: rnd(k * 9 + j, 5) * 6.28, z }; scene.add(piv); hung.push(piv);
+    }
+  }
+}
+
+function renderAt(t) {
+  if (!last) build();
+  fadeIn(t, 0.3);
+  const run = 64 * Math.exp(-1.8 * t), zc = 20.25 + run;
+  hung.forEach((p) => {   // each sheet lifts in the wake as the camera goes by
+    const d = zc - p.userData.z, wake = Math.exp(-Math.pow((d + 1.5) / 4, 2));
+    p.rotation.x = 0.05 * Math.sin(1.4 * t + p.userData.ph) + 0.5 * wake; p.rotation.z = 0.02 * Math.sin(1.1 * t + p.userData.ph * 2);
+    p.visible = d > -3;
+  });
+  hang(last, 0.018 * Math.sin(1.2 * t) - 0.05 * Math.exp(-1.5 * Math.max(0, t - 1.6)) * Math.sin(5 * t), t, 0.022);
+  drift(t, [0.35, 0.05, 0.1]);
+  camera.position.set(0.45 * Math.sin(0.33 * t) + 0.5 * Math.exp(-1.2 * t), 0.25 - 0.02 * t, zc);
+  camera.lookAt(0.12 * Math.sin(0.33 * t), 0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

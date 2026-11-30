@@ -71,12 +71,16 @@ broll:
   # ---- Clerk's Notice: Application 300
   docket:
     kind: three
-    scene: headline
+    scene: e09/docket
     hold: 8
-    kicker: "Notice of hearing"
-    date: "Site: Bitcoin · Applicant: Paul Sztorc"
-    headline: "Application 300: Drivechain"
-    sub: "First submitted November 24, 2015"
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Notice of hearing"
+    # date: "Site: Bitcoin · Applicant: Paul Sztorc"
+    # headline: "Application 300: Drivechain"
+    # sub: "First submitted November 24, 2015"
   truthcoin-post:
     kind: page
     capture: "https://www.truthcoin.info/blog/drivechain/"
@@ -85,15 +89,19 @@ broll:
     leap: ["Drivechain", "sidechains", "altcoins"]
   eleven-years:
     kind: three
-    scene: stat
+    scene: e09/eleven-years
     hold: 8
-    kicker: "On the agenda since November 2015"
-    value: 11
-    prefix: ""
-    suffix: " years"
-    decimals: 0
-    label: "Never approved. Never formally refused."
-    note: "BIP 300 status, November 2026: Draft"
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "On the agenda since November 2015"
+    # value: 11
+    # prefix: ""
+    # suffix: " years"
+    # decimals: 0
+    # label: "Never approved. Never formally refused."
+    # note: "BIP 300 status, November 2026: Draft"
   hio158-page:
     kind: page
     capture: "https://thebitcoinpodcast.com/episodes/hio/158-paul-sztorc-of-layertwo-labs-drivechains-scaling"
@@ -102,70 +110,102 @@ broll:
     leap: ["Sztorc", "Drivechains", "Bitcoin"]
   winning-l2:
     kind: three
-    scene: quote
+    scene: e09/winning-l2
     hold: 8
-    kicker: "The forecast · Paul Sztorc, Hashing It Out #158"
-    text: "“…the winning L2 out of them all.”"
-    hot: ["winning"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The forecast · Paul Sztorc, Hashing It Out #158"
+    # text: "“…the winning L2 out of them all.”"
+    # hot: ["winning"]
+    # mark: true
   order-of-business:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "Order of business"
-    date: "1 · The applicant's case   2 · Three objections   3 · The vote   4 · Site visit"
-    headline: "Then: what got built next door, without asking."
-    sub: ""
+    scene: e09/order-of-business
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Order of business"
+    # date: "1 · The applicant's case   2 · Three objections   3 · The vote   4 · Site visit"
+    # headline: "Then: what got built next door, without asking."
+    # sub: ""
   roll-call:
     kind: three
-    scene: headline
+    scene: e09/roll-call
     hold: 8
-    kicker: "From The Bitcoin Podcast archive"
-    date: "Episode 9"
-    headline: "TBP's: Then to Now"
-    sub: "Your clerk will read the record."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "From The Bitcoin Podcast archive"
+    # date: "Episode 9"
+    # headline: "TBP's: Then to Now"
+    # sub: "Your clerk will read the record."
 
   # ---- Item One: The Plans
   sidechains-2014:
     kind: three
-    scene: headline
+    scene: e09/sidechains-2014
     hold: 8
-    kicker: "Background, for the record"
-    date: "October 22, 2014 · nine authors"
-    headline: "“Enabling Blockchain Innovations with Pegged Sidechains”"
-    sub: "Several of the authors founded Blockstream."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Background, for the record"
+    # date: "October 22, 2014 · nine authors"
+    # headline: "“Enabling Blockchain Innovations with Pegged Sidechains”"
+    # sub: "Several of the authors founded Blockstream."
   two-way-peg:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "The two-way peg"
-    text: "Lock a bitcoin here. An equal coin appears over there. Lock that one, and the original is released."
-    hot: ["Lock", "released."]
-    mark: false
+    scene: e09/two-way-peg
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The two-way peg"
+    # text: "Lock a bitcoin here. An equal coin appears over there. Lock that one, and the original is released."
+    # hot: ["Lock", "released."]
+    # mark: false
   way-back:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "The hard part"
-    text: "Bitcoin cannot see another chain. Somebody has to tell it a withdrawal is honest."
-    hot: ["Somebody"]
-    mark: false
+    scene: e09/way-back
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The hard part"
+    # text: "Bitcoin cannot see another chain. Somebody has to tell it a withdrawal is honest."
+    # hot: ["Somebody"]
+    # mark: false
   two-documents:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "The plans, in two documents"
-    date: "BIP 300 · assigned Aug 14, 2017     BIP 301 · assigned July 23, 2019"
-    headline: "“Hashrate Escrows” and “Blind Merged Mining”"
-    sub: "Status of both, November 2026: Draft"
+    scene: e09/two-documents
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "The plans, in two documents"
+    # date: "BIP 300 · assigned Aug 14, 2017     BIP 301 · assigned July 23, 2019"
+    # headline: "“Hashrate Escrows” and “Blind Merged Mining”"
+    # sub: "Status of both, November 2026: Draft"
   one-pot:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "BIP 300"
-    text: "One pot of coins per sidechain, held on Bitcoin. Bitcoin's own rules do not change."
-    hot: ["One pot", "do not change."]
-    mark: false
+    scene: e09/one-pot
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "BIP 300"
+    # text: "One pot of coins per sidechain, held on Bitcoin. Bitcoin's own rules do not change."
+    # hot: ["One pot", "do not change."]
+    # mark: false
   bip301-code:
     kind: code
     hold: 14
@@ -176,22 +216,30 @@ broll:
     tag: "Sztorc, CryptAxe · assigned 2019"
   nine-words:
     kind: three
-    scene: quote
+    scene: e09/nine-words
     hold: 8
-    kicker: "Drivechain in ten words or fewer · Paul Sztorc, Hashing It Out #158"
-    text: "“When devs compete, users win. Fees align miners' incentives.”"
-    hot: ["compete,", "Fees"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Drivechain in ten words or fewer · Paul Sztorc, Hashing It Out #158"
+    # text: "“When devs compete, users win. Fees align miners' incentives.”"
+    # hot: ["compete,", "Fees"]
+    # mark: true
 
   # ---- Item Two: The Escrow
   who-signs:
     kind: three
-    scene: headline
-    hold: 6
-    kicker: "Item two"
-    date: "The escrow"
-    headline: "Who approves a withdrawal?"
-    sub: ""
+    scene: e09/who-signs
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "Item two"
+    # date: "The escrow"
+    # headline: "Who approves a withdrawal?"
+    # sub: ""
   bip300-code:
     kind: code
     hold: 14
@@ -202,47 +250,67 @@ broll:
     tag: "Sztorc, CryptAxe · assigned 2017"
   fast-lane:
     kind: three
-    scene: quote
+    scene: e09/fast-lane
     hold: 8
-    kicker: "For anyone in a hurry"
-    text: "Swap with somebody already on the other side. Leave the slow lane for final settlement."
-    hot: ["Swap", "slow lane"]
-    mark: false
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "For anyone in a hurry"
+    # text: "Swap with somebody already on the other side. Leave the slow lane for final settlement."
+    # hot: ["Swap", "slow lane"]
+    # mark: false
   security-budget:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "The applicant's central argument"
-    date: "Bitcoin's security budget"
-    headline: "What pays the miners as the new coins run down?"
-    sub: "His answer: fees from second layers."
+    scene: e09/security-budget
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "The applicant's central argument"
+    # date: "Bitcoin's security budget"
+    # headline: "What pays the miners as the new coins run down?"
+    # sub: "His answer: fees from second layers."
   fees-oct-2023:
     kind: three
-    scene: thennow
-    hold: 10
-    kicker: "Fees per day, as read out in the interview (7-day averages, autumn 2023)"
-    then: { value: 522, prefix: "$", suffix: "K", label: "Bitcoin" }
-    now: { value: 2.3, prefix: "$", suffix: "M", label: "Ethereum" }
-    scale: log
-    note: "DefiLlama, October 2023 averages: Bitcoin $678K, Ethereum $3.08M"
+    scene: e09/fees-oct-2023
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Fees per day, as read out in the interview (7-day averages, autumn 2023)"
+    # then: { value: 522, prefix: "$", suffix: "K", label: "Bitcoin" }
+    # now: { value: 2.3, prefix: "$", suffix: "M", label: "Ethereum" }
+    # scale: log
+    # note: "DefiLlama, October 2023 averages: Bitcoin $678K, Ethereum $3.08M"
   golden-goose:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Why miners would behave · Paul Sztorc's argument"
-    text: "A steady share of a large stream of fees is worth more than emptying the pot once."
-    hot: ["steady", "once."]
-    mark: false
+    scene: e09/golden-goose
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Why miners would behave · Paul Sztorc's argument"
+    # text: "A steady share of a large stream of fees is worth more than emptying the pot once."
+    # hot: ["steady", "once."]
+    # mark: false
 
   # ---- First Objection: The Miners Hold the Keys
   floor-open:
     kind: three
-    scene: headline
+    scene: e09/floor-open
     hold: 8
-    kicker: "The floor is open"
-    date: "First objection · Robin Linus, Hashing It Out #154, January 2024"
-    headline: "The miners hold the keys."
-    sub: ""
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The floor is open"
+    # date: "First objection · Robin Linus, Hashing It Out #154, January 2024"
+    # headline: "The miners hold the keys."
+    # sub: ""
   todd-post:
     kind: page
     capture: "https://petertodd.org/2023/drivechains"
@@ -251,96 +319,140 @@ broll:
     leap: ["Drivechains", "Detailed", "Analysis"]
   no-challenge:
     kind: three
-    scene: quote
+    scene: e09/no-challenge
     hold: 8
-    kicker: "Peter Todd · October 13, 2023"
-    text: "“In the drivechain model, miners absolutely can steal funds.”"
-    hot: ["absolutely"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Peter Todd · October 13, 2023"
+    # text: "“In the drivechain model, miners absolutely can steal funds.”"
+    # hot: ["absolutely"]
+    # mark: true
   applicant-reply-1:
     kind: three
-    scene: quote
-    hold: 12
-    kicker: "The applicant's reply"
-    text: "A majority of miners can already censor any second layer. This design admits it, and makes theft slow and public."
-    hot: ["already", "slow and public."]
-    mark: false
+    scene: e09/applicant-reply-1
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "The applicant's reply"
+    # text: "A majority of miners can already censor any second layer. This design admits it, and makes theft slow and public."
+    # hot: ["already", "slow and public."]
+    # mark: false
   linus-concedes:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Robin Linus · on a six-month miner cartel"
-    text: "“…we basically cannot do anything about it.”"
-    hot: ["cannot"]
-    mark: true
+    scene: e09/linus-concedes
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Robin Linus · on a six-month miner cartel"
+    # text: "“…we basically cannot do anything about it.”"
+    # hot: ["cannot"]
+    # mark: true
 
   # ---- Second Objection: What Miners Are For
   job-description:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "Second objection"
-    date: "The incentives"
-    headline: "Miners would vote on where other people's money goes."
-    sub: "Today: order the transactions, collect the fees."
+    scene: e09/job-description
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Second objection"
+    # date: "The incentives"
+    # headline: "Miners would vote on where other people's money goes."
+    # sub: "Today: order the transactions, collect the fees."
   todd-scale:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Peter Todd · October 13, 2023"
-    text: "“…an obvious economy of scale that will significantly centralize mining.”"
-    hot: ["centralize"]
-    mark: true
+    scene: e09/todd-scale
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Peter Todd · October 13, 2023"
+    # text: "“…an obvious economy of scale that will significantly centralize mining.”"
+    # hot: ["centralize"]
+    # mark: true
   todd-prize:
     kind: three
-    scene: quote
+    scene: e09/todd-prize
     hold: 8
-    kicker: "Peter Todd · October 13, 2023"
-    text: "“We do not want there to be more incentives to 51% attack!”"
-    hot: ["51%"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Peter Todd · October 13, 2023"
+    # text: "“We do not want there to be more incentives to 51% attack!”"
+    # hot: ["51%"]
+    # mark: true
   todd-trivial:
     kind: three
-    scene: quote
+    scene: e09/todd-trivial
     hold: 8
-    kicker: "Peter Todd · on the promised fee income"
-    text: "“…no reason to expect … anything more than trivial fees.”"
-    hot: ["trivial"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Peter Todd · on the promised fee income"
+    # text: "“…no reason to expect … anything more than trivial fees.”"
+    # hot: ["trivial"]
+    # mark: true
   applicant-reply-2:
     kind: three
-    scene: quote
-    hold: 12
-    kicker: "The applicant's reply"
-    text: "Mining is already a business of scale: machines, cooling, power contracts. Why single out one piece of software?"
-    hot: ["already", "one"]
-    mark: false
+    scene: e09/applicant-reply-2
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "The applicant's reply"
+    # text: "Mining is already a business of scale: machines, cooling, power contracts. Why single out one piece of software?"
+    # hot: ["already", "one"]
+    # mark: false
   nothing-to-test:
     kind: three
-    scene: quote
-    hold: 6
-    kicker: "Clerk's note"
-    text: "Neither side could test its claim. Nothing had been built to test it on."
-    hot: ["Nothing"]
-    mark: false
+    scene: e09/nothing-to-test
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 6
+    # kicker: "Clerk's note"
+    # text: "Neither side could test its claim. Nothing had been built to test it on."
+    # hot: ["Nothing"]
+    # mark: false
 
   # ---- Third Objection: Just Use a Federation
   federation-idea:
     kind: three
-    scene: headline
-    hold: 12
-    kicker: "Third objection"
-    date: "No change to Bitcoin required"
-    headline: "Just use a federation."
-    sub: "Known companies. One key each. Most must sign."
+    scene: e09/federation-idea
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "Third objection"
+    # date: "No change to Bitcoin required"
+    # headline: "Just use a federation."
+    # sub: "Known companies. One key each. Most must sign."
   mow-2017:
     kind: three
-    scene: quote
+    scene: e09/mow-2017
     hold: 8
-    kicker: "Samson Mow, Blockstream · The Bitcoin Podcast #148, August 2017"
-    text: "Liquid: “coming out on the market early next year.”"
-    hot: ["early next year."]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Samson Mow, Blockstream · The Bitcoin Podcast #148, August 2017"
+    # text: "Liquid: “coming out on the market early next year.”"
+    # hot: ["early next year."]
+    # mark: true
   liquid-launch:
     kind: page
     capture: "https://blog.blockstream.com/en-liquid-launch/"
@@ -355,22 +467,30 @@ broll:
     leap: ["Inertia", "TBP48", "Friend"]
   instead-of:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "BIP 300 · opening sentence"
-    text: "“…governed by proof-of-work -- instead of a federation or fixed set of pubkeys.”"
-    hot: ["instead"]
-    mark: true
+    scene: e09/instead-of
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "BIP 300 · opening sentence"
+    # text: "“…governed by proof-of-work -- instead of a federation or fixed set of pubkeys.”"
+    # hot: ["instead"]
+    # mark: true
 
   # ---- The Vote That Never Came
   no-chamber:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "The vote"
-    text: "Bitcoin has no council chamber and no chair. A change is real only when the people running the software adopt it."
-    hot: ["no chair.", "adopt"]
-    mark: false
+    scene: e09/no-chamber
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The vote"
+    # text: "Bitcoin has no council chamber and no chair. A change is real only when the people running the software adopt it."
+    # hot: ["no chair.", "adopt"]
+    # mark: false
   pr-28311:
     kind: page
     capture: "https://github.com/bitcoin/bitcoin/pull/28311"
@@ -379,12 +499,16 @@ broll:
     leap: ["BIP300", "Drivechains", "Closed"]
   pr-closed:
     kind: three
-    scene: quote
-    hold: 12
-    kicker: "Pull request #28311 · closing note, March 6, 2024 · 45 comments · two days before our interview aired"
-    text: "“The discussion here has run it's course, and it ultimately turned non-technical…”"
-    hot: ["non-technical"]
-    mark: true
+    scene: e09/pr-closed
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "Pull request #28311 · closing note, March 6, 2024 · 45 comments · two days before our interview aired"
+    # text: "“The discussion here has run it's course, and it ultimately turned non-technical…”"
+    # hot: ["non-technical"]
+    # mark: true
   enforcer-repo:
     kind: page
     capture: "https://github.com/LayerTwo-Labs/bip300301_enforcer"
@@ -393,12 +517,16 @@ broll:
     leap: ["enforcer", "BIP300", "BIP301"]
   it-cannot:
     kind: three
-    scene: quote
+    scene: e09/it-cannot
     hold: 8
-    kicker: "Paul Sztorc to crypto.news · September 2026"
-    text: "“Bitcoin cannot activate any soft forks, for the foreseeable future.”"
-    hot: ["cannot"]
-    mark: true
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Paul Sztorc to crypto.news · September 2026"
+    # text: "“Bitcoin cannot activate any soft forks, for the foreseeable future.”"
+    # hot: ["cannot"]
+    # mark: true
   ecash-site:
     kind: page
     capture: "https://ecash.com/"
@@ -407,12 +535,16 @@ broll:
     leap: ["eCash", "Bitcoin", "Drivechain"]
   satoshi-coins:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "The objection to the fork · as reported by CoinDesk, April 27, 2026"
-    text: "On the new chain, a share of the coins matching Satoshi Nakamoto's was to go to early backers."
-    hot: ["Satoshi", "early backers."]
-    mark: false
+    scene: e09/satoshi-coins
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The objection to the fork · as reported by CoinDesk, April 27, 2026"
+    # text: "On the new chain, a share of the coins matching Satoshi Nakamoto's was to go to early backers."
+    # hot: ["Satoshi", "early backers."]
+    # mark: false
   block-973728:
     kind: page
     capture: "https://mempool.space/block/0000000000000000000104150b08ff89bbb2d11bab42c245c82b8165ab2e2c11"
@@ -421,21 +553,29 @@ broll:
     leap: ["973728", "Block", "Timestamp"]
   ecash-hashrate:
     kind: three
-    scene: thennow
-    hold: 10
-    kicker: "Mining power, exahashes per second"   # [DATA] mempool.space 2026-11-29; eCash per news.bitcoin.com, Nov 4, 2026
-    then: { value: 0.94, suffix: " EH/s", label: "eCash, first week (press count)" }
-    now: { value: 1003, suffix: " EH/s", label: "Bitcoin, as we record" }
-    scale: log
-    note: "Under a tenth of one percent"
+    scene: e09/ecash-hashrate
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Mining power, exahashes per second"   # [DATA] mempool.space 2026-11-29; eCash per news.bitcoin.com, Nov 4, 2026
+    # then: { value: 0.94, suffix: " EH/s", label: "eCash, first week (press count)" }
+    # now: { value: 1003, suffix: " EH/s", label: "Bitcoin, as we record" }
+    # scale: log
+    # note: "Under a tenth of one percent"
   hard-fork-irony:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "Paul Sztorc · truthcoin.info, November 24, 2015"
-    text: "“With sidechains … all hard forks can become soft forks.”"
-    hot: ["hard forks", "soft forks."]
-    mark: true
+    scene: e09/hard-fork-irony
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Paul Sztorc · truthcoin.info, November 24, 2015"
+    # text: "“With sidechains … all hard forks can become soft forks.”"
+    # hot: ["hard forks", "soft forks."]
+    # mark: true
 
   # ---- Site Visit: The Neighbouring Plots
   bridge-build:
@@ -458,15 +598,19 @@ broll:
     leap: ["Merged", "Mining", "83.96%"]
   rootstock-peg:
     kind: three
-    scene: stat
+    scene: e09/rootstock-peg
     hold: 8
-    kicker: "Rootstock, as we record"   # [DATA] Rootstock public node, 2026-11-29
-    value: 1046
-    prefix: ""
-    suffix: " BTC"
-    decimals: 0
-    label: "on a chain merge-mined by about 84% of Bitcoin's hash power"
-    note: "The bridge back is still signed by a federation."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Rootstock, as we record"   # [DATA] Rootstock public node, 2026-11-29
+    # value: 1046
+    # prefix: ""
+    # suffix: " BTC"
+    # decimals: 0
+    # label: "on a chain merge-mined by about 84% of Bitcoin's hash power"
+    # note: "The bridge back is still signed by a federation."
   sbtc-post:
     kind: page
     capture: "https://www.stacks.co/blog/bitcoin-deposits-live"
@@ -475,29 +619,41 @@ broll:
     leap: ["sBTC", "Bitcoin", "Deposits"]
   bitvm-plot:
     kind: three
-    scene: headline
-    hold: 14
-    kicker: "Plot four · BitVM (Robin Linus, October 2023)"
-    date: "Citrea · live on Bitcoin's main network January 27, 2026"
-    headline: "Trust that one honest party is watching."
-    sub: "About $7 million, as we record"   # [DATA] DefiLlama chain TVL, 2026-11-29
+    scene: e09/bitvm-plot
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 14
+    # kicker: "Plot four · BitVM (Robin Linus, October 2023)"
+    # date: "Citrea · live on Bitcoin's main network January 27, 2026"
+    # headline: "Trust that one honest party is watching."
+    # sub: "About $7 million, as we record"   # [DATA] DefiLlama chain TVL, 2026-11-29
   rush-2024:
     kind: three
-    scene: headline
-    hold: 12
-    kicker: "The rush of 2024 · peak value locked, by DefiLlama's count"
-    date: "Merlin $529M (May 2024) · Bitlayer $407M (Dec 2024) · Core $1.01B (Dec 2024)"
-    headline: "“Bitcoin layer two.”"
-    sub: ""
+    scene: e09/rush-2024
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "The rush of 2024 · peak value locked, by DefiLlama's count"
+    # date: "Merlin $529M (May 2024) · Bitlayer $407M (Dec 2024) · Core $1.01B (Dec 2024)"
+    # headline: "“Bitcoin layer two.”"
+    # sub: ""
   rush-now:
     kind: three
-    scene: thennow
+    scene: e09/rush-now
     hold: 8
-    kicker: "Merlin, Bitlayer and Core combined · value locked"   # [DATA] DefiLlama, 2026-11-29
-    then: { value: 1949, prefix: "$", suffix: "M", label: "at their separate peaks, 2024" }
-    now: { value: 7.9, prefix: "$", suffix: "M", label: "as we record" }
-    scale: log
-    note: "Merlin $7.2M · Bitlayer $0.40M · Core $0.35M"
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: "Merlin, Bitlayer and Core combined · value locked"   # [DATA] DefiLlama, 2026-11-29
+    # then: { value: 1949, prefix: "$", suffix: "M", label: "at their separate peaks, 2024" }
+    # now: { value: 7.9, prefix: "$", suffix: "M", label: "as we record" }
+    # scale: log
+    # note: "Merlin $7.2M · Bitlayer $0.40M · Core $0.35M"
   llama-wbtc:
     kind: page
     capture: "https://defillama.com/protocol/wbtc"
@@ -506,33 +662,45 @@ broll:
     leap: ["WBTC", "TVL", "Bitcoin"]
   thirty-to-one:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "Custodial tokens vs. sidechains, as we record"   # [DATA] 2026-11-29
-    value: 32
-    prefix: ""
-    suffix: " : 1"
-    decimals: 0
-    label: "WBTC + cbBTC: $13.4B · Liquid + Rootstock + sBTC: $0.42B"
-    note: "About 224,000 bitcoin against about 7,000"
+    scene: e09/thirty-to-one
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Custodial tokens vs. sidechains, as we record"   # [DATA] 2026-11-29
+    # value: 32
+    # prefix: ""
+    # suffix: " : 1"
+    # decimals: 0
+    # label: "WBTC + cbBTC: $13.4B · Liquid + Rootstock + sBTC: $0.42B"
+    # note: "About 224,000 bitcoin against about 7,000"
   one-step-further:
     kind: three
-    scene: quote
+    scene: e09/one-step-further
     hold: 8
-    kicker: "Clerk's note on the third objection"
-    text: "“Just use a federation.” The market went one step further, and used a custodian."
-    hot: ["custodian."]
-    mark: false
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Clerk's note on the third objection"
+    # text: "“Just use a federation.” The market went one step further, and used a custodian."
+    # hot: ["custodian."]
+    # mark: false
 
   # ---- The Applicant's Forecast
   forecast-three:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "The forecast, in three parts"
-    date: "1 · The winning layer two   2 · Bitcoin fees hold near $500K a day   3 · Second-layer fees go planetary"
-    headline: "Part one: never switched on. The record cannot say."
-    sub: ""
+    scene: e09/forecast-three
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "The forecast, in three parts"
+    # date: "1 · The winning layer two   2 · Bitcoin fees hold near $500K a day   3 · Second-layer fees go planetary"
+    # headline: "Part one: never switched on. The record cannot say."
+    # sub: ""
   llama-fees:
     kind: page
     capture: "https://defillama.com/fees/chains"
@@ -541,98 +709,142 @@ broll:
     leap: ["Fees", "Bitcoin", "Tron"]
   under-one-percent:
     kind: three
-    scene: stat
+    scene: e09/under-one-percent
     hold: 8
-    kicker: "Fees as a share of miner revenue · last 144 blocks"   # [DATA] mempool.space, blocks 977,958–978,101
-    value: 0.72
-    prefix: ""
-    suffix: "%"
-    decimals: 2
-    label: "3.24 BTC in fees of 453.24 BTC earned"
-    note: "The rest is newly issued coins."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Fees as a share of miner revenue · last 144 blocks"   # [DATA] mempool.space, blocks 977,958–978,101
+    # value: 0.72
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 2
+    # label: "3.24 BTC in fees of 453.24 BTC earned"
+    # note: "The rest is newly issued coins."
   prize-shrank:
     kind: three
-    scene: thennow
-    hold: 10
-    kicker: "Ethereum fees per day, 7-day average"   # [DATA] DefiLlama, 7 days to 2026-11-29
-    then: { value: 2300, prefix: "$", suffix: "K", label: "as cited in the interview, autumn 2023" }
-    now: { value: 211, prefix: "$", suffix: "K", label: "as we record" }
-    scale: log
-    note: "Fees fell on the neighbours' land as well."
+    scene: e09/prize-shrank
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Ethereum fees per day, 7-day average"   # [DATA] DefiLlama, 7 days to 2026-11-29
+    # then: { value: 2300, prefix: "$", suffix: "K", label: "as cited in the interview, autumn 2023" }
+    # now: { value: 211, prefix: "$", suffix: "K", label: "as we record" }
+    # scale: log
+    # note: "Fees fell on the neighbours' land as well."
   tron-credit:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "In the applicant's favour · Paul Sztorc, Hashing It Out #158"
-    text: "“…most of the transactions today are USDT on Tron. So apparently … that's enough decentralization for like a huge market segment.”"
-    hot: ["USDT on Tron.", "enough"]
-    mark: true
+    scene: e09/tron-credit
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "In the applicant's favour · Paul Sztorc, Hashing It Out #158"
+    # text: "“…most of the transactions today are USDT on Tron. So apparently … that's enough decentralization for like a huge market segment.”"
+    # hot: ["USDT on Tron.", "enough"]
+    # mark: true
   tron-fees:
     kind: three
-    scene: stat
-    hold: 10
-    kicker: "Tron network fees per day, 7-day average"   # [DATA] DefiLlama, 7 days to 2026-11-29
-    value: 667
-    prefix: "$"
-    suffix: "K"
-    decimals: 0
-    label: "nearly four times Bitcoin's $172K"
-    note: "The demand was real. It settled where no hearing was required."
+    scene: e09/tron-fees
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Tron network fees per day, 7-day average"   # [DATA] DefiLlama, 7 days to 2026-11-29
+    # value: 667
+    # prefix: "$"
+    # suffix: "K"
+    # decimals: 0
+    # label: "nearly four times Bitcoin's $172K"
+    # note: "The demand was real. It settled where no hearing was required."
   they-dont-exist:
     kind: three
-    scene: quote
-    hold: 10
-    kicker: "A Hashing It Out host, after the interview · March 2024"
-    text: "“Well, they don't exist.”"
-    hot: ["don't exist."]
-    mark: true
+    scene: e09/they-dont-exist
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "A Hashing It Out host, after the interview · March 2024"
+    # text: "“Well, they don't exist.”"
+    # hot: ["don't exist."]
+    # mark: true
 
   # ---- The Minute of the Hearing
   minute:
     kind: three
-    scene: headline
-    hold: 10
-    kicker: "Minute of the hearing"
-    date: "Application 300"
-    headline: "Not approved. Not refused. Not withdrawn."
-    sub: "The applicant has built on land of his own."
+    scene: e09/minute
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Minute of the hearing"
+    # date: "Application 300"
+    # headline: "Not approved. Not refused. Not withdrawn."
+    # sub: "The applicant has built on land of his own."
   minute-objections:
     kind: three
-    scene: quote
-    hold: 12
-    kicker: "The objections"
-    text: "One, the escrow: untested. Two, the incentives: untested. Three, the federation: adopted next door, and overtaken by plain custody."
-    hot: ["untested.", "custody."]
-    mark: false
+    scene: e09/minute-objections
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "The objections"
+    # text: "One, the escrow: untested. Two, the incentives: untested. Three, the federation: adopted next door, and overtaken by plain custody."
+    # hot: ["untested.", "custody."]
+    # mark: false
   open-question:
     kind: three
-    scene: quote
-    hold: 14
-    kicker: "Still open"
-    text: "As the new coins run down, something has to pay Bitcoin's miners. On the evidence so far, second layers do not."
-    hot: ["something", "do not."]
-    mark: false
+    scene: e09/open-question
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 14
+    # kicker: "Still open"
+    # text: "As the new coins run down, something has to pay Bitcoin's miners. On the evidence so far, second layers do not."
+    # hot: ["something", "do not."]
+    # mark: false
   who-holds-keys:
     kind: three
-    scene: quote
+    scene: e09/who-holds-keys
     hold: 8
-    kicker: "Not advice"
-    text: "Before you move bitcoin onto any of these plots, find out who holds the keys on the way back."
-    hot: ["who holds the keys"]
-    mark: false
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Not advice"
+    # text: "Before you move bitcoin onto any of these plots, find out who holds the keys on the way back."
+    # hot: ["who holds the keys"]
+    # mark: false
   sources:
     kind: three
-    scene: headline
-    hold: 6
-    kicker: "Read into the record"
-    date: "Four archive episodes · every source linked"
-    headline: "Sources are in the description."
-    sub: ""
+    scene: e09/sources
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "Read into the record"
+    # date: "Four archive episodes · every source linked"
+    # headline: "Sources are in the description."
+    # sub: ""
   next-time:
     kind: three
-    scene: headline
+    scene: e09/next-time
     hold: 8
-    kicker: "The next item in this series"
-    date: "Episode 10"
-    headline: "Accepting bitcoin in a shop, with nobody in the middle."
-    sub: "This hearing is adjourned."
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The next item in this series"
+    # date: "Episode 10"
+    # headline: "Accepting bitcoin in a shop, with nobody in the middle."
+    # sub: "This hearing is adjourned."

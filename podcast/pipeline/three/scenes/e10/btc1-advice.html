@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>btc1-advice</title>
+<!-- Four big sorts, b t c 1, dropped one by one into a hand-held composing stick. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { left: 120px; top: 56px; }
+  #d { left: 120px; top: 100px; }
+  #s { left: 0; width: 1920px; text-align: center; top: 688px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Bitcoin Magazine · August 19, 2017</div>
+<div class="a d" id="d">What the post told node operators to install</div>
+<div class="a s" id="s">The SegWit2x client. The post did not say what that meant for November.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, shop, loadType, setLine, stick, motes, overlays, $, fade, thud, ease, clamp, M, ORANGE } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL } = shop({ fov: 28 });
+const rig = new THREE.Group(); scene.add(rig);
+const line = setLine(font, "btc1", { size: 2.5, body: 1.5, track: 0.07, face: M.ink(ORANGE, 0.45), depth: 0.12 });
+const st = stick(line.w + 0.3, line.d, 1.5);
+rig.add(st, line);
+rig.position.set(0, 2.6, 0.4);
+const dust = motes(scene, 220, [24, 8, 12], 0.3);
+const drops = [0.35, 0.75, 1.15, 1.55];
+
+function renderAt(t) {
+  line.sorts.forEach((s, i) => {
+    const p = clamp((t - drops[i]) / 0.38), land = drops[i] + 0.38;
+    s.g.position.y = (1 - p * p) * 7 + Math.abs(thud(t, land, 0.16, 20, 9));
+    s.g.rotation.z = (1 - p) * (i % 2 ? 0.35 : -0.3);
+    s.g.visible = t > drops[i] - 0.02;
+  });
+  let jolt = 0; drops.forEach((d) => { jolt += thud(t, d + 0.38, 0.05, 30, 8); });
+  st.knee.position.x = st.kneeX + 1.1 * (1 - ease((t - 2.0) / 0.35)) + 0.15;
+  rig.rotation.x = 0.5 + 0.02 * Math.sin(t * 0.7) + jolt * 0.2;
+  rig.rotation.z = 0.02 * Math.sin(t * 0.45 + 1) + jolt * 0.1;
+  rig.rotation.y = -0.16 + 0.035 * t;
+  rig.position.y = 2.6 + 0.06 * Math.sin(t * 0.9) - jolt;
+  const k = ease(t / 2.6);
+  camera.position.set(-2.6 + 2.2 * k + 0.12 * t, 8.6 - 1.2 * k + 0.05 * t, 19.5 - 3 * k - 0.16 * t);
+  camera.lookAt(0, 0.8, 0);
+  keyL.position.set(5 - 0.35 * t, 13, 7);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5)); fade($("d"), ease((t - 0.25) / 0.5), -20);
+  fade($("s"), ease((t - 2.1) / 0.5), 0, 16);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

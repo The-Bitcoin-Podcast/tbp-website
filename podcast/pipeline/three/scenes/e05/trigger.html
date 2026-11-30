@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>trigger</title>
+<!-- Ep 5 / C: a metronome on the bench. Each line of the sentence swings in about the arm's pivot and lands on a tick. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  #kick { left: 120px; top: 150px; }
+  .ln { left: 120px; font-size: 80px; line-height: 1; white-space: nowrap; opacity: 0; }
+  #l0 { top: 230px; } #l1 { top: 330px; } #l2 { top: 430px; }
+  .hw { display: inline-block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="abs mono" id="kick"></div>
+<div class="abs it sh ln" id="l0">When a vault runs short,</div>
+<div class="abs it sh ln" id="l1">the machine <span class="hw" id="h0">seizes</span> the</div>
+<div class="abs it sh ln" id="l2">collateral and <span class="hw" id="h1">sells</span> it.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, bench, brass, steel, wood, glowMat, mesh, grain, tex, toScreen, $, clamp, ease, snap, BRASS, ORANGE } from "./_C-kit.js";
+
+const spec = { kicker: "Part three · the auction", text: "When a vault runs short, the machine seizes the collateral and sells it.", hot: ["seizes", "sells"] };
+const { scene, camera, composer, tick } = bench({ glow: [0.75, -0.08], lamp: [10, 13, 9], aim: [4.5, 2.5, 0], floorY: 0, power: 1.0, spotAngle: 0.55 });
+
+const MX = 5.3, A = 0.44;
+const wm = wood({ map: grain(2), color: "#4a3626", roughness: 0.5 });
+const body = mesh(new THREE.CylinderGeometry(0.78, 2.05, 6.2, 4, 1), wm, MX, 3.6, 0); body.rotation.y = Math.PI / 4; scene.add(body);
+scene.add(mesh(new THREE.BoxGeometry(3.6, 0.5, 3.6), wood({ color: "#1d1611" }), MX, 0.25, 0));
+const slope = Math.atan((1.45 - 0.55) / 6.2);
+const scale = mesh(new THREE.PlaneGeometry(0.8, 4.9), new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.15, color: "#b9b2a0", map: tex(128, 784, (g, w, h) => {
+  g.fillStyle = "#c9a13a"; g.fillRect(0, 0, w, h); g.fillStyle = "#1a1510";
+  for (let i = 0; i < 40; i++) { const y = 20 + i * 19; g.fillRect(i % 5 ? 70 : 44, y, i % 5 ? 44 : 70, 3); }
+}) }), MX, 3.9, 0.98, false);
+scene.add(scale); scale.rotation.x = -slope;
+// the arm
+const arm = new THREE.Group(); arm.position.set(MX, 1.5, 1.42); arm.rotation.x = -slope; scene.add(arm);
+const sw = new THREE.Group(); arm.add(sw);
+sw.add(mesh(new THREE.BoxGeometry(0.09, 6.6, 0.05), steel({ color: "#8f8a7c", roughness: 0.45 }), 0, 3.3, 0));
+const wgt = mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.62, 4, 1), brass({ color: "#f2c84b", roughness: 0.22 }), 0, 4.5, 0.06); wgt.rotation.y = Math.PI / 4; wgt.scale.z = 0.45; sw.add(wgt);
+const tipG = mesh(new THREE.SphereGeometry(0.09, 12, 8), glowMat(ORANGE, 1), 0, 6.6, 0, false); sw.add(tipG);
+const hubm = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.2, 20), brass(), MX, 1.5, 1.5); hubm.rotation.x = Math.PI / 2; scene.add(hubm);
+// winding key
+const key = new THREE.Group(); key.position.set(MX + 1.75, 2.0, 0.2); scene.add(key);
+const stem = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 10), brass()); stem.rotation.z = Math.PI / 2; key.add(stem);
+key.add(mesh(new THREE.BoxGeometry(0.08, 0.9, 0.5), brass(), 0.4, 0, 0));
+
+$("kick").textContent = spec.kicker;
+const lines = [$("l0"), $("l1"), $("l2")], hw = [$("h0"), $("h1")];
+
+function renderAt(t) {
+  const th = A * Math.cos(Math.PI * 2 * t);
+  sw.rotation.z = th;
+  const beat = t * 2 - Math.floor(t * 2);              // 0 at each extreme
+  tipG.material.color.set(ORANGE).multiplyScalar(0.6 + 3 * Math.exp(-7 * beat));
+  key.rotation.x = -t * 0.35;
+  camera.position.set(0.3 + 0.16 * t, 2.3 + 0.26 * t, 17.2 - 0.12 * t);
+  camera.lookAt(0.9, 3.95, 0);
+  tick(t);
+  composer.render();
+
+  const [px, py] = toScreen(camera, MX, 1.5, 1.5);
+  $("kick").style.opacity = ease(t / 0.5);
+  lines.forEach((el, i) => {
+    const s = t - (0.5 + 0.5 * i) + 0.22, p = snap(s / 0.42);
+    el.style.opacity = clamp(s / 0.12);
+    el.style.transformOrigin = `${px - 120}px ${py - el.offsetTop}px`;
+    el.style.transform = `rotate(${(1 - p) * 22}deg)`;
+  });
+  hw.forEach((el, i) => {
+    const s = t - (2.0 + 0.5 * i), a = clamp(s / 0.08);
+    el.style.color = a > 0 ? ORANGE : "";
+    el.style.transform = `scale(${1 + 0.22 * Math.exp(-9 * Math.max(s, 0)) * a})`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

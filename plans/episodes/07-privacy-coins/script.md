@@ -273,6 +273,7 @@ Read back what Soleimani hoped the screening would buy: "we might be able to not
 **NARRATOR:**
 **[BROLL: mw-txt — code: mimblewimble.txt, "Tom Elvis Jedusor"]**
 One more bench, at the back. In 2016, someone signing with the French name of a Harry Potter villain left a text file in a Bitcoin chat room. It described Mimblewimble: a blockchain with hidden amounts, no addresses, and old transactions that can be thrown away.
+**[BROLL: mw-txt-2 — archival: the same text file, further down]**
 Poelstra became its best-known explainer, and in 2017 he made two forecasts on our network. The first: that Bitcoin would soon get Schnorr signatures, the building block for his own work. The second concerned a new coin, called Grin:
 
 **[CLIP 8 | MM267 @ 65:58 then 67:49 | Andrew Poelstra | ~18s, two cuts]**

@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>order-quote-2</title>
+<!-- The velvet rope across the way: its hook is let go, the rope drops to the carpet, and light from beyond washes
+     over the wall, bringing up the words of the order. Camera pushes forward through the gap between the posts. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+await K.fonts();
+
+const spec = { kicker: "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026",
+  lines: ["the Government failed to prove that", "the Peraire-Buenos made any", "material misrepresentations"], hot: ["failed", "material", "misrepresentations"] };
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.3, 0.5, 0.8] });
+scene.background = new THREE.Color("#060706");
+K.aim(camera, 170);
+
+K.feltFloor(scene, 0, 90, 20, [17, 15, 13]);
+scene.add(new THREE.AmbientLight("#ffffff", 0.3));
+const key = new THREE.PointLight("#ffe0b4", 22, 50, 1.3); key.position.set(0, 5, 7); scene.add(key);
+const beyond = new THREE.PointLight("#fff0d0", 0, 50, 1.2); beyond.position.set(3, 3, 0.5); scene.add(beyond);
+
+// the wall beyond the rope, with the words set on it
+const WZ = -2, TWU = 13, THU = 3.68, TW = 2048, TH = 580, CY = 2.95;
+const wallTex = K.canvasTex(512, 512, (c) => { c.fillStyle = "#0e0f0e"; c.fillRect(0, 0, 512, 512); c.strokeStyle = "#191a18"; c.lineWidth = 3; for (let x = 0; x <= 512; x += 128) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 512); c.stroke(); } });
+wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(10, 4);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 24), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 }));
+wall.position.set(0, 8, WZ - 0.02); scene.add(wall);
+const rail = new THREE.Mesh(new THREE.BoxGeometry(60, 0.09, 0.08), K.brass()); rail.position.set(0, 0.62, WZ + 0.03); scene.add(rail);
+const wash = K.pool(scene, 9, "255,214,160", 0.11); wash.rotation.x = 0; wash.scale.set(1.5, 0.75, 1); wash.position.set(1.5, CY, WZ + 0.01);
+
+const full = document.createElement("canvas"); full.width = TW; full.height = TH;
+{ const c = full.getContext("2d");
+  c.textBaseline = "alphabetic";
+  c.fillStyle = K.ORANGE; c.font = "800 300px InterTight"; c.fillText("“", 0, 290);
+  const hot = new Set(spec.hot); let endX = 0;
+  spec.lines.forEach((ln, i) => {
+    let x = 178; const y = 136 + i * 122; c.font = "700 101px InterTight"; c.letterSpacing = "-1px";
+    ln.split(" ").forEach((w) => { c.fillStyle = hot.has(w) ? K.ORANGE : K.PAPER; c.fillText(w, x, y); x += c.measureText(w + " ").width; });
+    endX = x;
+  });
+  c.fillStyle = K.ORANGE; c.font = "800 150px InterTight"; c.fillText("”", endX - 16, 136 + 2 * 122 + 46);
+  c.fillStyle = K.LIME; c.fillRect(178, 462, 90, 5);
+  c.fillStyle = "#bdb9ae"; c.font = "500 36px JetBrainsMono"; c.letterSpacing = "2px"; c.fillText(spec.kicker.toUpperCase(), 178, 536);
+}
+const tex = K.canvasTex(TW, TH); const g = tex.userData.g;
+const words = new THREE.Mesh(new THREE.PlaneGeometry(TWU, THU), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+words.position.set(0, CY, WZ + 0.02); words.renderOrder = 3; wash.renderOrder = 1; scene.add(words);
+
+// posts and the rope
+const PXL = -4.5, PXR = 4.5, PZ = 1.6, PH = 2.05;
+for (const x of [PXL, PXR]) { const s = K.stanchion(1.28); s.scale.setScalar(1.6); s.position.set(x, 0, PZ); scene.add(s); }
+const A = new THREE.Vector3(PXL, PH - 0.12, PZ + 0.1), B = new THREE.Vector3(PXR, PH - 0.12, PZ + 0.1);
+const N = 30, hung = K.ropePoints(A, B, 0.62, N);
+// where it ends up: down the post, then slack along the carpet
+const fallen = hung.map((_, i) => {
+  const s = i / N, drop = 0.16;
+  if (s < drop) { const u = s / drop; return new THREE.Vector3(PXL + 0.1 + 0.25 * u * u, A.y - (A.y - 0.07) * u, PZ + 0.1 + 0.15 * u); }
+  const u = (s - drop) / (1 - drop);
+  return new THREE.Vector3(PXL + 0.35 + u * 6.9, 0.07, PZ + 0.25 + 0.9 * Math.sin(u * 2.6) + 0.35 * u);
+});
+const rope = new THREE.Mesh(new THREE.BufferGeometry(), K.velvet()); scene.add(rope);
+const hook = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), K.brass()); scene.add(hook);
+const hookA = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), K.brass()); hookA.position.copy(A); scene.add(hookA);
+const dust = K.motes(scene, 240, [16, 6, 6], [0, 3, 0.5], "#b8ad94", 0.04);
+const REL = 0.75;
+
+function renderAt(t) {
+  const pts = hung.map((h, i) => {
+    const s = i / N, p = clamp((t - REL - (1 - s) * 0.3) / 0.55), e = p * p * (3 - 2 * p);
+    const q = h.clone().lerp(fallen[i], e);
+    q.y += Math.sin(Math.PI * p) * 0.25 * s;                                   // the free end kicks up a little as it lets go
+    q.y = Math.max(0.07, q.y + (p >= 1 ? 0 : 0) );
+    if (t < REL + 0.3) q.z += 0.05 * Math.sin(t * 2 + i * 0.4) * Math.sin(Math.PI * s);  // idle sway while hung
+    const settle = Math.exp(-(t - REL - 0.85) * 1.2);                          // after landing: a slow slither that dies away
+    if (p >= 1 && s > 0.16) q.z += 0.06 * settle * Math.sin(t * 5 + i * 0.7) + 0.012 * Math.sin(t * 0.9 + i * 0.5);
+    return q;
+  });
+  rope.geometry.dispose(); rope.geometry = K.ropeGeo(pts, 0.085, 60);
+  hook.position.copy(pts[N]);
+
+  // light from beyond comes up as the rope goes down, and crosses the wall
+  const L = ease((t - REL - 0.15) / 1.0);
+  beyond.intensity = 16 * L * (1 + 0.04 * Math.sin(t * 3.1));
+  wash.material.opacity = L * (0.9 + 0.1 * Math.sin(t * 1.3)); wash.position.x = 1.5 - 1.2 * Math.sin(t * 0.25);
+  const edge = -500 + (TW + 1100) * clamp((t - REL - 0.2) / 1.25);
+  g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, TW, TH); g.drawImage(full, 0, 0);
+  g.globalCompositeOperation = "destination-in";
+  const gr = g.createLinearGradient(edge - 380, 0, edge, 160); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
+  tex.needsUpdate = true;
+  dust(t);
+  camera.position.set(-0.55 + 0.13 * t, 2.62 + 0.012 * t, 11.3 - 0.15 * t);
+  camera.lookAt(0, 2.62, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

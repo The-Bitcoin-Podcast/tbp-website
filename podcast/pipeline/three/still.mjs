@@ -30,7 +30,7 @@ const browser = await puppeteer.launch({
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--hide-scrollbars", "--no-first-run",
          "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--disable-extensions",
          `--window-size=${W},${H}`],
-  protocolTimeout: 120000, timeout: 90000, defaultViewport: { width: W, height: H, deviceScaleFactor: 1 },
+  protocolTimeout: 900000, timeout: 600000, defaultViewport: { width: W, height: H, deviceScaleFactor: 1 },
 });
 let failed = false;
 try {
@@ -39,8 +39,8 @@ try {
   page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("favicon.ico")) { failed = true; console.error("missing:", r.url()); } });
   page.on("pageerror", (e) => { failed = true; console.error("scene error:", e.message); });
   const rel = path.relative(repo, path.join(here, "scenes", `${scene}.html`)).split(path.sep).join("/");
-  await page.goto(`http://127.0.0.1:${port}/${rel}#${encodeURIComponent(specJson)}`, { waitUntil: "load" });
-  await page.waitForFunction("window.ready === true", { timeout: 60000 });
+  await page.goto(`http://127.0.0.1:${port}/${rel}#${encodeURIComponent(specJson)}`, { waitUntil: "load", timeout: 600000 });
+  await page.waitForFunction("window.ready === true", { timeout: 600000 });
   for (const t of times.split(",").map(Number)) {
     const t0 = Date.now();
     await page.evaluate((x) => window.renderAt(x), t);

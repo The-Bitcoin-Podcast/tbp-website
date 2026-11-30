@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>outflow</title>
+<!-- A flyball governor runs away: the shaft spins faster and faster and the brass balls climb out of the bottom of frame until the arms are nearly level. The headline is flung outward from the centre as the figure counts up. Low camera circling and rising. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  #veil { background: linear-gradient(180deg, rgba(13,12,11,.9) 0%, rgba(13,12,11,.72) 34%, rgba(13,12,11,0) 50%); }
+  .c { left: 0; width: 1920px; text-align: center; }
+  #kd { top: 92px; white-space: nowrap; }
+  #kd .kick, #kd .date { display: inline; }
+  #kd .date { margin-left: 28px; }
+  #h1 { top: 142px; font-size: 96px; white-space: nowrap; }
+  #h2 { top: 250px; font-size: 64px; white-space: nowrap; }
+  #sub { top: 338px; font-size: 32px; }
+  #src { top: 388px; }
+  #fig { display: inline-block; min-width: 1.8em; text-align: left; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="veil" id="veil"></div>
+<div class="d c" id="kd"><span class="kick" id="kicker"></span><span class="date" id="date"></span></div>
+<div class="d c t12" id="h1"></div>
+<div class="d c t12" id="h2"></div>
+<div class="d c sub" id="sub"></div>
+<div class="d c attr" id="src"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, start, whenLoaded, workbench, mats, glow, M, box, cyl, ball, grp, rod, setRod, P } from "./_D-kit.js";
+whenLoaded(() => {
+
+const spec = { kicker: "The run", date: "November 19–20, 2026", headline: "$1.69 billion of USDC leaves the reserve in hours.",
+  sub: "USDS supply: $5.2B to $3.2B in two days. ChainCatcher; DefiLlama." };
+
+const st = workbench({ fov: 30, shift: 0, lamp: [-5, 14, 7], aim: [0, 6, 0], glow: [0.5, 0.0], power: 560, cone: 0.5, motesAt: [0, 6, 0], fog: [26, 70] });
+const { scene, camera, composer } = st;
+const m = mats();
+const D = Math.PI / 180, HY = 7.15, HX = 0.32, LA = 2.6, L1 = 1.3;
+
+const G = grp(scene);
+cyl(1.5, 0.7, m.iron, G, 0, 0.35, 0, "y", 10);
+cyl(0.5, 3.0, m.iron, G, 0, 2.2, 0, "y", 24, 0.36);
+cyl(0.62, 0.25, m.brass, G, 0, 3.75, 0);
+const Rt = grp(G);                                    // everything that spins
+cyl(0.11, 4.6, m.steel, Rt, 0, 5.6, 0);
+cyl(0.85, 0.3, m.brass, Rt, 0, 4.1, 0, "y", 48);        // drive pulley
+cyl(0.9, 0.08, m.steel, Rt, 0, 4.1, 0, "y", 48);
+box(1.0, 0.3, 0.34, m.brass, Rt, 0, HY, 0);
+ball(0.24, m.brass, Rt, 0, HY + 0.42, 0); cyl(0.07, 0.3, m.brass, Rt, 0, HY + 0.75, 0, "y", 12, 0.01);
+const collar = grp(Rt);
+cyl(0.34, 0.42, m.brass, collar, 0, 0, 0); cyl(0.42, 0.08, m.steel, collar, 0, -0.2, 0); cyl(0.42, 0.08, m.steel, collar, 0, 0.2, 0);
+const arms = [-1, 1].map((s) => {
+  const A = grp(Rt, s * HX, HY, 0);
+  const a = cyl(0.075, LA, m.steel, A, 0, -LA / 2, 0);
+  ball(0.56, m.brass, A, 0, -LA, 0);
+  cyl(0.57, 0.14, s > 0 ? glow(P.orange, 1.2) : m.steel, A, 0, -LA, 0);   // one ball carries a band, so the spin reads
+  const link = rod(0.055, m.steel, Rt, [0, 0, 0], [0, 1, 0]);
+  return { A, link, s };
+});
+const ringMat = new THREE.MeshBasicMaterial({ color: P.brass, transparent: true, opacity: 0, depthWrite: false });
+const ring = M(new THREE.TorusGeometry(1, 0.012, 8, 120), ringMat, G); ring.rotation.x = Math.PI / 2; ring.castShadow = false;
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date;
+const hm = spec.headline.match(/^(\$)([\d.]+)(\s+\S+)\s+(.*?)\s+(leaves.*)$/);
+const target = parseFloat(hm[2]);
+$("h1").innerHTML = `<span class="hot">${hm[1]}<span id="fig"></span>${hm[3]}</span> ${hm[4]}`;
+$("h2").textContent = hm[5];
+const sm = spec.sub.match(/^(.*?\.)\s+(.*)$/);
+$("sub").textContent = sm[1]; $("src").textContent = sm[2];
+const I = (p) => (p <= 0 ? 0 : p >= 1 ? 0.5 + (p - 1) : p * p * p - 0.5 * p * p * p * p);   // integral of ease()
+
+function renderAt(t) {
+  st.live(t);
+  const p = (t - 0.3) / 2.3, e = ease(p);
+  Rt.rotation.y = 1.6 * t + 8.5 * 2.3 * I(p);
+  const al = (17 + 55 * e + (t > 2.6 ? 1.6 * Math.sin((t - 2.6) * 3.3) : 0)) * D;
+  const cy = HY - 2 * L1 * Math.cos(al);
+  collar.position.y = cy;
+  for (const { A, link, s } of arms) {
+    A.rotation.z = s * al;
+    setRod(link, [s * (HX + L1 * Math.sin(al)), HY - L1 * Math.cos(al), 0], [s * HX, cy, 0]);
+  }
+  const rr = HX + LA * Math.sin(al);
+  ring.position.y = HY - LA * Math.cos(al); ring.scale.set(rr, rr, 1); ringMat.opacity = 0.75 * e;
+
+  const ph = -0.35 + 0.075 * t, R = 15.6 - 0.16 * t;
+  camera.position.set(R * Math.sin(ph), 4.5 + 0.13 * t, R * Math.cos(ph));
+  camera.lookAt(0, 7.35, 0);
+  composer.render();
+
+  $("kd").style.opacity = ease(t / 0.4);
+  const a = ease((t - 0.45) / 0.8), b = ease((t - 0.8) / 0.8);
+  for (const [el, k] of [[$("h1"), a], [$("h2"), b]]) {
+    el.style.opacity = clamp(k * 2.5); el.style.letterSpacing = `${-0.2 * (1 - k)}em`; el.style.filter = k < 1 ? `blur(${(1 - k) * 7}px)` : "none";
+  }
+  $("fig").textContent = (target * easeOut((t - 0.45) / 1.5)).toFixed(2);
+  const s1 = ease((t - 1.9) / 0.4); $("sub").style.opacity = s1; $("sub").style.transform = `scale(${0.94 + 0.06 * s1})`;
+  $("src").style.opacity = ease((t - 2.2) / 0.4);
+}
+start(renderAt);
+});
+</script>
+</body>
+</html>

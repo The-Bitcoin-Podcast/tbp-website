@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e10 hrf</title>
+<!-- Two big tins of ink slide in along the shelf from either side and their lids spin to rest so the paper labels read upright: one name per tin, each with its month. An open tin of orange ink sits behind. The camera sinks and tilts to show the sides of the tins. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k chip" id="kicker" style="left:120px;top:56px">Donations · 2020</div>
+<div class="s chip ctr" id="sub" style="left:960px;top:668px;font-size:32px">The second as reported by Bitcoin Magazine, during the End SARS protests.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, makeStage, show, pin, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { K, box, setLine, typeBlock, textPlane, textCanvas, tex, woodMat, steelMat, leadMat, brassMat, flatMat, lights, orbit, lift, caseGrid, sorts, drawer, labelHolder, backdrop, fit, fade } = D;
+await D.loadFonts();
+const $ = (id) => document.getElementById(id);
+const stage = makeStage({ fov: 30, shift: 0, bloom: [0.25, 0.5, 0.85] });
+const { scene, camera, composer } = stage;
+scene.background = new THREE.Color("#090909");
+const L = lights(stage, { key: 2.5, pos: [-6, 14, 9], r: 18, rim: 0.5 });
+const glint = new THREE.PointLight("#ffd9a8", 10, 20, 1.5); scene.add(glint);
+scene.add(box(90, 0.4, 70, woodMat(51, "#2a1d14", { repeat: [3, 5] }), 0, -0.2, 0));
+scene.add(box(90, 6, 0.6, woodMat(52, "#21170f", { repeat: [3, 0.6] }), 0, 3, -8.6));
+const R = 3.45, TH = 1.7;
+function labelTex(month, lines) {
+  const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d");
+  g.fillStyle = "#ebe5d4"; g.beginPath(); g.arc(512, 512, 510, 0, 7); g.fill();
+  g.strokeStyle = "#17a895"; g.lineWidth = 7; g.beginPath(); g.arc(512, 512, 478, 0, 7); g.stroke();
+  g.lineWidth = 2.5; g.beginPath(); g.arc(512, 512, 462, 0, 7); g.stroke();
+  g.textAlign = "center"; g.fillStyle = "#17130f";
+  let px = 128; g.font = `${px}px TBPTwelve`;
+  const widest = Math.max(...lines.map((s) => g.measureText(s).width));
+  if (widest > 800) px = Math.floor(px * 800 / widest);
+  g.font = `${px}px TBPTwelve`;
+  const lh = px * 1.12, y0 = 540 - ((lines.length - 1) * lh) / 2 + px * 0.34;
+  lines.forEach((s, i) => g.fillText(s, 512, y0 + i * lh));
+  g.font = "500 50px JetBrainsMono"; g.fillStyle = "#b8650a"; g.letterSpacing = "5px";
+  g.fillText(month, 512, lines.length > 2 ? 232 : 290);
+  g.strokeStyle = "#17a895"; g.lineWidth = 4; g.beginPath(); g.moveTo(400, lines.length > 2 ? 798 : 742); g.lineTo(624, lines.length > 2 ? 798 : 742); g.stroke();
+  return tex(c);
+}
+const side = new THREE.MeshStandardMaterial({ color: "#3b3d3f", roughness: 0.42, metalness: 0.6 });
+const lidM = new THREE.MeshStandardMaterial({ color: "#6a6d70", roughness: 0.36, metalness: 0.6 });
+function tin(month, lines) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, TH, 72), side); body.position.y = TH / 2; body.castShadow = body.receiveShadow = true;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.08, R + 0.08, 0.26, 72), lidM); lid.position.y = TH + 0.05; lid.castShadow = lid.receiveShadow = true;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R - 0.12, 0.07, 10, 72), lidM); rim.rotation.x = Math.PI / 2; rim.position.y = TH + 0.19;
+  const lab = new THREE.Mesh(new THREE.CircleGeometry(R - 0.42, 72), new THREE.MeshStandardMaterial({ map: labelTex(month, lines), roughness: 0.9 }));
+  lab.rotation.x = -Math.PI / 2; lab.position.y = TH + 0.185; lab.receiveShadow = true;
+  g.add(body, lid, rim, lab); scene.add(g);
+  return g;
+}
+const tins = [tin("MARCH", ["Human Rights", "Foundation."]), tin("OCTOBER", ["Nigeria's", "Feminist", "Coalition."])];
+// an open tin of orange ink behind
+const open = new THREE.Group(); open.position.set(0, 0, -5.0); scene.add(open);
+const ob = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.9, 48, 1, true), side); ob.position.y = 0.45; ob.castShadow = true; open.add(ob);
+const inkM = new THREE.MeshStandardMaterial({ color: "#e8780a", roughness: 0.16, metalness: 0.1, emissive: "#f7931a", emissiveIntensity: 0.25 });
+const ink = new THREE.Mesh(new THREE.CircleGeometry(1.46, 48), inkM); ink.rotation.x = -Math.PI / 2; ink.position.y = 0.7; open.add(ink);
+lift(camera, 140);
+const dist = fit(2 * (3.9 + R), 0.86);
+
+function renderAt(t) {
+  const v = t / 8.5;
+  orbit(camera, [0, TH, 0], dist * (1.03 - 0.07 * v), 1.3 - 0.16 * ease(v), 0.04 - 0.08 * v);
+  tins.forEach((g, i) => {
+    const s = i ? 1 : -1, a = easeOut((t - 0.2 - i * 0.4) / 1.4);
+    g.position.set(s * (3.9 + 14 * (1 - a)), 0, 0.2);
+    g.rotation.y = -s * 2.7 * (1 - a) + 0.035 * Math.sin(t * 0.55 + i * 2) * a;
+  });
+  glint.position.set(7 * Math.sin(t * 0.4), 6.5, 3 + 2 * Math.cos(t * 0.33)); glint.intensity = 9 + 4 * Math.sin(t * 0.8);
+  inkM.emissiveIntensity = 0.22 + 0.08 * Math.sin(t * 1.1);
+  composer.render();
+  fade($("kicker"), ease((t - 0.3) / 0.5)); fade($("sub"), ease((t - 2.0) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

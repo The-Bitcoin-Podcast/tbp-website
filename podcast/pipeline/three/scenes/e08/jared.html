@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>jared</title>
+<!-- Ten bets on an arc, each made into a sandwich (chip under, chip over); seven of them wired by lime lines to one stack. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kick { left: 120px; top: 96px; }
+  #fig { left: 112px; top: 150px; font-size: 250px; color: #f7931a; }
+  #lab { left: 120px; top: 408px; font: 700 37px/1.15 InterTight; white-space: normal; width: 560px; }
+  #note { left: 120px; top: 524px; font: 500 27px/1.4 JetBrainsMono; color: #c6f432; }
+  #rule { position: absolute; left: 120px; top: 506px; height: 3px; width: 0; background: #c6f432; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="o kick" id="kick">jaredfromsubway.eth · EigenPhi via Cointelegraph</div>
+<div class="o disp" id="fig">~0%</div>
+<div class="o" id="lab">of sandwich attacks linked to one operator</div>
+<div id="rule"></div>
+<div class="o" id="note">Average profit per sandwich:<br>just over $3</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { P, TH, room, chipSet, decal, motes, px, lerp } from "./_B-kit.js";
+
+const { scene, camera, composer, lamp } = room({ fov: 34, lampAt: [4, 16, 2], lampTo: [4.2, 0, -1], angle: 0.74, power: 4.6 });
+const dustAt = motes(scene, { at: [4, 0, -1], r: 9, h: 9 });
+
+const CX = 4.4, CZ = -4.2, AR = 6.1, S = 0.82, N = 10;
+const OTHER = new Set([1, 5, 8]);                       // three of the ten are someone else's
+const spot = (i) => { const a = lerp(-1.3, 1.3, i / (N - 1)); return [CX + AR * Math.sin(a), CZ + AR * Math.cos(a), a]; };
+
+// felt print: betting rings, and the lines home to the one operator
+decal(scene, 16, 16, 1024, 1024, (g) => {
+  const u = 64, o = (x, z) => [512 + (x - CX) * u, 512 + (z - CZ) * u];
+  g.strokeStyle = P.lime; g.lineCap = "round";
+  for (let i = 0; i < N; i++) {
+    const [x, z] = spot(i), [cx, cy] = o(x, z);
+    g.globalAlpha = 0.55; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, 66, 0, 7); g.stroke();
+    if (!OTHER.has(i)) { g.globalAlpha = 0.95; g.lineWidth = 4; g.beginPath(); g.moveTo(cx + (512 - cx) * 0.2, cy + (512 - cy) * 0.2); g.lineTo(512 + (cx - 512) * 0.2, 512 + (cy - 512) * 0.2); g.stroke(); }
+  }
+  g.globalAlpha = 0.95; g.lineWidth = 4; g.beginPath(); g.arc(512, 512, 74, 0, 7); g.stroke();
+}, { x: CX, z: CZ, gain: 0.95 });
+
+const org = chipSet(scene, 80, P.orange), pap = chipSet(scene, 12, P.paper, { insertCol: P.coal }), oth = chipSet(scene, 8, P.coal);
+const tiny = chipSet(scene, 14, P.orange, { seg: 20 });
+const T0 = (i) => 0.3 + i * 0.185;
+const fall = (t, t0) => { const q = clamp((t - t0) / 0.15); return 2.6 * (1 - q * q); };
+
+const $ = (id) => document.getElementById(id);
+function renderAt(t) {
+  let done = 0, no = 0, nt = 0;
+  for (let i = 0; i < N; i++) {
+    const [x, z, a] = spot(i), t0 = T0(i), mine = !OTHER.has(i), bread = mine ? org : oth;
+    // bottom slides in under the bet, the bet drops on it, the top closes it
+    const sl = easeOut((t - t0) / 0.22), fx = mine ? CX : x * 1.9 - CX * 0.9, fz = mine ? CZ : z * 1.9 + 4;
+    const ia = mine ? no++ : nt++, ib = mine ? no++ : nt++;
+    if (t < t0) bread.hide(ia); else bread.put(ia, lerp(fx, x, sl), TH * S * 0.5, lerp(fz, z, sl), 0, a + i, 0, S * (0.4 + 0.6 * sl));
+    if (t < t0 + 0.1) pap.hide(i); else pap.put(i, x, TH * S * 1.5 + fall(t, t0 + 0.1), z, 0, i * 1.7, 0, S);
+    if (t < t0 + 0.24) bread.hide(ib); else bread.put(ib, x, TH * S * 2.5 + fall(t, t0 + 0.24), z, 0, i * 2.3, 0, S);
+    if (mine && t >= t0 + 0.39) done++;
+  }
+  // the operator's stack: small change comes home along the lines and it grows a chip at a time
+  const grown = 5 + Math.floor(clamp(t - 2.6, 0, 9) * 1.5);
+  for (let k = 0; k < 20; k++) { const i = no++; if (k < grown) org.put(i, CX + (rnd(k, 3) - 0.5) * 0.06, TH * S * (0.5 + k), CZ + (rnd(k, 4) - 0.5) * 0.06, 0, k * 0.9, 0, S); else org.hide(i); }
+  while (no < 80) org.hide(no++);
+  let k = 0;
+  for (let i = 0; i < N; i++) if (!OTHER.has(i)) for (let j = 0; j < 2; j++, k++) {
+    const [x, z] = spot(i), ph = ((t - 2.5 - rnd(k, 9) * 1.9) / 1.9 + j * 0.5);
+    const f = ph - Math.floor(ph);
+    if (t < 2.5 + rnd(k, 9) * 1.9 + j * 0.95) { tiny.hide(k); continue; }
+    const e = 0.14 + 0.86 * f, sc = 0.3 * Math.min(1, f * 6, (1 - f) * 6);
+    tiny.put(k, lerp(x, CX, e), 0.03, lerp(z, CZ, e), 0, f * 5, 0, Math.max(sc, 0.001));
+  }
+  [org, pap, oth, tiny].forEach((s) => s.done());
+
+  const p = t / 8.5, th = lerp(-0.1, 0.08, p);
+  camera.position.set(1.6 + 21 * Math.sin(th), lerp(15.6, 14.4, p), -1.5 + 19.5 * Math.cos(th) - 2.2);
+  camera.lookAt(1.3, 0, -1.4);
+  lamp.target.position.set(4.2 + 0.5 * Math.sin(t * 0.6), 0, -1.5);
+  dustAt(t);
+  composer.render();
+
+  show($("kick"), ease((t - 0.2) / 0.5), 0);
+  $("fig").textContent = `~${done * 10}%`;
+  const pulse = done ? 1 - clamp((t - (T0([0, 2, 3, 4, 6, 7, 9][done - 1]) + 0.39)) / 0.18) : 0;
+  $("fig").style.opacity = ease((t - 0.3) / 0.4); $("fig").style.transform = `scale(${1 + 0.035 * pulse})`; $("fig").style.transformOrigin = "0 100%";
+  const la = ease((t - 1.5) / 0.7); $("lab").style.opacity = la; $("lab").style.clipPath = `inset(0 ${(1 - la) * 100}% 0 0)`;
+  // the note: small change
+  const na = ease((t - 2.7) / 0.7);
+  $("rule").style.width = `${na * 96}px`; $("note").style.opacity = na; $("note").style.clipPath = `inset(0 ${(1 - na) * 100}% 0 0)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

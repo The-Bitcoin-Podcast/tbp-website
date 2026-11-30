@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>optimistic-evm</title>
+<!-- Ep 6 · D the corners. Two pairs of gloves drop onto the top rope, hanging by their laces; a card tied
+     beside each pair carries its date and its half of the headline. The camera trucks sideways past them. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 150px; top: 44px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, makeStage, show, ready } from "../stage.js";
+import { P, backdrop, tex, fit, printMat, mat, ringLight, beam, motes, floor, rope, V, post, wob, back, strand } from "./_D-kit.js";
+
+const spec = { kicker: "Optimistic rollups with smart contracts", date: "January 16, 2021 · August 31, 2021",
+  headline: "Optimism soft-launches. Arbitrum One opens to everyone." };
+const dates = spec.date.split(" · ");
+const heads = spec.headline.match(/[^.]+\./g).map((s) => s.trim());
+const wrap = [["Optimism", "soft-launches."], ["Arbitrum One", "opens to", "everyone."]];   // line breaks only
+
+const { scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.1, 0.4, 0.9] });
+backdrop(scene, { pool: [0.55, -0.3, 0.8, 0.2], glow: [0.0, 0.9, 0.55, 0.13] });
+ringLight(scene, { key: [2, 14, 14], target: [0, 1, 0], k: 2.6, angle: 0.8, rim: [10, 0, -5], rimK: 3 });
+beam(scene, { top: [3, 16, -5], r: 8, h: 26, a: 0.05 });
+const drift = motes(scene, 420, [28, 12, 8], [0, 1, 2]);
+floor(scene, { y: -6.5, color: "#2a2b2e" });
+document.getElementById("kicker").textContent = spec.kicker;
+
+// the far ropes and the corner they run to
+post(scene, 12.5, -8, -6.5, 4.6, 0.3);
+[3.9, 1.9, -0.1, -2.1].forEach((y, i) => rope(scene, [V(-26, y, -8), V(12.5, y, -8)], { r: 0.1, color: i % 2 ? "#7d2030" : "#77736a", segs: 4 }));
+[3.9, 1.9, -0.1, -2.1].forEach((y, i) => rope(scene, [V(12.5, y, -8), V(12.5, y, -40)], { r: 0.1, color: i % 2 ? "#7d2030" : "#77736a", segs: 4 }));
+
+const RY = 4.0;
+const top = rope(scene, [V(-14, RY, 0), V(14, RY, 0)], { r: 0.11 });
+
+function glove(color, flip) {
+  const g = new THREE.Group(), m = mat(color, { roughness: 0.3 });
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.8, 24), m); cuff.position.y = -0.4;
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.07, 8, 24), mat(P.paper)); trim.rotation.x = Math.PI / 2; trim.position.y = -0.03;
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(0.78, 28, 20), m); fist.scale.set(1, 1.25, 0.86); fist.position.y = -1.6;
+  const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), m); thumb.scale.set(0.85, 1.5, 0.85);
+  thumb.position.set(0.7 * flip, -1.3, 0.2); thumb.rotation.z = 0.35 * flip;
+  const lacing = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.06), mat(P.paper)); lacing.position.set(0, -0.42, 0.44);
+  g.add(cuff, trim, fist, thumb, lacing);
+  return g;
+}
+function pair() {
+  const g = new THREE.Group();
+  const a = glove("#d42a48", 1); a.position.set(-0.5, -1.1, 0.15); a.rotation.z = 0.16;
+  const b = glove("#c0223f", -1); b.position.set(0.55, -1.6, -0.35); b.rotation.z = -0.2; b.rotation.y = 0.5;
+  g.add(a, b, strand(V(0, 0, 0), V(-0.5, -1.1, 0.15), 0.035), strand(V(0, 0, 0), V(0.55, -1.6, -0.35), 0.035));
+  return g;
+}
+function card(date, lines, w) {
+  const h = 0.62 + 0.4 + lines.length * 0.86 + 0.35, S = 210;
+  const t = tex(Math.round(w * S), Math.round(h * S), (g, cw, ch) => {
+    g.fillStyle = "#e4e0d6"; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = "#17171a"; g.fillRect(0, 0, cw, 0.62 * S);
+    g.fillStyle = P.orange; g.textBaseline = "middle"; g.font = `500 ${0.3 * S}px JetBrainsMono`;
+    g.fillText(date.toUpperCase(), 0.3 * S, 0.33 * S);
+    g.fillStyle = P.crimson; g.fillRect(0, 0.62 * S, cw, 0.06 * S);
+    g.fillStyle = "#050506";
+    let px = 300; for (const l of lines) px = Math.min(px, fit(g, l, (p) => `${p}px TBPTwelve`, cw - 0.6 * S, 0.8 * S));
+    g.font = `${px}px TBPTwelve`;
+    lines.forEach((l, i) => g.fillText(l, 0.3 * S, (0.62 + 0.4 + 0.42 + i * 0.86) * S));
+  });
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), printMat(t, { em: 0.3, side: THREE.DoubleSide }));
+  m.position.y = -0.55 - h / 2;
+  g.add(m, strand(V(-w / 2 + 0.35, 0, 0), V(-w / 2 + 0.35, -0.55, 0), 0.03), strand(V(w / 2 - 0.35, 0, 0), V(w / 2 - 0.35, -0.55, 0), 0.03));
+  return g;
+}
+
+const hung = [];   // [group, x, t0, phase, swing]
+let built = false;
+function build() {
+  const add = (g, x, t0, ph, sw) => { g.position.set(x, RY, 0); scene.add(g); hung.push([g, x, t0, ph, sw]); };
+  add(pair(), -6.5, 0.1, 0, 0.3);
+  add(card(dates[0], wrap[0], 4.7), -2.7, 0.45, 1.3, 0.16);
+  add(pair(), 1.1, 0.85, 2.1, 0.3);
+  add(card(dates[1], wrap[1], 4.7), 4.95, 1.2, 3.4, 0.16);
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const k = t / 8.5;
+  const cx = -1.7 + 3.4 * k;
+  camera.position.set(cx, 0.35 + 0.25 * Math.sin(k * 3.1), 20);
+  camera.lookAt(cx * 0.5, 0.1, 0);
+  drift(t);
+  const pts = [V(-14, RY + 0.25, 0)];
+  hung.forEach(([g, x, t0, ph, sw]) => {
+    const a = back((t - t0) / 0.6);
+    g.visible = t > t0;
+    const dip = 0.16 * clamp(a) + 0.1 * wob(t, t0 + 0.35, 11, 2.5);
+    g.position.y = RY - dip + (1 - a) * 9;
+    g.rotation.z = sw * wob(t, t0 + 0.2, 3.4, 0.8) + (sw > 0.2 ? 0.05 : 0.028) * Math.sin(1.25 * t + ph);
+    g.rotation.x = 0.03 * Math.sin(0.9 * t + ph * 2);
+    pts.push(V(x, RY - dip * (t > t0 + 0.3 ? 1 : 0), 0));
+  });
+  pts.push(V(14, RY + 0.25, 0));
+  top.set(pts);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

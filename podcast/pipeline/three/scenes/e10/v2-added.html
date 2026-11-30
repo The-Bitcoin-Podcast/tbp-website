@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e10 v2-added</title>
+<!-- A type cabinet from above its front edge: three shallow drawers slide open one after another into a staircase, each holding one line of wood type that lights as its drawer comes out. The camera rises slowly over the steps. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k chip" id="kicker" style="left:120px;top:52px">Added · v2.0.0</div>
+<div class="m chip" id="date" style="left:408px;top:52px">October 30, 2024</div>
+<div class="s chip ctr" id="sub" style="left:960px;top:684px;font-size:31px">Plus integrations for Wix, Odoo and BigCommerce.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, makeStage, show, pin, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { K, box, setLine, typeBlock, textPlane, textCanvas, tex, woodMat, steelMat, leadMat, brassMat, flatMat, lights, orbit, lift, caseGrid, sorts, drawer, labelHolder, backdrop, fit, fade } = D;
+await D.loadFonts();
+const $ = (id) => document.getElementById(id);
+const stage = makeStage({ fov: 30, shift: 0, bloom: [0.3, 0.5, 0.8] });
+const { scene, camera, composer } = stage;
+backdrop(scene, { gx: 0.1, gy: 0.9, a: 0.1 });
+const L = lights(stage, { key: 2.7, pos: [-6, 13, 11], r: 16, target: [0, -2, 3], rim: 0.4 });
+const body = woodMat(61, "#3a281b", { repeat: [2, 1] }), front = [woodMat(62, "#553a27", { repeat: [2, 0.25] }), woodMat(63, "#4c3322", { repeat: [2, 0.25] })];
+const inner = woodMat(64, "#2a1e16", { repeat: [2, 0.5] }), br = brassMat();
+const CWd = 18, DWd = 16.6, DHt = 0.86, STEP = 0.9, OUT = 1.62;
+scene.add(box(CWd + 0.5, 0.34, 9.4, woodMat(65, "#5e422c", { repeat: [2, 1] }), 0, 0.17, -4.5));
+scene.add(box(CWd, 12, 9, body, 0, -6, -4.6));
+scene.add(box(60, 0.3, 40, flatMat("#0c0a09"), 0, -9.2, 0));
+const mats = [woodMat(66, "#6b4a30"), woodMat(67, "#74523a"), woodMat(68, "#5f4129")];
+const texts = ["Translated interface.", "New navigation.", "New onboarding."];
+const drs = texts.map((s, k) => {
+  const d = drawer({ w: DWd, d: 8.2, h: DHt, t: 0.14, mat: inner, frontMat: front[k % 2], floorMat: inner, brass: br });
+  d.position.y = -STEP * (k + 1) + 0.02; scene.add(d);
+  const l = setLine(s, { h: 0.84, depth: 0.5, mats, gap: 0.008, space: 0.32, glow: 0.6, seed: 9 + k });
+  const sc = Math.min(1, (DWd - 1.2) / l.width);
+  l.group.scale.setScalar(sc); l.group.rotation.x = -Math.PI / 2; l.group.position.set(0, 0.06 + 0.5 * sc, -0.14 - 0.72); d.add(l.group);
+  const h = labelHolder(" ", { h: 0.16, minW: 4, brass: br }); h.group.position.set(-DWd / 2 + 1.8, DHt * 0.5, 0.01); d.add(h.group);
+  return { d, l };
+});
+for (let k = 3; k < 9; k++) {
+  const f = box(DWd, DHt, 0.14, front[k % 2], 0, -STEP * (k + 1) + 0.02 + DHt / 2, -0.07); scene.add(f);
+}
+lift(camera, 150);
+
+function renderAt(t) {
+  const v = t / 8.5;
+  orbit(camera, [0, -1.05, 2.3], 21.5 - 1.2 * v, 0.92 + 0.1 * ease(v), 0.13 - 0.16 * ease(v));
+  drs.forEach(({ d, l }, k) => {
+    const a = easeOut((t - 0.25 - 0.38 * k) / 1.0);
+    d.position.z = (k + 1) * OUT * a + 0.06 * (k + 1) * Math.sin(v * Math.PI) ;
+    l.items.forEach((it) => {
+      const g = ease((t - 0.55 - 0.38 * k - it.n * 0.012) / 0.6);
+      it.mesh.userData.face.emissiveIntensity = 0.03 + 0.58 * g + 0.05 * Math.sin(t * 1.4 + it.n * 0.7);
+      it.mesh.userData.face.color.setScalar(0.25 + 0.75 * g);
+    });
+  });
+  L.key.position.set(-6 + 2.5 * Math.sin(t * 0.3), 13, 11);
+  composer.render();
+  fade($("kicker"), ease((t - 0.2) / 0.5)); fade($("date"), ease((t - 0.4) / 0.5)); fade($("sub"), ease((t - 2.0) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

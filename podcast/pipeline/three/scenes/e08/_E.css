@@ -1,0 +1,8 @@
+/* Ep 8 family E overlays */
+#vig { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 46%, rgba(0,0,0,.55) 100%); }
+.t { position: absolute; color: #f5f3ee; opacity: 0; white-space: nowrap; text-shadow: 0 2px 16px rgba(0,0,0,.8); }
+.mono { font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; }
+.lime { color: #c6f432; } .orange { color: #f7931a; } .muted { color: #9b978d; }
+.tw { font-family: TBPTwelve; letter-spacing: .01em; line-height: 1; }
+.it { font-family: InterTight; font-weight: 700; letter-spacing: -.01em; }

@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>clocks-now</title>
+<!-- The tape itself: two cloth measuring tapes run out across the weigh-in table, marked in days.
+     One stops at 6.33, the other runs to 7 in two halves. Camera chases the rolls, then lifts to take in both. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, SANS, MONO, stageB, canvasTex, paper, distress, typeset, fitSize, label, bill, rig, std, rod } from "./_B-kit.js";
+
+const spec = { kicker: "Challenge period before a withdrawal · ETHBEAT, as we record",
+  then: { value: 6.33, decimals: 2, suffix: " days", label: "Arbitrum One (6 days 8 hours)" },
+  now: { value: 7, decimals: 0, suffix: " days", label: "OP Mainnet (3.5 + 3.5)" },
+  note: "Three days, times two, plus one: the 2020 sum still runs the clock." };
+
+const { scene, camera, composer, renderer } = stageB({ lift: 0.17 });
+const { spot } = rig(scene, { amb: 0.16, pos: [1, 1.5, 10], at: [0, 0, 0], power: 4.0, angle: 0.6, pen: 0.85 });
+const S = 0.8, X0 = -4.85, YA = 1.02, YB = -0.98, TW = 0.52;
+const rows = [];
+let built = false;
+
+function drawFig(g, w, h, o, v, hot) {
+  paper(g, w, h, hot ? { base: P.orange, age: 0.45, seed: 3, folds: 0 } : { age: 0.5, seed: 4, folds: 0 });
+  g.strokeStyle = P.ink; g.lineWidth = 5; g.strokeRect(16, 16, w - 32, h - 32);
+  g.fillStyle = "#0b0b0b"; g.beginPath(); g.arc(46, h / 2, 12, 0, 7); g.fill();
+  g.font = "160px TBPTwelve"; g.fillStyle = P.ink; g.textBaseline = "alphabetic";
+  const full = g.measureText(o.value.toFixed(o.decimals)).width;
+  g.textAlign = "right"; g.fillText(v.toFixed(o.decimals), 84 + full, h / 2 + 68); g.textAlign = "left";
+  g.font = "76px TBPTwelve"; g.fillText(o.suffix.trim(), 84 + full + 26, h / 2 + 68);
+}
+
+function build() {
+  // the table: dark baize with a crimson piped edge
+  const felt = canvasTex(1024, 1024, (g) => {
+    g.fillStyle = "#141313"; g.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 16000; i++) { g.fillStyle = `rgba(255,255,255,${0.02 + 0.03 * rnd(i, 1)})`; g.fillRect(rnd(i, 2) * 1024, rnd(i, 3) * 1024, 1, 2); }
+  });
+  felt.wrapS = felt.wrapT = THREE.RepeatWrapping; felt.repeat.set(6, 4);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(36, 24), new THREE.MeshStandardMaterial({ map: felt, roughness: 1 }));
+  scene.add(table);
+  const pipe = new THREE.Mesh(new THREE.PlaneGeometry(36, 0.07), new THREE.MeshStandardMaterial({ color: P.crimson, emissive: P.crimson, emissiveIntensity: 0.25 }));
+  pipe.position.set(0, -2.62, 0.01); scene.add(pipe);
+
+  const strip = (text, x, y, wu, o = {}) => {
+    const b = bill(wu, o.h || 0.42, (g, w, h) => {
+      paper(g, w, h, { base: o.dark ? "#1b1a18" : P.paper, dark: !!o.dark, age: 0.4, seed: 7 + x, folds: 0 });
+      if (o.sans) { const size = fitSize(g, [text], { font: SANS, weight: "700", maxW: w - 50, max: 44 }); typeset(g, text, { x: 25, y: (h - size) / 2 + 2, size, font: SANS, weight: "700", maxW: w - 50, color: o.color || P.ink }); }
+      else label(g, text, 24, h * 0.5 + 14, { size: o.size || 40, color: o.color || P.ink, weight: "600" });
+    });
+    b.position.set(x + wu / 2, y, 0.012); b.rotation.z = o.rot || 0; scene.add(b); return b;
+  };
+  strip(spec.kicker, X0, 2.2, 8.4, { dark: true, color: P.orange, size: 41 });
+  strip(spec.then.label, X0, YA + 0.6, 4.3, { rot: 0.004, size: 44 });
+  strip(spec.now.label, X0, YB + 0.6, 3.35, { rot: -0.005, size: 44 });
+  strip(spec.note, X0, -1.93, 7.4, { sans: true, h: 0.5, rot: 0.003 });
+
+  [[spec.then, YA, false], [spec.now, YB, true]].forEach(([o, y, hot], k) => {
+    const len = 7 * S;
+    const tape = bill(len, TW, (g, w, h) => {
+      g.fillStyle = "#ece0b4"; g.fillRect(0, 0, w, h);
+      if (hot) { g.fillStyle = "#f3b9a4"; g.fillRect(w / 2, 0, w / 2, h); }
+      for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(80,60,30,${0.05 * rnd(i, 3)})`; g.fillRect(rnd(i, 4) * w, rnd(i, 5) * h, 3, 1); }
+      g.fillStyle = P.ink; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3);
+      const d = w / 7;
+      for (let i = 0; i <= 28; i++) { const x = Math.min(w - 3, i * d / 4); g.fillRect(x, 0, i % 4 === 0 ? 5 : 2, i % 4 === 0 ? h * 0.5 : i % 2 === 0 ? h * 0.3 : h * 0.18); }
+      g.font = "600 44px JetBrainsMono"; g.textAlign = "right";
+      for (let i = 1; i <= 7; i++) g.fillText(String(i), i * d - 12, h - 16);
+      g.textAlign = "left";
+      if (hot) { g.fillStyle = P.crimson; g.fillRect(w / 2 - 4, 0, 8, h); }
+      g.fillStyle = "#8a7a48"; g.fillRect(0, 0, 14, h);                                  // brass end
+    });
+    const plane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+    tape.material.clippingPlanes = [plane];
+    tape.position.set(X0 + len / 2, y, 0.02); scene.add(tape);
+    const roll = rod(1, TW + 0.04, new THREE.MeshStandardMaterial({ color: "#d9cc9c", roughness: 0.8 }), 28); scene.add(roll);
+    const cap = rod(1, TW + 0.07, std(hot ? P.crimson : "#8a7a48", 0.5, 0.3), 20); scene.add(cap);
+    const fig = bill(3.6, 1.36, (g, w, h) => drawFig(g, w, h, o, 0, hot));
+    fig.position.set(1.42 + 1.8, y + 0.12, 0.014); fig.rotation.z = k ? 0.012 : -0.01; scene.add(fig);
+    rows.push({ o, y, hot, plane, roll, cap, fig, last: -1 });
+  });
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const run = 7.0 * ease((t - 0.35) / 1.75);          // both tapes pay out at the same speed
+  let lead = 0;
+  rows.forEach((r) => {
+    const v = Math.min(r.o.value, run), x = X0 + v * S; lead = Math.max(lead, x);
+    r.plane.constant = x;
+    const left = 1 - v / 7.6, rr = 0.1 + 0.3 * left;
+    const wob = 0.004 * Math.sin(t * 2.1 + r.y);
+    r.roll.scale.set(rr, 1, rr); r.roll.position.set(x + rr * 0.9 + wob, r.y, rr);
+    r.cap.scale.set(rr * 0.35, 1, rr * 0.35); r.cap.position.copy(r.roll.position);
+    r.cap.rotation.y = r.roll.rotation.y = -v * 4 + wob * 30;
+    const shown = r.o.decimals ? Number(v.toFixed(r.o.decimals)) : Math.floor(v + 1e-6);
+    if (shown !== r.last) { r.fig.redraw((g, w, h) => drawFig(g, w, h, r.o, shown, r.hot)); r.last = shown; }
+  });
+  // camera: chase the rolls close, then lift back to hold the whole table; afterwards a slow turn
+  const pull = ease((t - 0.9) / 1.5), turn = 0.02 * Math.sin(t * 0.45) + 0.004 * t;
+  const fx = (-3.2 + (lead - X0) * 0.5) * (1 - pull) + 0.15 * pull;
+  camera.up.set(Math.sin(turn * pull), Math.cos(turn * pull), 0);
+  camera.position.set(fx - 0.8 * (1 - pull) + 0.03 * t, -3.2 - 1.1 * pull - 0.03 * t, 5.4 + 3.25 * pull + 0.035 * t);
+  camera.lookAt(fx, 0.12 * pull, 0);
+  spot.target.position.set(0.6 * Math.sin(t * 0.5), 0.2 * Math.cos(t * 0.37), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

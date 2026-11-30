@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>who-paid</title>
+<!-- Three trays hung from one rail. Nothing is set on the first; a few blocks land on the second and it sinks;
+     a pile lands on the third and it sinks the furthest. Each clause stands on its tray and goes down with it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .cl { transform: translate(-50%, -100%); text-align: center; white-space: normal; width: 400px; }
+  .cl .ld { font: 700 32px/1.18 InterTight; color: #e4e0d6; }
+  .cl .hw { font-family: TBPTwelve; font-size: 78px; line-height: 1.05; margin-top: 6px; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t k" id="kicker" style="left:120px;top:44px">Who paid</div>
+<div class="t cl" id="c0"><div class="ld">Dai holders:</div><div class="hw hot">nothing.</div></div>
+<div class="t cl" id="c1"><div class="ld">MKR holders:</div><div class="hw hot">dilution.</div></div>
+<div class="t cl" id="c2"><div class="ld">Vault owners whose ether sold for zero:</div><div class="hw">the <span class="hot">most.</span></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, land, workbench, mats, motes, ingot, shadows, proj, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer } = workbench({ fov: 32, lamp: [2, 15, 9], aim: [1, 3, 0], power: 1.5, angle: 0.75 });
+const M = mats(), dustAt = motes(scene, 260, [22, 9, 10], [0, 4.5, 1]);
+const BAR = 8.7, Y0 = 5.2, XS = [-5.5, 0, 5.5], DROP = [0, 1.0, 2.15], T0 = [0.5, 1.1, 1.7], LOADH = [0, 0.3, 1.2];
+const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 30, 16), M.iron); rail.rotation.z = Math.PI / 2; rail.position.y = BAR; rail.castShadow = true; scene.add(rail);
+const bg = ingot(0.72, 0.3, 0.5), cordGeo = new THREE.CylinderGeometry(0.016, 0.016, 1, 6);
+const trays = XS.map((x, i) => {
+  const g = new THREE.Group(); g.position.x = x; scene.add(g);
+  const tray = new THREE.Group(); g.add(tray);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.1, 1.3), M.iron); board.position.y = -0.05; tray.add(board);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 0.05), M.steel); lip.position.set(0, 0, 0.65); tray.add(lip);
+  const cords = [-2.1, 2.1].map((cx) => { const c = new THREE.Mesh(cordGeo, M.cord); c.position.x = cx; g.add(c);
+    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 16), M.steel); eye.position.set(cx, BAR, 0); eye.rotation.y = Math.PI / 2; g.add(eye); return c; });
+  const blocks = [];
+  const lay = i === 1 ? [[-0.8, 0], [0, 0], [0.8, 0]] : i === 2 ? [[-1.2, 0], [-0.4, 0], [0.4, 0], [1.2, 0], [-0.8, 1], [0, 1], [0.8, 1], [-0.4, 2], [0.4, 2], [0, 3]] : [];
+  lay.forEach(([bx, ly], j) => { const m = new THREE.Mesh(bg, (j + i) % 4 === 1 ? M.steel : M.brass); m.userData = { x: bx, y: ly * 0.3, j, n: lay.length }; m.rotation.y = (rnd(i * 20 + j, 3) - 0.5) * 0.12; tray.add(m); blocks.push(m); });
+  shadows(g);
+  return { g, tray, cords, blocks };
+});
+
+function renderAt(t) {
+  const ys = trays.map((T, i) => {
+    const x = t - T0[i];
+    const y = Y0 - DROP[i] * land(x / 1.0, 8.5, 3.6) + (i === 0 ? 0.05 * Math.exp(-2 * Math.max(0, x)) * Math.sin(9 * Math.max(0, x)) * (x > 0) : 0) + 0.025 * Math.sin(t * 1.2 + i * 2.1);
+    T.tray.position.y = y;
+    T.g.rotation.z = 0.006 * Math.sin(t * 0.9 + i * 1.7);
+    for (const c of T.cords) { c.scale.y = BAR - y; c.position.y = (BAR + y) / 2; }
+    for (const b of T.blocks) {
+      const p = clamp((t - (T0[i] - 0.42) - b.userData.j * (0.3 / b.userData.n)) / 0.3), e = p * p;
+      b.position.set(b.userData.x, b.userData.y + (1 - e) * 7, 0); b.visible = p > 0;
+    }
+    return y;
+  });
+  dustAt(t);
+  const u = t / 8.5;
+  camera.position.set(lerp(-0.7, 0.7, u), 5.6 - 1.1 * ease(t / 3.2) - 0.25 * u, 18.6 - 0.8 * u);
+  camera.lookAt(lerp(-0.2, 0.2, u), 4.75 - 0.45 * ease(t / 3.2), 0);
+  composer.render();
+
+  trays.forEach((T, i) => {
+    const el = $("c" + i), P = proj(camera, XS[i], ys[i] + LOADH[i] + 0.22, 0), a = ease((t - T0[i] + 0.1) / 0.4);
+    el.style.left = `${P[0]}px`; el.style.top = `${P[1]}px`; el.style.opacity = a;
+  });
+  $("kicker").style.opacity = ease(t / 0.5);
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

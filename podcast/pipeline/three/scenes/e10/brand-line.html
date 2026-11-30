@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e10 brand-line</title>
+<!-- A locked tray of type seen from above: CHANGELOG.md in wood type between rows of version numbers in metal. The camera cranes up off the first letters; a sweep of light inks the title left to right. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">TBP's: Then to Now</div>
+<div class="m" id="date">From The Bitcoin Podcast archive</div>
+<div class="s" id="sub">A piece of free software, read version by version, then measured.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, makeStage, show, pin, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { K, box, setLine, typeBlock, textPlane, textCanvas, tex, woodMat, steelMat, leadMat, brassMat, flatMat, lights, orbit, lift, caseGrid, sorts, drawer, labelHolder, backdrop, fit, fade } = D;
+await D.loadFonts();
+const $ = (id) => document.getElementById(id);
+const stage = makeStage({ fov: 30, shift: 0, bloom: [0.3, 0.5, 0.8] });
+const { scene, camera, composer } = stage;
+scene.background = new THREE.Color("#0b0b0b");
+const L = lights(stage, { key: 2.6, pos: [-8, 12, 6], r: 13, rim: 0.35 });
+const sweep = new THREE.PointLight(K.teal, 0, 7, 1.8); scene.add(sweep);
+
+scene.add(box(70, 0.4, 50, woodMat(3, "#2a1d14", { repeat: [3, 5] }), 0, -0.5, 0));
+const frameM = woodMat(5, "#5a3f29", { repeat: [2, 0.3] }), furn = [woodMat(7, "#3a2a1d", { repeat: [1.5, 0.4] }), woodMat(8, "#33251a", { repeat: [1.5, 0.4] })];
+const TW = 13.0, TD = 5.5;
+scene.add(box(TW + 0.5, 0.3, TD + 0.5, steelMat("#232425"), 0, -0.15, 0));
+[-1, 1].forEach((s) => scene.add(box(TW + 0.5, 0.75, 0.25, frameM, 0, 0.375, s * (TD / 2 + 0.1)), box(0.25, 0.75, TD + 0.5, frameM, s * (TW / 2 + 0.12), 0.375, 0)));
+
+const bodies = [woodMat(11, "#6b4a30"), woodMat(12, "#74523a"), woodMat(13, "#5f4129")];
+const title = setLine("CHANGELOG.md", { h: 1.0, depth: 0.62, mats: bodies, gap: 0.012, glow: 0.6 });
+title.group.rotation.x = -Math.PI / 2; title.group.position.y = 0.62; scene.add(title.group);
+const half = title.width / 2;
+[-1, 1].forEach((s) => scene.add(box((TW - title.width) / 2 - 0.04, 0.5, 1.32, furn[0], s * (half + (TW - title.width) / 4 + 0.01), 0.25, 0)));
+
+const lead = [leadMat("#77797a"), leadMat("#6a6c6d"), leadMat("#838586")];
+const rows = [["v0.0", "v1.0", "v1.0.3", "v1.0.4.0"], ["v1.0.5", "v1.13", "v2.0", "v2.0.0"]];
+rows.forEach((row, r) => {
+  const s = r ? 1 : -1, z = s * 1.3;
+  scene.add(box(TW, 0.46, 0.3, furn[1], 0, 0.23, s * 0.83));
+  const slot = TW / 4;
+  row.forEach((v, i) => {
+    const b = typeBlock(v, { h: 0.4, depth: 0.52, bodyMat: lead[i % 3], color: K.teal, face: "#2c2e2f", glow: 0.5, seed: 40 + r * 9 + i, padX: 0.18, padY: 0.1 });
+    const x = (i - 1.5) * slot;
+    b.rotation.x = -Math.PI / 2; b.position.set(x, 0.52, z); scene.add(b);
+    const rest = (slot - b.userData.w) / 2 - 0.02;
+    [-1, 1].forEach((q) => scene.add(box(rest, 0.42, 0.48, furn[(i + (q > 0)) % 2], x + q * (b.userData.w / 2 + rest / 2 + 0.01), 0.21, z)));
+  });
+  scene.add(box(TW, 0.44, TD / 2 - 1.56, furn[0], 0, 0.22, s * (1.56 + (TD / 2 - 1.56) / 2)));
+});
+lift(camera, 150);
+const P = { k: new THREE.Vector3(-TW / 2 + 0.75, 0.44, -2.02), s: new THREE.Vector3(-TW / 2 + 0.75, 0.44, 2.3) };
+
+function renderAt(t) {
+  const u = ease(t / 2.3), d = clamp((t - 2.3) / 6.2);
+  orbit(camera, [-3.6 * (1 - u), 0.4, 0.2 * (1 - u)], 5.5 + 9.9 * u - 0.9 * d, 0.3 + 0.98 * u, -0.5 * (1 - u) + 0.03 * Math.sin(t * 0.5 - 1.2), 0.01 * Math.sin(t * 0.4));
+  const front = -half - 1 + (title.width + 2.5) * clamp((t - 0.7) / 1.4);
+  title.items.forEach((it) => {
+    const a = ease((front - it.x) / 1.2);
+    it.mesh.userData.face.emissiveIntensity = 0.04 + 0.6 * a + 0.05 * Math.sin(t * 1.3 + it.n);
+    it.mesh.userData.face.color.setScalar(0.3 + 0.7 * a);
+    it.mesh.position.z = 0.1 * (1 - easeOut((front - it.x) / 0.8));
+  });
+  const sx = t < 2.2 ? front : (half + 1.5) * Math.sin((t - 2.2) * 0.55 + 1.35);
+  sweep.position.set(sx, 1.5, 0.4 * Math.sin(t * 0.7)); sweep.intensity = 5 + 2 * Math.sin(t * 0.9);
+  L.key.position.set(-8 + 1.2 * Math.sin(t * 0.3), 12, 6);
+  composer.render();
+  pin($("kicker"), camera, P.k, 0, -34); pin($("date"), camera, P.k, 420, -34);
+  pin($("sub"), camera, P.s, 0, -40);
+  fade($("kicker"), ease((t - 1.5) / 0.5)); fade($("date"), ease((t - 1.7) / 0.5)); fade($("sub"), ease((t - 1.9) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

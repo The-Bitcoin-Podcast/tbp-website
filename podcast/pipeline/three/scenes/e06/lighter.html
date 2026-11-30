@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>lighter</title>
+<!-- Ep 6 / C: the punch-counter's hand clicker on the officials' table, thumb lever hammering; the figure runs up in its window. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,8,9,.88) 0%, rgba(8,8,9,.66) 36%, rgba(8,8,9,0) 56%); }
+  #kicker { top: 128px; max-width: 720px; line-height: 1.5; }
+  #label { top: 258px; font: 74px/1.1 TBPTwelve; white-space: nowrap; }
+  #label i { font-style: normal; color: #f7931a; }
+  #rule { position: absolute; left: 120px; top: 444px; height: 4px; width: 0; background: #ff3b5c; }
+  #note { top: 474px; font: 500 28px/1.4 JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; max-width: 760px; }
+  #note b { color: #f5f3ee; font-weight: 500; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Lighter · a ZK rollup for one exchange · as we record</div>
+<div class="ov" id="label"></div>
+<div id="rule"></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, P, $, W, H, clamp, ease, easeOut, lerp, seg, rnd, show, ready, fonts, stage, keyLight, rim, tableTop, glow, motes, crowd, canvasTex, rr } from "./_C-kit.js";
+await fonts();
+const { scene, camera, composer } = stage({ fov: 30, bloom: [0.25, 0.5, 0.8], env: 0.9,
+  glows: [[0.7, -0.2, 1000, "255,255,255", 0.17], [0.0, 1.0, 700, "247,147,26", 0.05]] });
+camera.setViewOffset(W, H, -W * 0.2, 0, W, H);
+tableTop(scene, { y: 0 });
+keyLight(scene, { pos: [1, 13, 6], target: [0, 2, 0], intensity: 2.6, angle: 0.4, penumbra: 0.5, ambient: 0.12 });
+rim(scene, [-8, 3, -4], P.crimson, 0.8);
+const moteUp = motes(scene, { n: 180, box: [10, 8, 7], center: [0, 4, 0], size: 0.06 });
+const crowdUp = crowd(scene, { z: -30, y0: 0.4, width: 100, flashes: 20 });
+
+// the clicker: chrome drum, dark face with a number window, thumb lever, finger ring, reset knob
+const R = 2.3, CY = 2.62;
+const chrome = new THREE.MeshStandardMaterial({ color: "#d6d4cc", roughness: 0.16, metalness: 1 });
+const dark = new THREE.MeshStandardMaterial({ color: "#1b1a18", roughness: 0.5, metalness: 0.6 });
+const cl = new THREE.Group(); cl.position.set(0, CY, 0); scene.add(cl);
+const drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1.3, 96), chrome); drum.rotation.x = Math.PI / 2; cl.add(drum);
+const bezel = new THREE.Mesh(new THREE.TorusGeometry(R - 0.09, 0.1, 16, 96), chrome); bezel.position.z = 0.65; cl.add(bezel);
+const FC = 1024, fcv = document.createElement("canvas"); fcv.width = fcv.height = FC;
+const fg = fcv.getContext("2d"), ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
+const faceM = new THREE.Mesh(new THREE.CircleGeometry(R - 0.12, 96), new THREE.MeshBasicMaterial({ map: ftex })); faceM.position.z = 0.655; cl.add(faceM);
+const fmt = (v) => Math.round(v).toLocaleString("en-US");
+function drawFace(val, click) {
+  const g = fg; g.fillStyle = "#151412"; g.fillRect(0, 0, FC, FC);
+  g.strokeStyle = "rgba(245,243,238,.2)"; g.lineWidth = 3;
+  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, r0 = i % 5 ? 468 : 450; g.beginPath(); g.moveTo(512 + r0 * Math.cos(a), 512 + r0 * Math.sin(a)); g.lineTo(512 + 486 * Math.cos(a), 512 + 486 * Math.sin(a)); g.stroke(); }
+  rr(g, 96, 300, 832, 330, 28); g.fillStyle = "#070707"; g.fill(); g.strokeStyle = "rgba(245,243,238,.5)"; g.lineWidth = 5; g.stroke();
+  g.textAlign = "center"; g.fillStyle = P.paper; g.font = "218px TBPTwelve"; g.fillText("~" + fmt(val), 512, 545);
+  g.fillStyle = P.orange; g.font = "104px TBPTwelve"; g.fillText("/sec", 512, 770);
+  g.fillStyle = click ? P.crimson : "#3a1018"; g.beginPath(); g.arc(512, 190, 26, 0, 7); g.fill();
+}
+const ringM = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.11, 14, 64), chrome); ringM.position.set(0.3, -0.35, -1.1); ringM.rotation.y = 0.5; cl.add(ringM);
+const lever = new THREE.Group(); lever.rotation.z = -0.62; cl.add(lever);                 // up and to the right
+const stem = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.9, 0.5), dark); stem.position.y = R + 0.2; lever.add(stem);
+const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.26, 32), chrome); pad.position.y = R + 0.72; lever.add(pad);
+const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.5, 24), chrome); knob.rotation.z = Math.PI / 2; knob.position.set(-R - 0.2, 0, 0); cl.add(knob);
+const cradle = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 1.7), new THREE.MeshStandardMaterial({ color: "#2b1b10", roughness: 0.6 })); cradle.position.set(0, 0.25, 0); scene.add(cradle);
+
+// two lanes of ticks running off along the table: one packed, one about ninety times sparser
+const LEN = 26, SPEED = 3.4, D = 0.11, ND = Math.ceil(LEN / D), NS = Math.ceil(LEN / (D * 91)) + 1;
+const tick = new THREE.BoxGeometry(0.035, 0.02, 0.42);
+const dense = new THREE.InstancedMesh(tick, new THREE.MeshBasicMaterial({ color: P.orange }), ND); scene.add(dense);
+const sparse = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.02, 0.42), new THREE.MeshBasicMaterial({ color: P.paper }), NS); scene.add(sparse);
+const M = new THREE.Matrix4();
+const laneGlow = glow(scene, { color: P.orange, size: 2.2, opacity: 0.5 }); laneGlow.position.set(-2.4, 0.1, -1.3);
+
+const LABEL = "operations a second, 30-day average", NOTE = "About 90 times Ethereum's 23 a second";
+const typed = (s, n) => s.slice(0, Math.max(0, Math.floor(n)));
+
+function renderAt(t) {
+  const p = t / 8.5, a = lerp(0.66, 0.1, ease(seg(t, 0, 2.2))) - 0.2 * ease(seg(t, 2.2, 8.5)), d = lerp(15.6, 13.8, ease(p));
+  camera.position.set(d * Math.sin(a), lerp(4.0, 3.2, ease(p)), d * Math.cos(a));
+  camera.lookAt(0, CY - 0.75, 0);
+  const cps = 7, ph = (t * cps) % 1, press = ph < 0.35 ? Math.sin(ph / 0.35 * Math.PI) : 0;
+  lever.position.set(0.14 * press * Math.sin(-0.62) * -1, -0.14 * press * Math.cos(0.62), 0);
+  const count = 2100 * easeOut(seg(t, 0.4, 2.1));
+  drawFace(count, press > 0.3); ftex.needsUpdate = true;
+  cl.rotation.z = 0.004 * Math.sin(t * cps * Math.PI * 2);
+  const head = (t - 0.4) * SPEED * 2.2;                      // how far the lanes have run out
+  for (let i = 0; i < ND; i++) {
+    const x = -1.3 - (((i * D + t * SPEED) % LEN) + LEN) % LEN;
+    const on = -1.3 - x < head ? 1 : 0;
+    M.makeScale(on, on, on); M.setPosition(x, 0.02, -1.3); dense.setMatrixAt(i, M);
+  }
+  for (let i = 0; i < NS; i++) {
+    const x = -1.3 - (((i * D * 91 + t * SPEED) % LEN) + LEN) % LEN;
+    const on = -1.3 - x < head ? 1 : 0;
+    M.makeScale(on, on, on); M.setPosition(x, 0.02, -2.5); sparse.setMatrixAt(i, M);
+  }
+  dense.instanceMatrix.needsUpdate = true; sparse.instanceMatrix.needsUpdate = true;
+  laneGlow.material.opacity = 0.25 + 0.35 * press;
+  moteUp(t); crowdUp(t);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.4), 0);
+  const clicks = Math.floor(t * cps);                         // the caption is typed two letters a click
+  const n1 = Math.max(0, clicks - 4) * 3.2;
+  const s1 = typed(LABEL, n1);
+  $("label").style.opacity = 1;
+  $("label").innerHTML = s1.replace(", ", ",<br>") + (n1 < LABEL.length && t > 0.55 ? "<span style='color:#ff3b5c'>_</span>" : "");
+  $("rule").style.width = `${300 * easeOut(seg(t, 2.1, 2.6))}px`;
+  $("note").style.opacity = 1;
+  const n2 = (t - 2.05) * 90;
+  $("note").innerHTML = typed(NOTE, n2).replace(/(90 times)/, "<b>$1</b>");
+}
+ready(renderAt);
+</script>
+</body>
+</html>

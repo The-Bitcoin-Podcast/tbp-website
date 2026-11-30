@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>pull-payments</title>
+<!-- The dispatch end of the shop: wrapping paper is pulled down off its wall roll with the headline printed on it,
+     while tied bundles leave along the counter on a schedule. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, fit, wrap, drawText, std, face, box, rod, V, wall, motes,
+  clamp, ease, lerp, rnd, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "Changed · v1.0.5.0 → v1.5.0", date: "June 2020 → April 2022", headline: "The server pays out, too.",
+  sub: "Pull payments: refunds, wages, withdrawals. Payout processors send them on a schedule." };
+
+const { scene, camera, composer } = stage({ up: 140 });
+lights(scene, { key: [-6, 9, 15], keyI: 2.3, amb: 0.8 });
+wall(scene, -0.6, "#121110");
+
+// the roll on its wall brackets
+const RY = 3.0, RR = 0.72, LMAX = 5.3, SWD = 11;
+const [rc] = surface(512, 512, "#b58d57", { seed: 6, streaks: 200, n: 3000, a: 0.09, vertical: true });
+const roll = new THREE.Mesh(new THREE.CylinderGeometry(RR, RR, SWD + 0.1, 40), std("#ffffff", { map: tx(rc), roughness: 0.95 }));
+roll.rotation.z = Math.PI / 2; roll.position.set(0, RY, 0.3); roll.castShadow = true; scene.add(roll);
+const iron = std("#2b2a27", { metalness: 0.6, roughness: 0.5 });
+for (const sx of [-1, 1]) {
+  box(scene, 0.25, 1.5, 1.7, iron, sx * 5.9, RY, 0.1);
+  box(scene, 0.06, 1.5, 0.06, std(P.teal, { emissive: P.teal, emissiveIntensity: 0.4 }), sx * 5.9, RY, 0.97);
+}
+rod(scene, V(-6.2, RY, 0.3), V(6.2, RY, 0.3), 0.09, iron);
+
+// the sheet
+const TW = 2200, TH = 1060, [c, g] = surface(TW, TH, "#c39a63", { seed: 8, streaks: 420, n: 9000, a: 0.08, vertical: true });
+const INK = "#15130f";
+g.font = "500 54px JetBrainsMono"; g.fillStyle = INK; g.fillText(S.kicker, 140, 158);
+g.textAlign = "right"; g.fillText(S.date, TW - 140, 158); g.textAlign = "left";
+g.fillStyle = INK; g.fillRect(140, 190, TW - 280, 5);
+const hl = fit(g, S.headline, "TBPTwelve", TW - 280, 2, 236), hlh = hl.px * 1.06, hy = 230 + hl.px * 0.84;
+drawText(g, hl, 140, hy, hlh, { color: INK });
+const sub = { lines: wrap(g, S.sub, "600 58px InterTight", TW - 280), font: "600 58px InterTight", px: 58 };
+drawText(g, sub, 140, hy + hlh * (hl.lines.length - 1) + 120, 76, { color: "#2a251c" });
+const T = tx(c);
+const hang = new THREE.Group(); hang.position.set(0, RY, 0.3 + RR + 0.01); scene.add(hang);
+const sheet = new THREE.Mesh(new THREE.PlaneGeometry(SWD, 1).translate(0, -0.5, 0), face(T, { emissiveIntensity: 0.1 }));
+sheet.castShadow = true; sheet.receiveShadow = true; hang.add(sheet);
+const curl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, SWD, 16), std("#a8834f")); curl.rotation.z = Math.PI / 2; hang.add(curl);
+
+// the counter and the bundles going out
+const [wc] = surface(1024, 256, "#261d15", { seed: 4, streaks: 320, n: 3000 });
+box(scene, 46, 0.5, 6, std("#ffffff", { map: tx(wc) }), 0, -3.3, 3);
+const [ec, eg] = cv(64, 64); eg.fillStyle = "#d8d0bd"; eg.fillRect(0, 0, 64, 64);
+for (let i = 0; i < 16; i++) { eg.fillStyle = `rgba(0,0,0,${0.12 + 0.2 * rnd(i, 3)})`; eg.fillRect(0, i * 4, 64, 1); }
+const edges = std("#ffffff", { map: tx(ec) }), tw = std(P.orange, { roughness: 1 }), tagM = std(P.teal, { emissive: P.teal, emissiveIntensity: 0.25 });
+const bundles = [];
+for (let k = 0; k < 13; k++) {
+  const b = new THREE.Group(), h = 0.8 + 0.3 * rnd(k, 1); scene.add(b);
+  box(b, 2.3, h, 1.6, edges, 0, h / 2, 0);
+  box(b, 0.07, h + 0.04, 1.64, tw, -0.2, h / 2, 0); box(b, 2.34, h + 0.04, 0.07, tw, 0, h / 2, 0.1);
+  const tag = box(b, 0.5, 0.3, 0.02, tagM, 0.35, h + 0.02, 0.35); tag.rotation.x = -1.2;
+  b.rotation.y = (rnd(k, 2) - 0.5) * 0.16; bundles.push(b);
+}
+const dustAt = motes(scene, 130);
+
+function renderAt(t) {
+  const L = 0.35 + (LMAX - 0.35) * ease((t - 0.3) / 1.5);
+  sheet.scale.y = L; T.repeat.y = L / LMAX; curl.position.y = -L - 0.08;
+  roll.rotation.x = -L / RR;
+  hang.rotation.x = 0.012 * Math.sin(1.4 * t) + 0.03 * Math.exp(-1.5 * Math.max(0, t - 1.8)) * Math.sin(5 * t);
+  const u = t / 1.5, s = 5 * (Math.floor(u) + ease((u - Math.floor(u)) / 0.47));       // one step per 1.5 s
+  bundles.forEach((b, k) => b.position.set(-42.5 + 5 * k + s, -3.05, 3.2));
+  dustAt(t);
+  const p = ease(t / 2.0), late = Math.max(0, t - 2);
+  camera.position.set(0.9 * Math.sin(0.2 * late), lerp(2.2, -0.1, p), lerp(12.5, 20.2, p) - 0.16 * late);
+  camera.lookAt(0, lerp(2.6, 0, p), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>r1-claim</title>
+<!-- Ep 6 / arena: a follow spot on the catwalk hunts across the black house drape, finds the claim
+     lettered on it, then irises open. The words only exist where the light lands. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, makeStage, ready } from "../stage.js";
+import { HEX, col, loadFonts, tex, glow, beam, aim, people, lights } from "./_E-kit.js";
+
+const spec = { kicker: "The red corner's claim · 2019",
+  text: "The first practical … design that actually gives us this in the history of blockchain.",
+  hot: ["first", "practical"], who: "John Adler", when: "Hashing It Out #67 · 2019" };
+await loadFonts();
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.2, 0.5, 0.82] });
+renderer.toneMapping = THREE.NoToneMapping;
+scene.background = col("#040404");
+camera.setViewOffset(1920, 1080, 0, 78, 1920, 1080);
+
+// the drape, with the quote painted on it
+const WW = 44, WH = 22, WY = 4, WZ = -30, X0 = 360;
+const hot = new Set(spec.hot.map((s) => s.toLowerCase()));
+const wallTex = tex(2048, 1024, (g, w, h) => {
+  g.fillStyle = "#1b1a19"; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 3) {
+    const v = 0.5 + 0.5 * Math.sin(x * 0.045 + Math.sin(x * 0.011) * 2.0);
+    g.fillStyle = `rgba(0,0,0,${0.08 + 0.34 * v})`; g.fillRect(x, 0, 3, h);
+  }
+  g.textBaseline = "alphabetic";
+  g.font = "500 30px JetBrainsMono"; g.letterSpacing = "2px"; g.fillStyle = HEX.orange;
+  g.fillText(spec.kicker.toUpperCase(), X0, 168);
+  g.letterSpacing = "0px";
+  g.font = "800 300px InterTight"; g.fillStyle = HEX.orange; g.fillText("“", X0 - 200, 468);
+  // words, hot ones in the display face
+  const size = 94, fontOf = (wd) => hot.has(wd.replace(/[^\w]/g, "").toLowerCase()) ? `${size}px TBPTwelve` : `800 ${size}px InterTight`;
+  const lines = [[]]; let x = 0; const maxW = 1270, sp = 24;
+  for (const wd of spec.text.split(" ")) {
+    g.font = fontOf(wd); const ww = g.measureText(wd).width;
+    if (x + ww > maxW && lines.at(-1).length) { lines.push([]); x = 0; }
+    lines.at(-1).push({ wd, x, font: g.font }); x += ww + sp;
+  }
+  lines.forEach((ln, i) => ln.forEach((o) => {
+    g.font = o.font; g.fillStyle = o.font.includes("TBP") ? HEX.orange : HEX.paper;
+    g.fillText(o.wd, X0 + o.x, 290 + i * 106);
+  }));
+  const ay = 290 + (lines.length - 1) * 106 + 96;
+  g.fillStyle = HEX.orange; g.fillRect(X0, ay - 12, 54, 4);
+  g.font = "500 30px JetBrainsMono"; g.letterSpacing = "2px";
+  g.fillStyle = HEX.paper; g.fillText(spec.who.toUpperCase(), X0 + 76, ay);
+  const ww = g.measureText(spec.who.toUpperCase()).width;
+  g.fillStyle = HEX.muted; g.fillText("  ·  " + spec.when.toUpperCase(), X0 + 76 + ww, ay);
+});
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.ShaderMaterial({
+  uniforms: { map: { value: wallTex }, uC: { value: new THREE.Vector2() }, uR: { value: 3 }, uI: { value: 0 },
+    uCrim: { value: col(HEX.crimson) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D map; uniform vec2 uC; uniform float uR; uniform float uI; uniform vec3 uCrim; varying vec2 vUv;
+    void main(){ vec2 p = (vUv - 0.5) * vec2(${WW}.0, ${WH}.0);
+      float d = length(p - uC);
+      float spot = smoothstep(uR, uR * 0.86, d);
+      float fr = smoothstep(uR * 1.05, uR * 0.95, d) - smoothstep(uR * 0.98, uR * 0.84, d);
+      float hotc = 1.0 + 0.18 * smoothstep(uR, 0.0, d);
+      vec3 base = texture2D(map, vUv).rgb;
+      vec3 c = base * (0.014 + spot * uI * hotc) + uCrim * max(fr, 0.0) * 0.16 * uI;
+      gl_FragColor = vec4(c, 1.0); }`,
+}));
+wall.position.set(0, WY, WZ); scene.add(wall);
+
+// the house below the drape: heads in the dark, a few phones
+const NP = 210;
+scene.add(people(NP, (i) => { const r = i % 3, k = Math.floor(i / 3);
+  return { x: -35 + k + (rnd(i, 1) - 0.5) * 0.5 + r * 0.33, y: -3.1 - r * 0.75 + (rnd(i, 2) - 0.5) * 0.25, z: -27.6 + r * 1.5, s: 1.45 + rnd(i, 3) * 0.2 }; }, "#020202"));
+const phones = lights(18, (i) => ({ x: -30 + rnd(i, 4) * 60, y: -2.6 - rnd(i, 5) * 1.6, z: -24.4, c: col(HEX.paper), k: 0.5 + rnd(i, 6) * 0.5 }), 9);
+scene.add(phones);
+
+// the follow spot on its yoke, bottom right, and the rail we are leaning on
+const F = new THREE.Vector3(5.2, 2.3, 0.5);
+const fix = new THREE.Group(); fix.position.copy(F);
+const bodyG = new THREE.CylinderGeometry(0.5, 0.62, 2.4, 24); bodyG.rotateX(Math.PI / 2); bodyG.translate(0, 0, -1.2);
+fix.add(new THREE.Mesh(bodyG, new THREE.MeshBasicMaterial({ color: "#151413" })));
+const ringG = new THREE.TorusGeometry(0.56, 0.06, 8, 32);
+fix.add(new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: "#5a564e" })));
+scene.add(fix);
+const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 6, 8), new THREE.MeshBasicMaterial({ color: "#101010" }));
+post.position.set(F.x, F.y - 3.2, F.z - 1.1); scene.add(post);
+const lens = glow(HEX.paper, 1.9, 0.8); lens.position.copy(F); scene.add(lens);
+const rail = new THREE.Mesh(new THREE.BoxGeometry(60, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: "#1a1918" }));
+rail.position.set(0, 2.55, 4); scene.add(rail);
+const bm = beam("#fff4e6", { r0: 0.03, power: 1.3, far: 0.5 }); scene.add(bm);
+
+const KEY = [[0.3, -17, 4.6], [1.0, -6.5, 5.6], [1.55, 6, 2.4], [2.35, -0.8, 1.2]];
+function spotAt(t) {
+  let x = KEY[0][1], y = KEY[0][2];
+  for (let i = 0; i < KEY.length - 1; i++) {
+    const [t0, x0, y0] = KEY[i], [t1, x1, y1] = KEY[i + 1];
+    if (t >= t0) { const p = ease((t - t0) / (t1 - t0)); x = x0 + (x1 - x0) * p; y = y0 + (y1 - y0) * p; }
+  }
+  const s = Math.max(0, t - 2.35);
+  x += 0.5 * Math.sin(s * 0.5); y += 0.3 * Math.sin(s * 0.37);
+  const r = 3.0 + 13.6 * ease((t - 1.45) / 0.9) + 0.3 * Math.sin(s * 0.8);
+  return [x, y, r];
+}
+const tgt = new THREE.Vector3();
+function renderAt(t) {
+  const [cx, cy, r] = spotAt(t);
+  const I = clamp((t - 0.25) / 0.12) * (t > 0.42 && t < 0.5 ? 0.35 : 1);
+  const u = wall.material.uniforms; u.uC.value.set(cx, cy); u.uR.value = r; u.uI.value = I;
+  tgt.set(cx, WY + cy, WZ);
+  aim(bm, F, tgt, r * 0.97);
+  bm.material.uniforms.uOp.value = 0.36 * Math.pow(3.0 / r, 0.85) * I; bm.material.uniforms.uT.value = t;
+  fix.lookAt(tgt); lens.material.opacity = 0.9 * I;
+  phones.material.uniforms.uT.value = t;
+  camera.position.set(-1.2 + 0.28 * t, 5.5, 12 - 0.18 * t);
+  camera.lookAt(0, 3.2, -30);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>
