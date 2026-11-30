@@ -7,6 +7,108 @@ tags:
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 19, 2026."
 coverHeadline: "Bitcoin holds above $80,000 as inflation surprises"
+coverKicker: "Weekly Crypto Briefing"
+coverStats:
+  - value: "~$82,621"
+    label: "Bitcoin this week"
+  - value: "3.7%"
+    label: "September inflation"
+  - value: "138.5M"
+    label: "AI agent payments on Base"
+visuals:
+  "1":
+    - type: bars
+      title: "Seven day moves"
+      items:
+        - label: "Bitcoin"
+          value: 1.37
+          display: "-1.37%"
+        - label: "Ethereum"
+          value: 4.74
+          display: "-4.74%"
+        - label: "Solana"
+          value: 5.92
+          display: "-5.92%"
+          highlight: true
+    - type: columns
+      title: "Spot Bitcoin ETF net outflows"
+      items:
+        - label: "Prior week"
+          value: 681
+          display: "$681M"
+        - label: "Week ending October 16"
+          value: 228.58
+          display: "$228.6M"
+          highlight: true
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-09-18"
+      to: "2026-10-18"
+  "3":
+    type: share
+    percent: 2.2
+    display: "1 of 45"
+    label: "E money tokens notified under MiCA that reached significant status: USDC"
+  "4":
+    type: stats
+    items:
+      - value: "9 of 9"
+        label: "Largest national banks with restrictive policies"
+      - value: "~50,000"
+        label: "Documents the OCC reviewed"
+      - value: "~100,000"
+        label: "Complaints examined"
+  "9":
+    type: columns
+    title: "Token unlocks this week"
+    items:
+      - label: "LayerZero, October 20"
+        value: 44
+        display: "~$44M"
+        highlight: true
+      - label: "Plasma, October 25"
+        value: 17.76
+        display: "$17.76M"
+      - label: "Humanity, October 25"
+        value: 15.27
+        display: "$15.27M"
+  deepDive:
+    - type: columns
+      title: "From funded wallet to first payment, median"
+      items:
+        - label: "Late 2025"
+          value: 105120
+          display: "73 days"
+        - label: "Q3 2026"
+          value: 18
+          display: "18 minutes"
+          highlight: true
+    - type: columns
+      title: "Agent wallets paying within an hour of funding"
+      items:
+        - label: "Late 2025"
+          value: 4
+          display: "4%"
+        - label: "Q3 2026"
+          value: 67
+          display: "67%"
+          highlight: true
+    - type: bars
+      title: "Cost to process one payment"
+      items:
+        - label: "Card network fixed fee"
+          value: 0.30
+          display: "~$0.30"
+        - label: "Gas on Base"
+          value: 0.0001
+          display: "<$0.0001"
+          highlight: true
+      note: "Why a 5 cent API call can exist on chain but not on a card."
+    - type: share
+      percent: 98.5
+      display: "98 to 99%"
+      label: "Of AI agent settlements paid in USDC"
 ---
 
 ### Week of October 19, 2026

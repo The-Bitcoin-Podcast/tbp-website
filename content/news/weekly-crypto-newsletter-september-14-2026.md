@@ -7,6 +7,96 @@ tags:
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of September 14, 2026."
 coverHeadline: "The CLARITY Act hits its deadline moment"
+coverKicker: "Weekly Crypto Briefing"
+coverStats:
+  - value: "60 votes"
+    label: "Needed to advance the CLARITY Act"
+  - value: "$103B+"
+    label: "Bitcoin ETF assets"
+  - value: "$31B"
+    label: "Real world assets on chain"
+visuals:
+  "1":
+    - type: columns
+      title: "The Senate math"
+      items:
+        - label: "Republican seats"
+          value: 53
+          display: "53"
+        - label: "Votes needed for cloture"
+          value: 60
+          display: "60"
+          highlight: true
+      note: "At least seven Democrats would have to cross over."
+    - type: share
+      percent: 10
+      display: "~10%"
+      label: "Galaxy Research's odds the CLARITY Act becomes law in 2026"
+  "2":
+    - type: stats
+      items:
+        - value: "~22%"
+          label: "Bitcoin rally, August 7 to September 8"
+        - value: "$3.52B"
+          label: "August ETF inflows, best month of 2026"
+        - value: "$986.9M"
+          label: "ETF inflows, week ended September 4"
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-08-13"
+      to: "2026-09-12"
+      marks:
+        - date: "2026-09-08"
+          label: "End of the rally"
+  "3":
+    type: stats
+    items:
+      - value: "$1.42B"
+        label: "Ethereum ETF inflows over ten August sessions"
+      - value: "~1.95M ETH"
+        label: "Waiting to enter staking"
+      - value: "~34 days"
+        label: "Estimated wait in the queue"
+  "5":
+    type: stats
+    items:
+      - value: "10"
+        label: "European institutions behind RL1"
+      - value: "50+"
+        label: "Transactions settled before launch"
+      - value: "€700M+"
+        label: "Value of those transactions"
+  deepDive:
+    - type: columns
+      title: "Tokenized assets on public chains, July 2026"
+      items:
+        - label: "Real world assets"
+          value: 31
+          display: "$31B"
+          highlight: true
+        - label: "Including stablecoins"
+          value: 240
+          display: "$240B+"
+    - type: stats
+      items:
+        - value: "400%+"
+          label: "Growth since early 2025"
+        - value: "167"
+          label: "Platforms"
+        - value: "~960,000"
+          label: "Holders"
+    - type: columns
+      title: "Where tokenization could go"
+      items:
+        - label: "On chain, July 2026"
+          value: 0.031
+          display: "$31B"
+        - label: "BCG and Standard Chartered, 2030"
+          value: 16
+          display: "$16T"
+          highlight: true
+      note: "Close to 10 percent of global GDP."
 ---
 
 ### Week of September 14, 2026
