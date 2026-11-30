@@ -258,7 +258,7 @@ To the cards. Six scored rounds.
 
 **[CHART: tiles, the final card]**
 
-Fifty-seven for the optimistic rollup. Fifty-seven for the zero-knowledge rollup. A draw.
+57 for the optimistic rollup. 57 for the zero-knowledge rollup. A draw.
 **[BROLL: three-judges — quote]**
 And an honest one. Ask a judge who scores security, and ZK won: its proofs were live from the first bell, and its clock is shorter. Ask a judge who scores the gate, and optimistic won by nine to one. In boxing they call that a split draw.
 

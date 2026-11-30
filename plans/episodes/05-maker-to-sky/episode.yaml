@@ -182,10 +182,18 @@ broll:
     tag: "Multi-Collateral Dai, as launched · 2019"
   usds-code:
     kind: code
-    hold: 16   # "Here is the USDS code…" through "…the original version."
+    hold: 8   # "Here is the USDS code… anyone governance authorizes can do that."
     download: "https://raw.githubusercontent.com/sky-ecosystem/usds/master/src/Usds.sol"
-    lines: [73, 111]
-    notes: { 73: "① who may replace this code: anyone governance authorizes", 107: "② transfer", 108: "③ checks the address", 110: "④ checks the balance. No blocklist." }
+    lines: [66, 82]
+    notes: { 73: "① who may replace this code: anyone governance authorizes" }
+    url: "github.com/sky-ecosystem/usds · Usds.sol"
+    tag: "USDS token contract · 2024"
+  usds-code-2:
+    kind: code
+    hold: 10   # "Further down, the transfer function…" through "…the original version."
+    download: "https://raw.githubusercontent.com/sky-ecosystem/usds/master/src/Usds.sol"
+    lines: [100, 116]
+    notes: { 107: "② transfer", 108: "③ checks the address", 110: "④ checks the balance. No blocklist." }
     url: "github.com/sky-ecosystem/usds · Usds.sol"
     tag: "USDS token contract · 2024"
 
@@ -207,112 +215,316 @@ broll:
   # ---- graphics: stock-scene specs, the copy brief for the bespoke scenes
   # Cover Off
   n-80m:
-    { kind: three, scene: stat, hold: 8, kicker: "Spring 2019 · Nik Kunkel on Hashing It Out", value: 80, prefix: "", suffix: "M", decimals: 0, label: "Dai in existence", note: "One collateral: ether", seed: 51 }
+    kind: three
+    scene: e05/n-80m
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Spring 2019 · Nik Kunkel on Hashing It Out", value: 80, prefix: "", suffix: "M", decimals: 0, label: "Dai in existence", note: "One collateral: ether", seed: 51 }
   tn-supply:
-    { kind: three, scene: thennow, hold: 9, kicker: "Dollars the machine stands behind", then: { value: 0.08, prefix: "$", suffix: "B", decimals: 2, label: "May 2019 · Dai" }, now: { value: 6.0, prefix: "$", suffix: "B", decimals: 1, label: "as we record · Dai + USDS [DATA]" }, scale: log, note: "About 75 times" }
+    kind: three
+    scene: e05/tn-supply
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: thennow, hold: 9, kicker: "Dollars the machine stands behind", then: { value: 0.08, prefix: "$", suffix: "B", decimals: 2, label: "May 2019 · Dai" }, now: { value: 6.0, prefix: "$", suffix: "B", decimals: 1, label: "as we record · Dai + USDS [DATA]" }, scale: log, note: "About 75 times" }
   renamed:
-    { kind: three, scene: headline, hold: 8, kicker: "A new nameplate", date: "August 27, 2024", headline: "MakerDAO becomes Sky.", sub: "Dai gets a successor, USDS. MKR gets one too: SKY." }
+    kind: three
+    scene: e05/renamed
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 8, kicker: "A new nameplate", date: "August 27, 2024", headline: "MakerDAO becomes Sky.", sub: "Dai gets a successor, USDS. MKR gets one too: SKY." }
   skeptic:
-    { kind: three, scene: quote, hold: 8, kicker: "A host, at the end of part two", text: "Came in a pure skeptic. Left 75 percent of the way there.", hot: ["skeptic.", "75"], who: "HIO host, paraphrased", when: "Hashing It Out #48 · 2019", mark: false }
+    kind: three
+    scene: e05/skeptic
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 8, kicker: "A host, at the end of part two", text: "Came in a pure skeptic. Left 75 percent of the way there.", hot: ["skeptic.", "75"], who: "HIO host, paraphrased", when: "Hashing It Out #48 · 2019", mark: false }
   method:
-    { kind: three, scene: quote, hold: 14, kicker: "The method", text: "How did its builder describe it? What broke? What is bolted in there today?", hot: ["describe", "broke?", "today?"], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/method
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 14, kicker: "The method", text: "How did its builder describe it? What broke? What is bolted in there today?", hot: ["describe", "broke?", "today?"], who: "", when: "", mark: false }
   # Part One: The Vault
   vault-math:
-    { kind: three, scene: headline, hold: 12, kicker: "Part one · the vault", date: "2019", headline: "Lock $150 of ether. Create up to 100 Dai.", sub: "A loan with no lender on the other side." }
+    kind: three
+    scene: e05/vault-math
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 12, kicker: "Part one · the vault", date: "2019", headline: "Lock $150 of ether. Create up to 100 Dai.", sub: "A loan with no lender on the other side." }
   ceiling-100m:
-    { kind: three, scene: headline, hold: 9, kicker: "The 2019 machine", date: "May 2019", headline: "One fuel: ether. Ceiling: 100 million Dai.", sub: "About 80 million Dai in existence, by Kunkel's count." }
+    kind: three
+    scene: e05/ceiling-100m
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 9, kicker: "The 2019 machine", date: "May 2019", headline: "One fuel: ether. Ceiling: 100 million Dai.", sub: "About 80 million Dai in existence, by Kunkel's count." }
   portfolio:
-    { kind: three, scene: quote, hold: 11, kicker: "The next version, as pitched", text: "Many collaterals, managed like a portfolio: gold, shares, unpaid invoices.", hot: ["portfolio:", "invoices."], who: "Nik Kunkel, paraphrased", when: "2019", mark: false }
+    kind: three
+    scene: e05/portfolio
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 11, kicker: "The next version, as pitched", text: "Many collaterals, managed like a portfolio: gold, shares, unpaid invoices.", hot: ["portfolio:", "invoices."], who: "Nik Kunkel, paraphrased", when: "2019", mark: false }
   mcd-live:
-    { kind: three, scene: headline, hold: 6, kicker: "The rebuild", date: "November 18, 2019", headline: "Multi-Collateral Dai goes live.", sub: "The old coin is renamed Sai." }
+    kind: three
+    scene: e05/mcd-live
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 6, kicker: "The rebuild", date: "November 18, 2019", headline: "Multi-Collateral Dai goes live.", sub: "The old coin is renamed Sai." }
   usdc-added:
-    { kind: three, scene: headline, hold: 11, kicker: "A collateral nobody pitched", date: "March 17, 2020", headline: "Holders approve USDC.", sub: "A dollar token issued by a company, Circle." }
+    kind: three
+    scene: e05/usdc-added
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 11, kicker: "A collateral nobody pitched", date: "March 17, 2020", headline: "Holders approve USDC.", sub: "A dollar token issued by a company, Circle." }
   treasuries:
-    { kind: three, scene: headline, hold: 16, kicker: "Real-world collateral", date: "October 2022 → June 2023", headline: "$500 million into Treasuries and bonds. Then $1.2 billion.", sub: "Not a toy maker's invoice. The debt of the United States government." }
+    kind: three
+    scene: e05/treasuries
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 16, kicker: "Real-world collateral", date: "October 2022 → June 2023", headline: "$500 million into Treasuries and bonds. Then $1.2 billion.", sub: "Not a toy maker's invoice. The debt of the United States government." }
   eth-share:
-    { kind: three, scene: stat, hold: 9, kicker: "The original fuel · as we record", value: 5, prefix: "", suffix: "%", decimals: 0, label: "of the machine's debt is borrowed against ether", note: "About $367 million [DATA]", seed: 52 }
+    kind: three
+    scene: e05/eth-share
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 9, kicker: "The original fuel · as we record", value: 5, prefix: "", suffix: "%", decimals: 0, label: "of the machine's debt is borrowed against ether", note: "About $367 million [DATA]", seed: 52 }
   ba-labs:
-    { kind: three, scene: headline, hold: 9, kicker: "BA Labs, Sky's risk adviser", date: "November 12, 2026", headline: "Close the ether vaults to new borrowing.", sub: "On chain today, their ceilings read zero." }
+    kind: three
+    scene: e05/ba-labs
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 9, kicker: "BA Labs, Sky's risk adviser", date: "November 12, 2026", headline: "Close the ether vaults to new borrowing.", sub: "On chain today, their ceilings read zero." }
   allocators:
-    { kind: three, scene: quote, hold: 14, kicker: "Where the debt sits now", text: "Six-tenths: credit to allocators. Three-tenths: a reserve of USDC.", hot: ["allocators.", "USDC."], who: "Sky dashboard", when: "Nov 29, 2026 [DATA]", mark: false }
+    kind: three
+    scene: e05/allocators
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 14, kicker: "Where the debt sits now", text: "Six-tenths: credit to allocators. Three-tenths: a reserve of USDC.", hot: ["allocators.", "USDC."], who: "Sky dashboard", when: "Nov 29, 2026 [DATA]", mark: false }
   # Part Two: The Price Feed
   blind:
-    { kind: three, scene: quote, hold: 12, kicker: "Part two · the price feed", text: "A blockchain cannot see a market. Something has to tell it.", hot: ["cannot", "see"], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/blind
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 12, kicker: "Part two · the price feed", text: "A blockchain cannot see a market. Something has to tell it.", hot: ["cannot", "see"], who: "", when: "", mark: false }
   one-hour:
-    { kind: three, scene: headline, hold: 9, kicker: "The safety catch", date: "Oracle Security Module", headline: "Every price waits one hour.", sub: "Time for vault owners, and governance, to react." }
+    kind: three
+    scene: e05/one-hour
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 9, kicker: "The safety catch", date: "Oracle Security Module", headline: "Every price waits one hour.", sub: "Time for vault owners, and governance, to react." }
   hop-now:
-    { kind: three, scene: stat, hold: 8, kicker: "The ether feed's delay · read on chain as we record", value: 3600, prefix: "", suffix: " s", decimals: 0, label: "one hour", note: "PIP_ETH · hop() [DATA]", seed: 53 }
+    kind: three
+    scene: e05/hop-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "The ether feed's delay · read on chain as we record", value: 3600, prefix: "", suffix: " s", decimals: 0, label: "one hour", note: "PIP_ETH · hop() [DATA]", seed: 53 }
   # Part Three: The Auction
   trigger:
-    { kind: three, scene: quote, hold: 10, kicker: "Part three · the auction", text: "When a vault runs short, the machine seizes the collateral and sells it.", hot: ["seizes", "sells"], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/trigger
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 10, kicker: "Part three · the auction", text: "When a vault runs short, the machine seizes the collateral and sells it.", hot: ["seizes", "sells"], who: "", when: "", mark: false }
   three-percent:
-    { kind: three, scene: headline, hold: 10, kicker: "The sale, early 2019", date: "Single-Collateral Dai", headline: "A fixed price: 3% under the feed.", sub: "First come, first served. An auction was about to replace it." }
+    kind: three
+    scene: e05/three-percent
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 10, kicker: "The sale, early 2019", date: "Single-Collateral Dai", headline: "A fixed price: 3% under the feed.", sub: "First come, first served. An auction was about to replace it." }
   who-shows-up:
-    { kind: three, scene: quote, hold: 12, kicker: "A host, on the spot", text: "It does depend on the nature of the participants in the auction.", hot: ["participants"], who: "HIO host", when: "Hashing It Out #47 · 2019", mark: true }
+    kind: three
+    scene: e05/who-shows-up
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 12, kicker: "A host, on the spot", text: "It does depend on the nature of the participants in the auction.", hot: ["participants"], who: "HIO host", when: "Hashing It Out #47 · 2019", mark: true }
   black-thursday:
-    { kind: three, scene: headline, hold: 7, kicker: "Nine months later", date: "March 12, 2020", headline: "Black Thursday.", sub: "Ether: $194 to $111 in one day. Down 43%." }
+    kind: three
+    scene: e05/black-thursday
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 7, kicker: "Nine months later", date: "March 12, 2020", headline: "Black Thursday.", sub: "Ether: $194 to $111 in one day. Down 43%." }
   n-1462:
-    { kind: three, scene: stat, hold: 12, kicker: "March 12–13, 2020 · Whiterabbit's count", value: 1462, prefix: "", suffix: "", decimals: 0, label: "of 3,994 liquidations went for zero Dai", note: "About $8.3 million of ether", seed: 54 }
+    kind: three
+    scene: e05/n-1462
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 12, kicker: "March 12–13, 2020 · Whiterabbit's count", value: 1462, prefix: "", suffix: "", decimals: 0, label: "of 3,994 liquidations went for zero Dai", note: "About $8.3 million of ether", seed: 54 }
   record-over:
-    { kind: three, scene: quote, hold: 14, kicker: "Maker's own review · April 1, 2020", text: "A collateral auction shortfall amounting to approximately 5.4M+ Dai.", hot: ["5.4M+"], who: "Maker Foundation", when: "April 1, 2020", mark: true }
+    kind: three
+    scene: e05/record-over
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 14, kicker: "Maker's own review · April 1, 2020", text: "A collateral auction shortfall amounting to approximately 5.4M+ Dai.", hot: ["5.4M+"], who: "Maker Foundation", when: "April 1, 2020", mark: true }
   liq2:
-    { kind: three, scene: headline, hold: 14, kicker: "The replacement · Liquidations 2.0", date: "April 19, 2021", headline: "Start high. Drop the price until someone buys.", sub: "A Dutch auction: it needs one buyer, not a crowd." }
+    kind: three
+    scene: e05/liq2
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 14, kicker: "The replacement · Liquidations 2.0", date: "April 19, 2021", headline: "Start high. Drop the price until someone buys.", sub: "A Dutch auction: it needs one buyer, not a crowd." }
   # Part Four: The Backstop
   mkr-role:
-    { kind: three, scene: quote, hold: 12, kicker: "Part four · the backstop", text: "MKR holders set the dials and collect the fees. They also stand behind the losses.", hot: ["losses."], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/mkr-role
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 12, kicker: "Part four · the backstop", text: "MKR holders set the dials and collect the fees. They also stand behind the losses.", hot: ["losses."], who: "", when: "", mark: false }
   debt-auction:
-    { kind: three, scene: headline, hold: 14, kicker: "The backstop fires", date: "March 19–28, 2020", headline: "20,980 new MKR sold for 5.3 million Dai.", sub: "106 auctions. Paradigm won 72 of them, per The Block." }
+    kind: three
+    scene: e05/debt-auction
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 14, kicker: "The backstop fires", date: "March 19–28, 2020", headline: "20,980 new MKR sold for 5.3 million Dai.", sub: "106 auctions. Paradigm won 72 of them, per The Block." }
   who-paid:
-    { kind: three, scene: quote, hold: 14, kicker: "Who paid", text: "Dai holders: nothing. MKR holders: dilution. Vault owners whose ether sold for zero: the most.", hot: ["nothing.", "dilution.", "most."], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/who-paid
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 14, kicker: "Who paid", text: "Dai holders: nothing. MKR holders: dilution. Vault owners whose ether sold for zero: the most.", hot: ["nothing.", "dilution.", "most."], who: "", when: "", mark: false }
   sky-token:
-    { kind: three, scene: headline, hold: 14, kicker: "A new nameplate on the backstop", date: "Since September 2024", headline: "1 MKR = 24,000 SKY.", sub: "About 82,600 MKR not yet traded in, as we record [DATA]" }
+    kind: three
+    scene: e05/sky-token
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 14, kicker: "A new nameplate on the backstop", date: "Since September 2024", headline: "1 MKR = 24,000 SKY.", sub: "About 82,600 MKR not yet traded in, as we record [DATA]" }
   tn-cushion:
-    { kind: three, scene: thennow, hold: 16, kicker: "Backstop token value per dollar issued", then: { value: 8.1, prefix: "$", suffix: "", decimals: 2, label: "2019 · MKR ~$650M behind 80M Dai" }, now: { value: 0.18, prefix: "$", suffix: "", decimals: 2, label: "as we record · SKY ~$1.1B behind $6.0B [DATA]" }, scale: log, note: "Collateral is the first line of defense. This is the last." }
+    kind: three
+    scene: e05/tn-cushion
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: thennow, hold: 16, kicker: "Backstop token value per dollar issued", then: { value: 8.1, prefix: "$", suffix: "", decimals: 2, label: "2019 · MKR ~$650M behind 80M Dai" }, now: { value: 0.18, prefix: "$", suffix: "", decimals: 2, label: "as we record · SKY ~$1.1B behind $6.0B [DATA]" }, scale: log, note: "Collateral is the first line of defense. This is the last." }
   # Part Five: The Peg
   one-lever:
-    { kind: three, scene: headline, hold: 14, kicker: "Part five · the peg", date: "May 2019", headline: "One lever: the borrowing rate. 0.5% → 19.5%.", sub: "Dai had been trading at 96 to 98 cents." }
+    kind: three
+    scene: e05/one-lever
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 14, kicker: "Part five · the peg", date: "May 2019", headline: "One lever: the borrowing rate. 0.5% → 19.5%.", sub: "Dai had been trading at 96 to 98 cents." }
   bank-pitch:
-    { kind: three, scene: quote, hold: 10, kicker: "The other design", text: "Keep real dollars in a bank. Issue tokens against them.", hot: ["bank."], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/bank-pitch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 10, kicker: "The other design", text: "Keep real dollars in a bank. Issue tokens against them.", hot: ["bank."], who: "", when: "", mark: false }
   psm:
-    { kind: three, scene: headline, hold: 14, kicker: "Bolted on", date: "December 2020", headline: "The Peg Stability Module.", sub: "Dai for USDC, one for one, either direction, while the reserve lasts." }
+    kind: three
+    scene: e05/psm
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 14, kicker: "Bolted on", date: "December 2020", headline: "The Peg Stability Module.", sub: "Dai for USDC, one for one, either direction, while the reserve lasts." }
   svb:
-    { kind: three, scene: headline, hold: 14, kicker: "The cost", date: "March 11, 2023", headline: "USDC: about 87 cents. Dai: about 88.", sub: "$3.3 billion of USDC's reserves sat at Silicon Valley Bank." }
+    kind: three
+    scene: e05/svb
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 14, kicker: "The cost", date: "March 11, 2023", headline: "USDC: about 87 cents. Dai: about 88.", sub: "$3.3 billion of USDC's reserves sat at Silicon Valley Bank." }
   outflow:
-    { kind: three, scene: headline, hold: 14, kicker: "The run", date: "November 19–20, 2026", headline: "$1.69 billion of USDC leaves the reserve in hours.", sub: "USDS supply: $5.2B to $3.2B in two days. ChainCatcher; DefiLlama." }
+    kind: three
+    scene: e05/outflow
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 14, kicker: "The run", date: "November 19–20, 2026", headline: "$1.69 billion of USDC leaves the reserve in hours.", sub: "USDS supply: $5.2B to $3.2B in two days. ChainCatcher; DefiLlama." }
   held:
-    { kind: three, scene: stat, hold: 10, kicker: "USDS at its low · November 19, 2026 · CoinGecko hourly", value: 0.996, prefix: "$", suffix: "", decimals: 3, label: "The peg held.", note: "Everyone who left was paid at a dollar", seed: 56 }
+    kind: three
+    scene: e05/held
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 10, kicker: "USDS at its low · November 19, 2026 · CoinGecko hourly", value: 0.996, prefix: "$", suffix: "", decimals: 3, label: "The peg held.", note: "Everyone who left was paid at a dollar", seed: 56 }
   pocket-now:
-    { kind: three, scene: stat, hold: 7, kicker: "The reserve · as we record", value: 2.0, prefix: "$", suffix: "B", decimals: 1, label: "USDC at one Ethereum address", note: "0x3730…7341 [DATA]", seed: 57 }
+    kind: three
+    scene: e05/pocket-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 7, kicker: "The reserve · as we record", value: 2.0, prefix: "$", suffix: "B", decimals: 1, label: "USDC at one Ethereum address", note: "0x3730…7341 [DATA]", seed: 57 }
   # Part Six: The Savings Rate
   six-percent:
-    { kind: three, scene: quote, hold: 14, kicker: "The 2019 pitch", text: "Why don't we like give people 6% interest annually just for holding Dai?", hot: ["6%"], who: "Nik Kunkel", when: "Hashing It Out #48 · 2019", mark: true }
+    kind: three
+    scene: e05/six-percent
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 14, kicker: "The 2019 pitch", text: "Why don't we like give people 6% interest annually just for holding Dai?", hot: ["6%"], who: "Nik Kunkel", when: "Hashing It Out #48 · 2019", mark: true }
   dsr-launch:
-    { kind: three, scene: headline, hold: 9, kicker: "Dai Savings Rate", date: "November 2019 → March 2020", headline: "Launched at 2%. Cut to zero in the crisis.", sub: "" }
+    kind: three
+    scene: e05/dsr-launch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 9, kicker: "Dai Savings Rate", date: "November 2019 → March 2020", headline: "Launched at 2%. Cut to zero in the crisis.", sub: "" }
   dsr-eight:
-    { kind: three, scene: headline, hold: 10, kicker: "Its moment", date: "August 2023 · March 2024", headline: "As high as 8%. Then, for a while, 15%.", sub: "Once Treasury bills started paying." }
+    kind: three
+    scene: e05/dsr-eight
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 10, kicker: "Its moment", date: "August 2023 · March 2024", headline: "As high as 8%. Then, for a while, 15%.", sub: "Once Treasury bills started paying." }
   who-funds:
-    { kind: three, scene: quote, hold: 12, kicker: "Where the interest comes from", text: "2019 drawing: people borrowing against ether. 2023: mostly government debt.", hot: ["ether.", "government", "debt."], who: "2023 per Blockworks", when: "", mark: false }
+    kind: three
+    scene: e05/who-funds
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 12, kicker: "Where the interest comes from", text: "2019 drawing: people borrowing against ether. 2023: mostly government debt.", hot: ["ether.", "government", "debt."], who: "2023 per Blockworks", when: "", mark: false }
   # Part Seven: The Off Switch
   hard-to-see:
-    { kind: three, scene: quote, hold: 10, kicker: "Part seven · the off switch", text: "Who can stop this machine, or change it?", hot: ["stop", "change"], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/hard-to-see
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 10, kicker: "Part seven · the off switch", text: "Who can stop this machine, or change it?", hot: ["stop", "change"], who: "", when: "", mark: false }
   esm-now:
-    { kind: three, scene: stat, hold: 8, kicker: "Emergency shutdown trigger · read on chain as we record", value: 0, prefix: "", suffix: "∞", decimals: 0, label: "MKR needed to trigger it: set to the maximum", note: "ESM · min() = 2^256 − 1 [DATA]", seed: 59 }
+    kind: three
+    scene: e05/esm-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 8, kicker: "Emergency shutdown trigger · read on chain as we record", value: 0, prefix: "", suffix: "∞", decimals: 0, label: "MKR needed to trigger it: set to the maximum", note: "ESM · min() = 2^256 − 1 [DATA]", seed: 59 }
   turnout-2019:
-    { kind: three, scene: stat, hold: 10, kicker: "Biggest vote so far · May 2019, per Kunkel", value: 185000, prefix: "", suffix: " MKR", decimals: 0, label: "of 1,000,000 voted", note: "The venture funds had not started voting", seed: 58 }
+    kind: three
+    scene: e05/turnout-2019
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: stat, hold: 10, kicker: "Biggest vote so far · May 2019, per Kunkel", value: 185000, prefix: "", suffix: " MKR", decimals: 0, label: "of 1,000,000 voted", note: "The venture funds had not started voting", seed: 58 }
   circle-switch:
-    { kind: three, scene: quote, hold: 16, kicker: "Back to part five", text: "Circle can freeze that address. It cannot freeze only a portion of it. It has not done so.", hot: ["freeze", "not"], who: "CoinDesk", when: "Nov 19, 2026", mark: false }
+    kind: three
+    scene: e05/circle-switch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 16, kicker: "Back to part five", text: "Circle can freeze that address. It cannot freeze only a portion of it. It has not done so.", hot: ["freeze", "not"], who: "CoinDesk", when: "Nov 19, 2026", mark: false }
   fall-in-love:
-    { kind: three, scene: quote, hold: 10, kicker: "On regulators · 2019", text: "I think they're going to fall in love with it.", hot: ["fall", "in", "love"], who: "Nik Kunkel", when: "Hashing It Out #48 · 2019", mark: true }
+    kind: three
+    scene: e05/fall-in-love
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 10, kicker: "On regulators · 2019", text: "I think they're going to fall in love with it.", hot: ["fall", "in", "love"], who: "Nik Kunkel", when: "Hashing It Out #48 · 2019", mark: true }
   # Cover Back On
   recap-a:
-    { kind: three, scene: quote, hold: 16, kicker: "Back in the case · 1, 2, 3", text: "Vault: ether is a sliver. Feed: the 2019 design. Auction: replaced.", hot: ["sliver.", "replaced."], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/recap-a
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 16, kicker: "Back in the case · 1, 2, 3", text: "Vault: ether is a sliver. Feed: the 2019 design. Auction: replaced.", hot: ["sliver.", "replaced."], who: "", when: "", mark: false }
   recap-b:
-    { kind: three, scene: quote, hold: 14, kicker: "Back in the case · 4, 5, 6", text: "Backstop: fired once, thinner now. Peg: someone else's dollars. Savings rate: as drawn.", hot: ["thinner", "someone", "else's"], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/recap-b
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 14, kicker: "Back in the case · 4, 5, 6", text: "Backstop: fired once, thinner now. Peg: someone else's dollars. Savings rate: as drawn.", hot: ["thinner", "someone", "else's"], who: "", when: "", mark: false }
   recap-c:
-    { kind: three, scene: quote, hold: 9, kicker: "Back in the case · 7", text: "The old off switch is disconnected. A different one, at Circle, sits within reach of the reserve.", hot: ["disconnected.", "Circle,"], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/recap-c
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 9, kicker: "Back in the case · 7", text: "The old off switch is disconnected. A different one, at Circle, sits within reach of the reserve.", hot: ["disconnected.", "Circle,"], who: "", when: "", mark: false }
   last-quarter:
-    { kind: three, scene: quote, hold: 12, kicker: "The host who left 75 percent convinced", text: "I always leave that little bit extra, because I got more to learn.", hot: ["more", "to", "learn."], who: "HIO host, lightly condensed", when: "Hashing It Out #48 · 2019", mark: false }
+    kind: three
+    scene: e05/last-quarter
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 12, kicker: "The host who left 75 percent convinced", text: "I always leave that little bit extra, because I got more to learn.", hot: ["more", "to", "learn."], who: "HIO host, lightly condensed", when: "Hashing It Out #48 · 2019", mark: false }
   one-line:
-    { kind: three, scene: quote, hold: 9, kicker: "One piece of advice", text: "Know what stands behind your dollar token. Know who can switch it off.", hot: ["behind", "off."], who: "", when: "", mark: false }
+    kind: three
+    scene: e05/one-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: quote, hold: 9, kicker: "One piece of advice", text: "Know what stands behind your dollar token. Know who can switch it off.", hot: ["behind", "off."], who: "", when: "", mark: false }
   notes:
-    { kind: three, scene: headline, hold: 10, kicker: "Sources", date: "In the show notes", headline: "Every figure, with a link.", sub: "Next time: Ethereum's rollups." }
+    kind: three
+    scene: e05/notes
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # { kind: three, scene: headline, hold: 10, kicker: "Sources", date: "In the show notes", headline: "Every figure, with a link.", sub: "Next time: Ethereum's rollups." }

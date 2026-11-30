@@ -93,26 +93,34 @@ def align(sentences: list[str], words: list[dict]) -> tuple[list[tuple[float, fl
 
 
 def _fill_unmatched(sentences, spans, notes, words) -> None:
-    """A sentence the transcript can't match (an unusual name, numbers read oddly) but whose
-    neighbours were found is almost always sitting in the gap between them. Keep that audio
-    instead of dropping the sentence, if the gap is about as long as the sentence should be."""
+    """Sentences the transcript can't match (an unusual name, numbers read oddly) but whose
+    neighbours were found are almost always sitting in the gap between them. Keep that audio
+    instead of dropping them, if the gap is no longer than the sentences should take. A run of
+    several unmatched sentences shares the gap in proportion to their length."""
     end_of_audio = words[-1]["end"] if words else 0.0
-    for i, sp in enumerate(spans):
-        if sp is not None:
+    i = 0
+    while i < len(spans):
+        if spans[i] is not None:
+            i += 1
             continue
-        prev_end = spans[i - 1][1] if i > 0 and spans[i - 1] else (0.0 if i == 0 else None)
-        nxt = spans[i + 1] if i + 1 < len(spans) else None
-        next_start = nxt[0] if nxt else (end_of_audio + TAIL if i == len(spans) - 1 else None)
-        if prev_end is None or next_start is None:
-            continue
+        j = i
+        while j + 1 < len(spans) and spans[j + 1] is None:
+            j += 1
+        prev_end = spans[i - 1][1] if i > 0 else 0.0
+        next_start = spans[j + 1][0] if j + 1 < len(spans) else end_of_audio + TAIL
         gap = next_start - prev_end
-        n_words = max(1, len(tokens(sentences[i])))
-        expected = n_words / 2.7
-        if not (0.5 * expected <= gap <= 2.0 * expected + 1.5):
-            continue
-        spans[i] = (prev_end + 0.02, next_start - 0.02)
-        notes[:] = [n for n in notes if not n.startswith(f"MISSING  #{i + 1}:")]
-        notes.append(f"FILLED   #{i + 1} (kept the {gap:.1f}s between its neighbours, check by ear): {sentences[i][:70]}")
+        n_words = [max(1, len(tokens(sentences[k]))) for k in range(i, j + 1)]
+        expected = sum(n_words) / 2.7
+        if 0.2 * expected <= gap <= 2.0 * expected + 1.5:
+            t = prev_end + 0.02
+            usable = gap - 0.04
+            for k, n in zip(range(i, j + 1), n_words):
+                d = usable * n / sum(n_words)
+                spans[k] = (t, t + d)
+                t += d
+                notes[:] = [x for x in notes if not x.startswith(f"MISSING  #{k + 1}:")]
+                notes.append(f"FILLED   #{k + 1} (kept the {d:.1f}s between its neighbours, check by ear): {sentences[k][:70]}")
+        i = j + 1
 
 
 def build_blocks(raw: Path, blocks: list[list[int]], spans, work: Path) -> list[dict]:

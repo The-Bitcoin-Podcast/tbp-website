@@ -150,7 +150,11 @@ Five thousand, with no way to be sure. Keep that number.
 **[BROLL: payjoin — graphic: Added, April 16, 2020]**
 Version 1.0.4.0, April 16th, 2020: Payjoin, a way for a shop and its customer to build a payment together, so it is harder to trace.
 **[BROLL: changelog-105 — archival: Changelog.md, version 1.0.5.0]**
-Version 1.0.5.0, June 26th, 2020. Two lines, both credited to Dorier. "Add Pull Payments feature." "Add Refund feature." Eight months after he called refunds not very good, the merchant gets a button. The shop picks how much to send back, and the customer claims it at an address of their own. The software still does not make the choice for them.
+Version 1.0.5.0, June 26th, 2020. Two lines, both credited to Dorier. "Add Pull Payments feature." "Add Refund feature."
+**[BROLL: issue-refunds-back — graphic: known issue 1, shown again]**
+Eight months after he called refunds not very good, the merchant gets a button.
+**[BROLL: changelog-105b — archival: Changelog.md, version 1.0.5.0]**
+The shop picks how much to send back, and the customer claims it at an address of their own. The software still does not make the choice for them.
 **[BROLL: pull-payments — graphic: Changed, the server pays out]**
 Pull payments turned the server around. It could now pay out as well as take in: refunds, wages, withdrawals. In April 2022, version 1.5.0 added payout processors to send them on a schedule.
 **[BROLL: shopify — graphic: Added, October 1, 2020]**

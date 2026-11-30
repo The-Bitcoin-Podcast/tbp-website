@@ -243,7 +243,9 @@ We read the contract as we record. The trigger is set to the largest number it c
 **[BROLL: freeze-debate — archival: Decrypt, "Christensen Balances New Sky Governance With User Choice Amid Freeze Function Debate", September 6, 2024]**
 Then there is a switch on the coin itself. When Sky announced USDS in August 2024, word spread that it would be able to freeze a holder's balance, the way USDC and Tether can. Christensen answered that the function would not be in the token at launch, and that governance could add it later through an upgrade.
 **[BROLL: usds-code — archival: Usds.sol, github.com/sky-ecosystem/usds]**
-Here is the USDS code. One line sets the rule for replacing it: anyone governance authorizes can do that. Further down, the transfer function checks an address and a balance, and nothing else. As we record, the live contract still points at the original version. `[DATA: Ethereum, USDS proxy implementation slot, 2026-11-29: 0x1923…4102, unchanged since launch]`
+Here is the USDS code. One line sets the rule for replacing it: anyone governance authorizes can do that.
+**[BROLL: usds-code-2 — archival: Usds.sol, the transfer function]**
+Further down, the transfer function checks an address and a balance, and nothing else. As we record, the live contract still points at the original version. `[DATA: Ethereum, USDS proxy implementation slot, 2026-11-29: 0x1923…4102, unchanged since launch]`
 **[BROLL: circle-switch — quote]**
 Now go back to part five. That reserve of USDC sits at a single address. As CoinDesk's report pointed out, Circle can freeze that address, and cannot freeze just a portion of it. Circle has not done so.
 So the dollar with no freeze switch leans on a dollar that has one.
