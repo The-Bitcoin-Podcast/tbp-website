@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The covert method loses its cover</title>
+<!-- Straight down on one unit pulled out on its rails. Its cover slides off along the rails and the three
+     boards underneath carry the words: the lid uncovers them. Camera sinks slowly and turns a degree or two. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, ready } from "../stage.js";
+import { HEX, K, lerp, seg, fonts, F, hall, plate, txt, fit, leds, blink, bars, cv, texOf, floor } from "./_E-kit.js";
+
+const spec = params({ kicker: "Never settled in public", date: "August 24, 2017 · block 481,824", headline: "SegWit activates", sub: "The covert method loses its cover." });
+await fonts();
+const { scene, camera, composer } = hall({ fov: 30, bloom: [0.25, 0.5, 0.8], fog: 0, hemi: 1.5, sun: 1.6, sunPos: [-4, 10, -3] });
+const S = 201.5, X = (px) => (px - 960) / S, Z = (py) => (py - 540) / S;
+floor(scene, { y: -3.2, color: "#101110", rough: 0.9 });
+
+// the tray, its rails, and the rack it is pulled from (left)
+const zc = Z((129 + 715) / 2), zd = (715 - 129) / S;
+scene.add(bars([[0, -0.02, zc, 7.86, 0.04, zd]], "#0c0d0d"));
+scene.add(bars([[0, 0.25, Z(126), 7.9, 0.6, 0.05], [0, 0.25, Z(718), 7.9, 0.6, 0.05], [-3.93, 0.25, zc, 0.05, 0.6, zd], [3.93, 0.25, zc, 0.05, 0.6, zd]], "#3f4140"));
+scene.add(bars([[0.3, 0.2, Z(108), 9.4, 0.08, 0.1], [0.3, 0.2, Z(736), 9.4, 0.08, 0.1], [0.3, 0.3, Z(108), 9.4, 0.03, 0.04], [0.3, 0.3, Z(736), 9.4, 0.03, 0.04]], "#6b6e6b"));
+const rack = [[-4.42, 0.3, zc, 0.26, 0.9, 7.5]];
+for (let k = -1; k <= 1; k++) rack.push([-6.6, 0.45, zc + k * 3.3, 3.9, 0.3, 3.05]);
+scene.add(bars(rack, "#222423"));
+
+function board(y0, y1, draw) {
+  const w = 1490, h = y1 - y0;
+  const p = plate(w, h, w / S, (g) => {
+    g.fillStyle = "#111715"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(127,209,174,0.5)"; g.lineWidth = 2; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = "#1c2522";
+    for (let k = 0; k < 82; k++) { g.fillRect(40 + k * 17.2, 12, 11, 7); g.fillRect(40 + k * 17.2, h - 19, 11, 7); }
+    g.fillStyle = "#3a3c3a"; for (let k = 0; k < 3; k++) g.fillRect(12, h * (0.25 + 0.25 * k) - 9, 14, 18);
+    g.fillStyle = "#070808"; for (const [x, y] of [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+    draw(g, w, h);
+  }, { opaque: true });
+  p.rotation.x = -Math.PI / 2; p.position.set(0, 0.1, Z((y0 + y1) / 2)); scene.add(p);
+  scene.add(bars([[0, 0.04, Z((y0 + y1) / 2), w / S + 0.04, 0.1, h / S + 0.04]], "#0a0d0c"));
+  return p;
+}
+board(160, 300, (g, w, h) => {
+  txt(g, spec.kicker.toUpperCase(), 60, h / 2 + 11, F.mono(30, 600), HEX.orange, { ls: 2 });
+  txt(g, spec.date, w - 60, h / 2 + 13, F.mono(36), HEX.paper, { align: "right" });
+});
+board(320, 540, (g, w, h) => {
+  const px = fit(g, spec.headline, F.d, 168, w - 130);
+  txt(g, spec.headline, 60, h / 2 + px * 0.34, F.d(px), HEX.paper);
+});
+board(560, 700, (g, w, h) => {
+  const px = fit(g, spec.sub, F.d, 60, w - 130);
+  txt(g, spec.sub, 60, h / 2 + px * 0.34, F.d(px), HEX.verd);
+});
+const L = leds(9, 0.07); scene.add(L.pts);
+for (let i = 0; i < 9; i++) L.at(i, X(1648 + (i % 3) * 16), 0.13, Z([284, 524, 684][Math.floor(i / 3)]));
+
+// the cover
+const [lc, lg] = cv(1024, 400);
+lg.fillStyle = "#2a2c2b"; lg.fillRect(0, 0, 1024, 400);
+for (let i = 0; i < 260; i++) { lg.fillStyle = `rgba(255,255,255,${0.012 + rnd(i, 3) * 0.03})`; lg.fillRect(0, rnd(i, 4) * 400, 1024, 1 + rnd(i, 5) * 2); }
+lg.fillStyle = "#0e0f0f";
+for (let r = 0; r < 7; r++) for (let c = 0; c < 16; c++) lg.fillRect(600 + c * 23, 70 + r * 40, 15, 22);
+lg.strokeStyle = "#4b4e4c"; lg.lineWidth = 6; lg.strokeRect(8, 8, 1008, 384);
+lg.fillStyle = "#565957"; for (const [x, y] of [[34, 34], [990, 34], [34, 366], [990, 366], [512, 28], [512, 372]]) { lg.beginPath(); lg.arc(x, y, 9, 0, 7); lg.fill(); }
+lg.fillStyle = HEX.verd; lg.globalAlpha = 0.75; lg.fillRect(70, 300, 120, 44); lg.globalAlpha = 1;
+const lid = new THREE.Group(); scene.add(lid);
+const lidTop = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.07, zd + 0.16), [0, 1, 2, 3, 4, 5].map((k) => new THREE.MeshStandardMaterial(k === 2 ? { map: texOf(lc), roughness: 0.5, metalness: 0.1 } : { color: "#1b1c1c", roughness: 0.7 })));
+lidTop.position.set(0, 0.6, zc); lid.add(lidTop);
+const [sc, sg] = cv(128, 8); const gr = sg.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.8)"); sg.fillStyle = gr; sg.fillRect(0, 0, 128, 8);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.9, zd), new THREE.MeshBasicMaterial({ map: texOf(sc), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.set(-4.0 - 0.45 + 0.25, 0.12, zc); lid.add(shadow);
+
+function renderAt(t) {
+  const D = lerp(10, 9.5, t / 8.5), r = lerp(-0.02, 0.02, t / 8.5);
+  camera.position.set(0, D, 0); camera.up.set(Math.sin(r), 0, -Math.cos(r)); camera.lookAt(0, 0, 0);
+  lid.position.x = 9.6 * ease(seg(t, 0.45, 2.15));
+  for (let i = 0; i < 9; i++) L.set(i, i % 3 === 1 ? K.orange : K.verd, blink(i, t, 4));
+  L.flush();
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

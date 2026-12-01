@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ecash-now</title>
+<!-- A dark album page: a small print of three figures and a white-ink entry beside it. A narrow beam of
+     light passes across the page from left to right and the writing is there wherever it has passed;
+     then the lamp comes up. The camera pushes straight in. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, printMesh, mounts, cv,
+  wrap, drawLines, put, fitPx, V, lerp, fmt, ORANGE, COBALT, INKW, MUTED } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "eCash (XEC) · the last 24 hours, as we record", value: 2600, prefix: "", suffix: "", label: "transactions",
+  note: "Market value about $102 million · final in about 3 seconds, by the project's account" };
+
+const st = study({ fov: 30, key: [-7, 22, 7], keyI: 0, hemiI: 0.06, pool: [0.5, 0.45] });
+const { scene, camera, composer, lamp, hemi } = st;
+lamp.target.position.set(0, 0.5, -0.5);
+const drift = motes(scene, { centre: [0, 4, 0], box: [22, 7, 12], opacity: 0.5 });
+
+const PW = 17, PH = 10.6;
+const board = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.8, 0.48, PH + 0.7), new THREE.MeshStandardMaterial({ color: "#161925", roughness: 0.9 }));
+board.position.y = 0.24; board.receiveShadow = true; scene.add(board);
+const pg = sheet(PW, PH, 130);
+const page = flat(PW, PH, pageMat(pg.tex, { glow: 0.34 })); page.position.y = 0.5; scene.add(page);
+
+const pr = new THREE.Group();
+pr.add(printMesh(portrait(690, 540, { n: 3, seed: 30, tone: 1 }), 4.6, 3.6, { glow: 0.0 }), mounts(4.6, 3.6, 0.42, 0.035));
+pr.position.set(-5.0, 0.53, -1.0); pr.rotation.y = 0.03; scene.add(pr);
+
+// the beam
+const beam = new THREE.SpotLight("#fff0d4", 0, 0, 0.15, 0.55, 0);
+beam.castShadow = true; beam.shadow.mapSize.set(1024, 1024); scene.add(beam, beam.target);
+
+// the writing, on its own layer, shown only where the beam has been
+const g = pg.g, L = pg.X(-1.5), MAXW = pg.U(9.0);
+const [tl, tg] = cv(pg.pw, pg.ph), [wk, wg] = cv(pg.pw, pg.ph);
+const K = { fam: "JetBrainsMono", w: "500", px: 36, ls: 3 }; K.px = fitPx(tg, S.kicker.toUpperCase(), K, MAXW);
+put(tg, S.kicker.toUpperCase(), L, pg.Z(-3.7), { ...K, color: ORANGE });
+tg.fillStyle = COBALT; tg.fillRect(L, pg.Z(-3.7) + 22, pg.U(1.4), 4);
+put(tg, S.prefix + fmt(S.value) + S.suffix, L - 8, pg.Z(-1.0), { fam: "TBPTwelve", px: 260, ls: 4 });
+put(tg, S.label, L, pg.Z(-0.1), { fam: "InterTight", w: "700", px: 76 });
+const NT = { fam: "InterTight", w: "600", px: 42 };
+drawLines(tg, wrap(tg, S.note, NT, MAXW), L, pg.Z(0.62), 56, NT, { color: MUTED });
+
+const bx = (t) => lerp(-10.5, 11, ease((t - 0.15) / 2.05));
+let last = -1;
+function drawPage(t) {
+  const key = Math.min(t, 2.4); if (key === last) return; last = key;
+  pg.clear();
+  const x = pg.X(bx(t));
+  wg.clearRect(0, 0, pg.pw, pg.ph); wg.globalCompositeOperation = "source-over"; wg.drawImage(tl, 0, 0);
+  wg.globalCompositeOperation = "destination-in";
+  const lg = wg.createLinearGradient(x - pg.U(1.6), 0, x, 0);
+  lg.addColorStop(0, "rgba(0,0,0,1)"); lg.addColorStop(1, "rgba(0,0,0,0)");
+  wg.fillStyle = lg; wg.fillRect(0, 0, pg.pw, pg.ph);
+  wg.globalCompositeOperation = "source-over";
+  g.drawImage(wk, 0, 0); pg.up();
+}
+
+function renderAt(t) {
+  drawPage(t); drift(t);
+  const up = ease((t - 1.9) / 1.0);
+  const x = t < 2.3 ? bx(t) : lerp(bx(2.3), 2.5 + 4.5 * Math.sin(0.45 * (t - 2.3) - 0.9), ease((t - 2.3) / 1.2));
+  beam.intensity = 7 * ease(t / 0.3) * (1 - 0.75 * up);
+  beam.angle = lerp(0.15, 0.42, ease((t - 2.2) / 1.2));
+  beam.position.set(x - 2.5, 14, 3.5); beam.target.position.set(x, 0.5, -0.8);
+  lamp.intensity = 2.1 * up; hemi.intensity = 0.06 + 0.38 * up;
+  const k = 0.6 * easeOut(t / 4) + 0.4 * (t / 8.5);
+  camera.up.set(0, 0, -1);
+  camera.position.set(lerp(0.25, 0.05, k), lerp(21, 17.6, k), lerp(2.1, 1.45, k));
+  camera.lookAt(lerp(0.4, 0.25, k), 0.5, lerp(-0.25, -0.3, k));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

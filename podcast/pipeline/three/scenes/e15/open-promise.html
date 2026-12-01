@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e15 open-promise</title>
+<!-- Close on a spray of leaves and pale lilies. The florist's card, on its wooden pick, is pushed down into the middle of it and settles; the promise is printed on the card. The leaves breathe, candle points swim out of focus behind, and the camera swings slowly round the card. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import * as Wk from "./_C-kit.js";
+const { THREE, K, rnd, clamp, ease, easeOut, V } = Wk;
+await Wk.fonts();
+const spec = { kicker: "Libra white paper · June 2019", text: "Our ambition is for the Libra network to become permissionless.", hot: ["permissionless."] };
+const st = Wk.hall({ fov: 28, lift: 150, amb: 0.5, key: 1.0, keyPos: [-4, 6, 7], rim: 0.5, fog: [7, 22] });
+const { scene, camera, composer } = st;
+Wk.wall(scene, { z: -9, h: 10, w: 50, rep: [8, 1] }).position.y = 3.2;
+const far = Wk.farFlames(scene, [[-5.5, 2.6, -7], [-3.4, 0.6, -6.5], [4.2, 3.0, -7], [5.8, 1.0, -6.6], [-1.5, 3.6, -7.2], [2.2, 0.2, -6.4], [-6.6, 1.5, -6.8], [6.9, 2.2, -7]], 1.5);
+const CY = 1.5;
+// the spray: leaves fanning out from behind the card, two layers that sway against each other
+const fan = (seed, n, r0, r1, z0, size) => Wk.leaves(n, (i, d) => {
+  const a = rnd(i, seed) * Math.PI * 2, r = r0 + (r1 - r0) * Math.pow(rnd(i, seed + 1), 0.8);
+  d.position.set(Math.cos(a) * r * 1.35, Math.sin(a) * r * 0.9, z0 - r * 0.14 + (rnd(i, seed + 2) - 0.5) * 0.25);
+  d.rotation.set((rnd(i, seed + 3) - 0.5) * 0.9, (rnd(i, seed + 4) - 0.5) * 0.9, a - Math.PI / 2 + (rnd(i, seed + 5) - 0.5) * 0.9);
+  d.scale.setScalar(0.7 + 0.9 * rnd(i, seed + 6));
+}, seed, size);
+const L1 = new THREE.Group(), L2 = new THREE.Group();
+L1.add(fan(3, 380, 0.5, 2.9, -0.2, 0.3)); L2.add(fan(41, 240, 0.9, 3.2, -0.5, 0.36));
+// lilies
+const fl = [[-1.9, 0.75, 0.05], [1.95, 0.6, 0.0], [-1.55, -0.72, 0.1], [1.7, -0.68, 0.12], [0.2, 0.92, -0.05], [-0.4, -0.95, 0.12], [2.35, -0.05, -0.1], [-2.4, 0.05, -0.1]];
+L1.add(Wk.leaves(fl.length * 6, (i, d) => {
+  const f = fl[Math.floor(i / 6)], k = i % 6, a = k / 6 * Math.PI * 2 + f[0];
+  d.position.set(f[0] + Math.cos(a) * 0.13, f[1] + Math.sin(a) * 0.13, f[2] + 0.12);
+  d.rotation.set(0.5 * Math.sin(a), -0.5 * Math.cos(a), a - Math.PI / 2); d.scale.setScalar(1);
+}, 9, 0.2, ["#d9d2c0", "#e6dfcc", "#cfc8b4"]));
+[L1, L2].forEach((g) => { g.position.set(0, CY, 0); scene.add(g); });
+// the card
+const CW = 2.7, CH = 1.3, S = 750;
+const [c, g] = Wk.paper(CW * S, CH * S, { tone: "#ebe5d6", seed: 2, border: 5 });
+Wk.label(g, spec.kicker, 96, 128, { size: 46, color: "#3a3833" });
+g.fillStyle = K.green; g.fillRect(96, 160, 300, 5);
+g.font = "800 300px InterTight"; g.fillStyle = K.orange; g.fillText("“", 70, 440);
+const fw = Wk.fitWrap(g, spec.text, "TBPTwelve", CW * S - 250 - 110, 3, 200);
+Wk.type(g, fw.lines, { x: 250, y: 215 + (CH * S - 215 - 60 - fw.size * 1.06 * (fw.lines.length - 1)) / 2 + fw.size * 0.36, size: fw.size, lh: 1.06, color: K.ink, hot: spec.hot, hotBar: K.ink });
+const cardG = new THREE.Group(), cd = Wk.card(CW, CH, c, { glow: 0.5 }); cardG.add(cd);
+cardG.add(Wk.rod(V(0, -CH / 2 - 1.6, -0.03), V(0, CH / 2 - 0.1, -0.03), 0.02, Wk.std("#8a6a45", 0.7)));
+scene.add(cardG);
+const warm = new THREE.PointLight(0xffb060, 6, 12, 1.5); warm.position.set(-3, 2.6, 3); scene.add(warm);
+const mote = Wk.motes(scene, 160, [10, 6, 6], "#8f8a7c", 0.022, [0, 1.6, 1]);
+
+function renderAt(t) {
+  const v = t / 8.5;
+  Wk.orbit(camera, [0, CY - 0.05, 0], 4.75 - 0.4 * v, 4 - 3 * v, -10 + 18 * v);
+  const p = clamp((t - 0.2) / 1.05), drop = 1 - (1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2));   // eases past and back
+  const set = clamp((t - 1.25) / 0.8);
+  cardG.position.set(0.02 * Math.sin(t * 0.8) * set, CY + 3.0 * drop + 0.012 * Math.sin(t * 1.3), 0.25);
+  cardG.rotation.z = 0.16 * (1 - ease(p)) + 0.012 * Math.sin(t * 0.9 + 1) + 0.04 * Math.exp(-3 * Math.max(0, t - 1.2)) * Math.sin((t - 1.2) * 9);
+  cardG.rotation.y = 0.03 * Math.sin(t * 0.6);
+  const push = Math.exp(-2.2 * Math.max(0, t - 1.0)) * Math.sin(Math.max(0, t - 1.0) * 7) * 0.03;
+  L1.rotation.z = 0.012 * Math.sin(t * 0.7) + push; L1.rotation.x = 0.02 * Math.sin(t * 0.5 + 1);
+  L2.rotation.z = -0.015 * Math.sin(t * 0.55 + 2) - push * 0.6; L2.rotation.y = 0.02 * Math.sin(t * 0.45);
+  const f = 0.88 + 0.07 * Math.sin(t * 9.7) + 0.05 * Math.sin(t * 21.3);
+  warm.intensity = 7 * f; cd.userData.front.material.emissiveIntensity = 0.46 + 0.05 * f;
+  far(t); mote(t);
+  composer.render();
+  Wk.fadeIn(t, 0.3);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>gasper</title>
+<!-- The box's illuminated track diagram: two lines run in to one junction and leave as a single road. The quote's words light like occupied sections. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #q { position: absolute; left: 196px; top: 440px; width: 1560px; font: 700 56px/1.2 InterTight; letter-spacing: -.012em; color: #f5f3ee;
+    text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #q .w { margin-right: .05em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="q"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, night, mat, box, halo, motes, el, words, ctex, fonts, seg, mix, IV, OR, RED, PAPER, MUT, W, H } from "./_C-kit.js";
+
+const spec = { kicker: "What runs today", text: "Gasper is a combination of Casper the Friendly Finality Gadget (Casper-FFG) and the LMD-GHOST fork choice algorithm.",
+  hot: ["Casper-FFG"], who: "ethereum.org developer docs", when: "read November 29, 2026" };
+await fonts();
+const { scene, camera, composer } = night({ glows: [[0.5, 0.2, 0.6, IV, 0.07], [0.9, 1.0, 0.5, OR, 0.05]] });
+
+// the diagram: a dark glass panel in a frame, tracks drawn in sections that light when occupied
+const CW = 2400, CH = 384, D = ctex(CW, CH);
+const JX = 1330, JY = 192;
+const upper = [[110, 104], [1060, 104], [JX, JY]], lower = [[110, 280], [1060, 280], [JX, JY]], main = [[JX, JY], [2290, JY]];
+const plen = (p) => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
+const pat = (p, s) => { for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+  if (s <= l || i === p.length - 1) { const k = s / l; return [mix(p[i - 1][0], p[i][0], k), mix(p[i - 1][1], p[i][1], k)]; } s -= l; } };
+function sections(g, p, n, colAt) {
+  const L = plen(p), sl = L / n, gap = 13;
+  for (let i = 0; i < n; i++) {
+    const a = i * sl + gap, b = (i + 1) * sl - gap, c = colAt(i);
+    g.strokeStyle = c || "#34322d"; g.lineWidth = c ? 17 : 13; g.shadowColor = c || "transparent"; g.shadowBlur = c ? 26 : 0;
+    g.beginPath();
+    for (let k = 0; k <= 6; k++) { const q = pat(p, mix(a, b, k / 6)); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }
+    g.stroke();
+  }
+  g.shadowBlur = 0;
+}
+const NB = 8, NM = 6, P = 3.6;
+function drawDiagram(t) {
+  const g = D.g;
+  g.fillStyle = "#111110"; g.fillRect(0, 0, CW, CH);
+  g.strokeStyle = "#2a2926"; g.lineWidth = 3; g.strokeRect(22, 22, CW - 44, CH - 44);
+  g.lineCap = "butt";
+  const ph = ((t - 0.35) / P) % 1, head = t < 0.35 ? -9 : ph * (NB + NM + 3);       // the head section, counted along branch then main
+  const lit = (k) => head >= k && head < k + 2.4;
+  sections(g, upper, NB, (i) => (lit(i) ? OR : null));
+  sections(g, lower, NB, (i) => (lit(i) ? IV : null));
+  sections(g, main, NM, (i) => (lit(NB + i) ? (i % 2 ? IV : OR) : null));
+  // junction lamp and the labels
+  const jl = clamp(1 - Math.abs(head - NB) / 2);
+  g.fillStyle = "#0b0b0b"; g.beginPath(); g.arc(JX, JY, 26, 0, 7); g.fill();
+  g.fillStyle = `rgba(255,233,176,${0.25 + 0.75 * jl})`; g.beginPath(); g.arc(JX, JY, 14, 0, 7); g.fill();
+  g.textBaseline = "alphabetic";
+  g.font = "58px TBPTwelve"; g.fillStyle = OR; g.fillText("Casper-FFG", 120, 72);
+  g.fillStyle = IV; g.fillText("LMD-GHOST", 120, 352);
+  g.font = "66px TBPTwelve"; g.fillStyle = PAPER; g.textAlign = "right"; g.fillText("Gasper", 2280, 150); g.textAlign = "left";
+  D.tex.needsUpdate = true;
+}
+const PW = 12.4, PH = PW * CH / CW;
+const panel = new THREE.Group(); scene.add(panel);
+panel.add(new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: D.tex })));
+const wood = mat.dark("#2b241b", 0.7);
+box(PW + 0.36, 0.18, 0.3, wood, 0, PH / 2 + 0.09, 0, panel); box(PW + 0.36, 0.18, 0.3, wood, 0, -PH / 2 - 0.09, 0, panel);
+box(0.18, PH + 0.36, 0.3, wood, -PW / 2 - 0.09, 0, 0, panel); box(0.18, PH + 0.36, 0.3, wood, PW / 2 + 0.09, 0, 0, panel);
+box(0.03, 3, 0.03, mat.dark("#2a2926"), -4.2, PH / 2 + 1.6, -0.1, panel); box(0.03, 3, 0.03, mat.dark("#2a2926"), 4.2, PH / 2 + 1.6, -0.1, panel);  // hung from the roof on rods
+panel.position.set(0, 2.5, 0);
+const drift = motes(scene, 260, 16, 9, 8, 0.03, "#7a7260");
+
+el("kick", spec.kicker, { left: 120, top: 398 }).id = "k";
+const mark = el("hl hot", "“", { left: 112, top: 432, fontSize: 124 });
+const q = document.getElementById("q"); q.innerHTML = words(spec.text, spec.hot);
+const qw = [...q.children];
+const who = el("who", `${spec.who} · ${spec.when}`, { left: 196, top: 668 });
+
+function renderAt(t) {
+  const cx = -0.3 + 0.6 * (t / 8.5);
+  camera.position.set(cx, 0.1, 12.5 - 0.07 * t);
+  camera.lookAt(cx * 0.8, 0, 0);
+  panel.rotation.x = -0.1 + 0.012 * Math.sin(t * 0.6); panel.rotation.y = 0.05 * Math.sin(t * 0.37 - 0.6);
+  drawDiagram(t);
+  drift(t);
+  composer.render();
+
+  document.getElementById("k").style.opacity = ease(t / 0.4);
+  mark.style.opacity = ease((t - 0.2) / 0.4);
+  qw.forEach((w, i) => {
+    const t0 = 0.45 + i * 0.105, p = seg(t, t0, t0 + 0.22), fl = clamp(1 - Math.abs((t - t0 - 0.16) / 0.2));
+    w.style.opacity = 0.16 + 0.84 * p;
+    w.style.textShadow = `0 2px 18px rgba(0,0,0,.8), 0 0 ${26 * fl}px rgba(255,233,176,${0.9 * fl})`;
+  });
+  who.style.opacity = ease((t - 2.3) / 0.45);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

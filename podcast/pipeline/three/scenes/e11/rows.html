@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>rows</title>
+<!-- Ep 11 / E: the terminus from straight overhead. Each line of the board is a road: trains standing at the
+     buffers, a road shut with red lamps, a train with nowhere to stand, and one still running along the bottom.
+     Each caption is drawn out along its road as the road settles. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .t { position: absolute; white-space: nowrap; text-shadow: 0 2px 14px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.8); }
+  #kicker { top: 84px; }
+  .d { font: 31px/1 TBPTwelve; color: #ffe9b0; }
+  .d b, #sub b, #head b { font-weight: 400; }
+  .ok { color: #f7931a; } .no { color: #ff6b5e; }
+  #head { font: 70px/1 TBPTwelve; color: #f5f3ee; }
+  #sub { font: 42px/1 TBPTwelve; color: #f5f3ee; }
+  .tag { font-size: 24px; color: #ffe9b0; transform: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="t d" id="d0"></div><div class="t d" id="d1"></div><div class="t d" id="d2"></div>
+<div class="t" id="head"></div>
+<div class="t" id="sub"></div>
+<div class="tag" id="g0"></div><div class="tag" id="g1"></div><div class="tag" id="g2"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, pin, ready } from "../stage.js";
+import { night, ground, makeTrack, run, topCoach, glow, IVORY, ORANGE, RED, V } from "./_e-kit.js";
+
+const spec = params({ kicker: "The board tonight · November 29, 2026",
+  date: "Serenity: arrived Sept 2022 · FFG contract: cancelled · CBC: no platform",
+  headline: "Phase 0, the Merge, withdrawals: arrived.", sub: "64 shard chains: cancelled, replacement running" });
+const { scene, camera, composer } = night({ fov: 30, horizon: 0.01, glowA: 0, stars: 0, fog: [240, 460], amb: 1.5, bloom: [0.4, 0.5, 0.75] });
+const moon = new THREE.DirectionalLight("#aab6d6", 1.0); moon.position.set(-20, 40, 12); scene.add(moon);
+ground(scene, { size: 1400, rep: 170, col: "#1b1915" });
+const PX = 14, Zy = (sy) => (sy - 540) / PX, Xx = (sx) => (sx - 960) / PX;
+const road = (sx0, sx1, sy, o = {}) => makeTrack(scene, run((u) => [Xx(sx0) + (Xx(sx1) - Xx(sx0)) * u, Zy(sy)], 4), { headOp: 0.5, ...o });
+const stop = (sx, sy, c = IVORY) => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.4, 3.2), new THREE.MeshLambertMaterial({ color: "#5d584f" })); b.position.set(Xx(sx), 0.7, Zy(sy)); scene.add(b);
+  const l = glow(c, 4, 0.9); l.position.set(Xx(sx), 2, Zy(sy)); scene.add(l); return l;
+};
+const CL = 8, CP = 8.8;
+const rake = (n, col) => { const g = new THREE.Group(); const cs = []; for (let i = 0; i < n; i++) { const c = topCoach({ len: CL, col: i ? "#3d3932" : col || "#6b3d0e", spill: i ? 0.8 : 0.01 }); c.position.x = -i * CP - CP / 2; g.add(c); cs.push(c); } const h = glow(IVORY, 5, 1); h.position.set(0.4, 2, 0); g.add(h); scene.add(g); g.userData = { cs, h }; return g; };
+const lit = (g, k) => { g.userData.cs.forEach((c) => c.userData.lit(k)); g.userData.h.material.opacity = k; };
+
+// top band: three short roads
+const COL = [120, 700, 1280], CW = 520, Y1 = 212;
+road(COL[0], COL[0] + CW, Y1); stop(COL[0] + CW + 8, Y1);
+const serenity = rake(3);
+const ffg = road(COL[1], COL[1] + CW, Y1, { head: RED, headOp: 0.3 }); const ffgL = [stop(COL[1] + CW + 8, Y1, RED), stop(COL[1] - 8, Y1, RED)];
+road(COL[2], COL[2] + 250, Y1, { headOp: 0.25 });
+const cbc = rake(2, "#35322c"); cbc.position.set(Xx(COL[2] + 240), 0, Zy(Y1)); lit(cbc, 0.06);
+// middle band: three roads, three arrivals
+const Y2 = [392, 452, 512], arrive = Y2.map((y) => { road(120, 1790, y); stop(1800, y); const r = rake(6); r.position.z = Zy(y); return r; });
+// bottom band: a road taken out of use, and its replacement running
+const Y3 = [662, 708];
+const dead = road(120, 1800, Y3[0], { head: RED, headOp: 0.22 }); const deadL = [200, 620, 1040, 1460].map((x) => stop(x, Y3[0], RED));
+road(-200, 2120, Y3[1], { head: ORANGE, headOp: 0.5 });
+const repl = rake(6); repl.position.z = Zy(Y3[1]);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const tint = (s) => s.replace(/(arrived[^·,]*|replacement running)/g, '<b class="ok">$1</b>').replace(/(cancelled|no platform)/g, '<b class="no">$1</b>');
+const dates = spec.date.split("·").map((s) => s.trim());
+dates.forEach((s, i) => { if ($("d" + i)) $("d" + i).innerHTML = tint(s); });
+$("head").innerHTML = tint(spec.headline); $("sub").innerHTML = tint(spec.sub);
+const names = spec.headline.split(":")[0].split(",").map((s) => s.trim());
+names.forEach((s, i) => { if ($("g" + i)) $("g" + i).textContent = s; });
+const wipe = (el, a) => { el.style.clipPath = `inset(-20px ${(1 - a) * 100}% -20px -20px)`; };
+const place = (el, sx, sy) => pin(el, camera, V(Xx(sx), 0, Zy(sy)));
+let fitted = false;
+
+function renderAt(t) {
+  if (!fitted) { fitted = true; const w = $("head").getBoundingClientRect().width; if (w > 1680) $("head").style.fontSize = `${Math.floor(70 * 1680 / w)}px`; }
+  // arrivals
+  const a0 = easeOut((t - 0.4) / 1.0);
+  serenity.position.set(Xx(COL[0] + CW - 6) - 45 * (1 - a0), 0, Zy(Y1)); lit(serenity, 0.95 + 0.05 * Math.sin(t * 7));
+  arrive.forEach((r, i) => { const a = easeOut((t - 0.7 - i * 0.35) / 1.25); r.position.x = Xx(1784) - 95 * (1 - a); lit(r, 0.93 + 0.07 * Math.sin(t * 8 + i * 2)); });
+  const blink = 0.5 + 0.5 * Math.sin(t * 4.4);
+  ffgL.forEach((l) => { l.material.opacity = 0.35 + 0.6 * blink; }); deadL.forEach((l, i) => { l.material.opacity = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(t * 4.4 + i * 1.3)); });
+  const lap = ((t * 0.21 + 0.18) % 1);
+  repl.position.x = Xx(-120) + (Xx(2600) - Xx(-120)) * lap; lit(repl, 1);
+  const H = 144.5 - 0.42 * t;
+  camera.up.set(0, 0, -1); camera.position.set(0.25 * Math.sin(t * 0.4), H, 0.01); camera.lookAt(0.25 * Math.sin(t * 0.4), 0, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  dates.forEach((s, i) => { const el = $("d" + i); if (!el) return; place(el, COL[i], Y1 - 72); wipe(el, ease((t - 0.45 - i * 0.3) / 0.6)); });
+  place($("head"), 120, 268); wipe($("head"), ease((t - 0.8) / 1.3));
+  place($("sub"), 120, 580); wipe($("sub"), ease((t - 1.7) / 0.7));
+  names.forEach((s, i) => { const el = $("g" + i); if (!el) return; place(el, 130, Y2[i] - 41); el.style.opacity = ease((t - 1.5 - i * 0.2) / 0.4); });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

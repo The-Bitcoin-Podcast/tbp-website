@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>full-reserve</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// One lidded lot is set down under the lamp; its tag falls forward off the lid. The camera orbits the box.
+import { THREE, K, D0, clamp, ease, easeIn, rnd, loadFonts, stage, orbit, table, lot, lamp, flick, motes, card, cord, span, fit, para, kicker, ready, shade } from "./_D-kit.js";
+const spec = { kicker: "How a guest described Libra · Hashing It Out, December 2019", text: "A full reserve bank. It takes deposits and lends nothing out.", hot: ["full reserve bank."] };
+await loadFonts();
+const L = 150, CY = 1.25;
+const { scene, camera, composer } = stage({ lift: L, glow: [0.5, 0.0], glowA: 0.13 });
+table(scene, { front: 1.6, d: 9 });
+const lp = lamp(scene, { x: 0, y: 3.2, z: 0.5, r: 0.95, target: [0, 1.0, -0.3], power: 6, angle: 0.75 });
+const dustAt = motes(scene, { box: [-2.4, 0, -1, 2.4, 3, 1.6] });
+const kk = kicker(spec.kicker.replace(" · ", "<br>&nbsp;&nbsp;"));
+
+const carry = new THREE.Group(); scene.add(carry);
+const BH = 2.05, box = lot({ w: 5.3, h: BH, d: 2.4, lid: 0.3, color: "#74593a" }); box.position.z = -1.2; carry.add(box);
+const TW = 980, TH = 350, o = { x: 60, maxW: TW - 120, size: 70, hot: spec.hot, block: true, align: "center" };
+const tag = card({ w: TW, h: TH, shape: "tag", hole: "top", back: true, glow: 0.55, seed: 6, draw: (g) => { const r = fit(g, spec.text, { ...o, dry: true }, 236); para(g, spec.text, { ...o, size: r.size, y: 84 + (240 - r.h) / 2 }); } });
+const hinge = new THREE.Group(); hinge.position.set(0, BH + 0.05, 0.07); tag.position.y = -TH / 400 - 0.12; hinge.add(tag);
+hinge.add(span(cord(), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, tag.position.y + tag.userData.eye.y, 0)));
+carry.add(hinge, span(cord(), new THREE.Vector3(0, BH + 0.05, 0.07), new THREE.Vector3(0.62, BH + 0.05, -1.0)));
+shade(hinge, true, false);
+
+function renderAt(t) {
+  const u = t / 8.5;
+  orbit(camera, [0, CY, 0], D0, 0.05 + 0.07 * u, -0.24 + 0.44 * u);
+  const d = 1 - ease(t / 0.8); carry.position.y = 1.15 * d; carry.rotation.z = 0.035 * d;
+  const p = clamp((t - 0.85) / 0.55), tt = t - 1.4;
+  hinge.rotation.x = tt < 0 ? (Math.PI / 2) * (1 - easeIn(p)) : -Math.abs(0.17 * Math.exp(-3 * tt) * Math.sin(8 * tt)) - 0.004 * (1 + Math.sin(1.3 * t));
+  lp.level(flick(t, 0.15));
+  dustAt(t); kk(ease((t - 0.3) / 0.5));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

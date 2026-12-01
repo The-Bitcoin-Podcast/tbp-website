@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · peerdas</title>
+<!-- Four piles of card tickets grow on the counter (6, 9, 15, 21), each topped by a ticket tipped up to show its count; a few tickets at a time slide out of each pile to be checked. The notice behind flickers on under its lamp as the camera closes in on a diagonal. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "Replacement service, extended", date: "December 3, 2025 · Fusaka · EIP-7594", headline: "PeerDAS: check the data by sampling it.",
+  lines: ["PeerDAS: check", "the data by", "sampling it."], sub: "Blob limit per block: 6 at launch · 9 · 15 · 21 today" });
+await D.fonts();
+const colon = S.sub.indexOf(": "), label = S.sub.slice(0, colon + 1);
+const vals = S.sub.slice(colon + 2).split(" · ").map((s) => { const m = s.match(/^(\d+)\s*(.*)$/); return { n: +m[1], num: m[1], word: m[2] }; });
+
+const st = D.stageD({ fov: 30, glow: [0.25, 0.0, 0.08] });
+const { scene, camera, composer } = st;
+const L = D.lamp(scene, { pos: [3, 11, 8], at: [0.5, 0.5, 0.5], key: 2.8, angle: 0.62, hemi: 0.4 });
+D.counter(scene, { seed: 10 });
+D.tileWall(scene, { z: -1.3, y: 6 });
+const dust = D.motes(scene, { at: [0, 3, 3], box: [15, 6, 5], n: 160 });
+
+// the notice on the wall and its lamp
+const NW = 5.9, NH = 2.4, CW = 1770, CH = 720;
+const [c, g] = D.cv(CW, CH);
+D.paperTex(g, CW, CH, { seed: 5 });
+g.fillStyle = K.orange; g.fillRect(0, 0, CW, 122);
+D.T(g, S.kicker, 60, 90, { px: 78, color: K.print, maxW: CW - 120 });
+D.para(g, S.lines, 60, 276, { px: 160, font: "TBPTwelve", weight: "", color: K.print, maxW: 1380, lh: 0.98 });
+D.T(g, S.date.toUpperCase(), 60, 690, { px: 56, font: "JetBrainsMono", weight: "700", color: K.print, ls: 0.02, maxW: CW - 120 });
+for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) {       // a grid with a few squares picked out
+  const x = 1500 + k * 78, y = 180 + r * 84, pick = rnd(r * 3 + k, 31) < 0.33;
+  g.fillStyle = pick ? K.orange : "rgba(23,19,14,.0)"; g.fillRect(x, y, 56, 56);
+  g.strokeStyle = K.print; g.lineWidth = pick ? 5 : 2.5; g.strokeRect(x, y, 56, 56);
+}
+const notice = D.sheet(NW, NH, c, { emis: 0.04, cast: false }); notice.position.set(-2.72, 3.3, -1.27); scene.add(notice);
+const tube = D.cyl(0.09, 3.2, D.brass(), -2.72, 4.82, -0.85); tube.rotation.z = Math.PI / 2; scene.add(tube);
+for (const x of [-3.9, -1.54]) scene.add(D.box(0.08, 0.08, 0.5, D.brass(), x, 4.82, -1.08));
+const nl = new THREE.PointLight("#ffe2a8", 0, 6, 0); nl.position.set(-2.72, 4.6, -0.6); scene.add(nl);
+const tag = D.plate(label, { hWorld: 0.46 }); tag.position.set(3.25, 4.25, -1.24); scene.add(tag);
+
+// the piles
+const TWd = 1.9, TT = 0.105, TD = 1.05, XS = [-4.35, -1.45, 1.45, 4.35], ZS = 0.6;
+const mA = D.flat("#d8caa0"), mB = D.flat("#c4b587"), mHot = new THREE.MeshStandardMaterial({ color: K.orange, emissive: K.orange, emissiveIntensity: 0.65, roughness: 0.7 });
+const geo = new THREE.BoxGeometry(TWd, TT * 0.9, TD);
+const piles = vals.map((vv, s) => {
+  const t0 = 0.25 + 0.2 * s, items = [];
+  for (let j = 0; j < vv.n; j++) { const m = new THREE.Mesh(geo, j % 2 ? mA : mB); m.castShadow = m.receiveShadow = true; scene.add(m); items.push({ m, base: j % 2 ? mA : mB, jx: (rnd(s * 40 + j, 2) - 0.5) * 0.07, jr: (rnd(s * 40 + j, 3) - 0.5) * 0.05 }); }
+  const [lc, lg] = D.cv(570, 315);
+  D.paperTex(lg, 570, 315, { base: K.dark, dark: true, seed: 20 + s, edge: 0.25 });
+  lg.strokeStyle = "rgba(255,233,176,.55)"; lg.lineWidth = 3; lg.strokeRect(14, 14, 542, 287);
+  if (vv.word) { D.T(lg, vv.num, 285, 190, { px: 196, color: K.orange, align: "center" }); D.T(lg, vv.word.toUpperCase(), 285, 272, { px: 56, font: "JetBrainsMono", weight: "700", color: K.ivory, align: "center", maxW: 500 }); }
+  else D.T(lg, vv.num, 285, 240, { px: 250, color: K.orange, align: "center" });
+  const top = new THREE.Group(), cd = D.card(TWd, TD, lc, { thick: 0.05, edge: "#2a251e", emis: 0.5 }); cd.position.y = TD / 2; top.add(cd); scene.add(top);
+  return { ...vv, s, t0, items, top, tEnd: t0 + vv.n * 0.045 };
+});
+
+function renderAt(t) {
+  const win = 1.15, kk = Math.floor(Math.max(0, t - 2.5) / win), f = t > 2.5 ? ((t - 2.5) % win) / win : 0, env = Math.pow(Math.sin(Math.PI * f), 2);
+  for (const p of piles) {
+    p.items.forEach((it, j) => {
+      const d = easeIn((t - (p.t0 + j * 0.045)) / 0.2), pick = t > 2.5 && rnd(p.s * 31 + j, kk + 50) < 0.27;
+      it.m.visible = d > 0;
+      it.m.position.set(XS[p.s] + it.jx, TT * (j + 0.5) + 1.6 * (1 - d), ZS + (pick ? 0.42 * env : 0));
+      it.m.rotation.y = it.jr; it.m.material = pick && env > 0.12 ? mHot : it.base;
+    });
+    const u = ease((t - p.tEnd - 0.05) / 0.4), drop = easeIn((t - p.tEnd + 0.15) / 0.2);
+    p.top.visible = drop > 0;
+    p.top.position.set(XS[p.s], TT * p.n + 0.052 + 1.6 * (1 - drop), ZS + TD / 2);
+    p.top.rotation.x = -D.lerp(90, 14 + 1.2 * Math.sin(t * 1.3 + p.s), u) * D.RAD;
+  }
+  const on = t < 0.35 ? 0 : t < 1.0 ? (rnd(Math.floor(t * 30), 9) > 0.42 ? 1 : 0.15) : 1;
+  notice.material.emissiveIntensity = 0.04 + 0.4 * on * (1 + 0.03 * Math.sin(t * 9)); nl.intensity = 1.1 * on;
+  const c2 = ease((t - 0.1) / 2.3), k = Math.max(0, t - 2.4);
+  const pos = D.mix3([6.5, 4.4, 16.5], [0.5, 3.15, 13.5], c2);
+  pos[0] -= 0.14 * k; pos[2] -= 0.06 * k;
+  D.look(camera, pos, [0, 2.25, 0]);
+  L.flick(t); dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

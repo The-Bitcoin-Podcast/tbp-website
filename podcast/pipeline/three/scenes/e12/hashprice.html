@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hashprice</title>
+<!-- Two bare rotor discs on their bearings, seen first from straight above and then tipped back to three-quarters.
+     The one for 2017 races; today's turns 750/27 times slower. Each disc's reading plate stands up behind it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, backOut, rnd, ready, office, plate, board, enamel, rotor, mesh, std, flat,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Hashprice: what 1 petahash per second earns in a day (our arithmetic, mempool.space data)",
+  then: { value: 750, prefix: "~$", label: "July 2017" }, now: { value: 27, prefix: "~$", label: "November 29, 2026" },
+  note: "Bitcoin price: about $2,250 then, about $60,300 now" };
+const sides = [S.then, S.now], XS = [-4.45, 4.45];
+
+const st = office({ lift: 150, key: 2.6, env: 0.4 }), { scene, camera, composer } = st;
+const wall = board(70, 36, { tone: "#111514", seed: 21, plank: 3.1 }); wall.position.set(0, 0, -4.2); scene.add(wall);
+const bake = std("#141414", 0.45, 0.1), brass = std("#8a6a34", 0.35, 0.85);
+
+const rigs = [], plates = [];
+XS.forEach((x, i) => {
+  const G = new THREE.Group(); G.position.set(x, -1.42, 0); scene.add(G);
+  mesh(new THREE.CylinderGeometry(3.55, 3.7, 0.3, 72), bake, 0, -0.75, 0, G);
+  mesh(new THREE.TorusGeometry(3.42, 0.04, 8, 72), std(i ? "#7a4a10" : "#3f6a59", 0.4, 0.6), 0, -0.59, 0, G).rotation.x = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.75, 20), brass, 0, -0.4, 0, G);
+  const d = rotor(3.15, { accent: i ? ORANGE : VERD }); G.add(d);
+  mesh(new THREE.BoxGeometry(0.6, 0.6, 0.9), std("#7d2f12", 0.5, 0.3), i ? 2.2 : -2.2, 0, -2.45, G).rotation.y = i ? 0.73 : -0.73;      // brake magnet at the back rim
+  rigs.push({ G, d });
+});
+let built = false;
+function build() {
+  built = true;
+  sides.forEach((sd, i) => {
+    const piv = new THREE.Group(); piv.position.set(XS[i], 0.22, -3.3); scene.add(piv);
+    const pl = plate(7.7, 2.5, (g, w, h, s) => {
+      enamel(g, w, h, { bg: "#0f1312", border: i ? "rgba(247,147,26,0.6)" : "rgba(127,209,174,0.55)" });
+      const fig = sd.prefix.replace("~", "") + sd.value, cx = w / 2;
+      g.textBaseline = "alphabetic"; g.fillStyle = i ? ORANGE : "#dedad0";
+      g.font = `${1.62 * s}px TBPTwelve`; const fw = g.measureText(fig).width; g.font = `800 ${1.5 * s}px InterTight`; const tw = g.measureText("~").width;
+      const x0 = cx - (fw + tw + 0.08 * s) / 2;
+      g.textAlign = "left"; g.fillText("~", x0, 1.62 * s); g.font = `${1.62 * s}px TBPTwelve`; g.fillText(fig, x0 + tw + 0.08 * s, 1.62 * s);
+      g.fillStyle = i ? PAPER : "#bdb8ac"; g.font = `500 ${0.3 * s}px JetBrainsMono`; g.letterSpacing = `${0.02 * s}px`; g.textAlign = "center"; g.fillText(sd.label.toUpperCase(), cx, 2.14 * s);
+      g.letterSpacing = "0px";
+    }, { res: 150 });
+    pl.position.set(0, 1.25, 0); piv.add(pl);
+    for (const x of [-3.3, 3.3]) mesh(new THREE.BoxGeometry(0.16, 0.5, 0.16), brass, x, -0.1, -0.1, piv);
+    plates.push(piv);
+  });
+  const small = plate(16.4, 0.6, (g, w, h, s) => {
+    g.fillStyle = ORANGE; g.font = `500 ${0.262 * s}px JetBrainsMono`; g.letterSpacing = `${0.014 * s}px`; g.textBaseline = "middle"; g.textAlign = "left"; g.fillText(S.kicker.toUpperCase(), 0.05 * s, h / 2);
+  }, { res: 150, transparent: true });
+  small.position.set(-8.45 + 8.2, 3.12, -3.4); scene.add(small);
+  note = plate(11, 0.6, (g, w, h, s) => {
+    g.fillStyle = "#c9c4b8"; g.font = `500 ${0.27 * s}px JetBrainsMono`; g.letterSpacing = `${0.016 * s}px`; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(S.note.toUpperCase(), w / 2, h / 2);
+  }, { res: 150, transparent: true });
+  note.position.set(0, -0.12, -3.0); scene.add(note);
+}
+let note = null;
+const lamp = new THREE.PointLight("#ffe7c8", 60, 40, 2); scene.add(lamp);
+const SPIN = 4.3;
+
+function renderAt(t) {
+  if (!built) build();
+  const tip = ease((t - 0.25) / 1.75), tilt = lerp(1.52, 0.35, tip) - 0.008 * t;
+  rigs.forEach((r, i) => {
+    r.G.rotation.x = tilt;
+    r.d.rotation.y = -t * SPIN * sides[i].value / S.then.value - i * 0.8;
+  });
+  plates.forEach((pv, i) => { const q = backOut((t - 0.75 - i * 0.45) / 0.9); pv.rotation.x = -1.5 * (1 - q); pv.visible = t > 0.7 + i * 0.45; });
+  note.material.opacity = ease((t - 1.9) / 0.5);
+  camera.position.set(-0.5 + 0.06 * t, lerp(1.6, 0.35, tip) - 0.035 * t, lerp(15.6, 16.8, tip) - 0.04 * t);
+  camera.lookAt(0, 0, -3.3);
+  lamp.position.set(3 * Math.sin(t * 0.5), 5, 6);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

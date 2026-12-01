@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 12 · -27.94% · the cooling tower</title>
+<!-- A cooling tower drawn in its own straight-line lattice. An orange ring drops from the rim by exactly the figure,
+     the shell above it goes dark, and the number rides the ring down. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { top: 0; left: 0; font-size: 24px; letter-spacing: .05em; white-space: nowrap; }
+  #num { font: 176px/1 TBPTwelve; color: #f7931a; white-space: nowrap; top: 0; left: 0; }
+  #label { font: 700 46px/1.1 InterTight; white-space: nowrap; top: 0; left: 0; }
+  #note { font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; top: 0; left: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div class="ov" id="label"></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, W, H as SH, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, yard, fat, lamp, pool, puffs, lerp } from "./_D-kit.js";
+await fonts();
+
+const spec = { kicker: "Difficulty adjustment · July 3, 2021 · block 689,472", value: -27.94, suffix: "%", decimals: 2,
+  label: "the largest single drop on record", note: "mempool.space" };
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+
+const st = yard({ fov: 36, fog: [120, 520] });
+const { scene, camera, composer } = st;
+const HT = 30, A = 7.5, YW = 21, CC = 14.83, DROP = Math.abs(spec.value) / 100;
+const rad = (y) => A * Math.sqrt(1 + ((y - YW) / CC) ** 2);
+function shell(n = 44) {
+  const P = [], s0 = -YW / CC, s1 = (HT - YW) / CC, K2 = 10;
+  for (let i = 0; i < n; i++) for (const dir of [-1, 1]) {
+    const th = i / n * 6.2832;
+    for (let k = 0; k < K2; k++) {
+      const a = lerp(s0, s1, k / K2), b = lerp(s0, s1, (k + 1) / K2);
+      P.push(A * (Math.cos(th) - dir * a * Math.sin(th)), YW + CC * a, A * (Math.sin(th) + dir * a * Math.cos(th)),
+             A * (Math.cos(th) - dir * b * Math.sin(th)), YW + CC * b, A * (Math.sin(th) + dir * b * Math.cos(th)));
+    }
+  }
+  for (const y of [0.02, HT]) { const r = rad(y); for (let i = 0; i < 64; i++) { const a = i / 64 * 6.2832, b = (i + 1) / 64 * 6.2832; P.push(r * Math.cos(a), y, r * Math.sin(a), r * Math.cos(b), y, r * Math.sin(b)); } }
+  return P;
+}
+const arr = shell();
+const below = new THREE.Plane(new THREE.Vector3(0, -1, 0), HT + 1), above = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HT - 1);
+const live = fat(arr, K.verd, 1.7, { clip: [below], opacity: 0.9 }), dead = fat(arr, "#56635e", 1.2, { clip: [above], opacity: 0.5 });
+scene.add(live, dead);
+const core = new THREE.Mesh(new THREE.LatheGeometry(Array.from({ length: 25 }, (_, i) => new THREE.Vector2(rad(HT * i / 24) - 0.25, HT * i / 24)), 48), new THREE.MeshBasicMaterial({ color: "#0c0f0e", side: THREE.DoubleSide }));
+scene.add(core);
+const ringArr = []; for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, b = (i + 1) / 72 * 6.2832; ringArr.push(Math.cos(a), 0, Math.sin(a), Math.cos(b), 0, Math.sin(b)); }
+const ring = fat(ringArr, K.orange, 4.5, { fog: false }); scene.add(ring);
+const rim = fat(ringArr, K.muted, 1.4, { opacity: 0.6 }); rim.position.y = HT; rim.scale.setScalar(rad(HT) + 0.1); scene.add(rim);
+const runner = lamp(K.orange, 3.4); scene.add(runner);
+const tick = fat([0, 0, 0, 1, 0, 0], K.orange, 3, { fog: false }); scene.add(tick);
+const base = pool(K.verd, 60, 0.1); scene.add(base);
+// a second tower, far off and untouched
+const twin = fat(shell(30), K.verd, 1, { opacity: 0.35 }); twin.position.set(52, 0, -95); scene.add(twin);
+const plume = puffs(260, "#a9c4ba", 7.5, 0.07), plume2 = puffs(120, "#a9c4ba", 9, 0.045); scene.add(plume, plume2);
+const sheds = [[-34, -40, 16, 5, 9], [-58, -70, 22, 7, 12], [30, -50, 10, 4, 8]];
+for (const [x, z, w, h, d] of sheds) { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: "#0d100f" })); m.position.set(x, 0, z); scene.add(m);
+  const e = fat(new THREE.EdgesGeometry(g).attributes.position.array, K.verd, 1, { opacity: 0.35 }); e.position.copy(m.position); scene.add(e); }
+
+const v3 = new THREE.Vector3();
+function renderAt(t) {
+  // the ring falls from the rim, bounces once, settles
+  let p = easeOut((t - 0.45) / 1.35);
+  if (t > 1.8) p += 0.035 * Math.exp(-3.5 * (t - 1.8)) * Math.sin(11 * (t - 1.8));
+  const yR = HT * (1 - DROP * p), shown = clamp(p);
+  ring.position.y = yR; ring.scale.setScalar(rad(yR) + 0.12);
+  below.constant = yR; above.constant = -yR;
+  runner.position.set((rad(yR) + 0.12) * Math.cos(t * 1.6), yR, (rad(yR) + 0.12) * Math.sin(t * 1.6));
+  runner.material.opacity = 0.7 + 0.3 * Math.sin(t * 9);
+
+  const az = lerp(-0.2, 0.2, t / 8.5), D = 61 - 0.5 * t, hy = 11.5 + 0.35 * t;
+  const rx = Math.cos(az), rz = -Math.sin(az);
+  camera.position.set(D * Math.sin(az) + 9.5 * rx, hy, D * Math.cos(az) + 9.5 * rz);
+  camera.lookAt(9.5 * rx, 15.2, 9.5 * rz);
+  tick.position.set((rad(yR) + 0.3) * rx, yR, (rad(yR) + 0.3) * rz); tick.rotation.y = az; tick.scale.x = 1.6;
+
+  // steam: full head before, 27.94% shorter after
+  const sc = 1 - DROP * shown;
+  for (const [pl, n, k] of [[plume, 260, 0], [plume2, 120, 9]]) {
+    const pos = pl.userData.pos, top = k ? HT : HT;
+    for (let i = 0; i < n; i++) {
+      const life = ((t * (0.16 + 0.1 * rnd(i, k + 1)) + rnd(i, k + 2)) % 1), th = rnd(i, k + 3) * 6.2832, r0 = rnd(i, k + 4) * 6.5;
+      const x0 = k ? 52 : 0, z0 = k ? -95 : 0, hgt = (k ? 24 : 26 * sc);
+      pos[i * 3] = x0 + r0 * Math.cos(th) * (1 + life * 1.3) + life * life * 9;
+      pos[i * 3 + 1] = top + life * hgt;
+      pos[i * 3 + 2] = z0 + r0 * Math.sin(th) * (1 + life * 1.3);
+    }
+    pl.geometry.attributes.position.needsUpdate = true;
+  }
+  plume.material.opacity = 0.075 * (1 - 0.3 * shown);
+  st.tick(); composer.render();
+
+  // the number rides the ring
+  v3.set((rad(yR) + 2.3) * rx, yR, (rad(yR) + 2.3) * rz).project(camera);
+  const sx = (v3.x * 0.5 + 0.5) * W, sy = (-v3.y * 0.5 + 0.5) * SH;
+  const v = spec.value * shown;
+  $("num").textContent = `${v.toFixed(spec.decimals)}${spec.suffix}`;
+  const el = $("num").style; el.left = `${sx}px`; el.top = `${sy - 96}px`; el.opacity = ease((t - 0.3) / 0.3);
+  const la = ease((t - 1.75) / 0.5), lb = $("label").style; lb.left = `${sx + 6}px`; lb.top = `${sy + 106}px`; lb.opacity = la;
+  const nb = $("note").style; nb.left = `${sx + 6}px`; nb.top = `${sy + 176}px`; nb.opacity = ease((t - 2.0) / 0.5);
+  const kb = $("kicker").style; kb.left = `${sx + 6}px`; kb.top = `${sy - 150}px`; kb.opacity = ease((t - 1.6) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mow-intro</title>
+<!-- Ep 14 · A (the tree chart): a magnifying glass slides across the chart. Where it has passed, the line written
+     on the chart shows; it then settles over a birth line that was never drawn (a dashed connector to an empty,
+     dashed entry) beside an entry on the parent's side. The camera pushes slowly in. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, rect, ghostBox, ghostChain, scribble, wrap, fit, font, label, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "On the show · TBP148 · August 20, 2017", date: "Samson Mow · new chief strategy officer, Blockstream",
+  headline: "Not a birth, he said.", sub: "A guest from the parent's household." });
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1440, units: 32, seed: 8 });
+scene.add(new THREE.AmbientLight("#ffffff", 0.8));
+const key = new THREE.DirectionalLight("#fff1dc", 2.4); key.position.set(-8, 10, 16); scene.add(key);
+
+// the magnifier: dark ring, handle, and a lens that samples the chart magnified
+const LR = 2.5, MAG = 1.55;
+const lens = new THREE.Group();
+const ring = new THREE.Mesh(new THREE.TorusGeometry(LR, 0.16, 20, 96), new THREE.MeshStandardMaterial({ color: "#1a1a1c", roughness: 0.3, metalness: 0.7 }));
+lens.add(ring);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(LR - 0.12, 0.035, 8, 96), new THREE.MeshBasicMaterial({ color: K.cobalt }));
+rim.position.z = 0.12; lens.add(rim);
+const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 4.6, 24), new THREE.MeshStandardMaterial({ color: "#141414", roughness: 0.45, metalness: 0.2 }));
+const ha = -Math.PI * 0.78; handle.position.set(Math.cos(ha) * (LR + 2.4), Math.sin(ha) * (LR + 2.4), 0); handle.rotation.z = ha + Math.PI / 2; lens.add(handle);
+const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 24), new THREE.MeshStandardMaterial({ color: K.cobalt, roughness: 0.35, metalness: 0.6 }));
+ferrule.position.set(Math.cos(ha) * (LR + 0.3), Math.sin(ha) * (LR + 0.3), 0); ferrule.rotation.z = ha + Math.PI / 2; lens.add(ferrule);
+const glassMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: S.tex }, c: { value: new THREE.Vector2() }, rad: { value: new THREE.Vector2(LR / S.W, LR / S.H) }, mag: { value: MAG } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+  fragmentShader: `uniform sampler2D map; uniform vec2 c; uniform vec2 rad; uniform float mag; varying vec2 vUv;
+    void main(){ vec2 d = (vUv - 0.5) * 2.0; float r = length(d);
+      vec2 uv = c + d * rad / mag * (1.0 - 0.08 * r * r);
+      vec3 col = texture2D(map, uv).rgb * (1.12 - 0.3 * r * r);
+      col += vec3(0.11, 0.14, 0.3) * smoothstep(0.75, 1.0, r) * 0.5;
+      gl_FragColor = vec4(col, 1.0); }`,
+});
+const glass = new THREE.Mesh(new THREE.CircleGeometry(LR - 0.05, 96), glassMat); lens.add(glass);
+const glint = new THREE.Mesh(new THREE.CircleGeometry(0.7, 32), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.08 }));
+glint.scale.set(1.4, 0.5, 1); glint.position.set(-0.9, 1.2, 0.05); glint.rotation.z = 0.5; lens.add(glint);
+scene.add(lens);
+
+const X0 = 440;                    // left edge of the text block
+const HY = 500, SY = 600;          // headline and sub baselines
+const BX = X0, BY = 680, BW = 1330, BH = 130;   // the parent-side entry with the date line
+let H = null, hsize, ssize, dsize;
+function layout() {
+  const g = S.g;
+  hsize = Math.min(150, fit(g, spec.headline, 150, 1560));
+  H = wrap(g, spec.headline, { size: hsize, maxW: 99999 });
+  ssize = fit(g, spec.sub, 56, 1300, "InterTight", "700");
+  if ("letterSpacing" in g) g.letterSpacing = "1.5px";
+  dsize = fit(g, spec.date.toUpperCase(), 34, BW - 70, "JetBrainsMono", "500");
+  g.letterSpacing = "0px";
+}
+// lens path (canvas px): sweep along the headline, then down to the birth line that was never drawn
+function lensAt(t) {
+  if (t < 2.0) { const a = ease((t - 0.15) / 1.85); return [X0 - 160 + (H.lines[0].width + 320) * a, HY - hsize * 0.33 + 20 * Math.sin(a * 6)]; }
+  const e = ease((t - 2.0) / 1.4), sx = X0 + H.lines[0].width + 160, sy = HY - hsize * 0.33;
+  const tx = 2010 + 50 * Math.sin(t * 0.7), ty = 880 + 30 * Math.cos(t * 0.9);
+  return [sx + (tx - sx) * e, sy + (ty - sy) * e];
+}
+
+function renderAt(t) {
+  if (!H) layout();
+  const [lx, ly] = lensAt(t);
+  const g = S.begin(lx, ly, 1500);
+  // the parent's household: a lineage down the left joined to the entry
+  ghostChain(g, 200, 140, 0, 290, 5, 21, { bw: 220, bh: 96, alpha: 0.38 });
+  ink(g, [[310, 720], [BX, 720], [BX, 745]], 1, { color: K.muted, width: 2.5, alpha: 0.5 });
+  ghostChain(g, 2300, 160, 0, 300, 5, 51, { bw: 240, bh: 96, alpha: 0.22 });
+  // the entry with the date line
+  ink(g, rect(BX, BY, BW, BH), ease((t - 0.2) / 0.7), { color: K.cobalt, width: 4 });
+  label(g, spec.date, BX + 34, BY + 82, { size: dsize, color: K.paper, alpha: ease((t - 0.7) / 0.5), track: 0.045 });
+  // the birth line that was never drawn: dashed, stopping short, to an empty dashed entry
+  ink(g, [[BX + BW, BY + BH / 2], [2010, BY + BH / 2], [2010, 830]], ease((t - 0.9) / 1.0), { color: K.paper, width: 3, alpha: 0.55, dash: [14, 16] });
+  ink(g, rect(1860, 860, 300, 120), ease((t - 1.6) / 0.9), { color: K.paper, width: 3, alpha: 0.45, dash: [14, 16] });
+  // kicker
+  label(g, spec.kicker, X0, 330, { size: 30, color: K.orange, alpha: ease((t - 0.2) / 0.5) });
+  // headline: shows where the glass has passed
+  const reveal = t < 2.0 ? lx - X0 : 1e5;
+  if (reveal > -40) {
+    g.save(); g.beginPath(); g.rect(X0 - 40, HY - hsize * 1.1, reveal + 40, hsize * 1.5); g.clip();
+    g.font = H.font;
+    for (const w of H.lines[0].words) { g.fillStyle = K.paper; g.fillText(w.w, X0 + w.x, HY); }
+    g.restore();
+  }
+  g.save(); g.font = font(ssize, "InterTight", "700"); g.fillStyle = K.muted; g.globalAlpha = ease((t - 1.5) / 0.6);
+  g.fillText(spec.sub, X0, SY); g.restore();
+  S.end();
+
+  // the glass hovers over the point it reads
+  lens.position.copy(S.P(lx, ly, 1.6 + 0.12 * Math.sin(t * 1.3)));
+  lens.rotation.set(0.05 * Math.sin(t * 0.8), 0.06 * Math.cos(t * 0.6), 0.05 * Math.sin(t * 0.5));
+  glassMat.uniforms.c.value.set(lx / S.w, 1 - ly / S.h);
+
+  const u = t / 8.5;
+  frame(camera, S, 1180 + 60 * u, 600 + 20 * u, 22.5 - 3.2 * ease(u), { pitch: 0.12 - 0.06 * u, yaw: 0.04 - 0.05 * u });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

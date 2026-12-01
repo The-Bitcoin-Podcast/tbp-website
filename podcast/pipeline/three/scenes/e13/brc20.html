@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>brc20</title>
+<!-- A trunk in cutaway: the lid comes up, the false bottom lifts at one end, and slips of text pour out of
+     the compartment under it. The name is stamped on the lining a letter at a time. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { fonts, theatre, sign, box, lacq, glow, pinFrame, panelTex, ROSE, ORANGE, PAPER, MUTED } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "March 2023 · a developer known as Domo", date: "Tokens written as inscriptions", headline: "BRC-20",
+  sub: "A few lines of text per token move, each one a Taproot script." };
+
+const st = theatre({ fov: 36, key: [-6, 14, 12] });
+const { scene, camera, composer } = st;
+st.key.target.position.set(0, 4, 0);
+const shell = lacq("#2a1a16", { roughness: 0.55 }), lining = lacq("#120c0e", { roughness: 0.95, metalness: 0 }), cutM = glow("#5b2c3c");
+const ZF = 1.3;                                                      // the cut plane
+// trestles
+for (const x of [-4.6, 4.6]) { scene.add(box(0.3, 1.95, 2.2, shell, x, 0.975, 0)); }
+// shell: bottom, ends, back
+scene.add(box(13, 0.26, 2.6, shell, 0, 2.08, 0), box(0.3, 4.05, 2.6, shell, -6.35, 3.975, 0), box(0.3, 4.05, 2.6, shell, 6.35, 3.975, 0));
+scene.add(box(12.4, 3.8, 0.2, lining, 0, 4.1, -1.2));
+// cut faces, outlined
+for (const [w, h, x, y] of [[13, 0.26, 0, 2.08], [0.3, 3.8, -6.35, 4.1], [0.3, 3.8, 6.35, 4.1]]) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cutM); p.position.set(x, y, ZF + 0.005); scene.add(p);
+  const f = pinFrame(w, h, 0.03, ROSE); f.position.set(x, y, ZF + 0.01); scene.add(f);
+}
+// false bottom: fixed length and the hinged end
+scene.add(box(10.1, 0.12, 2.4, shell, -1.15, 3.36, 0));
+const fb = new THREE.Mesh(new THREE.PlaneGeometry(10.1, 0.12), glow(ROSE)); fb.position.set(-1.15, 3.36, ZF + 0.01); scene.add(fb);
+const flap = new THREE.Group(); flap.position.set(3.9, 3.36, 0); scene.add(flap);
+flap.add(box(2.3, 0.12, 2.4, shell, 1.15, 0, 0));
+const fe = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.12), glow(ROSE)); fe.position.set(1.15, 0, ZF + 0.01); flap.add(fe);
+// the hidden compartment glows
+const hidLight = new THREE.PointLight(ROSE, 0, 9, 1); hidLight.position.set(1.5, 2.8, 0.6); scene.add(hidLight);
+const hidBack = new THREE.Mesh(new THREE.PlaneGeometry(12.4, 1.09), new THREE.MeshBasicMaterial({ color: "#3a1626", transparent: true })); hidBack.position.set(0, 2.755, -1.08); scene.add(hidBack);
+const sub = sign([S.sub], { font: "InterTight", weight: "700", px: 96, size: 0.36 }); sub.position.set(-6.0, 2.76, -1.0); scene.add(sub);
+
+// the lid, hinged along the back
+const lid = new THREE.Group(); lid.position.set(0, 6.18, -1.3); scene.add(lid);
+lid.add(box(13.1, 0.34, 2.7, shell, 0, 0, 1.35));
+const ll = pinFrame(12.3, 2.1, 0.03, ORANGE); ll.rotation.x = Math.PI / 2; ll.position.set(0, -0.18, 1.35); lid.add(ll);
+const kick = sign([S.kicker.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.31, align: "c", color: ORANGE, ls: 3 });
+kick.rotation.x = Math.PI / 2; kick.position.set(0, -0.185, 1.72); lid.add(kick);
+const date = sign([S.date.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.29, align: "c", color: PAPER, ls: 3 });
+date.rotation.x = Math.PI / 2; date.position.set(0, -0.185, 1.05); lid.add(date);
+
+// the name, one stamped letter at a time
+const letters = [...S.headline].map((ch) => sign([ch], { px: 320, size: 2.1, align: "c" }));
+const gapL = 0.2, totW = letters.reduce((s, l) => s + l.w, 0) + gapL * (letters.length - 1);
+let cx = -5.3;
+letters.forEach((l) => { l.userData.x = cx + l.w / 2; cx += l.w + gapL; l.position.set(l.userData.x, 4.78, -1.08); scene.add(l); });
+
+// slips of text
+const slipTex = panelTex(128, 72, "#e8e2d6", (g) => { g.fillStyle = "#3a2c30"; for (let i = 0; i < 3; i++) g.fillRect(12, 14 + i * 18, 60 + ((i * 37) % 44), 6); });
+const N = 64, slips = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.66, 0.37), new THREE.MeshBasicMaterial({ map: slipTex, side: THREE.DoubleSide, color: "#d8d0c8" }), N);
+slips.frustumCulled = false; scene.add(slips);
+const dummy = new THREE.Object3D();
+// a stack of them waiting in the compartment
+for (let i = 0; i < 7; i++) scene.add(box(0.7, 0.05, 0.42, new THREE.MeshBasicMaterial({ color: i % 2 ? "#cfc6ba" : "#e2dace" }), 5.25 + 0.04 * Math.sin(i * 2), 2.24 + i * 0.055, 0.5));
+
+function renderAt(t) {
+  st.tick(t);
+  const up = easeOut((t - 0.25) / 1.0);
+  lid.rotation.x = -(1.42 * up) + 0.012 * Math.sin(t * 1.3);
+  kick.op(ease((t - 0.7) / 0.5)); date.op(ease((t - 0.95) / 0.5));
+  letters.forEach((l, i) => { const a = clamp((t - 0.95 - i * 0.15) / 0.14); l.op(a); l.scale.setScalar(1 + 0.28 * (1 - ease(a))); l.gain(0.93 + 0.5 * (1 - ease((t - 0.95 - i * 0.15) / 0.5))); });
+  const fl = ease((t - 1.1) / 0.6);
+  flap.rotation.z = 0.62 * fl + 0.03 * Math.sin(t * 2.1) * fl;
+  hidLight.intensity = 3.2 * fl * (1 + 0.18 * Math.sin(t * 2.4) + 0.08 * Math.sin(t * 6.3));
+  hidBack.material.opacity = 0.35 + 0.65 * fl * (0.85 + 0.15 * Math.sin(t * 2.4));
+  sub.wipeX(ease((t - 1.5) / 0.8));
+  for (let i = 0; i < N; i++) {
+    const life = (t - 1.35) * 0.19 - i / N, u = ((life % 1) + 1) % 1;
+    if (life < 0) { dummy.position.set(0, -50, 0); dummy.scale.setScalar(0.001); }
+    else {
+      const k = rnd(i, 3) - 0.5;
+      dummy.position.set(5.2 + 0.4 * k + (1.2 + 1.6 * k) * u * u + 0.22 * Math.sin(u * 9 + i), 2.5 + 8.6 * u, 0.3 + 0.7 * rnd(i, 5) + 0.5 * u);
+      dummy.rotation.set(1.2 * Math.sin(u * 7 + i * 1.7), 2.0 * Math.sin(u * 5 + i), 0.8 * Math.sin(u * 6 + i * 0.6) + k);
+      dummy.scale.setScalar(Math.min(1, u * 14));
+    }
+    dummy.updateMatrix(); slips.setMatrixAt(i, dummy.matrix);
+  }
+  slips.instanceMatrix.needsUpdate = true;
+  camera.position.set(-0.9 + 0.21 * t, 3.5 + 0.11 * t, 18.4 - 0.1 * t);
+  camera.lookAt(-0.35 + 0.085 * t, 4.35 + 0.012 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

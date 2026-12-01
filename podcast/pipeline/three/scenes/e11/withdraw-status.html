@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · withdraw-status</title>
+<!-- The guard's hand lamp, set down on a trunk with the flag beside it. Its shutter opens and the pool of light
+     it throws on the station wall is where the figure is read. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, MONO, fonts, night, tex, platformTex, speckle, mono, glow, metal, box, cyl, strip, motes, flick } from "./_B-kit.js";
+
+const S = { kicker: "Withdrawals · status: arrived April 12, 2023", value: 209, suffix: " days", label: "after the Merge",
+  n1: "Heard on the roundtable: six to twelve months.", n2: "First deposits, November 2020: 29 months one way." };
+await fonts();
+const { scene, camera, composer } = night({ fov: 30 });
+scene.add(new THREE.HemisphereLight("#3c404b", "#101010", 0.55));
+const m = metal();
+
+// brick wall and the platform under it
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(44, 11), new THREE.MeshStandardMaterial({ roughness: 0.95, map: tex(1024, 512, (g, w, h) => {
+  g.fillStyle = "#1c1a19"; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 17; c++) {
+    const v = 30 + Math.floor(rnd(r * 17 + c, 3) * 22); g.fillStyle = `rgb(${v + 12},${v + 4},${v})`;
+    g.fillRect((c - (r % 2) * 0.5) * 64 + 2, r * 32 + 2, 60, 28);
+  }
+  speckle(g, w, h, 4000, 5, 0.03, 0.09);
+}, { repeat: [5, 2.5] }) }));
+wall.position.set(0, 5.5, 0); scene.add(wall);
+const fl = strip(8, 44, platformTex({ lineAt: 0.8, coping: 0.95 })); fl.position.set(0, 0, 4); scene.add(fl);
+
+// the pool of light on the wall, with the words in it
+const OW = 9.6, OH = 5.2, U = 170, OX = -0.95, OY = 3.25;
+const cv = document.createElement("canvas"); cv.width = OW * U; cv.height = OH * U;
+const g = cv.getContext("2d");
+const textT = new THREE.CanvasTexture(cv); textT.colorSpace = THREE.NoColorSpace; textT.anisotropy = 8;
+let shown = -1;
+function drawText(n) {
+  if (n === shown) return; shown = n;
+  g.clearRect(0, 0, cv.width, cv.height);
+  mono(g, S.kicker, cv.width / 2, 1.0 * U, 0.19 * U, P.orange, { weight: 700, align: "center" });
+  g.font = `${1.5 * U}px ${TW}`; const w1 = g.measureText(String(S.value)).width;
+  g.font = `${0.62 * U}px ${TW}`; const w2 = g.measureText(S.suffix.trim()).width;
+  const x0 = (cv.width - (w1 + 0.16 * U + w2)) / 2;
+  g.font = `${1.5 * U}px ${TW}`; g.fillStyle = P.orange; g.textAlign = "right"; g.fillText(String(n), x0 + w1, 2.98 * U); g.textAlign = "left";
+  g.font = `${0.62 * U}px ${TW}`; g.fillStyle = P.paper; g.fillText(S.suffix.trim(), x0 + w1 + 0.16 * U, 2.98 * U);
+  g.textAlign = "center";
+  g.font = `700 ${0.38 * U}px ${IT}`; g.fillStyle = P.ivory; g.fillText(S.label, cv.width / 2, 3.56 * U);
+  g.font = `600 ${0.215 * U}px ${IT}`; g.fillStyle = "#cfc9b8"; g.fillText(S.n1, cv.width / 2, 4.06 * U); g.fillText(S.n2, cv.width / 2, 4.38 * U);
+  g.textAlign = "left"; textT.needsUpdate = true;
+}
+drawText(0);
+const oval = new THREE.Mesh(new THREE.PlaneGeometry(OW, OH), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uMap: { value: textT }, uR: { value: 0 }, uF: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D uMap; uniform float uR, uF; varying vec2 vUv;
+  void main(){
+    float d = length((vUv - .5)*2.);
+    float lit = smoothstep(uR, uR - .2, d);
+    float body = lit*(.17 + .13*(1. - d)) + lit*smoothstep(.2, 0., abs(d - (uR - .16)))*.07;
+    vec4 m = texture2D(uMap, vUv);
+    vec3 col = mix(vec3(1., .914, .69)*body*uF, m.rgb, m.a*lit);
+    gl_FragColor = vec4(pow(col, vec3(2.2)), 1.);
+  }` }));
+oval.position.set(OX, OY, 0.03); scene.add(oval);
+
+// two trunks, the lamp on top of them, the flag leaning beside it
+const LX = 3.05, LZ = 4.6, TOP = 1.22;
+const t1 = box(2.3, 0.72, 1.3, new THREE.MeshStandardMaterial({ color: "#3a3029", roughness: 0.8 })); t1.position.set(LX + 0.1, 0.36, LZ); scene.add(t1);
+const t2 = box(1.8, 0.5, 1.1, new THREE.MeshStandardMaterial({ color: "#4a3d31", roughness: 0.8 })); t2.position.set(LX, 0.97, LZ); t2.rotation.y = 0.15; scene.add(t2);
+for (const s of [-0.5, 0.5]) { const st = box(0.09, 0.52, 1.12, new THREE.MeshStandardMaterial({ color: "#201913" })); st.position.set(LX + s, 0.97, LZ); st.rotation.y = 0.15; scene.add(st); }
+const lan = new THREE.Group(); lan.position.set(LX, TOP, LZ); lan.rotation.y = 0.55; scene.add(lan);
+const lm = new THREE.MeshStandardMaterial({ color: "#2a2a2d", roughness: 0.45, metalness: 0.6 });
+const b0 = cyl(0.4, 0.44, 0.12, lm, 24); b0.position.y = 0.06; lan.add(b0);
+const b1 = cyl(0.34, 0.36, 0.8, lm, 24); b1.position.y = 0.52; lan.add(b1);
+const b2 = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.34, 24), lm); b2.position.y = 1.09; lan.add(b2);
+const b3 = cyl(0.11, 0.13, 0.16, lm, 16); b3.position.y = 1.3; lan.add(b3);
+const hnd = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 8, 24), lm); hnd.position.y = 1.55; lan.add(hnd);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.04, 8, 24), lm); rim.position.set(0, 0.55, -0.35); lan.add(rim);
+const lens = new THREE.Mesh(new THREE.CircleGeometry(0.24, 24), new THREE.MeshBasicMaterial({ color: P.ivory, side: THREE.DoubleSide })); lens.position.set(0, 0.55, -0.36); lan.add(lens);
+const lg = glow(P.ivory, 2.6, 1); lg.position.set(0, 0.55, -0.5); lan.add(lg);
+const spill = new THREE.PointLight("#ffd28a", 16, 9, 2); spill.position.set(-0.3, 0.9, -0.9); lan.add(spill);
+// flag: pole stuck behind the trunks, cloth hanging and stirring
+const pole = cyl(0.03, 0.03, 3.6, new THREE.MeshStandardMaterial({ color: "#5a4a38" }), 8); pole.position.set(LX + 0.95, 2.6, LZ - 0.7); pole.rotation.z = -0.1; scene.add(pole);
+const FW = 1.25, FH = 0.9, FS = [14, 8];
+const fgeo = new THREE.PlaneGeometry(FW, FH, FS[0], FS[1]);
+const cloth = new THREE.Mesh(fgeo, new THREE.MeshStandardMaterial({ color: P.orange, side: THREE.DoubleSide, roughness: 0.9, emissive: P.orange, emissiveIntensity: 0.12 }));
+cloth.position.set(LX + 1.12 - FW / 2, 4.3 - FH / 2 - 0.45, LZ - 0.7); scene.add(cloth);
+const f0 = fgeo.attributes.position.array.slice();
+// the beam between lens and wall, and the dust in it
+const lensW = new THREE.Vector3();
+const beamG = new THREE.BufferGeometry(), NB = 40, bp = new Float32Array((NB + 2) * 3); beamG.setAttribute("position", new THREE.BufferAttribute(bp, 3));
+const idx = []; for (let i = 1; i <= NB; i++) idx.push(0, i, i + 1); beamG.setIndex(idx);
+const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: P.ivory, transparent: true, opacity: 0.03, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.frustumCulled = false; scene.add(beam);
+const mo = motes(110, [1.2, 2.6, 2.4], [4.5, 2.4, 4], P.ivory, 0.045, 0.7); scene.add(mo);
+
+function renderAt(t) {
+  const fl2 = flick(t, 2, 0.05);
+  const r = 1.06 * easeOut((t - 0.25) / 0.95);
+  oval.material.uniforms.uR.value = r * (1 + 0.012 * Math.sin(t * 6.1)); oval.material.uniforms.uF.value = fl2;
+  drawText(Math.round(S.value * easeOut((t - 0.85) / 1.45)));
+  const open = clamp(r);
+  lens.material.color.set(P.ivory).multiplyScalar(0.15 + 0.85 * open); lg.material.opacity = open * fl2; spill.intensity = 16 * open * fl2;
+  lan.updateMatrixWorld(); lensW.set(0, 0.55, -0.4).applyMatrix4(lan.matrixWorld);
+  bp.set([lensW.x, lensW.y, lensW.z], 0);
+  for (let i = 0; i <= NB; i++) { const a = i / NB * Math.PI * 2; bp.set([OX + Math.cos(a) * OW / 2 * 0.9 * open, OY + Math.sin(a) * OH / 2 * 0.9 * open, 0.05], (i + 1) * 3); }
+  beamG.attributes.position.needsUpdate = true; beam.material.opacity = 0.032 * open * fl2;
+  const p = fgeo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = f0[i * 3], y = f0[i * 3 + 1], k = (FW / 2 - x) / FW;          // k = 0 at the pole
+    p.setZ(i, k * (0.16 * Math.sin(t * 2.3 - k * 5 + y * 2) + 0.07 * Math.sin(t * 4.1 - k * 9)));
+    p.setY(i, y - k * k * 0.22 + 0.03 * k * Math.sin(t * 1.9 + k * 4));
+  }
+  p.needsUpdate = true; fgeo.computeVertexNormals();
+  mo.material.opacity = 0.7 * open; mo.update(t);
+  const a = -0.085 + 0.019 * t;
+  camera.position.set(13 * Math.sin(a), 2.2 + 0.02 * t, 13 * Math.cos(a));
+  camera.lookAt(0, 2.62, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sources</title>
+<!--
+  Ep 14 · E · sources. The whole street at night, two rows of houses running away to a vanishing point,
+  windows coming on house by house down the road. The camera cranes up and back, rising over the street.
+  The words come into focus (blur to sharp) in a block at the lower left.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(60deg, rgba(9,10,15,.92) 0%, rgba(9,10,15,.7) 35%, rgba(9,10,15,0) 60%); }
+  .f { position: absolute; left: 120px; opacity: 0; }
+  #kick { top: 254px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; }
+  #date { top: 300px; font: 500 30px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+  #head { top: 350px; width: 1200px; font: 118px/1.0 TBPTwelve; color: #f5f3ee; text-shadow: 0 4px 30px rgba(0,0,0,.7); }
+  #sub { top: 612px; width: 1300px; font: 600 32px/1.3 Inter; color: #c9c4b8; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="f" id="kick"></div>
+<div class="f" id="date"></div>
+<div class="f" id="head"></div>
+<div class="f" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { night, moon, P, ORA, segs } from "./_E-kit.js";
+
+const spec = { kicker: "Sources in the description", date: "Next: Episode 15", headline: "Libra Died, Stablecoins Won",
+  sub: "Archive episodes quoted: TBP143, TBP148, TBP #202, TBP #232" };
+const { scene, camera, composer } = night({ fov: 40, shift: 0, bloom: [0.85, 0.55, 0.7], stars: 300, top: "#0a0d1d", bottom: "#100e0d",
+  glows: [[0.78, 0.38, 0.35, "247,147,26", 0.07], [0.8, 0.2, 0.5, "111,140,255", 0.06]] });
+moon(scene, { hemi: 0.9, key: 1.1, at: [10, 14, 8] });
+scene.fog = new THREE.Fog("#0d0e15", 20, 120);
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker; $("date").textContent = spec.date; $("head").textContent = spec.headline; $("sub").textContent = spec.sub;
+
+// the road running away, pavements, a kerb line in cobalt
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 300), new THREE.MeshStandardMaterial({ color: "#141210", roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.z = -100; scene.add(ground);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(7, 300), new THREE.MeshStandardMaterial({ color: "#1c1c1f", roughness: 1 }));
+road.rotation.x = -Math.PI / 2; road.position.set(0, 0.01, -100); scene.add(road);
+scene.add(segs([[-3.5, 0.03, 20, -3.5, 0.03, -250], [3.5, 0.03, 20, 3.5, 0.03, -250]], P.cobalt, 0.55));
+const dash = []; for (let z = 18; z > -250; z -= 3) dash.push([0, 0.03, z, 0, 0.03, z - 1.4]);
+scene.add(segs(dash, "#6a675e", 0.5));
+
+// two rows of houses, gabled, each with a few windows that come on in turn
+const wallM = (i) => new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.3 + rnd(i, 1) * 0.1, 0.22 + rnd(i, 2) * 0.06, 0.18), roughness: 1 });
+const roofM = new THREE.MeshStandardMaterial({ color: "#3a3944", roughness: 0.9 });
+const windows = [];
+const NH = 16;
+for (const side of [-1, 1]) for (let i = 0; i < NH; i++) {
+  const id = i + (side > 0 ? 100 : 0);
+  const w = 6 + rnd(id, 3) * 1.5, h = 4.2 + rnd(id, 4) * 1.6, d = 7, z = 4 - i * 9.2;
+  const x = side * (7 + d / 2);
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(d, h, w), wallM(id)); body.position.y = h / 2; g.add(body);
+  const rs = new THREE.Shape(); rs.moveTo(-w / 2 - 0.3, 0); rs.lineTo(w / 2 + 0.3, 0); rs.lineTo(0, 2.6); rs.closePath();
+  const rg = new THREE.ExtrudeGeometry(rs, { depth: d + 0.4, bevelEnabled: false }); rg.translate(0, 0, -(d + 0.4) / 2);
+  const roof = new THREE.Mesh(rg, roofM); roof.rotation.y = Math.PI / 2; roof.position.y = h; g.add(roof);
+  const re = new THREE.LineSegments(new THREE.EdgesGeometry(rg), new THREE.LineBasicMaterial({ color: P.cobalt, transparent: true, opacity: 0.35 }));
+  re.rotation.y = Math.PI / 2; re.position.y = h; g.add(re);
+  // windows on the street face
+  const fx = -side * (d / 2 + 0.02);
+  for (const [wy, wz] of [[h * 0.3, -w * 0.25], [h * 0.3, w * 0.25], [h * 0.72, -w * 0.25], [h * 0.72, w * 0.25]]) {
+    const m = new THREE.MeshBasicMaterial({ color: "#000" });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.4), m); p.rotation.y = -side * Math.PI / 2; p.position.set(fx, wy, wz); g.add(p);
+    const on = rnd(id * 4 + wy, 7) < 0.55;
+    windows.push({ m, t0: 0.2 + i * 0.32 + rnd(id, wz + 9) * 0.5, on, k: 0.6 + rnd(id, wy + 3) * 0.4 });
+  }
+  const doorM = new THREE.MeshBasicMaterial({ color: "#1a0d04" });
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), doorM); door.rotation.y = -side * Math.PI / 2; door.position.set(fx, 1.1, 0); g.add(door);
+}
+// street lamps along the left kerb
+const lamps = [];
+for (let i = 0; i < 12; i++) {
+  const z = 2 - i * 14;
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 5, 0.12), new THREE.MeshStandardMaterial({ color: "#222" })); pole.position.set(-4.1, 2.5, z); scene.add(pole);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: "#ffd9a0" })); bulb.position.set(-3.6, 5.0, z); scene.add(bulb);
+  lamps.push(bulb);
+}
+
+const warm = new THREE.Color("#ffb35a");
+function renderAt(t) {
+  windows.forEach((w) => { const a = w.on ? clamp((t - w.t0) / 0.12) : 0; w.m.color.copy(warm).multiplyScalar(a * w.k * (0.9 + 0.1 * Math.sin(t * 2 + w.t0 * 7))); });
+  // crane up and back over the street
+  const u = clamp(t / 8.5), k = ease(u) * 0.7 + u * 0.3;
+  camera.position.set(-1.0 + 1.6 * k, 2.2 + 9.5 * k, 14 + 9 * k);
+  camera.lookAt(-9 + 2 * k, 3.5 - 1.5 * k, -40);
+  composer.render();
+
+  // focus pull: each line comes out of a blur
+  [["kick", 0.1], ["date", 0.35], ["head", 0.55], ["sub", 1.3]].forEach(([id, t0]) => {
+    const a = easeOut((t - t0) / 0.9), el = $(id);
+    el.style.opacity = clamp(a * 1.4); el.style.filter = `blur(${(1 - a) * 16}px)`; el.style.transform = `scale(${1.04 - 0.04 * a})`; el.style.transformOrigin = "0 50%";
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sv-terms</title>
+<!-- The family trunk. Its lid swings up and back, and the terms are printed on the silk lining inside the lid,
+     lit as it comes up into the lamp. The camera pushes in over the open trunk. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready, study, lamps, M, canvasTex, motes, lerp, ORANGE, COBALT, PAPER } from "./_D-kit.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const S = params({ kicker: "Bitcoin SV · “Satoshi Vision”", text: "Restore the oldest script rules. Raise the block limit from 32 MB to 128.", hot: ["Restore", "128."] });
+
+const { scene, camera, composer } = study({ fov: 30, glow: [0.5, 0.0], cobalt: [0.5, 1.0] });
+const L = lamps(scene, { key: [2, 10, 12], at: [0, 1.5, -2], power: 450, angle: 0.55, rim: [-9, 6, -8], rimI: 80 });
+
+const TW = 11, TD = 5.6, TH = 4.2, TOP = -0.7;
+const leather = M.leather("#4b2414", 6), slat = M.wood(31, "#5a3518", [2, 0.25]), brass = M.brass(0.32);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), M.wood(32, "#160d07", [4, 3])); floor.material.color.set("#2e2620"); floor.rotation.x = -Math.PI / 2; floor.position.y = TOP - TH; floor.receiveShadow = true; scene.add(floor);
+// the body: four walls round a dark velvet well
+const body = new THREE.Group(); scene.add(body);
+const wall = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), leather); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; body.add(m); };
+const yc = TOP - TH / 2;
+wall(TW, TH, 0.3, 0, yc, TD / 2 - 0.15); wall(TW, TH, 0.3, 0, yc, -TD / 2 + 0.15); wall(0.3, TH, TD, -TW / 2 + 0.15, yc, 0); wall(0.3, TH, TD, TW / 2 - 0.15, yc, 0);
+const well = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.6, TD - 0.6), M.velvet("#1a1530")); well.rotation.x = -Math.PI / 2; well.position.y = TOP - 0.9; well.receiveShadow = true; body.add(well);
+for (const y of [TOP - 1.0, TOP - TH + 0.8]) { const s = new THREE.Mesh(new RoundedBoxGeometry(TW + 0.12, 0.45, 0.22, 2, 0.06), slat); s.position.set(0, y, TD / 2 + 0.02); s.castShadow = true; body.add(s); }
+for (const x of [-1, 1]) for (const y of [TOP - 0.25, TOP - TH + 0.25]) { const c = new THREE.Mesh(new RoundedBoxGeometry(0.8, 0.8, 0.12, 2, 0.04), brass); c.position.set(x * (TW / 2 - 0.3), y, TD / 2 + 0.06); body.add(c); }
+const esc = new THREE.Mesh(new RoundedBoxGeometry(1.0, 1.1, 0.12, 2, 0.05), brass); esc.position.set(0, TOP - 0.62, TD / 2 + 0.08); body.add(esc);
+const keyhole = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), M.flat("#0a0705")); keyhole.position.set(0, TOP - 0.55, TD / 2 + 0.15); body.add(keyhole);
+
+// the lid, hinged at the back
+const lid = new THREE.Group(); lid.position.set(0, TOP, -TD / 2); scene.add(lid);
+const shell = new THREE.Mesh(new RoundedBoxGeometry(TW + 0.1, 0.9, TD + 0.1, 3, 0.18), leather); shell.position.set(0, 0.45, TD / 2); shell.castShadow = true; lid.add(shell);
+for (const x of [-3.2, 3.2]) { const s = new THREE.Mesh(new RoundedBoxGeometry(0.45, 0.95, TD + 0.16, 2, 0.06), slat); s.position.set(x, 0.47, TD / 2); s.castShadow = true; lid.add(s); }
+const hasp = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.9, 0.1, 2, 0.04), brass); hasp.position.set(0, 0.1, TD + 0.08); lid.add(hasp);
+let lining, liningM;
+function build() {
+  const tex = canvasTex(2048, 1040, (g, w, h) => {
+    g.fillStyle = "#121525"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(111,140,255,.16)"; g.lineWidth = 2;
+    for (let i = -h; i < w; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); }
+    g.strokeStyle = COBALT; g.lineWidth = 5; g.strokeRect(40, 40, w - 80, h - 80);
+    g.textAlign = "left"; g.textBaseline = "alphabetic";
+    g.fillStyle = COBALT; g.letterSpacing = "6px"; g.font = "500 54px JetBrainsMono"; g.fillText(S.kicker.toUpperCase(), 110, 170);
+    g.letterSpacing = "-2px"; g.font = "800 150px InterTight";
+    const norm = (x) => x.toLowerCase().replace(/[^a-z0-9$%.]/g, ""), hot = new Set(S.hot.map(norm));
+    const words = S.text.split(/\s+/), maxW = w - 220, sp = g.measureText(" ").width;
+    let x = 110, y = 345;
+    for (const wd of words) {
+      const ww = g.measureText(wd).width;
+      if (x + ww > 110 + maxW) { x = 110; y += 172; }
+      g.fillStyle = hot.has(norm(wd)) ? ORANGE : PAPER; g.fillText(wd, x, y); x += ww + sp + 6;
+    }
+  });
+  liningM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0 });
+  lining = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.5, (TW - 0.5) * 1040 / 2048), liningM);
+  lining.rotation.x = Math.PI / 2; lining.position.set(0, -0.01, TD / 2 + 0.05); lid.add(lining);
+}
+const dustP = motes(scene, 200, [16, 8, 8], [0, 1, 0], "#d9b98a", 0.03);
+
+function renderAt(t) {
+  if (!lining) build();
+  // the lid: a small lift-and-settle at the latch, then up and back on its hinge, then breathing on its stays
+  const o = ease((t - 0.3) / 1.8);
+  lid.rotation.x = -(0.05 * Math.sin(Math.PI * clamp(t / 0.3)) + o * 1.86 + 0.02 * Math.sin(t * 1.4) * clamp(t - 2));
+  liningM.emissiveIntensity = 0.1 * ease((t - 0.6) / 1.4);
+  const z = lerp(21, 15.6, easeOut(t / 8.5)), y = lerp(7.0, 4.6, ease(t / 8.5));
+  camera.position.set(lerp(-1.6, 1.2, ease(t / 8.5)), y, z);
+  camera.lookAt(0, lerp(0.6, 1.35, ease(t / 3)), -2.4);
+  dustP.userData.at(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

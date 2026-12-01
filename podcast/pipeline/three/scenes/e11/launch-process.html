@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>launch-process</title>
+<!-- Ep 11 / E: the front of the train, head-on in the dark. Its destination blind rolls through the four
+     releases and stops on the last; the quote flares up in the headlamps. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(12,12,13,.86) 0%, rgba(12,12,13,.6) 42%, rgba(12,12,13,0) 60%); }
+  #kicker { top: 118px; }
+  #mark { position: absolute; left: 116px; top: 168px; font: 150px/1 TBPTwelve; color: #f7931a; opacity: 0; }
+  #q { position: absolute; left: 120px; top: 262px; width: 960px; font: 90px/1.06 TBPTwelve; color: #f5f3ee; }
+  #q span { display: inline-block; opacity: 0; transform-origin: 0 80%; }
+  #q span.hot { color: #f7931a; }
+  #who { top: 0; width: 900px; font: 500 26px/1.35 JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="mark">“</div>
+<div id="q"></div>
+<div class="ov" id="who"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import { night, ground, makeTrack, run, textTex, glow, motes, wordSpans, IVORY, ORANGE, V } from "./_e-kit.js";
+
+const spec = params({ kicker: "Frontier · Homestead · Metropolis · Serenity",
+  text: "Proof of Work is a brutal waste of computing power", hot: ["brutal", "waste"],
+  who: "Ethereum Foundation blog, “The Ethereum Launch Process”", when: "March 3, 2015", mark: true });
+const { scene, camera, composer } = night({ fov: 38, shift: 0.2, horizon: 0.44, glowX: 0.7, glowA: 0.16, fog: [22, 120], amb: 0.5 });
+ground(scene);
+const main = makeTrack(scene, run((u) => [0, 40 - 240 * u], 60), { headOp: 0.75 });
+const sides = [-5.2, -10.4, -15.6, 5.2, 10.4].map((x) => makeTrack(scene, run((u) => [x, 40 - 240 * u], 40), { headOp: 0.22, every: 0.9 }));
+const drift = motes(scene, { n: 420, box: [9, 5, 16], centre: [0, 2.6, 3], op: 0.5 });
+
+// the locomotive: a flat cab front, body running back into the dark
+const loco = new THREE.Group(); scene.add(loco);
+const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+const body = new THREE.Mesh(new THREE.BoxGeometry(2.9, 2.95, 20), lam("#1a1916")); body.position.set(0, 2.6, -10); loco.add(body);
+const cap = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.28, 20), lam("#12110f")); cap.position.set(0, 4.2, -10); loco.add(cap);
+const face = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.95), new THREE.MeshLambertMaterial({ map: textTex(580, 590, (g, w, h) => {
+  g.fillStyle = "#1c1a17"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(255,233,176,.18)"; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16);
+  for (const x of [44, 302]) {                                   // two windscreens
+    const gr = g.createLinearGradient(0, 150, 0, 330); gr.addColorStop(0, "#0b0c0f"); gr.addColorStop(1, "#16181d");
+    g.fillStyle = gr; g.fillRect(x, 150, 234, 180);
+    g.strokeStyle = "#3a3731"; g.lineWidth = 5; g.strokeRect(x, 150, 234, 180);
+    g.fillStyle = "rgba(255,233,176,.07)"; g.beginPath(); g.moveTo(x + 30, 150); g.lineTo(x + 90, 150); g.lineTo(x + 40, 330); g.lineTo(x, 330); g.closePath(); g.fill();
+  }
+  g.fillStyle = "#f7931a"; g.fillRect(0, 430, w, 26);             // waist band
+  g.fillStyle = "#0e0d0c"; g.fillRect(190, 20, 200, 104);          // blind box surround
+  g.fillStyle = "#26231f"; for (let i = 0; i < 9; i++) g.fillRect(96 + i * 44, 490, 30, 70);  // grille
+}) }));
+face.position.set(0, 2.6, 0.01); loco.add(face);
+const beam = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.5, 0.35), lam("#3a1f08")); beam.position.set(0, 0.92, 0.05); loco.add(beam);
+const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.5, 0.5), lam("#0e0d0c")); skirt.position.set(0, 0.36, -0.2); loco.add(skirt);
+const bg = new THREE.CylinderGeometry(0.24, 0.24, 0.5, 18); bg.rotateX(Math.PI / 2);
+for (const x of [-0.87, 0.87]) { const b = new THREE.Mesh(bg, lam("#34312c")); b.position.set(x, 0.95, 0.4); loco.add(b); }
+// destination blind: four names on a roller
+const NAMES = spec.kicker.split("·").map((s) => s.trim());
+const blindTex = textTex(800, 160 * NAMES.length, (g, w, h) => {
+  g.fillStyle = "#070706"; g.fillRect(0, 0, w, h);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = IVORY;
+  NAMES.forEach((s, i) => { let px = 104; g.font = `${px}px TBPTwelve`; while (g.measureText(s).width > w - 60) g.font = `${--px}px TBPTwelve`; g.fillText(s, w / 2, 160 * i + 86); });
+});
+blindTex.repeat.set(1, 1 / NAMES.length);
+const blind = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.42), new THREE.MeshBasicMaterial({ map: blindTex })); blind.position.set(0, 3.62, 0.03); loco.add(blind);
+const lamps = [-0.98, 0.98].map((x) => { const s = glow(IVORY, 1.7, 1); s.position.set(x, 1.5, 0.12); loco.add(s); return s; });
+const top = glow(IVORY, 0.9, 0.9); top.position.set(0, 4.05, 0.1); loco.add(top);
+const flare = glow(IVORY, 11, 0.2); flare.material.depthTest = false; flare.position.set(0, 1.6, 0.3); loco.add(flare);
+const light = new THREE.PointLight(IVORY, 30, 46, 1.3); light.position.set(0, 1.6, 4); loco.add(light);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const spans = wordSpans($("q"), spec.text, spec.hot);
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+if (!spec.mark) $("mark").style.display = "none";
+const T0 = 0.5, STEP = 0.17;
+
+function renderAt(t) {
+  const z = -13 + 10.5 * easeOut(t / 3.2) + 0.14 * t;
+  loco.position.set(0, 0.3, z);
+  camera.position.set(0.25 * Math.sin(t * 0.33), 1.05 + 0.075 * t, 9.2);
+  camera.lookAt(0, 2.45, z);
+  const roll = [0.9, 1.5, 2.1].reduce((s, t0) => s + ease((t - t0) / 0.36), 0);
+  blindTex.offset.y = (NAMES.length - 1 - roll) / NAMES.length;
+  let pulse = 0;
+  spans.forEach((s, i) => {
+    const a = ease((t - T0 - i * STEP) / 0.42), b = clamp((t - T0 - i * STEP) / 0.42);
+    pulse = Math.max(pulse, b > 0 && b < 1 ? Math.sin(b * Math.PI) : 0);
+    s.style.opacity = a; s.style.transform = `scale(${1 + 0.07 * (1 - a)})`;
+    s.style.textShadow = `0 0 ${12 + 60 * (1 - a)}px rgba(255,233,176,${0.95 * (1 - a) + 0.08}), 0 2px 16px rgba(0,0,0,.7)`;
+  });
+  const k = ease(t / 0.6) * (0.82 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 2.1) + 0.28 * pulse);
+  lamps.forEach((l) => { l.material.opacity = clamp(k + 0.1); l.scale.setScalar(1.5 + 0.7 * k); });
+  flare.material.opacity = 0.1 + 0.16 * k; flare.scale.setScalar(9 + 4 * k);
+  light.intensity = 34 * k;
+  drift(t);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  $("mark").style.opacity = ease((t - 0.2) / 0.4);
+  const qb = $("q").getBoundingClientRect();
+  $("who").style.top = `${qb.bottom + 26}px`;
+  show($("who"), ease((t - 2.5) / 0.5), 14);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MuSig2: the linking rings become one</title>
+<!-- Five steel rings tumble in from the dark and close into a single ring; the name gathers inside it. A tag hangs off each side. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #date { position: absolute; left: 0; top: 0; color: #ff7aa8; white-space: nowrap; text-shadow: 0 2px 12px #000; }
+  #head { position: absolute; left: 0; top: 0; font: 150px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 4px 26px rgba(0,0,0,.85); }
+  .ptag .k { font: 700 27px/1.3 JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; text-align: right; }
+  .ptag .s { font: 600 27px/1.27 Inter; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="mono" id="date">BIP 327 · status: Deployed</div>
+<div id="head">MuSig2</div>
+<div class="ptag rt" id="tagL"><div class="in"><div class="k">Many signers,<br>one signature</div></div></div>
+<div class="ptag" id="tagR"><div class="in"><div class="s">Bitcoin Core wallet support<br>merged October 14, 2025.<br>Almost 4 years<br>after the switch.</div></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, table, motes, steel, sh, scr, V, strings, tie, hang, put, fit, swing, ROSE } from "./_B-kit.js";
+
+const { scene, camera, composer } = table({ glowX: 0.5, key: [3, 14, 10], env: 0.45 });
+const dustAt = motes(scene);
+const R = 2.5, CY = 3.4, NR = 5, TM = 0.35 + 0.2 * (NR - 1) + 1.05;
+const geo = new THREE.TorusGeometry(R, 0.088, 20, 180);
+const hub = new THREE.Group(); hub.position.set(0, CY, 0); scene.add(hub);
+const rings = [];
+for (let i = 0; i < NR; i++) {
+  const m = new THREE.Mesh(geo, steel("#dfe2e8", 0.16)); m.castShadow = true; hub.add(m);
+  const side = i % 2 ? 1 : -1;
+  rings.push({ m, from: V(side * (5.5 + 3 * rnd(i, 1)), (rnd(i, 2) - 0.35) * 5, -5 + 6 * rnd(i, 3)), rot: [(rnd(i, 4) - 0.5) * 5, (rnd(i, 5) - 0.5) * 6 + side * 1.5, (rnd(i, 6) - 0.5) * 4], t0: 0.35 + 0.2 * i });
+}
+const flash = new THREE.PointLight(ROSE, 0, 14, 1.4); flash.position.set(0, CY, 1.2); scene.add(flash);
+
+const date = document.getElementById("date"), head = document.getElementById("head"), tagL = document.getElementById("tagL"), tagR = document.getElementById("tagR"), S = strings(2);
+let inited = false; const c0 = V(0, 0, 0), c1 = V(0, 0, 0);
+
+function renderAt(t) {
+  if (!inited) { inited = true; fit(head, 455, 150); }
+  dustAt(t);
+  const roll = 0.03 * Math.sin(0.4 * t);
+  camera.position.set(0, 2.6, 17.2 - 2.6 * ease(t / 3) - 0.07 * t); camera.up.set(Math.sin(roll), Math.cos(roll), 0); camera.lookAt(0, 2.1, 0);
+  let fl = 0;
+  rings.forEach((r, i) => {
+    const p = ease((t - r.t0) / 1.05), k = 1 - p;
+    r.m.position.copy(r.from).multiplyScalar(k);
+    r.m.rotation.set(r.rot[0] * k + 2.2 * k * (t + 1), r.rot[1] * k, r.rot[2] * k + 1.4 * k * t);
+    r.m.visible = t > r.t0 - 0.35 && (p < 1 || i === 0);
+    const d = t - (r.t0 + 1.02); fl += Math.exp(-d * d / 0.012);
+  });
+  const g = ease((t - TM) / 0.8);
+  hub.rotation.set(0.1 * Math.sin(0.55 * t + 1) * g, 0.24 * Math.sin(0.7 * t) * g, 0);
+  hub.position.y = CY + 0.06 * Math.sin(0.9 * t);
+  flash.intensity = 18 * fl + 2.5 * g * (1 + 0.4 * Math.sin(2 * t));
+  composer.render();
+
+  hub.updateMatrixWorld();
+  const [cx, cy] = scr(camera, c0.set(0, hub.position.y, 0)), [ex] = scr(camera, c1.set(1, hub.position.y, 0)), s = (ex - cx) / 124;
+  const p = ease((t - 0.55) / 1.5), ls = 0.9 * (1 - p);
+  head.style.letterSpacing = ls.toFixed(3) + "em"; head.style.paddingLeft = ls.toFixed(3) + "em";
+  put(head, cx, cy + 22 * s, { s, a: ease((t - 0.55) / 0.5) });
+  put(date, cx, cy - 96 * s, { s, a: ease((t - 1.7) / 0.5) });
+  const [lx, ly] = scr(camera, hub.localToWorld(c1.set(-R * Math.cos(0.3), R * Math.sin(0.3), 0)));
+  let k = t - 1.9;
+  hang(tagL, lx - 50, ly + 6, swing(k, 9, 5, 1.2) + 1.3 * Math.sin(0.85 * t), ease(k / 0.35)); tie(S[0], lx, ly, lx - 50, ly + 6, 10, ease(k / 0.35));
+  const [rx, ry] = scr(camera, hub.localToWorld(c1.set(R * Math.cos(-0.12), R * Math.sin(-0.12), 0)));
+  k = t - 2.1;
+  hang(tagR, rx + 50, ry + 6, swing(k, -9, 5, 1.2) + 1.3 * Math.sin(0.85 * t + 2), ease(k / 0.35)); tie(S[1], rx, ry, rx + 50, ry + 6, 10, ease(k / 0.35));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>cheap-kept</title>
+<!-- Ep 14 · A (the tree chart): the chart's decorative bough, with two leaves hanging from it, each drawn to a
+     log length set by its figure. The figures grow out of their leaves' stems. The camera starts close on the
+     small leaf and widens (lens and position together) to take in both. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, ghostChain, fit, font, label, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "Median transaction fee, last 24 hours",
+  then: { value: 0.08, suffix: "¢", label: "Bitcoin Cash" }, now: { value: 1, suffix: "¢", label: "Bitcoin" },
+  scale: "log", note: "Cheap payments: that promise was kept" });
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1440, units: 32, seed: 66 });
+
+const fmt = (d) => (d.prefix || "") + String(d.value) + (d.suffix || "");
+const LEN = (v) => 180 + 330 * Math.log10(v / 0.01);   // log length: 0.01 at the stem's knot
+const BY = (x) => 330 + 38 * Math.sin(x * 0.0026 + 0.6) + 14 * Math.sin(x * 0.011);   // the bough
+const A = { x: 1010, v: spec.then.value, col: K.orange, d: spec.then }, Bn = { x: 1520, v: spec.now.value, col: K.cobalt, d: spec.now };
+let fs;
+function layout() { fs = Math.min(130, fit(S.g, fmt(spec.then), 130, 430)); }
+
+function leaf(g, x, y0, L, p, col, seed) {
+  if (p <= 0) return;
+  const l = L * p, w = l * 0.36, y = y0 + 40;
+  ink(g, [[x, y0], [x + 4, y]], 1, { color: col, width: 5 });
+  g.save(); g.translate(x + 4, y); g.rotate(0.04 * Math.sin(seed));
+  const path = new Path2D();
+  path.moveTo(0, 0); path.bezierCurveTo(w * 0.75, l * 0.18, w * 0.7, l * 0.72, 0, l);
+  path.bezierCurveTo(-w * 0.7, l * 0.72, -w * 0.75, l * 0.18, 0, 0);
+  g.globalAlpha = 0.14; g.fillStyle = col; g.fill(path);
+  g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = 5; g.stroke(path);
+  g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, l * 0.97); g.stroke();   // midrib
+  g.lineWidth = 2; g.globalAlpha = 0.7;
+  for (let k = 1; k < 7; k++) { const yy = (l * k) / 7.5, s = w * 0.55 * Math.sin((Math.PI * k) / 7.5);
+    g.beginPath(); g.moveTo(0, yy); g.lineTo(s, yy + l * 0.07); g.moveTo(0, yy); g.lineTo(-s, yy + l * 0.07); g.stroke(); }
+  g.restore();
+}
+function grown(g, text, x, y, size, col, a, align, ax, ay) {   // text that grows out of a point (ax, ay)
+  if (a <= 0) return;
+  g.save(); g.translate(ax, ay); g.scale(a, a); g.translate(-ax, -ay);
+  g.globalAlpha = Math.min(1, a * 1.5); g.font = font(size); g.fillStyle = col; g.textAlign = align; g.fillText(text, x, y);
+  g.restore();
+}
+
+function renderAt(t) {
+  if (!fs) layout();
+  const g = S.begin(1250 + 100 * Math.sin(t * 0.5), 560, 1700);
+  ghostChain(g, 330, 1220, 380, 0, 6, 81, { bw: 240, bh: 96, alpha: 0.22 });
+  // the bough, with small twigs
+  const pts = []; for (let x = 140; x <= 2420; x += 20) pts.push([x, BY(x)]);
+  ink(g, pts, 1, { color: K.muted, width: 9, alpha: 0.75 });
+  for (let k = 0; k < 9; k++) { const x = 260 + k * 260 + 60 * rnd(k, 3); if (Math.abs(x - A.x) < 120 || Math.abs(x - Bn.x) < 120) continue;
+    ink(g, [[x, BY(x)], [x + 50, BY(x) - 60 - 30 * rnd(k, 4)]], 1, { color: K.muted, width: 4, alpha: 0.55 }); }
+  // the leaves, log lengths
+  leaf(g, A.x, BY(A.x), LEN(A.v), easeOut((t - 0.2) / 1.0), A.col, 1);
+  leaf(g, Bn.x, BY(Bn.x), LEN(Bn.v), easeOut((t - 0.6) / 1.4), Bn.col, 2);
+  // figures grow out of the stems
+  const ay = BY(A.x) + 60, by = BY(Bn.x) + 60;
+  grown(g, fmt(spec.then), A.x - 150, ay + 150, fs, K.orange, easeOut((t - 0.5) / 0.7), "right", A.x, ay);
+  label(g, spec.then.label, A.x - 152, ay + 214, { size: 34, color: K.paper, align: "right", alpha: ease((t - 1.0) / 0.5) });
+  grown(g, fmt(spec.now), Bn.x + 270, by + 150, fs, K.cobalt, easeOut((t - 1.0) / 0.7), "left", Bn.x, by);
+  label(g, spec.now.label, Bn.x + 272, by + 214, { size: 34, color: K.paper, alpha: ease((t - 1.4) / 0.5) });
+  label(g, spec.kicker, 1280, 150, { size: 32, color: K.orange, align: "center", alpha: ease((t - 0.3) / 0.5) });
+  // the note, then underlined by hand
+  g.save(); g.font = font(44, "InterTight", "700"); g.textAlign = "center"; g.fillStyle = K.paper; g.globalAlpha = ease((t - 1.9) / 0.5);
+  g.fillText(spec.note, 1280, 230); const nw = g.measureText(spec.note).width; g.restore();
+  ink(g, [[1280 - nw / 2, 250], [1280 + nw / 2, 246]], ease((t - 2.3) / 0.6), { color: K.orange, width: 4 });
+  S.end();
+
+  // close on the small leaf, widening to both
+  const z = ease(t / 2.4), u = t / 8.5;
+  camera.fov = 17 + 13.5 * z + 1.5 * u; camera.updateProjectionMatrix();
+  frame(camera, S, 1000 + 290 * z + 30 * u, 560 - 70 * z, 27 + 0.5 * u, { pitch: 0.05 + 0.05 * z, yaw: -0.02 + 0.04 * u });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

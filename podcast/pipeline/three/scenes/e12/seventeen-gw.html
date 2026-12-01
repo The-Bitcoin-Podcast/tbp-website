@@ -1,0 +1,147 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 12 · 1.5 GW then, 17 GW now · two towers</title>
+<!-- Two lattice towers go up at the same rate on a log scale; each one's plate rides up with it, reading the scale. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 120px; top: 96px; color: #7fd1ae; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { K, fonts, yard, fat, sign, text, fit, sheet, lamp, catenary, pylon, lerp } from "./_D-kit.js";
+await fonts();
+
+const spec = { kicker: "Power draw, best guess · Cambridge CBECI",
+  then: { value: 1.5, suffix: " GW", label: "July 16, 2017" },
+  now: { value: 17, suffix: " GW", label: "November 29, 2026 (range 9–29)" },
+  note: "Usage up ~166× · power up ~11×" };
+document.getElementById("kicker").textContent = spec.kicker;
+const st = yard({ fov: 36, fog: [90, 420] });
+const { scene, camera, composer } = st;
+
+// log scale: height = 30 at 17 GW, and 1.5 GW lands at 30 / 1.75
+const HB = 30, BASE = 0.06, LN = Math.log(spec.now.value / BASE);
+const HS = HB * Math.log(spec.then.value / BASE) / LN;
+const valueAt = (lvl) => BASE * Math.exp(lvl / HB * LN);
+const XS = -10.2, XB = 7.2;
+
+const clipS = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), clipB = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+const pS = pylon(HS), pB = pylon(HB);
+const towerS = fat(pS.arr, K.verd, 2, { clip: [clipS] }); towerS.position.x = XS; scene.add(towerS);
+const towerB = fat(pB.arr, K.verd, 2.3, { clip: [clipB] }); towerB.position.x = XB; scene.add(towerB);
+for (const [x, s] of [[XS, pS.s], [XB, pB.s]]) {            // footings
+  const f = fat([-2.6 * s, 0.05, 2.6 * s, 2.6 * s, 0.05, 2.6 * s, 2.6 * s, 0.05, 2.6 * s, 2.6 * s, 0.05, -2.6 * s, 2.6 * s, 0.05, -2.6 * s, -2.6 * s, 0.05, -2.6 * s, -2.6 * s, 0.05, -2.6 * s, -2.6 * s, 0.05, 2.6 * s], K.muted, 1.5, { opacity: 0.7 });
+  f.position.x = x; scene.add(f);
+}
+const sparkS = lamp(K.orange, 3), sparkB = lamp(K.orange, 4); scene.add(sparkS, sparkB);
+const topS = lamp(K.red, 2.6), topB = lamp(K.red, 3.4); topS.position.set(XS, HS + 0.3, 0); topB.position.set(XB, HB + 0.4, 0); scene.add(topS, topB);
+
+// plates on outriggers from the top crossarm
+const fmtT = (v) => v.toFixed(1), fmtN = (v) => (v < 9.95 ? v.toFixed(1) : String(Math.round(v)));
+function plate(wu, hu, side, o, numPx, labPx, hot) {
+  const grp = new THREE.Group(), PPU = 90;
+  const s = sign(wu, hu, PPU, (g, w, h, v = o.value) => {
+    sheet(g, w, h, { fill: "#121615", stroke: hot ? K.orange : K.verd, lw: 4 });
+    const lines = o.lines, lh = labPx * 1.28, by = h - 44 - (lines.length - 1) * lh;
+    const str = (hot ? fmtN : fmtT)(v) + o.suffix;
+    text(g, str, w / 2, by - labPx * 1.62, { size: fit(g, str, w - 130, numPx), align: "center", color: hot ? K.orange : K.paper });
+    lines.forEach((ln, i) => text(g, ln.toUpperCase(), w / 2, by + i * lh, { size: labPx, font: "JetBrainsMono", weight: "500", align: "center", color: K.paper, ls: 3 }));
+  }, { opaque: true });
+  s.position.set(side * wu / 2, -0.55 - hu / 2, 0.5); grp.add(s);
+  // outrigger truss and hangers
+  const P = [0, 0, 0, side * wu, 0, 0, 0, 0.8, 0, side * wu, 0.25, 0];
+  for (let i = 0; i < 6; i++) { const a = side * wu * i / 6, b = side * wu * (i + 1) / 6; P.push(a, 0, 0, (a + b) / 2, lerp(0.8, 0.25, (i + 0.5) / 6), 0, (a + b) / 2, lerp(0.8, 0.25, (i + 0.5) / 6), 0, b, 0, 0); }
+  P.push(side * wu * 0.12, 0, 0.5, side * wu * 0.12, -0.55, 0.5, side * wu * 0.88, 0, 0.5, side * wu * 0.88, -0.55, 0.5);
+  grp.add(fat(P, K.verd, 1.8));
+  grp.userData.sign = s; return grp;
+}
+const armS = HS * 0.87, armB = HB * 0.87;
+const plS = plate(11.4, 4.25, -1, { value: spec.then.value, suffix: spec.then.suffix, lines: [spec.then.label] }, 232, 72, false);
+const plB = plate(14.6, 8.9, 1, { value: spec.now.value, suffix: spec.now.suffix, lines: ["November 29, 2026", "(range 9–29)"] }, 400, 76, true);
+plS.position.x = XS + pS.tips[4][0]; plB.position.x = XB + pB.tips[5][0];
+scene.add(plS, plB);
+
+// conductors, strung once the steel is up
+const wIn = [], wOut = [];
+for (let a = 0; a < 3; a++) {
+  const s = pS.tips[a * 2 + 1], b = pB.tips[a * 2];
+  catenary(wIn, [XS + s[0], s[1], 0], [XB + b[0], b[1], 0], 1.6, 22);
+  const so = pS.tips[a * 2], bo = pB.tips[a * 2 + 1];
+  if (a < 2) { catenary(wOut, [XS + so[0], so[1], 0], [XS - 60, so[1] + 6, -6], 3.5, 22); catenary(wOut, [XB + bo[0], bo[1], 0], [XB + 70, bo[1] - 2, -8], 4, 22); }
+}
+const wiresIn = fat(wIn, K.verd, 1.5, { opacity: 0.85 }), wiresOut = fat(wOut, K.verd, 1.5, { opacity: 0.6 });
+scene.add(wiresIn, wiresOut);
+
+// the note, hung from the middle span
+const note = new THREE.Group();
+const [n1, n2] = spec.note.split(" · ");
+const ns = sign(8.6, 3.1, 90, (g, w, h) => {
+  sheet(g, w, h, { fill: "#121615", stroke: K.verd, lw: 3, bolts: false });
+  text(g, n1.toUpperCase(), w / 2, 118, { size: 78, font: "JetBrainsMono", weight: "600", align: "center", ls: 3 });
+  text(g, n2.toUpperCase(), w / 2, 222, { size: 78, font: "JetBrainsMono", weight: "600", align: "center", ls: 3 });
+}, { opaque: true });
+ns.position.set(0, -0.9 - 1.55, 0.4); note.add(ns);
+note.add(fat([-3.2, 0.25, 0.4, -3.2, -0.9, 0.4, 3.2, 1.0, 0.4, 3.2, -0.9, 0.4], K.verd, 1.5));
+{ // sits on the middle (a = 1) conductor at mid-span
+  const s = pS.tips[3], b = pB.tips[2];
+  note.position.set((XS + s[0] + XB + b[0]) / 2, (s[1] + b[1]) / 2 - 1.6, 0);
+}
+scene.add(note);
+
+// more of the line, far off
+const far = [];
+[[-120, -160, 34], [-60, -210, 36], [10, -260, 38], [90, -200, 36], [150, -150, 34]].forEach(([x, z, h], i) => {
+  const l = fat(pylon(h).arr, K.verd, 1.1, { opacity: 0.45 }); l.position.set(x, 0, z); scene.add(l);
+  const b = lamp(K.red, 4); b.position.set(x, h + 0.5, z); scene.add(b); far.push([b, i]);
+});
+
+function renderAt(t) {
+  const lvl = HB * 1.02 * (0.75 * easeOut((t - 0.15) / 1.9) + 0.25 * clamp((t - 0.15) / 1.9));
+  clipS.constant = Math.min(lvl, HS + 0.1); clipB.constant = Math.min(lvl, HB + 0.1);
+  const doneS = lvl >= HS, doneB = lvl >= HB;
+  sparkS.position.set(XS, Math.min(lvl, HS), 0.4); sparkB.position.set(XB, Math.min(lvl, HB), 0.4);
+  const fl = 0.6 + 0.4 * Math.sin(t * 47) * Math.sin(t * 13);
+  sparkS.material.opacity = doneS ? 0 : fl; sparkB.material.opacity = doneB ? 0 : fl;
+  topS.material.opacity = doneS ? 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.4), 3) : 0;
+  topB.material.opacity = doneB ? 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + 1.6), 3) : 0;
+
+  // plates ride the rising steel and read the scale off it
+  const sway = (k) => 0.012 * Math.sin(t * 0.9 + k) + 0.006 * Math.sin(t * 2.3 + k * 2);
+  plS.position.y = Math.min(lvl, armS) + 0.05; plB.position.y = Math.min(lvl, armB) + 0.05;
+  plS.userData.sign.rotation.z = sway(0); plB.userData.sign.rotation.z = sway(2);
+  if (t < 2.4 || !renderAt.done) {
+    plS.userData.sign.userData.redraw(Math.min(spec.then.value, valueAt(Math.min(lvl, HS))));
+    plB.userData.sign.userData.redraw(Math.min(spec.now.value, valueAt(Math.min(lvl, HB))));
+    renderAt.done = t >= 2.4;
+  }
+  if (t < 2.4) renderAt.done = false;
+
+  const nIn = wiresIn.geometry.attributes.instanceStart.count, nOut = wiresOut.geometry.attributes.instanceStart.count;
+  wiresIn.geometry.instanceCount = Math.floor(nIn * ease((t - 1.75) / 0.55));
+  wiresOut.geometry.instanceCount = Math.floor(nOut * ease((t - 1.9) / 0.7));
+  wiresIn.position.y = 0.05 * Math.sin(t * 1.3); wiresOut.position.y = 0.06 * Math.sin(t * 1.1 + 1);
+  const na = easeOut((t - 2.0) / 0.5);
+  note.visible = na > 0; note.rotation.x = (1 - na) * -1.5 + 0.03 * Math.sin(t * 1.7); note.rotation.z = 0.22 + 0.01 * Math.sin(t * 1.2);
+  far.forEach(([b, i]) => { b.material.opacity = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.9 + i * 1.1), 4); });
+
+  const up = ease(t / 2.1), dr = t / 8.5;
+  camera.position.set(lerp(-2.2, 2.2, dr), lerp(1.6, 2.6, up) + 0.5 * dr, lerp(47, 53.5, up) + 1.2 * dr);
+  camera.lookAt(lerp(-1.2, 0.6, dr), lerp(8.5, 15.6, up), 0);
+  show(document.getElementById("kicker"), ease((t - 0.2) / 0.6), 0);
+  st.tick(); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

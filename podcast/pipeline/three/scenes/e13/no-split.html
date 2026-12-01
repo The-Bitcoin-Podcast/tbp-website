@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>No split</title>
+<!-- The wings: the house seen from behind the curtain. The gap opens on rows of silhouettes with a few
+     empty seats, and the light that spills through it crosses the curtain and lights the quote. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { P, DIST, sx, sy, wings, lights, canvasTex, std, motes, textMesh, place, words, fit, balance, loadFonts } from "./_E-kit.js";
+
+const spec = params({ kicker: "Why it went quietly · Corey Petty · October 19, 2020",
+  text: "The people who would have thought it was contentious are no longer in the Bitcoin ecosystem. They're on a different network like Bitcoin cash.",
+  hot: ["different", "network", "Bitcoin", "cash."], who: "Corey Petty", when: "The Bitcoin Podcast #325", mark: true });
+await loadFonts();
+const { scene, camera, composer } = wings({ bloom: [0.22, 0.5, 0.92] });
+lights(scene, { key: [-10, 6, 16], at: [-3, 0, 0], keyColor: "#c9b8c4", keyI: 0.9, angle: 0.9, fill: 0.22 });
+const GL = sx(1300), GR = sx(1570), GC = (GL + GR) / 2;
+const spill = new THREE.PointLight("#ffb07a", 20, 16, 1.4); spill.position.set(GC, -0.5, 1.6); scene.add(spill);
+const spillR = new THREE.PointLight(P.rose, 10, 12, 1.4); spillR.position.set(GC, -3.5, 1.2); scene.add(spillR);
+
+// the house beyond: haze, two balcony fronts, rows of heads with a few seats left empty
+function house(w, h, near) {
+  return canvasTex(w, h, (g) => {
+    if (!near) {
+      const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#120a0c"); bg.addColorStop(0.55, "#5a2a1c"); bg.addColorStop(0.8, "#c2643a"); bg.addColorStop(1, "#e88a5a"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      const r = g.createRadialGradient(w / 2, h * 0.78, 0, w / 2, h * 0.78, w * 0.6); r.addColorStop(0, "rgba(255,170,150,0.55)"); r.addColorStop(1, "rgba(255,122,168,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h);
+      for (const [y, t] of [[0.2, 26], [0.4, 30]]) { g.fillStyle = "#0b0708"; g.beginPath(); g.moveTo(0, h * y - 14); g.quadraticCurveTo(w / 2, h * y + 22, w, h * y - 14); g.lineTo(w, h * y - 14 + t); g.quadraticCurveTo(w / 2, h * y + 22 + t, 0, h * y - 14 + t); g.fill();
+        g.strokeStyle = "rgba(255,122,168,0.5)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, h * y - 14 + t); g.quadraticCurveTo(w / 2, h * y + 22 + t, w, h * y - 14 + t); g.stroke(); }
+    }
+    const rows = near ? [[0.86, 46], [1.0, 60]] : [[0.13, 11], [0.17, 12], [0.33, 14], [0.37, 15], [0.5, 17], [0.55, 19], [0.6, 21], [0.66, 24], [0.72, 27], [0.79, 31]];
+    rows.forEach(([y, s], ri) => {
+      const step = s * 2.5, off = (ri % 2) * step / 2;
+      for (let x = -step + off, k = 0; x < w + step; x += step, k++) {
+        const empty = rnd(ri * 31 + k, near ? 5 : 2) < (near ? 0.2 : 0.16), cy = h * y + (rnd(k, ri) - 0.5) * s * 0.3;
+        if (empty) { g.strokeStyle = "rgba(255,122,168,0.75)"; g.lineWidth = Math.max(1.5, s * 0.09); g.beginPath(); g.roundRect(x - s * 0.8, cy + s * 0.5, s * 1.6, s * 1.7, s * 0.3); g.stroke(); continue; }
+        g.fillStyle = near ? "#050304" : "#0d0809"; g.beginPath(); g.arc(x, cy, s * 0.62, 0, 6.3); g.fill();
+        g.beginPath(); g.ellipse(x, cy + s * 1.9, s * 1.15, s * 1.25, 0, 0, 6.3); g.fill();
+      }
+    });
+  });
+}
+const far = new THREE.Mesh(new THREE.PlaneGeometry(13, 17), new THREE.MeshBasicMaterial({ map: house(1024, 1024, false) })); far.position.set(GC + 1.2, -1.4, -11); scene.add(far);
+const nearT = house(1024, 512, true);
+const nearP = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshBasicMaterial({ map: nearT, transparent: true })); nearP.position.set(GC + 0.6, -3.3, -5); scene.add(nearP);
+
+// the curtain: two panels of folds either side of the gap
+const cm = std({ color: "#5a1f2e", roughness: 0.78, side: THREE.DoubleSide });
+function panel(width, sign) {
+  const geo = new THREE.PlaneGeometry(width, 15, Math.round(width * 12), 6); geo.translate(sign * width / 2, 0, 0);
+  const m = new THREE.Mesh(geo, cm); m.userData = { base: geo.attributes.position.array.slice(), sign }; scene.add(m); return m;
+}
+const left = panel(17, -1), right = panel(8, 1);
+function folds(m, t) {
+  const p = m.geometry.attributes.position, b = m.userData.base;
+  for (let i = 0; i < p.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], e = Math.min(Math.abs(x) / 0.6, 1);
+    p.array[i * 3 + 2] = e * (0.26 * Math.sin(x * 4.6) + 0.1 * Math.sin(x * 10.7 + 1.3)) + 0.11 * Math.sin(t * 1.0 + x * 0.8 + y * 0.25) * (0.5 - y / 15) - (1 - e) * 0.1;
+    p.array[i * 3] = x + 0.03 * Math.sin(t * 0.7 + y * 0.3 + x) * (0.5 - y / 15); }
+  p.needsUpdate = true; m.geometry.computeVertexNormals();
+}
+const glowT = canvasTex(64, 256, (g) => { const r = g.createLinearGradient(0, 0, 64, 0); r.addColorStop(0, "rgba(255,190,150,0)"); r.addColorStop(1, "rgba(255,190,150,0.6)"); g.fillStyle = r; g.fillRect(0, 0, 64, 256);
+  const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, "rgba(0,0,0,1)"); v.addColorStop(0.5, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.6)"); g.globalCompositeOperation = "destination-out"; g.fillStyle = v; g.fillRect(0, 0, 64, 256); });
+const wedge = new THREE.Mesh(new THREE.PlaneGeometry(1, 13), new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); wedge.geometry.translate(-0.5, 0, 0); wedge.position.z = 0.42; scene.add(wedge);
+
+// the quote on the curtain
+const X0 = 142, MAXW = 1030, FAM = { fam: "InterTight", weight: "800" };
+const size = fit(spec.text, MAXW, 5, 82, 50, FAM), toks = spec.text.split(/\s+/);
+const cut = toks.findIndex((w, i) => /[.!?]$/.test(w) && i < toks.length - 1);
+const lay = words(spec.text, { ...FAM, size, hot: spec.hot, hotFrom: cut + 1, maxW: balance(spec.text, MAXW, size, FAM), lh: 1.17, ls: -0.6, gain: 1.0, hotGain: 1.1 });
+const TOP = spec.mark ? 240 : 200;
+lay.group.position.set(sx(X0), sy(TOP), 0.5); scene.add(lay.group);
+const kicker = place(textMesh(spec.kicker.toUpperCase(), { size: 26, fam: "JetBrainsMono", weight: "500", color: P.orange, ls: 1.4, gain: 1.1 }), X0, 152, 0.5);
+const mark = place(textMesh("“", { size: 150, fam: "InterTight", weight: "800", color: P.orange, gain: 1.1 }), X0 - 8, 292, 0.5); mark.visible = !!spec.mark;
+const whoY = Math.min(TOP + lay.h * 100 + 52, 716);
+const who = place(textMesh([spec.who, spec.when].filter(Boolean).join(" · ").toUpperCase(), { size: 26, fam: "JetBrainsMono", weight: "500", color: "#b9b4aa", ls: 1.2 }), X0, whoY, 0.5);
+scene.add(kicker, mark, who);
+const dustM = motes(scene, { n: 160, box: [3, 9, 5], center: [GC, 0, 3], opacity: 0.6, color: "#ffc9a0", speed: 2 });
+
+function renderAt(t) {
+  camera.position.set(0.14 * t, 0.1, DIST + 1.3 - 0.15 * t); camera.lookAt(0, 0, 0);
+  const o = easeOut((t - 0.15) / 1.5), gl = GC - (GC - GL) * o - 0.03, gr = GC + (GR - GC) * o + 0.03;
+  left.position.x = gl + 0.05 * Math.sin(t * 0.6); right.position.x = gr + 0.04 * Math.sin(t * 0.5 + 1);
+  folds(left, t); folds(right, t + 3);
+  spill.intensity = 20 * o * (1 + 0.06 * Math.sin(t * 2.1)); spillR.intensity = 10 * o;
+  far.material.color.setScalar(0.92 + 0.08 * Math.sin(t * 1.3)); nearP.position.x = GC + 0.6 + 0.05 * Math.sin(t * 0.5);
+  const front = 15.5 * ease((t - 0.45) / 2.1);
+  wedge.position.x = left.position.x; wedge.scale.x = Math.max(Math.min(front, 13), 0.01); wedge.material.opacity = 0.34 * o * (1 - 0.55 * clamp((t - 2.2) / 1.5)) * (1 + 0.08 * Math.sin(t * 1.7));
+  for (const m of lay.items) {
+    const d = GL - (sx(X0) + m.userData.bx + m.userData.w / 2), a = ease((front - d) / 0.9), bump = Math.sin(Math.PI * clamp((front - d) / 2.4));
+    m.material.opacity = a; m.material.color.setScalar(m.userData.gain * (1 + 0.3 * bump));
+  }
+  kicker.material.opacity = ease((front - 8) / 2); mark.material.opacity = ease((front - 10.5) / 1.5); who.material.opacity = ease((t - 2.3) / 0.5);
+  dustM.update(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

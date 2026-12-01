@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bequest-2</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// Seen from the back of the room: paddles in silhouette, one raised into the light with the buyer's name; the lot on its stand, the board behind. Camera rises.
+import { THREE, K, D0, clamp, ease, easeOut, rnd, loadFonts, stage, scr, look, lot, lamp, flick, motes, card, cord, span, fit, para, label, ready, bx, flat, wood, shade } from "./_D-kit.js";
+const spec = { kicker: "Second bequest", date: "To PayPal", headline: "A payments company putting its own name on a coin",
+  sub: "Andreas M. Antonopoulos, July 2019: “PayPal with a shinier interface”" };
+await loadFonts();
+const L = 150, CY = 1.2, P = (sx, sy, z = 0) => scr(sx, sy, z, CY, L);
+const S = stage({ lift: L, bloom: [0.14, 0.5, 0.9], glow: [0.82, 0.0], glowA: 0.12, fill: 0.2, hemi: 0.14 }), { scene, camera, composer } = S;
+
+// the board, hung on two cords
+const BW = 1100, BH = 470;
+const board = card({ w: BW, h: BH, bg: K.stock, glow: 0.5, seed: 2, draw: (g, w, h) => {
+  g.strokeStyle = "rgba(87,217,138,0.7)"; g.lineWidth = 2; g.strokeRect(18, 18, w - 36, h - 36);
+  label(g, spec.kicker, 56, 78, { color: K.orange });
+  const r = fit(g, spec.headline, { x: 56, y: 102, maxW: w - 112, size: 74, color: K.paper }, 262);
+  g.fillStyle = K.green; g.fillRect(56, 380, w - 112, 2);
+  fit(g, spec.sub, { x: 56, y: 398, maxW: w - 112, size: 31, family: "InterTight", weight: 600, color: "#cfcabd" }, 44); } });
+const [bx0, by0] = P(672, 338); board.position.set(bx0, by0, 0); scene.add(board);
+scene.add(bx(BW / 200 + 0.1, BH / 200 + 0.1, 0.08, wood(3, "#2b1d12"), bx0, by0, -0.06));
+[-2.2, 2.2].forEach((dx) => scene.add(span(cord("#3a342a"), new THREE.Vector3(bx0 + dx, by0 + BH / 400, -0.05), new THREE.Vector3(bx0 + dx * 0.9, 6, -0.05))));
+const key = new THREE.SpotLight("#ffe1b0", 0, 0, 0.5, 0.9, 0); key.position.set(-2, 5, 8); key.target.position.set(bx0, by0, 0); scene.add(key, key.target);
+
+// the lot on its stand under the lamp
+const sx = 3.15, sz = -1.5, standTop = 1.42;
+scene.add(shade(bx(1.7, 6, 1.3, wood(5, "#2a1c11", [1, 3]), sx, standTop - 3, sz)));
+const theLot = lot({ w: 1.15, h: 0.72, d: 0.9, lid: 0.16 }); theLot.position.set(sx, standTop, sz); theLot.rotation.y = -0.3; scene.add(theLot);
+const lp = lamp(scene, { x: sx, y: 3.1, z: sz, r: 0.75, floor: standTop, power: 6, angle: 0.6, poolR: 0.9 });
+const dustAt = motes(scene, { n: 80, box: [sx - 1.2, standTop, sz - 1, sx + 1.2, 3, sz + 1] });
+
+// the room: heads and paddles against the light
+const dark = flat("#141714", 1, { emissive: "#0b0e0c" }), rim = flat("#262a26", 0.6, { emissive: "#101410" });
+const room = new THREE.Group(); scene.add(room);
+const padd = [];
+[[-2.0, 4.6, 0], [-1.3, 5.4, 1], [-0.5, 4.3, 1], [0.28, 5.6, 0], [0.92, 4.4, 1], [1.95, 5.3, 0]].forEach(([x, z, hasPaddle], i) => {
+  const [, yb] = P(0, 790 + rnd(i, 3) * 40, z), g = new THREE.Group(); g.position.set(x, yb, z);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), dark); head.scale.set(0.9, 1.1, 0.9); g.add(head);
+  g.add(bx(1.3, 1.6, 0.5, dark, 0, -1.2, 0));
+  if (hasPaddle) { const [, yd] = P(0, 712, z), p = new THREE.Group(); p.position.set(0.48, -0.6, 0.1);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 36), rim); disc.rotation.x = Math.PI / 2; disc.position.y = yd - yb + 0.6; p.add(disc, bx(0.05, 1.0, 0.03, rim, 0, yd - yb + 0.1, 0));
+    g.add(p); padd.push({ p, i }); }
+  room.add(g);
+});
+// the paddle that wins: raised into the light, the name on it
+const PD = 240, PDH = 176;
+const face = card({ w: PD, h: PDH, res: 3, shape: "round", bg: "#1a1b19", glow: 0.7, seed: 9, draw: (g, w, h) => {
+  g.strokeStyle = K.green; g.lineWidth = 3; g.beginPath(); g.roundRect(7, 7, w - 14, h - 14, (h - 14) / 2); g.stroke();
+  const o = { x: 26, maxW: w - 52, size: 58, color: K.orange, align: "center", lh: 1.05 }, r = fit(g, spec.date, { ...o, dry: true }, 130); para(g, spec.date, { ...o, size: r.size, y: (h - r.h) / 2 + 2 }); } });
+const win = new THREE.Group(), wz = 4.0, [wx, wy] = P(1530, 512, wz); win.position.set(wx, wy, wz);
+win.add(face, bx(0.07, 1.9, 0.03, rim, 0, -PDH / 400 - 0.9, -0.01));
+const arm = bx(0.22, 1.6, 0.22, dark, 0.05, -PDH / 400 - 1.55, 0.02); arm.rotation.z = -0.12; win.add(arm); scene.add(win);
+const pl = new THREE.PointLight("#ffe1b0", 0, 6, 1.5); pl.position.set(wx - 0.3, wy + 0.6, wz + 1.4); scene.add(pl);
+
+function renderAt(t) {
+  const u = t / 8.5, lv = flick(t, 0.15);
+  look(camera, [0.28 - 0.4 * u, CY - 0.12 + 0.34 * u, D0], [0, CY, 0]);
+  key.intensity = 3 * lv; board.userData.lit(0.05 + 0.95 * lv); lp.level(flick(t, 0.3)); pl.intensity = 1.6 * lv;
+  const p = clamp((t - 0.55) / 0.7), back = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
+  win.position.y = wy - 2.3 * (1 - back) + 0.035 * Math.sin(1.9 * t); win.rotation.z = 0.05 * Math.sin(1.3 * t + 0.5) - 0.12 * (1 - p);
+  face.userData.lit(0.1 + 0.9 * lv);
+  padd.forEach(({ p, i }) => { p.rotation.z = 0.06 * Math.sin(0.9 * t + i * 2.3); p.position.y = -0.6 + 0.05 * Math.sin(0.7 * t + i); });
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

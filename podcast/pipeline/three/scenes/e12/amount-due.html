@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Amount due</title>
+<!-- The garage where it started: one wire shelf, one machine still running. The roll-up door comes down and
+     the amount due is painted across its slats. Camera tilts down with the door. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { HEX, K, lerp, seg, num, fonts, F, hall, plate, txt, fit, units, place, rotors, spin, leds, blink, bars, floor, cv, texOf, UW, UH, UD, FANX, FANR } from "./_E-kit.js";
+
+const spec = params({ kicker: "Amount due · our arithmetic: 149 TWh a year × 4.5¢", value: 6.7, prefix: "~$", suffix: "B", decimals: 1,
+  label: "a year for electricity", note: "Cambridge best-guess consumption at the Cambridge median rate. An estimate, not a filing." });
+await fonts();
+const { scene, camera, composer } = hall({ fov: 34, bloom: [0.3, 0.5, 0.74], fog: 0.01, hemi: 1.0, sun: 1.5, sunPos: [-3, 6, 8] });
+floor(scene, { color: "#1a1b1a", rough: 0.7, size: 60 });
+const DX0 = -2.15, DW = 6.72, DH = 3.77, DXC = DX0 + DW / 2, TW = 1344, TH = 754;
+// the garage: back wall around the opening, side walls, ceiling
+scene.add(bars([[(-9 + DX0) / 2, 4.5, -2.95, DX0 + 9, 9, 0.1], [(DX0 + DW + 9) / 2, 4.5, -2.95, 9 - DX0 - DW, 9, 0.1], [DXC, (DH + 9) / 2, -2.95, DW, 9 - DH, 0.1],
+  [-4.3, 4.5, 2, 0.1, 9, 12], [5.7, 4.5, 2, 0.1, 9, 12], [0.7, 4.75, 2, 10.2, 0.1, 12]], "#1d1f1e", { rough: 0.95 }));
+scene.add(bars([[DX0 - 0.06, DH / 2, -2.88, 0.12, DH, 0.06], [DX0 + DW + 0.06, DH / 2, -2.88, 0.12, DH, 0.06], [DXC, DH + 0.06, -2.88, DW + 0.24, 0.12, 0.06]], "#3d3f3e"));
+// outside, at night
+const [oc, og] = cv(512, 256);
+og.fillStyle = "#08090a"; og.fillRect(0, 0, 512, 256);
+const hz = og.createLinearGradient(0, 120, 0, 256); hz.addColorStop(0, "rgba(127,209,174,0)"); hz.addColorStop(0.6, "rgba(127,209,174,0.16)"); hz.addColorStop(1, "rgba(15,15,15,1)"); og.fillStyle = hz; og.fillRect(0, 0, 512, 256);
+for (let i = 0; i < 60; i++) { og.fillStyle = `rgba(247,147,26,${0.3 + 0.5 * rnd(i, 3)})`; og.fillRect(20 + (i % 30) * 16, 196 + Math.floor(i / 30) * 9, 3, 2); }
+const outside = new THREE.Mesh(new THREE.PlaneGeometry(30, 15), new THREE.MeshBasicMaterial({ map: texOf(oc), fog: false })); outside.position.set(DXC, 3.4, -12); scene.add(outside);
+
+// the door and what is painted on it
+const noteLines = spec.note.split(/(?<=\.)\s+/);
+const door = plate(TW, TH, DW, (g) => {
+  for (let y = 0; y < TH; y += 42) {
+    const gr = g.createLinearGradient(0, y, 0, y + 42); gr.addColorStop(0, "#262827"); gr.addColorStop(0.75, "#191b1a"); gr.addColorStop(1, "#0c0d0d");
+    g.fillStyle = gr; g.fillRect(0, y, TW, 42);
+  }
+  txt(g, spec.kicker, 60, 72, F.mono(28, 600), HEX.orange, { ls: 1.5 });
+  const fig = spec.prefix + num(spec.value, spec.decimals) + spec.suffix;
+  txt(g, fig, 52, 372, F.d(fit(g, fig, F.d, 310, 1180)), HEX.orange);
+  txt(g, spec.label, 60, 484, F.d(fit(g, spec.label, F.d, 86, 1200)), HEX.paper);
+  noteLines.forEach((s, k) => txt(g, s, 60, 562 + k * 42, F.mono(fit(g, s, F.mono, 28, 1230)), HEX.verd));
+  g.fillStyle = "rgba(8,9,9,0.3)"; for (let y = 40; y < TH; y += 42) g.fillRect(0, y, TW, 2);
+}, { opaque: true });
+const doorG = new THREE.Group(); doorG.position.set(DXC, 0, -3.0); scene.add(doorG);
+door.position.y = DH / 2; doorG.add(door);
+doorG.add(bars([[0, 0.04, 0.02, DW, 0.08, 0.06]], "#0a0b0b"));
+const [bc, bg] = cv(8, 128); const bgr = bg.createLinearGradient(0, 0, 0, 128);
+bgr.addColorStop(0, "rgba(245,243,238,0)"); bgr.addColorStop(0.5, "rgba(245,243,238,0.09)"); bgr.addColorStop(1, "rgba(245,243,238,0)"); bg.fillStyle = bgr; bg.fillRect(0, 0, 8, 128);
+const gleam = new THREE.Mesh(new THREE.PlaneGeometry(DW, 0.9), new THREE.MeshBasicMaterial({ map: texOf(bc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+gleam.position.set(DXC, 2, -2.985); scene.add(gleam);
+
+// the single shelf and its one machine
+const sx = -1.83, sz = 1.3;
+const sh = [];
+for (const x of [sx - 0.6, sx + 0.6]) for (const z of [sz - 0.4, sz + 0.4]) sh.push([x, 1.08, z, 0.035, 2.16, 0.035]);
+for (const y of [0.45, 1.05, 1.65, 2.14]) sh.push([sx, y, sz, 1.24, 0.03, 0.84]);
+scene.add(bars(sh, "#5a5d5b"));
+scene.add(bars([[sx - 0.1, 0.65, sz, 0.55, 0.36, 0.5]], "#4a4338", { rough: 0.95 }));
+scene.add(bars([[sx + 0.38, 0.55, sz + 0.2, 0.022, 1.06, 0.022], [sx + 0.38, 0.02, -0.8, 0.025, 0.02, 4.2]], HEX.verd, { basic: true })).children.at(-1).material.color.multiplyScalar(0.55);
+const U = units(1, { grille: false }); place(U, 0, sx, 1.065 + UH / 2, sz); scene.add(U);
+const R = rotors(2); scene.add(R);
+const L = leds(1, 0.05); L.at(0, sx, 1.065 + UH / 2 + 0.118, sz + UD / 2 + 0.01); scene.add(L.pts);
+const glow = new THREE.PointLight(0x7fd1ae, 2.2, 5, 1.5); glow.position.set(sx + 0.2, 1.3, sz + 1.0); scene.add(glow);
+const M = leds(70, 0.022); scene.add(M.pts);
+
+function renderAt(t) {
+  const th = (12 * (1 - ease(seg(t, 0.15, 2.2))) - 0.8 * seg(t, 2.2, 8.5)) * Math.PI / 180;
+  const cx = 0.12 * Math.sin(t * 0.3);
+  camera.position.set(cx, 1.4, 6.5); camera.lookAt(cx, 1.4 + Math.tan(th) * 10, -3.5);
+  const q = seg(t, 0.3, 2.1), dn = q * q * (3 - 2 * q);
+  doorG.position.y = DH * (1 - dn) + (t > 2.1 ? 0.035 * Math.sin(seg(t, 2.1, 2.4) * Math.PI) * 1 : 0);
+  const u = ((t - 2.4) / 4.2) % 1; gleam.position.y = lerp(DH, 0.2, u); gleam.material.opacity = t > 2.4 ? Math.sin(u * Math.PI) : 0;
+  spin(R, 0, sx - FANX, 1.065 + UH / 2, sz + UD / 2 + 0.004, FANR * 0.94, -6 * t);
+  spin(R, 1, sx + FANX, 1.065 + UH / 2, sz + UD / 2 + 0.004, FANR * 0.94, -6.4 * t + 1);
+  R.instanceMatrix.needsUpdate = true;
+  L.set(0, K.verd, blink(3, t, 6)); L.flush();
+  for (let i = 0; i < 70; i++) {
+    M.at(i, -3.5 + rnd(i, 1) * 8.5 + 0.25 * Math.sin(t * 0.4 + i), 0.3 + ((rnd(i, 2) * 4 + t * (0.03 + 0.05 * rnd(i, 4))) % 4), -2.4 + rnd(i, 3) * 5);
+    M.set(i, K.paper, 0.22 + 0.12 * Math.sin(t * 1.3 + i * 2.1));
+  }
+  M.flush();
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

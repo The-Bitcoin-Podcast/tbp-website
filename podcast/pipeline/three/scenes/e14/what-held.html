@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>what-held</title>
+<!-- Ep 14 · C · the register: the genealogist's reading card — a dark card with a steel straightedge — steps down
+     the summary leaf one line at a time, uncovering each promise and how it stands. The camera rolls level. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+
+const spec = params({ kicker: "The promises, against the registers", text: "Cheap payments: held. Merchant adoption: not measurable. Overtaking Bitcoin: did not happen. Big blocks: built, not yet filled.", hot: ["held.", "not", "filled."] });
+await K.fonts();
+const S = K.study({ fov: 30, lamp: [-8, 17, 6], target: [0, 0, -1], lampI: 2.1, amb: 0.8 });
+const { scene, camera, composer } = S;
+
+const SW = 16, SD = 10, CW = 2400, CH = 1500;
+const rows = spec.text.match(/[^.]+\.\s*/g).map((s) => s.trim());
+const [c, g] = K.canvas(CW, CH);
+K.paper(g, CW, CH, 61, "#efe8d8", 0.2);
+K.label(g, spec.kicker.toUpperCase(), 170, 170, "500 54px JetBrainsMono", "#2b3566", "left", 3);
+K.rules(g, 140, CW - 140, 200, 208, 8, 0.6, 3);
+const RY = [400, 580, 760, 940];
+K.rules(g, 140, CW - 140, RY[0] + 40, CH - 100, 180, 0.28, 2);
+K.vrule(g, 130, 230, CH - 100, 0.5, 2);
+rows.forEach((r, i) => {
+  const L = K.layout(g, r, "700 116px InterTight", CW - 300, 180, spec.hot);
+  K.drawLayout(g, L, 170, RY[i], {});
+});
+const sheet = K.sheet(SW, SD, K.tex(c), { cockle: 0.4 }); sheet.position.y = 0.03; scene.add(sheet);
+
+// the reading card with its steel straightedge (graduated in cobalt)
+const card = new THREE.Group();
+const [cc, gc] = K.canvas(1024, 768);
+gc.fillStyle = "#1d2340"; gc.fillRect(0, 0, 1024, 768);
+for (let i = 0; i < 3000; i++) { gc.fillStyle = `rgba(140,160,255,${0.03 * rnd(i, 1)})`; gc.fillRect(rnd(i, 2) * 1024, rnd(i, 3) * 768, 2, 2); }
+const body = new THREE.Mesh(new THREE.BoxGeometry(17.4, 0.05, 11), K.mat("#1d2340", { map: K.tex(cc), roughness: 0.75 }));
+body.position.z = 5.5 + 0.2; body.castShadow = body.receiveShadow = true; card.add(body);
+const [cr, gr] = K.canvas(2048, 64);
+gr.fillStyle = "#c4c8cf"; gr.fillRect(0, 0, 2048, 64);
+for (let i = 0; i <= 160; i++) { const x = 24 + i * 12.5; gr.fillStyle = "#3e57d6"; gr.fillRect(x, 0, 2, i % 10 === 0 ? 34 : i % 5 === 0 ? 24 : 14); }
+const edge = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.09, 0.5), [K.steel(), K.steel(), K.mat("#c4c8cf", { map: K.tex(cr), roughness: 0.3, metalness: 0.7 }), K.steel(), K.steel(), K.steel()]);
+edge.position.set(0, 0.03, 0.25); edge.castShadow = true; card.add(edge);
+card.position.y = 0.09;
+scene.add(card);
+const zOf = (py) => (py / CH - 0.5) * SD;
+
+function renderAt(t) {
+  S.tick(t);
+  // the card steps down a line at a time (0.2-2.3), then keeps creeping toward the foot of the leaf
+  const steps = RY.length, u = clamp((t - 0.2) / 2.1) * steps;
+  const i = Math.min(steps - 1, Math.floor(u)), f = ease(clamp((u - i) / 0.7));
+  const from = i === 0 ? 240 : RY[i - 1] + 50, to = RY[i] + 50;
+  let py = t < 0.2 ? 240 : from + (to - from) * f;
+  if (t > 2.3) py = RY[steps - 1] + 50 + 140 * ease((t - 2.3) / 6.2);
+  card.position.set(0.1 * Math.sin(t * 0.7), 0.09, zOf(py));
+  card.rotation.y = 0.012 * Math.sin(t * 0.5);
+  // camera: rolls level as it settles over the leaf, then keeps easing in
+  const p = ease(t / 2.4), d = t / 8.5;
+  camera.position.set(-0.2, 21.5 - 1.2 * p - 0.8 * d, 6.9 - 0.3 * d);
+  camera.lookAt(-0.2, 0, 0.3 - 0.1 * d);
+  camera.rotateZ(-0.2 * (1 - p) + 0.012 * d);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

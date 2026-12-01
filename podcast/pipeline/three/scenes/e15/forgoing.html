@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>forgoing</title>
+<!-- The microfilm reader: the reel runs page after page through the hood and stops on one heading. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, fonts, room, box, cyl, steel, canvasTex, motes, greek, words, wrap, ease, easeOut, clamp, rnd, ready,
+  DISP, MONO, ORANGE, GREEN } from "./_A-kit.js";
+
+async function main() {
+await fonts();
+const { scene, camera, composer, keyL, lamp } = room({ fov: 30, key: [-6, 10, 14], keyI: 2.3, lampAt: [0, 0, 3.2], lampI: 26, env: 0.6, bloom: [0.28, 0.6, 0.8], glow: [0.5, 0.45] });
+
+const SW = 13, SH = 5.6, FW = 1536, FH = 4096, WIN = Math.round(FW * SH / SW), REST = 2700;   // REST: film y at the centre of the window when it stops
+const LIGHT = "#dfeee3";
+const film = canvasTex(FW, FH, (g, w, h) => {
+  g.fillStyle = "#0a120e"; g.fillRect(0, 0, w, h);
+  const page = (y0, ph, seed) => {            // an ordinary page of the paper: two columns nobody stops on
+    g.strokeStyle = "rgba(223,238,227,.22)"; g.lineWidth = 2; g.strokeRect(70, y0, w - 140, ph);
+    g.fillStyle = "rgba(223,238,227,.5)"; g.fillRect(120, y0 + 60, 520 + 300 * rnd(seed, 1), 30);
+    const rows = Math.floor((ph - 170) / 30);
+    greek(g, 120, y0 + 130, 610, rows, 30, seed, "rgba(223,238,227,.3)", 0.36);
+    greek(g, 806, y0 + 130, 610, rows, 30, seed + 9, "rgba(223,238,227,.3)", 0.36);
+  };
+  page(40, 760, 1); page(860, 700, 2); page(1620, 640, 3); page(3160, 880, 5);
+  // the page it stops on
+  const top = REST - WIN / 2;
+  g.strokeStyle = "rgba(223,238,227,.22)"; g.lineWidth = 2; g.strokeRect(70, top - 60, w - 140, WIN + 120);
+  words(g, "LIBRA WHITE PAPER V2.0 · APRIL 2020 · THE THIRD OF FOUR CHANGES", 120, top + 76, { font: `500 33px ${MONO}`, col: GREEN, ls: 1.2 });
+  g.fillStyle = "rgba(87,217,138,.5)"; g.fillRect(120, top + 112, w - 240, 2);
+  g.fillStyle = ORANGE; [0, 1].forEach((q) => { const qx = 138 + q * 58, qy = top + 232, r = 21; g.beginPath(); g.arc(qx, qy, r, 0, 7); g.fill(); g.beginPath(); g.moveTo(qx - r, qy); g.quadraticCurveTo(qx - r, qy - 58, qx + r * 1.15, qy - 72); g.lineTo(qx + r * 1.15, qy - 56); g.quadraticCurveTo(qx + 2, qy - 44, qx + r * 0.6, qy - 8); g.closePath(); g.fill(); });
+  const hot = new Set(["forgoing"]);
+  ["Forgoing the future", "transition to a", "permissionless system."].forEach((s, i) =>
+    words(g, s, 250, top + 218 + i * 118, { font: `100px ${DISP}`, col: LIGHT, hot, hotCol: ORANGE }));
+  greek(g, 250, top + 556, 1150, 3, 30, 14, "rgba(223,238,227,.28)", 0.36);
+});
+film.wrapT = THREE.ClampToEdgeWrapping; film.repeat.set(1, WIN / FH);
+const screenMat = new THREE.MeshBasicMaterial({ map: film });
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), screenMat); scene.add(screen);
+
+// the reading hairline on the glass
+const hair = new THREE.Mesh(new THREE.PlaneGeometry(SW, 0.02), new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.55 }));
+hair.position.set(0, -2.62, 0.02); scene.add(hair);
+// the hood
+const st = steel("#46504a", 0.45, 0.6), dk = steel("#151816", 0.7, 0.3);
+scene.add(box(SW + 2.4, 1.3, 1.9, st, 0, SH / 2 + 0.65, 0.6), box(SW + 2.4, 1.0, 1.9, st, 0, -SH / 2 - 0.5, 0.6),
+  box(1.2, SH + 2.3, 1.9, st, -SW / 2 - 0.6, 0.15, 0.6), box(1.2, SH + 2.3, 1.9, st, SW / 2 + 0.6, 0.15, 0.6),
+  box(SW + 0.1, SH + 0.1, 0.2, dk, 0, 0, -0.12), box(SW + 4.6, 2.6, 7.5, steel("#1d211f", 0.6), 0, -SH / 2 - 2.3, 1.6));
+const knob = new THREE.Group(); knob.position.set(SW / 2 + 1.25, -1.2, 1.0); scene.add(knob);
+knob.add(cyl(0.55, 0.55, 0.5, steel("#59615b", 0.3, 0.8), 0, 0, 0, 20), box(0.12, 0.52, 0.9, steel("#8d958f", 0.3, 0.8), 0, 0, 0));
+knob.children.forEach((c) => { c.rotation.z = Math.PI / 2; });
+const dust = motes(scene, 140, [18, 7, 6], -3, 0.035);
+
+function renderAt(t) {
+  const run = easeOut((t - 0.1) / 1.75);
+  const y = 380 + (REST - 380) * run + 9 * Math.exp(-3 * Math.max(t - 1.85, 0)) * Math.sin((t - 1.85) * 9) * (t > 1.85 ? 1 : 0) + 3.5 * Math.sin(t * 0.7) + 1.2 * Math.sin(t * 2.3);
+  film.offset.y = 1 - (y + WIN / 2) / FH;
+  const fl = 0.93 + 0.05 * Math.sin(t * 5.3) * Math.sin(t * 1.7) + 0.02 * Math.sin(t * 11);
+  screenMat.color.setScalar(fl);
+  lamp.intensity = 26 * fl;
+  hair.material.opacity = 0.35 + 0.2 * Math.sin(t * 1.3);
+  knob.rotation.x = -y * 0.012;
+  const k = ease(t / 8.5);
+  camera.position.set(-1.9 + 2.7 * k, 0.9 - 0.7 * k, 22.6 - 5.0 * k);
+  camera.lookAt(0.1 * k, 0, 0);
+  dust(t);
+  composer.render();
+}
+ready(renderAt);
+}
+main().catch((e) => { console.error(String((e && e.stack) || e)); window.renderAt = () => {}; window.ready = true; });
+</script>
+</body>
+</html>

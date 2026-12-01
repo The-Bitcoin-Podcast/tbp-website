@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>reading-2017</title>
+<!-- Macro on a meter's register: one big number drum rolls over to the reading while the fine wheel beside it
+     keeps turning. The camera comes round from the side of the faceplate to square on. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, rnd, ready, office, plate, board, enamel, drum, drumAngle, rotor, glint, mesh, std, flat, screw,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Previous reading · July 2017 average", value: 6, prefix: "~", suffix: "EH/s",
+  label: "exahashes per second, whole network", note: "mempool.space estimate · 1 exahash = a million trillion guesses" };
+
+const st = office({ lift: 150, key: 2.6 }), { scene, camera, composer } = st;
+const wall = board(60, 30, { tone: "#121615" }); wall.position.set(0, 0, -9); scene.add(wall);
+
+// the register: drum behind a window in the enamel faceplate
+const R = 5, DW = 2.7, ARC = (2 * Math.PI * R) / 10, WY = 0.95, WH = 3.3, WX0 = -2.75, WX1 = 1.35;
+mesh(new THREE.BoxGeometry(0.12, WH, 0.5), std("#050505", 0.8), 0.13, WY, -0.45, scene);       // spacer between the wheels
+mesh(new THREE.PlaneGeometry(6, 5), flat("#020202"), -0.7, WY, -2.6, scene);                       // dark of the case behind
+
+let face = null, digits, fine;
+function build() {
+  digits = drum(R, DW, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], { cell: 300, wpx: Math.round(300 * DW / ARC), scale: 0.86 });
+  digits.position.set(-1.3, WY, -R - 0.22); scene.add(digits);
+  fine = drum(R, 1.0, Array.from({ length: 20 }, (_, i) => (i % 5 ? "" : "–")), { cell: 150, wpx: Math.round(150 * 1.0 / (ARC / 2)), bg: "#2b1505", fg: ORANGE, scale: 0.9 });
+  fine.position.set(0.72, WY, -R - 0.22); scene.add(fine);
+
+  face = plate(14.4, 6.5, (g, w, h, s) => {
+    enamel(g, w, h, { bg: "#0f1312" });
+    const X = (x) => (x + 7.2) * s, Y = (y) => (3.35 - y) * s;       // world -> canvas (plate centre at y = 0.1)
+    g.clearRect(X(WX0), Y(WY + WH / 2), (WX1 - WX0) * s, WH * s);
+    g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillStyle = ORANGE; g.font = `500 ${0.27 * s}px JetBrainsMono`; g.letterSpacing = `${0.016 * s}px`;
+    g.fillText(S.kicker.toUpperCase(), X(-6.6), Y(2.78));
+    g.letterSpacing = "0px";
+    g.fillStyle = PAPER; g.font = `800 ${2.5 * s}px InterTight`; g.textAlign = "right"; g.fillText(S.prefix, X(WX0 - 0.35), Y(WY - 0.75));
+    g.font = `${2.3 * s}px TBPTwelve`; g.textAlign = "left"; g.fillText(S.suffix, X(WX1 + 0.5), Y(WY - 0.83));
+    g.fillStyle = PAPER; g.font = `600 ${0.36 * s}px JetBrainsMono`; g.letterSpacing = `${0.02 * s}px`;
+    g.fillText(S.label.toUpperCase(), X(-6.6), Y(-1.72));
+    g.fillStyle = "#a7a399"; g.font = `500 ${0.265 * s}px JetBrainsMono`; g.letterSpacing = `${0.012 * s}px`;
+    g.fillText(S.note.toUpperCase(), X(-6.6), Y(-2.5));
+    g.letterSpacing = "0px";
+    g.strokeStyle = "rgba(127,209,174,0.5)"; g.lineWidth = 2; g.beginPath(); g.moveTo(X(-6.6), Y(-1.12)); g.lineTo(X(6.6), Y(-1.12)); g.stroke();
+  }, { res: 150, transparent: true });
+  face.material.alphaTest = 0.5; face.material.transparent = false; face.material.depthWrite = true;
+  face.position.set(0, 0.1, 0); scene.add(face);
+}
+// the case that hides the wheels
+const dark = std("#060707", 0.85);
+mesh(new THREE.BoxGeometry(14.4, 0.2, 11), dark, 0, 3.35, -5.5, scene);
+mesh(new THREE.BoxGeometry(14.4, 5, 0.2), dark, 0, 5.85, -0.12, scene);
+for (const x of [-7.2, 7.2]) mesh(new THREE.BoxGeometry(0.2, 6.6, 11), dark, x, 0.1, -5.5, scene);
+// brass bezel round the window
+const brass = std("#8a6a34", 0.35, 0.85);
+for (const [x, y, w, h] of [[(WX0 + WX1) / 2, WY + WH / 2 + 0.07, WX1 - WX0 + 0.28, 0.14], [(WX0 + WX1) / 2, WY - WH / 2 - 0.07, WX1 - WX0 + 0.28, 0.14],
+  [WX0 - 0.07, WY, 0.14, WH], [WX1 + 0.07, WY, 0.14, WH]]) mesh(new THREE.BoxGeometry(w, h, 0.16), brass, x, y, 0.08, scene);
+const gl = glint(2.2, WH, "#cfeee0", 0.16); gl.position.set(0, WY, 0.1); gl.rotation.z = -0.25; scene.add(gl);
+// the rotor disc under the faceplate
+mesh(new THREE.BoxGeometry(14.4, 0.5, 11), dark, 0, -3.4, -5.5, scene);
+const disc = rotor(5.2); disc.position.set(0, -3.75, -0.6); scene.add(disc);
+const lamp = new THREE.PointLight("#ffe7c8", 30, 30, 2); scene.add(lamp);
+
+function renderAt(t) {
+  if (!face) build();
+  const yaw = lerp(-0.62, 0, easeOut(t / 2.3)) + 0.011 * t, d = lerp(12.5, 20, easeOut(t / 2.3)) - 0.06 * t;
+  camera.position.set(Math.sin(yaw) * d, 0.5 - 0.03 * t, Math.cos(yaw) * d);
+  camera.lookAt(0, 0, 0);
+  // roll over to the reading, with a ratchet's little overshoot
+  const p = clamp((t - 0.45) / 1.55), k = S.value * (1 - Math.pow(1 - p, 2.4)) + 0.09 * Math.sin(Math.min(p, 1) * Math.PI) * (p < 1 ? 1 : 0);
+  digits.rotation.x = drumAngle(k, 10);
+  fine.rotation.x = drumAngle(k * 20 + Math.max(0, t - 2) * 2.3, 20);
+  disc.rotation.y = -t * 1.9;
+  gl.position.x = WX0 - 1.2 + ((t * 0.9 + 1.2) % 6.4);
+  gl.material.opacity = 0.14 * clamp(1 - Math.abs(gl.position.x + 0.7) / 3);
+  lamp.position.set(-5 + 1.2 * Math.sin(t * 0.5), 2.5, 5);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>the-method</title>
+<!-- Ep 14 · C · the register: the method is written into the open register by a dip pen while the camera cranes down. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+
+const spec = params({ kicker: "The method", text: "What was said on the show in 2017 and 2018, beside what the registers show today.", hot: ["said", "registers"] });
+await K.fonts();
+const S = K.study({ fov: 30, lamp: [-6, 17, 6], target: [3, 0, -1], lampI: 2.3 });
+const { scene, camera, composer } = S;
+
+const PW = 7, PD = 9.6, CW = 1536, CH = Math.round(CW * PD / PW);
+// left page: old entries in the same columns
+const [cL, gL] = K.canvas(CW, CH);
+K.paper(gL, CW, CH, 3);
+K.rules(gL, 90, CW - 60, 300, CH - 120, 122);
+K.vrule(gL, 330, 220, CH - 110, 0.55); K.vrule(gL, CW - 330, 220, CH - 110, 0.55);
+K.rules(gL, 90, CW - 60, 220, 230, 10, 0.7, 3);
+for (let r = 0; r < 14; r++) {
+  const y = 290 + r * 122 + 122 - 22;
+  K.scribble(gL, 120, y, 150 + 40 * rnd(r, 1), r * 3 + 1, 0.38);
+  K.scribble(gL, 370, y, 520 + 260 * rnd(r, 2), r * 3 + 2, 0.42);
+  K.scribble(gL, CW - 300, y, 160 + 50 * rnd(r, 3), r * 3 + 3, 0.36);
+}
+const tL = K.tex(cL);
+// right page: rules, the kicker as the column head, then the new entry, written live
+const [cR, gR] = K.canvas(CW, CH);
+const [cB, gB] = K.canvas(CW, CH);
+K.paper(gB, CW, CH, 7);
+K.rules(gB, 60, CW - 90, 220, 230, 10, 0.7, 3);
+K.label(gB, spec.kicker.toUpperCase(), 130, 190, "500 46px JetBrainsMono", "#2b3566", "left", 5);
+K.rules(gB, 60, CW - 90, 440, CH - 120, 132);
+K.vrule(gB, 105, 220, CH - 110, 0.55);
+const L = K.layout(gR, spec.text, "700 108px InterTight", CW - 300, 132, spec.hot);
+const tR = K.tex(cR);
+let lastRev = -1, head = { x: 150, y: 410 };
+function paint(rev) {
+  if (rev === lastRev) return; lastRev = rev;
+  gR.drawImage(cB, 0, 0);
+  head = K.drawLayout(gR, L, 150, 410, { reveal: rev });
+  tR.needsUpdate = true;
+}
+paint(0);
+
+const book = K.register({ w: PW, d: PD, texL: tL, texR: tR, thick: 0.95 });
+scene.add(book);
+const lift = 0.32;
+const pageY = (s) => book.top + 0.05 - 0.02 + lift * Math.sin(Math.min(1, s * 2.4) * Math.PI / 2) - 0.03 * s - lift + 0.0;
+const surf = (px, py) => { const s = px / CW; return new THREE.Vector3(s * PW, (0.16 + 0.95 - 0.02) + lift * Math.sin(Math.min(1, s * 2.4) * Math.PI / 2) - 0.03 * s, (py / CH - 0.5) * PD); };
+
+// pen and its inkwell
+const pen = K.dipPen(); scene.add(pen);
+const well = new THREE.Group();
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 1.1, 32), K.mat("#1d2233", { roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.85 }));
+glass.position.y = 0.55; well.add(glass);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.35, 24), K.mat("#1d2233", { roughness: 0.12, metalness: 0.2 }));
+neck.position.y = 1.25; well.add(neck);
+well.position.set(9.6, 0, -2.6); well.traverse((m) => { if (m.isMesh) m.castShadow = true; }); scene.add(well);
+
+const T0 = 0.3, T1 = 2.35;
+function renderAt(t) {
+  S.tick(t);
+  const p = clamp((t - T0) / (T1 - T0));
+  paint(Math.round(L.total * p + (p > 0 ? 0 : 0)) + (p >= 1 ? 400 : 0));
+  // pen: in from the well, writes at the head, then lifts back toward the well
+  const tip = surf(head.x, head.y + 6);
+  const wellTip = new THREE.Vector3(9.6, 1.9, -2.6);
+  const a = ease(t / T0), b = ease((t - T1) / 1.4);
+  const pos = wellTip.clone().lerp(tip, a);
+  pos.y += 0.06 * Math.abs(Math.sin(t * 22)) * (p > 0 && p < 1 ? 1 : 0) + (1 - a) * 0.8;
+  pos.lerp(new THREE.Vector3(9.0, 2.4 + 0.15 * Math.sin(t * 0.9), -1.2 + 0.2 * Math.sin(t * 0.6)), b);
+  pen.position.copy(pos);
+  pen.rotation.set(-0.42 + 0.05 * Math.sin(t * 3), 0, -0.55 + 0.12 * b);
+  // camera: cranes down over the right page, turning a few degrees
+  const k = ease(t / 8.5), ang = -0.1 + 0.16 * k;
+  const tgt = new THREE.Vector3(3.3, 1, -1.0 + 0.25 * k);
+  const r = 8.4 - 1.6 * k, h = 19.5 - 3.4 * k;
+  camera.position.set(tgt.x + Math.sin(ang) * r, h, tgt.z + Math.cos(ang) * r);
+  camera.lookAt(tgt);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

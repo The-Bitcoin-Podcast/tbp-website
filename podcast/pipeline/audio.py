@@ -89,6 +89,8 @@ def tokens(text: str) -> list[str]:
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     text = text.lower().replace("’", "'").replace("—", " ").replace("–", " ")
     text = re.sub(r"(\d),(\d)", r"\1\2", text)
+    # the transcript sometimes writes 767,430 as "767 ,430"
+    text = re.sub(r"(\d) ,(\d{3})\b", r"\1\2", text)
     out = []
     for t in re.findall(r"[a-z0-9']+", text):
         t = t.strip("'")
@@ -101,6 +103,11 @@ def word_tokens(words: list[dict]) -> list[tuple[str, int]]:
     """Flatten Whisper words into (token, word_index) pairs."""
     out = []
     for i, w in enumerate(words):
+        raw = w["word"].strip()
+        # Whisper sometimes splits 767,430 into "767" and ",430": rejoin them so they match the script
+        if re.fullmatch(r",\d{3}[.,;:!?]?", raw) and out and out[-1][0].isdigit():
+            out[-1] = (out[-1][0] + re.sub(r"\D", "", raw), i)
+            continue
         for t in tokens(w["word"]):
             out.append((t, i))
     return out

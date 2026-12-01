@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>joules</title>
+<!-- One statement with a tear-off counterfoil: the body carries the old rating, the stub is torn away along its perforation with the new one. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, easeIn, seg, lerp, ring, ready, fonts, office, aim, sheet, leaf, overlay, INK, OR, PRINT } from "./_B-kit.js";
+
+const spec = { kicker: "Joules per terahash · Bitmain ratings",
+  then: { value: 98, suffix: " J/TH", label: "Antminer S9 · 2016" },
+  now: { value: 9.5, suffix: " J/TH", label: "Antminer S23 Hydro · January 2026 (retail listings)" },
+  note: "S19 Pro, 2020: 29.5 · S21 Pro: 15" };
+await fonts();
+const { scene, camera, composer, spot, key } = office();
+
+const SW = 15.8, SH = 6.3, BW = 10.2, TW = SW - BW, M = 0.46, CX = 0, CY = 1.3;
+const teeth = (P, x) => { for (let y = 0.07; y < SH; y += 0.14) P.hole(x, y, 0.036); };
+
+// the body of the statement
+const body = sheet(BW, SH);
+body.bars(M, 0, BW - M, 1.2, 4).band(spec.kicker, M + 0.35, 0.36, { size: 0.27, h: 0.52 });
+body.line(M + 0.35, 1.2, BW - 0.35, 1.2, PRINT, 0.02);
+body.text(spec.then.label, M + 0.35, 4.32, { weight: 600, size: 0.46 });
+body.line(M + 0.35, 4.72, BW - 0.35, 4.72, "rgba(26,25,23,.5)", 0.012);
+body.text(spec.note, M + 0.35, 5.32, { font: "JetBrainsMono", weight: 500, size: 0.29, color: "#4a4842" });
+body.greek(M + 0.35, 5.68, BW - M - 0.7, 2, 0.24, 9);
+body.feedV(0); teeth(body, BW);
+const bodyM = leaf(body, { cut: true }); bodyM.position.set(CX - SW / 2 + BW / 2, CY, 0.012); scene.add(bodyM);
+const fig1 = overlay(BW - M - 0.5, 2.7); fig1.mesh.position.set(M / 2 + 0.1, SH / 2 - 2.55, 0.004); bodyM.add(fig1.mesh);
+
+// the counterfoil
+const stub = sheet(TW, SH);
+stub.bars(0, 0, TW - M, 1.2, 4).rect(0.4, 0.42, 1.5, 0.3, "rgba(26,25,23,.8)").rect(2.05, 0.42, 0.6, 0.3, "rgba(127,209,174,.95)");
+stub.line(0.4, 1.2, TW - M - 0.3, 1.2, PRINT, 0.02);
+const lab = spec.now.label.split(" · ");
+stub.text(lab[0] + " ·", 0.4, 4.32, { weight: 600, size: 0.4, maxW: TW - M - 0.7 });
+stub.text(lab[1], 0.4, 4.84, { weight: 600, size: 0.4, maxW: TW - M - 0.7 });
+stub.greek(0.4, 5.5, TW - M - 0.7, 3, 0.24, 4);
+stub.feedV(TW - M, 0, SH, { inner: "left" }); teeth(stub, 0);
+// the stub hangs from the foot of the perforation, so it can open like a hinge before it lets go
+const stubG = new THREE.Group(); stubG.position.set(CX - SW / 2 + BW, CY - SH / 2, 0.012); scene.add(stubG);
+const stubM = leaf(stub, { cut: true }); stubM.position.set(TW / 2, SH / 2, 0); stubG.add(stubM);
+const fig2 = overlay(TW - M - 0.3, 2.2); fig2.mesh.position.set(-M / 2 + 0.05, SH / 2 - 2.6, 0.004); stubM.add(fig2.mesh);
+
+let s1 = "", s2 = "";
+function figure(o, str, suffix, size, sfx) {
+  o.P.clear();
+  const r = o.P.text(str, 0.1, o.P.h - 0.35, { font: "TBPTwelve", weight: 400, size });
+  o.P.text(suffix.trim(), 0.1 + r.w + size * 0.16, o.P.h - 0.35, { font: "TBPTwelve", weight: 400, size: sfx, color: "#3a3833" });
+  o.refresh();
+}
+
+function renderAt(t) {
+  // the old rating is rung up on the body; as the stub tears away its own figure runs down to the new one
+  const a = String(Math.round(spec.then.value * easeOut(seg(t, 0.25, 1.15))));
+  if (a !== s1) { s1 = a; figure(fig1, a, spec.then.suffix, 2.5, 1.0); }
+  const v = lerp(spec.then.value, spec.now.value, ease(seg(t, 1.15, 2.2)));
+  const b = v > 30 ? String(Math.round(v)) : v.toFixed(1);
+  if (b !== s2) { s2 = b; figure(fig2, b, spec.now.suffix, 1.5, 0.62); }
+
+  const open = ease(seg(t, 1.1, 1.7)), go = easeOut(seg(t, 1.65, 2.5)), d = Math.max(t - 1.65, 0);
+  stubG.rotation.z = -0.075 * open + 0.03 * go - ring(t, 1.7, 0.012, 20, 5) - 0.0016 * d;
+  stubG.position.x = CX - SW / 2 + BW + 0.5 * go + 0.012 * d;
+  stubG.position.y = CY - SH / 2 - 0.42 * go - 0.008 * d;
+  stubG.position.z = 0.012 + 0.5 * Math.sin(Math.PI * seg(t, 1.55, 2.6));
+
+  const p = ease(seg(t, 0.2, 1.9)), q = t / 8.5;
+  aim(camera, lerp(-2.6, 0.1, p), lerp(1.2, 0, p) + 0.1 * q, lerp(13.4, 20.9, p) - 0.5 * q, lerp(-2.6, 0.1, p), lerp(1.2, 0, p), 0, lerp(-0.05, 0.004, p) + 0.022 * q);
+  spot.intensity = key * (0.55 + 0.45 * easeOut(seg(t, 0, 1.2)));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

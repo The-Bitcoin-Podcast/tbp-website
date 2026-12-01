@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>underground</title>
+<!-- A dark meter cupboard and an inspector's torch. The beam reads the sentence stencilled on the boards, then finds
+     the meter with its cover ajar, the cut seal swinging, and the cable that drops through a lit gap in the floor. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, rnd, ready, office, canvas, rotor, mesh, std, flat, wrap, drawLines,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const S = { kicker: "Cambridge Judge Business School · May 17, 2022",
+  text: "“This strongly suggests that significant underground mining activity has formed in the country.”", hot: ["underground"] };
+
+const st = office({ lift: 150, key: 0.12, hemi: 0.1, env: 0.06 }), { scene, camera, composer } = st;
+st.rim.intensity = 6;
+const WW = 30, WH = 15, RES = 100, FY = -3.05;
+const mat = new THREE.ShaderMaterial({
+  uniforms: { boards: { value: null }, words: { value: null }, uC: { value: new THREE.Vector2() }, uR: { value: 2 }, uAmbB: { value: 0.1 }, uAmbT: { value: 0 },
+    uG: { value: new THREE.Vector2(4.3, FY) }, uGlow: { value: 0 } },
+  vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform sampler2D boards, words; uniform vec2 uC, uG; uniform float uR, uAmbB, uAmbT, uGlow; varying vec2 vUv; varying vec3 vW;
+    void main(){
+      vec3 b = texture2D(boards, vUv).rgb; vec4 w = texture2D(words, vUv);
+      float d = distance(vW.xy, uC); float spot = exp(-d*d/(uR*uR)) + 0.35*exp(-d*d/(uR*uR*6.0));
+      vec3 warm = vec3(1.0, 0.93, 0.82);
+      float gd = distance(vW.xy * vec2(1.0, 1.6), uG * vec2(1.0, 1.6)); float glow = uGlow * exp(-gd*gd/5.0);
+      vec3 col = b * (uAmbB + spot * 1.5) * warm + b * vec3(1.0, 0.5, 0.12) * glow * 2.2;
+      vec3 tc = w.rgb * (uAmbT + spot * 0.75) * warm;
+      gl_FragColor = vec4(mix(col, tc, w.a), 1.0);
+    }`,
+});
+const wallMesh = mesh(new THREE.PlaneGeometry(WW, WH), mat, 0, 0, 0, scene);
+let built = false, hotPos = new THREE.Vector2(-2, 0);
+function build() {
+  built = true;
+  const b = canvas(WW * RES / 2, WH * RES / 2), g = b.g;
+  g.fillStyle = "#3b4440"; g.fillRect(0, 0, b.w, b.h);
+  for (let i = 0; i < 1600; i++) { g.fillStyle = rnd(i, 3) > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.16)"; g.fillRect(rnd(i, 1) * b.w, rnd(i, 2) * b.h, 1.5, 30 + rnd(i, 4) * 200); }
+  for (let x = 0; x < b.w; x += 115) { g.fillStyle = "rgba(0,0,0,0.7)"; g.fillRect(x, 0, 3, b.h); g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(x + 3, 0, 2, b.h); }
+  const w = canvas(WW * RES, WH * RES), h = w.g, X = (x) => (x + WW / 2) * RES, Y = (y) => (WH / 2 - y) * RES;
+  h.textBaseline = "alphabetic"; h.textAlign = "left";
+  h.fillStyle = ORANGE; h.font = "500 27px JetBrainsMono"; h.letterSpacing = "1.6px"; h.fillText(S.kicker.toUpperCase(), X(-8.4), Y(2.82));
+  h.letterSpacing = "0px";
+  const f = "800 76px InterTight", lines = wrap(h, S.text, 1060, f, { hot: S.hot });
+  drawLines(h, lines, X(-8.4), Y(1.62), 96, f, { color: "#f1eee6" });
+  lines.forEach((L, li) => L.words.forEach((wd) => { if (wd.hot) hotPos.set(-8.4 + (wd.x + wd.ww / 2) / RES, 1.62 - li * 0.96 + 0.25); }));
+  mat.uniforms.boards.value = b.tex; mat.uniforms.words.value = w.tex;
+}
+// floor with the gap
+const floor = mesh(new THREE.PlaneGeometry(WW, 12), std("#1d2220", 0.9), 0, FY, 6, scene); floor.rotation.x = -Math.PI / 2;
+const gap = mesh(new THREE.PlaneGeometry(1.7, 0.42), new THREE.MeshBasicMaterial({ color: ORANGE }), 4.3, FY + 0.01, 0.42, scene); gap.rotation.x = -Math.PI / 2;
+const under = new THREE.PointLight(ORANGE, 0, 9, 2); under.position.set(4.3, FY + 0.5, 0.9); scene.add(under);
+// the meter
+const M = new THREE.Group(); M.position.set(5.75, 0.55, 0); scene.add(M);
+const bake = std("#2a2420", 0.45, 0.1), brass = std("#8a6a34", 0.35, 0.85);
+mesh(new RoundedBoxGeometry(3.7, 5.0, 0.5, 4, 0.16), bake, 0, -0.2, 0.25, M);
+mesh(new RoundedBoxGeometry(3.2, 2.0, 1.3, 4, 0.14), bake, 0, 1.15, 0.9, M);
+mesh(new RoundedBoxGeometry(3.2, 1.05, 1.3, 4, 0.14), bake, 0, -2.1, 0.9, M);
+mesh(new THREE.PlaneGeometry(2.3, 0.9), std("#b8b3a4", 0.4), 0, 1.25, 1.56, M);
+const disc = rotor(1.3); disc.position.set(0, -0.82, 0.95); M.add(disc);
+const cover = new THREE.Group(); cover.position.set(-1.78, 0, 1.55); cover.rotation.y = -0.42; M.add(cover);
+for (const [x, y, w, h] of [[1.78, 2.3, 3.7, 0.16], [1.78, -1.45, 3.7, 0.16], [0.06, 0.42, 0.16, 3.9], [3.5, 0.42, 0.16, 3.9]]) mesh(new THREE.BoxGeometry(w, h, 0.5), bake, x, y, 0.2, cover);
+mesh(new THREE.PlaneGeometry(3.4, 3.7), new THREE.MeshStandardMaterial({ color: "#dff5ea", transparent: true, opacity: 0.09, roughness: 0.05, metalness: 0.9, depthWrite: false }), 1.78, 0.42, 0.42, cover);
+// the seal: a stub of wire on the case, the rest swinging from the cover with the lead still on it
+mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), std("#c9c3b2", 0.4, 0.8), 1.7, -1.9, 1.6, M).rotation.z = 0.5;
+const seal = new THREE.Group(); seal.position.set(3.5, -1.45, 0.48); cover.add(seal);
+mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.9, 6), std("#c9c3b2", 0.4, 0.8), 0, -0.45, 0, seal);
+mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 22), std("#8a8c8d", 0.55, 0.5), 0, -1.0, 0, seal).rotation.x = Math.PI / 2;
+// the cable that leaves by the floor
+const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(5.0, -2.0, 0.9), new THREE.Vector3(4.7, -2.45, 0.75), new THREE.Vector3(4.4, -2.9, 0.5), new THREE.Vector3(4.3, -3.6, 0.42)]);
+mesh(new THREE.TubeGeometry(curve, 30, 0.1, 10), std("#16130f", 0.5, 0.2), 0, 0, 0, scene);
+const torch = new THREE.PointLight("#ffe9cf", 0, 16, 1.6); scene.add(torch);
+
+const K = [[0, -9.6, 3.6], [0.55, -6.2, 2.7], [1.0, -1.2, 1.9], [1.45, -6.0, 0.9], [1.9, -1.0, 0.2], [2.4, -5.0, -0.7], [3.0, -1.0, -0.4], [4.0, 5.5, 1.2], [5.0, 7.2, -1.3], [6.2, 4.4, -2.7], [7.4, 0, 0], [8.6, 0, 0]];
+function beam(t) {
+  K[10][1] = hotPos.x; K[10][2] = hotPos.y; K[11][1] = hotPos.x + 0.5; K[11][2] = hotPos.y - 0.1;
+  let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+  const p = ease((t - K[i][0]) / (K[i + 1][0] - K[i][0]));
+  return [lerp(K[i][1], K[i + 1][1], p) + 0.12 * Math.sin(t * 3.1), lerp(K[i][2], K[i + 1][2], p) + 0.1 * Math.sin(t * 2.3 + 1)];
+}
+function renderAt(t) {
+  if (!built) build();
+  const [bx, by] = beam(t), u = mat.uniforms;
+  u.uC.value.set(bx, by); u.uR.value = 2.1 + 0.5 * ease(t / 2.5);
+  u.uAmbB.value = 0.08 + 0.16 * ease((t - 0.8) / 1.8); u.uAmbT.value = 0.92 * ease((t - 0.7) / 1.6);
+  const pulse = 0.75 + 0.25 * Math.sin(t * 2.4) + 0.06 * Math.sin(t * 11);
+  u.uGlow.value = pulse * (0.55 + 0.45 * ease((t - 4.5) / 1.5)); under.intensity = 26 * pulse; gap.material.color.set(ORANGE).multiplyScalar(1.1 + 0.9 * pulse);
+  torch.position.set(bx, by, 4.2); torch.intensity = 55;
+  seal.rotation.z = 0.55 * Math.exp(-0.28 * t) * Math.cos(2.7 * t) + 0.07 * Math.sin(1.2 * t);
+  disc.rotation.y = -0.03 * t;
+  camera.position.set(-0.1 - 0.012 * t, 0.3 - 0.03 * t, 21.6 - 0.17 * t);
+  camera.lookAt(-0.1 - 0.012 * t, 0.05 - 0.035 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

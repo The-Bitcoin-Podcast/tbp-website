@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>prysm</title>
+<!-- Ep 11 / E: a twelve-coach train running through the night, followed from directly above. Three coaches in a
+     block lose their lights; the measure beside the train drops with them and stops short of the two-thirds mark.
+     The train keeps rolling. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { top: 96px; }
+  #num { top: 128px; font: 230px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #num b { color: #f7931a; font-weight: 400; font-size: 150px; }
+  #label { top: 352px; font: 46px/1.1 TBPTwelve; color: #ffe9b0; }
+  #note { top: 408px; width: 560px; font: 500 26px/1.4 JetBrainsMono; letter-spacing: .04em; color: #9b978d; text-transform: uppercase; }
+  .tag { font-size: 26px; color: #ffe9b0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div class="ov" id="label"></div>
+<div class="ov" id="note"></div>
+<div class="tag" id="tag"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, pin, ready } from "../stage.js";
+import { night, ground, makeTrack, run, topCoach, glow, IVORY, ORANGE, RED, V } from "./_e-kit.js";
+
+const spec = params({ kicker: "Service disruption · December 4, 2025 · hours after Fusaka", value: 75, prefix: "", suffix: "%", decimals: 0,
+  label: "participation at the low point", note: "A bug in the Prysm client. Finality needs two-thirds. It held.", seed: 6 });
+const { scene, camera, composer } = night({ fov: 30, horizon: 0.01, glowA: 0, stars: 0, fog: [220, 420], amb: 1.5, bloom: [0.4, 0.5, 0.75] });
+const moon = new THREE.DirectionalLight("#aab6d6", 1.0); moon.position.set(-20, 40, 12); scene.add(moon);
+ground(scene, { size: 1400, rep: 170, col: "#1b1915" });
+const SPEED = 6.5, X0 = -120, XL = 420;
+for (const z of [-11, -5.5, 0, 5.5, 11]) makeTrack(scene, run((u) => [X0 + XL * u, z], 8), { headOp: z ? 0.28 : 0.6 });
+for (let i = 0; i < 16; i++) { const l = glow(IVORY, 5, 0.7); l.position.set(X0 + 20 + i * 27 + rnd(i, 3) * 8, 1, (i % 2 ? 1 : -1) * (15.5 + rnd(i, 4) * 4)); scene.add(l); }
+
+// the train: twelve coaches behind a locomotive, nose toward +x
+const N = 12, PITCH = 9.3, train = new THREE.Group(); scene.add(train);
+const coaches = Array.from({ length: N }, (_, i) => { const c = topCoach({ len: 8.5 }); c.position.x = -i * PITCH - PITCH / 2; train.add(c); return c; });
+const loco = topCoach({ len: 8.5, col: "#6b3d0e", spill: 0.01 }); loco.position.x = PITCH / 2; loco.userData.lit(1); train.add(loco);
+const head = glow(IVORY, 9, 1); head.position.set(PITCH + 1, 2, 0); train.add(head);
+const beam = new THREE.Mesh(new THREE.PlaneGeometry(26, 6), new THREE.MeshBasicMaterial({ color: IVORY, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+beam.rotation.x = -Math.PI / 2; beam.position.set(PITCH + 13, 0.36, 0); train.add(beam);
+const DARK = [5, 6, 7], reds = DARK.map((i) => { const s = glow(RED, 3.2, 0); s.position.set(-i * PITCH - PITCH / 2, 4, 0); train.add(s); return s; });
+// the measure laid alongside: its lit length is the share of the train still running; a tick at two-thirds
+const TL = N * PITCH, MZ = -4.6;
+const flat = (w, d, c, op = 1) => { const g = new THREE.PlaneGeometry(w, d); g.translate(w / 2, 0, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op })); m.rotation.x = -Math.PI / 2; train.add(m); return m; };
+const rail = flat(TL, 0.22, "#6a655a", 0.6); rail.position.set(-TL, 0.4, MZ);
+const fill = flat(1, 0.7, IVORY); fill.position.set(-TL, 0.42, MZ);
+const tick = flat(0.5, 3.4, ORANGE); tick.position.set(-TL + TL * 2 / 3 - 0.25, 0.44, MZ);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+$("tag").textContent = (spec.note.match(/two-thirds/i) || [""])[0];
+const TH = 0.2, up = V(Math.sin(TH), 0, -Math.cos(TH)), OFF = [0.95, 1.3, 1.65];
+
+function renderAt(t) {
+  const tx = SPEED * t + 40;
+  train.position.x = tx;
+  let lost = 0;
+  coaches.forEach((c, i) => {
+    const d = DARK.indexOf(i); let k = 1;
+    if (d >= 0) { const u = t - OFF[d]; k = u < 0 ? 1 : u < 0.3 ? [0.3, 0.9, 0.15, 0.7, 0.05][Math.floor(u / 0.06)] : 0.03; lost += ease(u / 0.3); reds[d].material.opacity = u > 0.3 ? 0.55 + 0.35 * Math.sin(t * 5 + d) : 0; }
+    c.userData.lit(k * (0.94 + 0.06 * Math.sin(t * 9 + i * 1.3)));
+  });
+  const share = 1 - lost / N;
+  fill.scale.x = TL * share;
+  head.scale.setScalar(8.5 + 0.8 * Math.sin(t * 6.3) * Math.sin(t * 1.9));
+  const cx = tx - TL / 2 + 4, H = 133 - 0.5 * t;
+  camera.up.copy(up);
+  camera.position.set(cx + up.x * 2.2, H, up.z * 2.2 + 0.01);
+  camera.lookAt(cx + up.x * 2.2, 0, up.z * 2.2);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const v = 100 - (100 - spec.value) * (lost / DARK.length);
+  $("num").innerHTML = `${spec.prefix}${v.toFixed(spec.decimals)}<b>${spec.suffix}</b>`;
+  show($("num"), ease((t - 0.3) / 0.5), 0);
+  show($("label"), ease((t - 1.5) / 0.5), 14);
+  show($("note"), ease((t - 2.0) / 0.5), 14);
+  pin($("tag"), camera, V(tx - TL + TL * 2 / 3, 0, MZ), 0, -62); $("tag").style.opacity = ease((t - 1.9) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

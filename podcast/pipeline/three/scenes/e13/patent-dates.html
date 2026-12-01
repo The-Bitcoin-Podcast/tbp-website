@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Patent dates</title>
+<!-- The wings: two dates chalked on the stage boards inside spike marks, seen from straight above
+     as the camera slowly turns and sinks. Each mark is written in, left to right. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { P, DIST, sx, sy, wings, lights, boardsTex, canvasTex, std, rope, motes, textMesh, place, wipe, loadFonts } from "./_E-kit.js";
+
+const spec = params({ kicker: "When did the Schnorr patent run out?",
+  then: { value: 2008, label: "as told on our shows, 2019 and 2020" }, now: { value: 2010, label: "the reference we checked (February 2010)" },
+  note: "Either way Bitcoin shipped with a different signature: ECDSA." });
+await loadFonts();
+const { scene, camera, composer } = wings({});
+const L = lights(scene, { key: [-4, 5, 15], at: [0, 0.6, 0], keyI: 3.4, angle: 0.64, pen: 1, fill: 0.16, rose: [0, -14, 4], roseI: 0.7 });
+const bt = boardsTex({ planks: 6, seed: 5 }); bt.repeat.set(3.2, 3);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 30), std({ map: bt, roughness: 0.8 })); scene.add(floor);
+
+const CH = "#ebe8e0", DIM = "#b3aea3";
+const fig = (v) => `${v.prefix || ""}${v.value}${v.suffix || ""}`;
+// hand-drawn chalk shapes as planes that wipe in from their left edge
+function chalk(wpx, hpx, draw) {
+  const tex = canvasTex(wpx * 2, hpx * 2, (g) => { g.scale(2, 2); g.lineCap = "round"; g.lineJoin = "round"; draw(g, wpx, hpx);
+    g.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < wpx * hpx / 60; i++) { g.globalAlpha = 0.3 + rnd(i, 7) * 0.5; g.fillRect(rnd(i, 8) * wpx, rnd(i, 9) * hpx, 1 + rnd(i, 10) * 3, 1 + rnd(i, 11) * 1.5); } });
+  const geo = new THREE.PlaneGeometry(wpx / 100, hpx / 100); geo.translate(wpx / 200, 0, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.userData = { pad: 0, bx: 0 }; return m;
+}
+const put = (m, px, py) => { m.position.set(sx(px), sy(py), 0.02); m.userData.bx = sx(px); scene.add(m); return m; };
+const wob = (i, k) => (rnd(i, k) - 0.5) * 5;
+// spike marks: four chalk corners round each date
+const spikes = (col) => chalk(640, 330, (g, w, h) => {
+  g.strokeStyle = col; g.lineWidth = 7;
+  [[14, 14, 1, 1], [w - 14, 14, -1, 1], [14, h - 14, 1, -1], [w - 14, h - 14, -1, -1]].forEach(([x, y, dx, dy], i) => {
+    g.beginPath(); g.moveTo(x + dx * 70 + wob(i, 1), y + wob(i, 2)); g.lineTo(x + wob(i, 3), y + wob(i, 4)); g.lineTo(x + wob(i, 5), y + dy * 70 + wob(i, 6)); g.stroke(); });
+});
+const X1 = 520, X2 = 1400, BASE = 452;
+const k = place(textMesh(spec.kicker.toUpperCase(), { size: 30, fam: "JetBrainsMono", weight: "500", color: P.orange, ls: 1.5, gain: 1.1 }), 190, 142, 0.02); scene.add(k);
+const thenN = place(textMesh(fig(spec.then), { size: 236, color: DIM, chalk: 1 }), X1, BASE, 0.02, "center");
+const nowN = place(textMesh(fig(spec.now), { size: 236, color: P.orange, chalk: 0.8, gain: 1.1 }), X2, BASE, 0.02, "center");
+const thenL = place(textMesh(spec.then.label, { size: 31, fam: "InterTight", weight: "600", color: DIM, chalk: 0.5 }), X1, 566, 0.02, "center");
+const nowL = place(textMesh(spec.now.label, { size: 31, fam: "InterTight", weight: "600", color: CH, chalk: 0.5 }), X2, 566, 0.02, "center");
+const note = place(textMesh(spec.note, { size: 41, fam: "InterTight", weight: "700", color: CH, chalk: 0.5 }), 960, 672, 0.02, "center");
+scene.add(thenN, nowN, thenL, nowL, note);
+const sp1 = put(spikes(DIM), X1 - 320, 372), sp2 = put(spikes(P.orange), X2 - 320, 372);
+const arrow = put(chalk(210, 90, (g, w, h) => { g.strokeStyle = CH; g.lineWidth = 8; g.beginPath(); g.moveTo(8, h / 2 + 3); g.bezierCurveTo(60, h / 2 - 8, 130, h / 2 + 7, w - 14, h / 2);
+  g.stroke(); g.beginPath(); g.moveTo(w - 52, 14); g.lineTo(w - 12, h / 2); g.lineTo(w - 50, h - 12); g.stroke(); }), 855, 372);
+const under = put(chalk(1180, 26, (g, w, h) => { g.strokeStyle = P.orange; g.lineWidth = 5; g.beginPath(); g.moveTo(6, 14); g.bezierCurveTo(w * 0.3, 6, w * 0.7, 20, w - 6, 11); g.stroke(); }), 370, 700);
+
+// shadows of the fly lines crossing the boards, and two lines close to the lens
+const shTex = canvasTex(64, 8, (g) => { const r = g.createLinearGradient(0, 0, 64, 0); r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(0.5, "rgba(0,0,0,0.55)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 8); });
+const shadows = [-7.2, -1.6, 3.9, 8.4].map((x, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5 + 0.2 * i, 40), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false }));
+  m.position.set(x, 0, 0.01); m.rotation.z = 0.25 + 0.05 * i; m.userData.x = x; scene.add(m); return m; });
+const near = [[-4.75, 11.5], [4.6, 12.6]].map(([x, z], i) => { const r = rope(14, { r: 0.09, tint: "#3a2c2c" }); r.position.set(x, 7, z); r.userData.x = x; scene.add(r); return r; });
+const dustM = motes(scene, { n: 320, box: [18, 10, 8], center: [0, 0, 6], opacity: 0.5, speed: 2.5, color: "#f0e8e0" });
+
+function renderAt(t) {
+  const roll = -0.07 + 0.0145 * t;
+  camera.position.set(0.25 * Math.sin(t * 0.3), 0.1 * Math.cos(t * 0.25), DIST * (1.1 - 0.011 * t));
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0); camera.lookAt(0, 0, 0);
+  k.material.opacity = ease((t - 0.1) / 0.5);
+  wipe(sp1, ease((t - 0.2) / 0.35)); wipe(thenN, ease((t - 0.35) / 0.6)); wipe(thenL, ease((t - 0.85) / 0.45));
+  wipe(arrow, ease((t - 1.15) / 0.3));
+  wipe(sp2, ease((t - 1.3) / 0.35)); wipe(nowN, ease((t - 1.45) / 0.6)); wipe(nowL, ease((t - 1.95) / 0.45));
+  wipe(note, ease((t - 2.2) / 0.6)); wipe(under, ease((t - 2.8) / 0.5));
+  shadows.forEach((m, i) => { m.position.x = m.userData.x + 1.0 * Math.sin(t * 0.5 + i * 1.9); m.rotation.z = 0.25 + 0.05 * i + 0.02 * Math.sin(t * 0.4 + i); });
+  near.forEach((r, i) => { r.position.x = r.userData.x + 0.12 * Math.sin(t * 0.6 + i * 2.2); r.rotation.z = 0.02 * Math.sin(t * 0.6 + i * 2.2); });
+  L.spot.target.position.set(2.2 * Math.sin(t * 0.55), 0.6 + 0.5 * Math.cos(t * 0.4), 0); L.spot.intensity = 3.4 + 0.25 * Math.sin(t * 1.3);
+  dustM.update(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

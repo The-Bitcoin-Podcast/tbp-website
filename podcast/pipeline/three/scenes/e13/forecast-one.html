@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Forecast 1: the programme opens</title>
+<!-- A programme held in the stalls, the footlights far off. Its cover carries the forecast; it opens to the
+     two facing pages, 12 months against 13, and an errata slip slides out at the foot with the verdict. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, glide, mix, flicker, sheet, leaf, put, para, rule, star, widthOf, spot, glow, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "Forecast 1: “It may be over a year”",
+  then: { value: 12, suffix: " months", label: "the forecast, October 2020: more than this" },
+  now: { value: 13, suffix: " months", label: "merge to activation, Oct 15, 2020 to Nov 14, 2021" },
+  note: "Held. From Maxwell's pledge: 3 years, 9 months, 22 days." });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, rose: 0.2, shadows: true });
+
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.5));
+const key = spot(scene, { at: [-3, 9, 12], to: [0, 0, 0], color: "#ffdcb4", power: 3.5, angle: 0.5, soft: 0.9, shadow: true });
+spot(scene, { at: [0, 3, -14], to: [0, 0, 0], color: K.rose, power: 2.0, angle: 0.6, soft: 1 });
+// the stage, far away: a row of footlights and their haze
+const foots = [];
+for (let i = 0; i < 17; i++) { const s = glow(i % 4 === 1 ? K.orange : K.rose, 1.5 + rnd(i, 1), 0.34); s.position.set((i - 8) * 2.5, 5.6 + 0.25 * Math.sin(i * 1.3), -16); scene.add(s); foots.push(s); }
+const haze = glow(K.rose, 46, 0.11); haze.position.set(0, 7.5, -17); haze.scale.set(60, 12, 1); scene.add(haze);
+const dustAt = motes(scene, 170, [0, 1.5, 3, 20, 10, 9], { opacity: 0.35 });
+
+const PW = 4.5, PH = 4.2, PX = 300, CW = PW * PX, CH = PH * PX;
+const fig = (o) => `${o.prefix || ""}${o.value}`;
+function page(side, o, color, shadow) {
+  return sheet(CW, CH, (g, w, h) => {
+    g.strokeStyle = K.ink; g.lineWidth = 5; g.strokeRect(46, 46, w - 92, h - 92);
+    if (side === "L") put(g, spec.kicker.toUpperCase(), w / 2, 138, { fam: F.m, px: 54, align: "center", maxW: w - 190, track: 2, color: K.ink });
+    else { star(g, w / 2 - 130, 118, 24, K.rose); star(g, w / 2, 118, 30, K.orange); star(g, w / 2 + 130, 118, 24, K.rose); }
+    rule(g, 100, 172, w - 200, K.ink, 7);
+    if (shadow) put(g, fig(o), w / 2 + 9, 659, { px: 560, align: "center", color: K.ink });
+    put(g, fig(o), w / 2, 650, { px: 560, align: "center", color });
+    put(g, (o.suffix || "").trim(), w / 2, 838, { px: 176, align: "center", color: K.ink, track: 10 });
+    rule(g, 220, 876, w - 440, K.ink, 6);
+    para(g, o.label, w / 2, 968, w - 450, { px: 61, wt: 700, align: "center", color: "#1b1814", lh: 1.2 });
+    const gr = g.createLinearGradient(side === "L" ? w : 0, 0, side === "L" ? w - 150 : 150, 0);   // the gutter
+    gr.addColorStop(0, "rgba(40,26,8,0.42)"); gr.addColorStop(1, "rgba(40,26,8,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  }, { seed: side === "L" ? 21 : 23 });
+}
+const [k1, k2] = (() => { const i = spec.kicker.indexOf(": "); return i < 0 ? ["", spec.kicker] : [spec.kicker.slice(0, i + 1), spec.kicker.slice(i + 2)]; })();
+const coverC = sheet(CW, CH, (g, w, h) => {
+  g.strokeStyle = K.paper; g.lineWidth = 8; g.strokeRect(50, 50, w - 100, h - 100);
+  g.strokeStyle = K.rose; g.lineWidth = 3; g.strokeRect(72, 72, w - 144, h - 144);
+  put(g, k1, w / 2, 300, { px: 190, align: "center", color: K.orange, maxW: w - 260 });
+  g.fillStyle = K.paper; g.fillRect(200, 350, w - 400, 8);
+  para(g, k2, w / 2, 560, w - 240, { fam: F.s, wt: 800, px: 150, align: "center", color: K.paper, lh: 1.1 });
+  star(g, w / 2, h - 210, 62, K.orange); star(g, w / 2 - 170, h - 210, 30, K.rose); star(g, w / 2 + 170, h - 210, 30, K.rose);
+}, { stock: "#141211", seed: 27 });
+
+const book = new THREE.Group(); book.rotation.x = -0.36; scene.add(book);
+for (let i = 0; i < 3; i++) {   // the leaves beneath, a little fanned
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.03 * (i + 1), PH + 0.04 * (i + 1)), new THREE.MeshStandardMaterial({ color: "#cfc7b6", roughness: 1 }));
+  under.position.set(PW / 2 + 0.015 * (i + 1), -0.015 * (i + 1), -0.05 - 0.02 * i); under.receiveShadow = true; book.add(under);
+}
+const right = leaf(page("R", spec.now, K.orange, true), PW, { shadow: true }); right.position.set(PW / 2, 0, 0); book.add(right);
+const hinge = new THREE.Group(); book.add(hinge);
+const front = leaf(coverC, PW, { shadow: true }); front.position.set(PW / 2, 0, 0.03); hinge.add(front);
+const inside = leaf(page("L", spec.then, "#2a2622", false), PW, { shadow: true }); inside.position.set(PW / 2, 0, 0.02); inside.rotation.y = Math.PI; hinge.add(inside);
+
+// the errata slip
+const [n1, n2] = (() => { const i = spec.note.indexOf(". "); return i < 0 ? [spec.note, ""] : [spec.note.slice(0, i + 1), spec.note.slice(i + 2)]; })();
+const slipC = sheet(2460, 230, (g, w, h) => {
+  const a = widthOf(g, n1, F.d, 150), b = widthOf(g, n2, F.s, 92, 700), gap = 46, k = Math.min(1, (w - 150) / (a + gap + b));
+  const x0 = (w - (a + gap + b) * k) / 2;
+  put(g, n1, x0, h / 2 + 8, { px: 150 * k, color: K.orange, base: "middle" });
+  put(g, n2, x0 + (a + gap) * k, h / 2 + 4, { fam: F.s, wt: 700, px: 92 * k, color: K.paper, base: "middle" });
+  g.strokeStyle = K.rose; g.lineWidth = 3; g.strokeRect(16, 16, w - 32, h - 32);
+}, { stock: "#181615", seed: 29 });
+const slip = leaf(slipC, 8.2, { shadow: true }); book.add(slip);
+
+function renderAt(t) {
+  const p = glide(t), open = ease((t - 0.75) / 1.35);
+  camera.position.set(mix(2.9, -0.3, p), mix(1.5, 0.5, p), mix(17.8, 14.1, p));
+  camera.lookAt(mix(2.25, 0, ease(t / 2.2)) + 0.1 * Math.sin(t * 0.4), 0.02, 0);
+  hinge.rotation.y = -Math.PI * open + 0.03 * Math.sin(t * 1.1) * open;
+  book.rotation.z = 0.012 * Math.sin(t * 0.7); book.position.y = 0.3 + 0.04 * Math.sin(t * 0.9);
+  const s = easeOut((t - 2.15) / 0.7);
+  slip.position.set(0.05, -PH / 2 + 0.42 - 0.75 * s, -0.03); slip.rotation.z = -0.01 * s; slip.visible = t >= 2.05;
+  key.intensity = 3.5 * flicker(t, 11);
+  foots.forEach((f, i) => { f.material.opacity = 0.34 * flicker(t * 1.4, i * 2.3); });
+  haze.material.opacity = 0.11 * flicker(t, 3);
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

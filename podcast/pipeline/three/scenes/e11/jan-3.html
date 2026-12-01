@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>jan-3</title>
+<!-- A flip-disc board: a wave of turning discs leaves the first printed time standing. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { fonts, night, rig, box, rod, steel, lights, bokeh, motes, plate, at, dots, lerp, IVORY, ORANGE, PAPER, MONO, SANS } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.7, -0.1, 0.13], vault: [0.4, 0.52], bloom: [0.22, 0.5, 0.85] });
+const bk = bokeh(scene, { seed: 41 }), mt = motes(scene, { n: 120 });
+scene.add(new THREE.AmbientLight("#fff3d6", 0.5));
+const key = new THREE.DirectionalLight("#fff4dc", 2.6); key.position.set(-2, 3, 10); scene.add(key);
+
+// a flip-disc board: every dot is a disc, black on one side and painted on the other, turning on its diagonal
+const COLS = 93, ROWS = 21, PITCH = 0.16, X0 = 216, Y0 = 215;
+const want = new Int8Array(COLS * ROWS);                 // 0 dark, 1 ivory, 2 orange
+[["SCHEDULED:", 2, 1], ["JANUARY 3, 2020", 12, 2]].forEach(([txt, r0, col]) => {
+  const { bits } = dots(txt);
+  bits.forEach((m, c) => { for (let r = 0; r < 7; r++) if (m & (1 << r)) want[(r0 + r) * COLS + c + 2] = col; });
+});
+const N = COLS * ROWS, disc = new THREE.CircleGeometry(PITCH * 0.45, 20), litGeo = disc.clone().rotateY(Math.PI);
+const dark = new THREE.InstancedMesh(disc, new THREE.MeshLambertMaterial({ color: "#1d1d1b" }), N);
+const lit = new THREE.InstancedMesh(litGeo, new THREE.MeshLambertMaterial({ color: "#ffffff" }), N);
+const cI = new THREE.Color(IVORY), cO = new THREE.Color(ORANGE).multiplyScalar(1.15);
+for (let i = 0; i < N; i++) lit.setColorAt(i, want[i] === 2 ? cO : cI);
+scene.add(dark, lit);
+const W_PX = COLS * PITCH * 100, H_PX = ROWS * PITCH * 100;
+scene.add(box(X0 - 8, Y0 - 8, W_PX + 16, H_PX + 16, 0.1, new THREE.MeshLambertMaterial({ color: "#0b0b0a" }), -0.1));
+scene.add(box(X0 - 40, Y0 - 40, W_PX + 80, H_PX + 200, 0.6, steel("#1a1a19"), -0.42));
+for (const x of [X0 + 150, X0 + W_PX - 150]) scene.add(rod(x, -700, Y0 - 40, 0.06, steel("#222220"), -0.4));
+
+const kick = plate([{ t: "PHASE 0 · FIRST PRINTED TIME", s: 26, font: MONO, weight: 500, color: ORANGE, ls: 1.5 }], {});
+scene.add(at(kick, X0 - 40, 105, kick.userData.w, kick.userData.h, -0.2));
+const foot = plate([
+  { t: "PROPOSED BY JUSTIN DRAKE ON A DEVELOPERS' CALL, JUNE 13, 2019", s: 26, font: MONO, weight: 500, color: IVORY, ls: 1 },
+  { t: "Bitcoin's 11th anniversary. Reported as a target, not a decision.", s: 38, font: SANS, weight: 700, color: PAPER },
+], { w: W_PX + 40, bg: null, border: null, padX: 20, padY: 12, gap: 14 });
+scene.add(at(foot, X0 - 20, Y0 + H_PX + 22, W_PX + 40, foot.userData.h, -0.1));
+
+const axis = new THREE.Vector3(1, 1, 0).normalize(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+const wave = (t, c, t0, speed, len) => { const u = (t - t0 - c / COLS * speed) / len; return u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0; };
+function renderAt(t) {
+  for (let r = 0, i = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, i++) {
+    const ti = 0.45 + (c / COLS) * 1.35 + r * 0.012 + rnd(i, 3) * 0.08;
+    let a;
+    if (want[i]) a = Math.PI * ease((t - ti) / 0.24) + 0.3 * (wave(t, c, 4.4, 1.6, 0.5) + wave(t, c, 7.0, 1.6, 0.5));
+    else { const u = clamp((t - ti) / 0.42), flut = rnd(i, 7) < 0.4 ? Math.PI : 0.7;
+      a = flut * Math.sin(Math.PI * u) + 0.55 * (wave(t, c, 4.4, 1.6, 0.5) + wave(t, c, 7.0, 1.6, 0.5)); }
+    q.setFromAxisAngle(axis, a);
+    v.set((X0 - 960) / 100 + (c + 0.5) * PITCH, (540 - Y0) / 100 - (r + 0.5) * PITCH, 0);
+    m4.compose(v, q, one); dark.setMatrixAt(i, m4); lit.setMatrixAt(i, m4);
+  }
+  dark.instanceMatrix.needsUpdate = true; lit.instanceMatrix.needsUpdate = true;
+  kick.material.transparent = true; kick.material.opacity = ease((t - 1.6) / 0.5);
+  foot.material.opacity = ease((t - 2.0) / 0.5);
+  bk.update(t); mt.update(t);
+  const s = ease((t - 0.25) / 2.05), d = Math.max(0, t - 2.3) / 6.2;
+  rig(camera, { x: lerp(330, 960, s), y: lerp(380, 405, s), cx: 960, cy: lerp(470, 405, s), yaw: lerp(-34, 0, s) + 5 * d, pitch: lerp(9, 0, s) - 1.5 * d, k: lerp(340, 100, easeOut((t - 0.25) / 2.05)) + 3 * d });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

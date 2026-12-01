@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>empty-train</title>
+<!-- Two roller-blind indicators behind glass wind round and stop on the words. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, tex, rig, face, box, rod, steel, lights, bokeh, motes, plate, at, line, back, lerp, IVORY, ORANGE, MONO } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.3, -0.12, 0.13], vault: [0.55, 0.5], bloom: [0.22, 0.5, 0.85] });
+const bk = bokeh(scene, { seed: 51 }), mt = motes(scene, { n: 140 });
+lights(scene, { key: [-4, 8, 9], keyI: 1.8 });
+
+// two roller blinds behind glass: the cloth winds past blank and striped panels and stops on the words
+const WW = 1180, WH = 216, NP = 5;
+function blind(panels, x0, y0, from, to, t0, dur) {
+  const T = tex(WW, WH * NP, (g) => {
+    panels.forEach((p, j) => {
+      const y = j * WH; g.save(); g.beginPath(); g.rect(0, y, WW, WH); g.clip();
+      g.fillStyle = "#0d0d0c"; g.fillRect(0, y, WW, WH);
+      if (p === "stripe") { g.strokeStyle = "rgba(255,233,176,.5)"; g.lineWidth = 34; for (let x = -WH; x < WW + WH; x += 110) { g.beginPath(); g.moveTo(x, y + WH); g.lineTo(x + WH, y); g.stroke(); } }
+      else if (p === "rule") { g.fillStyle = "rgba(255,233,176,.55)"; g.fillRect(60, y + WH / 2 - 5, WW - 120, 10); }
+      else if (p === "bars") { g.fillStyle = "rgba(255,233,176,.4)"; for (let x = 60; x < WW - 60; x += 64) g.fillRect(x, y + 50, 30, WH - 100); }
+      else if (Array.isArray(p)) line(g, p, 50, y + WH / 2 + 46, WW - 100, 128, { align: "center" });
+      g.fillStyle = "rgba(245,243,238,.10)"; g.fillRect(0, y, WW, 2);       // the seam between panels
+      g.restore();
+    });
+  });
+  T.wrapT = THREE.ClampToEdgeWrapping; T.repeat.set(1, 1 / NP);
+  const cloth = face(T, WW, WH, { x: x0, y: y0, z: -0.12, bright: 1.12 });
+  const shade = face(tex(8, 128, (g) => { const q = g.createLinearGradient(0, 0, 0, 128);
+    q.addColorStop(0, "rgba(0,0,0,.85)"); q.addColorStop(0.2, "rgba(0,0,0,0)"); q.addColorStop(0.8, "rgba(0,0,0,0)"); q.addColorStop(1, "rgba(0,0,0,.85)"); g.fillStyle = q; g.fillRect(0, 0, 8, 128); }),
+    WW, WH, { x: x0, y: y0, z: -0.1, transparent: true });
+  const sheenT = tex(512, 64, (g) => { const q = g.createLinearGradient(0, 0, 512, 0);
+    q.addColorStop(0.3, "rgba(255,233,176,0)"); q.addColorStop(0.47, "rgba(255,233,176,.5)"); q.addColorStop(0.53, "rgba(255,233,176,.5)"); q.addColorStop(0.7, "rgba(255,233,176,0)"); g.fillStyle = q; g.fillRect(0, 0, 512, 64); });
+  sheenT.wrapS = THREE.RepeatWrapping; sheenT.repeat.set(0.5, 1);
+  const glass = face(sheenT, WW, WH, { x: x0, y: y0, z: 0.02, add: true, opacity: 0.16 });
+  glass.geometry.attributes.uv.setX(0, 0.25).setX(1, 1.25);                 // lean the reflection
+  scene.add(cloth, shade, glass);
+  for (const yy of [y0 - 16, y0 + WH - 6]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, WW / 100, 14), steel("#2a2a27", 0.4, 0.5)); r.rotation.z = Math.PI / 2; scene.add(at(r, x0, yy, WW, 22, -0.2)); }
+  return (t) => {
+    const u = (t - t0) / dur, j = lerp(from, to, back(u, 1.1)) + 0.006 * Math.sin(t * 1.4 + x0) * clamp((t - t0 - dur) * 2);
+    T.offset.y = 1 - (j + 1) / NP;
+    sheenT.offset.x = (t * 0.045 + y0 * 0.001) % 1;
+  };
+}
+const HX = 330, HY = 132;
+const b1 = blind(["stripe", "rule", "bars", [["No", ORANGE], [" transactions.", IVORY]], "stripe"], HX + 40, HY + 36, 0, 3, 0.3, 1.25);
+const b2 = blind(["stripe", [["No", ORANGE], [" way ", IVORY], ["off.", ORANGE]], "rule", "bars", "stripe"], HX + 40, HY + 36 + WH + 36, 4, 1, 0.9, 1.4);
+scene.add(box(HX, HY, WW + 80, 2 * WH + 108, 0.7, steel("#151514"), -0.56));
+const frame = steel("#262624", 0.45, 0.4);
+for (const y of [HY, HY + WH + 36, HY + 2 * WH + 72]) scene.add(box(HX, y, WW + 80, 36, 0.3, frame, -0.08));
+for (const x of [HX, HX + WW + 40]) scene.add(box(x, HY, 40, 2 * WH + 108, 0.3, frame, -0.08));
+for (const x of [HX + 200, HX + WW - 120]) scene.add(rod(x, -700, HY, 0.06, steel("#222220"), -0.4));
+const kick = plate([{ t: "PHASE 0 · WHAT IT CARRIED", s: 26, font: MONO, weight: 500, color: ORANGE, ls: 1.5 }], {});
+scene.add(at(kick, HX, 62, kick.userData.w, kick.userData.h, -0.2));
+
+function renderAt(t) {
+  b1(t); b2(t); bk.update(t); mt.update(t);
+  kick.material.transparent = true; kick.material.opacity = ease((t - 0.2) / 0.5);
+  const s = easeOut(t / 2.3), d = Math.max(0, t - 2.3) / 6.2;
+  rig(camera, { x: 960, y: 395, roll: lerp(5.5, 0, s) - 1.3 * d, yaw: lerp(8, 1, s) - 3 * d, pitch: lerp(-6, -1, s), k: lerp(116, 100, s) + 3 * d });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>move-supply</title>
+<!-- One long tray of 177 envelopes seen side-on, a comb of tabs; a single orange one is drawn out and turned to face us. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { top: 26px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Stablecoins on Aptos and Sui together · as we record</div>
+<script type="module">
+import { THREE, fonts, room, desk, box, steel, matte, sheet, clip, envelope, motes, sway, words, fade, $, ease, easeOut, clamp, lerp, rnd, ready,
+  DISP, MONO, SANS, TYPE, ORANGE, GREEN } from "./_A-kit.js";
+
+async function main() {
+await fonts();
+const key = [-4, 12, 10];
+const { scene, camera, composer, keyL, lamp } = room({ fov: 30, key, keyI: 2.4, lampAt: [10, 3, 6], lampI: 50, glow: [0.9, 0.95], span: 16 });
+desk(scene, { y: -1.32, rep: 12 });
+
+const N = 177, P = 0.096, ONE = 120, X = (i) => (i - (N - 1) / 2) * P, EW = 3.0, EH = 2.0;
+const body = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, EH, EW), matte("#ffffff", 0.9), N);
+const tabs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.27, 0.8), matte("#ffffff", 0.9), N);
+body.castShadow = tabs.castShadow = true; body.receiveShadow = tabs.receiveShadow = true; scene.add(body, tabs);
+const tints = ["#cdc6b4", "#b9b2a0", "#d6cfbd", "#c2bba9", "#aea797"].map((c) => new THREE.Color(c));
+for (let i = 0; i < N; i++) { const c = tints[Math.floor(rnd(i, 7) * 5)]; body.setColorAt(i, c); tabs.setColorAt(i, c); }
+const dm = new THREE.Object3D();
+// the tray
+const st = steel("#3a413d", 0.48), L = N * P + 0.5;
+scene.add(box(L, 1.85, 0.12, st, 0, -0.38, 1.64), box(L, 1.85, 0.12, st, 0, -0.38, -1.64), box(0.12, 1.85, 3.4, st, -L / 2, -0.38, 0), box(0.12, 1.85, 3.4, st, L / 2, -0.38, 0),
+  box(L, 0.1, 3.4, steel("#1c201e", 0.7), 0, -1.26, 0));
+const label = clip({ w: 10.6, rows: [{ s: "a little over half of one percent of the market", size: 0.42, fam: `700 #px ${SANS}` },
+  { s: "APTOS $0.98B · SUI $0.64B · OF $283.8B", size: 0.28, fam: `700 #px ${MONO}`, col: "#5b574d", ls: 0.03 }], pad: 0.18, gap: 0.06, seed: 11, align: "center", emissive: 0.2 });
+label.position.set(0, -0.36, 1.72); scene.add(label, box(10.9, label.userData.h + 0.26, 0.05, steel("#8d958f", 0.3, 0.85), 0, -0.36, 1.69));
+
+// the one
+const drawFace = (v) => (g, w, h, D, o) => {
+  words(g, `$${v.toFixed(1)}B`, w / 2, o.ty + 0.98 * D, { font: `${0.82 * D}px ${DISP}`, col: TYPE, align: "center" });
+  g.fillStyle = ORANGE; g.fillRect(0.2 * D, o.ty + 1.62 * D, w - 0.4 * D, 0.1 * D);
+};
+const one = envelope(EW, EH, { tab: [0.36, 0.28], tabH: 0.27, tabCol: ORANGE, col: "#e6e0d0", D: 220, emissive: 0.22, seed: 5, draw: drawFace(0) });
+const pivot = new THREE.Group(); pivot.add(one); scene.add(pivot);
+const eface = one.userData.face; eface.castShadow = false;
+const redraw = (v) => eface.redraw((g, w, h, D) => {
+  const ty = 0.27 * D; g.fillStyle = "#e6e0d0"; g.fillRect(4, ty + 4, w - 8, h - ty - 8);
+  drawFace(v)(g, w, h, D, { ty });
+});
+const mk = box(0.1, 0.16, 0.2, new THREE.MeshStandardMaterial({ color: ORANGE, emissive: ORANGE, emissiveIntensity: 0.7 }), X(ONE), 0.63, 1.64); scene.add(mk);
+const hair = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: GREEN, transparent: true, opacity: 0.8 }));
+hair.frustumCulled = false; scene.add(hair);
+let shown = -1;
+const dust = motes(scene, 180, [26, 8, 12], -1, 0.04);
+
+function renderAt(t) {
+  for (let i = 0; i < N; i++) {
+    const lean = 0.05 * Math.sin(t * 1.6 - i * 0.16) * (0.4 + 0.6 * Math.exp(-0.5 * Math.pow((i * 0.16 - t * 4.2 + 6) % 34 - 4, 2) / 9));
+    const off = i === ONE ? 0 : 1;
+    dm.position.set(X(i), -0.3, 0); dm.rotation.set(0, 0, lean); dm.scale.setScalar(off); dm.updateMatrix(); body.setMatrixAt(i, dm.matrix);
+    dm.position.set(X(i) - lean * 1.1, 0.83, (i % 3 - 1) * 0.95); dm.updateMatrix(); tabs.setMatrixAt(i, dm.matrix);
+  }
+  body.instanceMatrix.needsUpdate = tabs.instanceMatrix.needsUpdate = true;
+  const up = ease((t - 1.15) / 1.1), bob = 0.07 * Math.sin(t * 1.1) * up;
+  pivot.position.set(lerp(X(ONE), 4.0, up), lerp(-1.3, 3.0, up) + bob, lerp(0, 5.6, up));
+  pivot.rotation.y = lerp(Math.PI / 2, 0.1, ease((t - 1.3) / 0.95)) + 0.04 * Math.sin(t * 0.7) * up;
+  pivot.rotation.x = -0.1 * up;
+  const v = Math.round(16 * ease((t - 1.3) / 1.0)) / 10;
+  if (v !== shown) { shown = v; redraw(v); }
+  const p = hair.geometry.attributes.position; p.setXYZ(0, X(ONE), 0.9, 0); p.setXYZ(1, pivot.position.x, pivot.position.y, pivot.position.z); p.needsUpdate = true;
+  hair.material.opacity = 0.75 * up;
+  const a = easeOut(t / 2.0), k = ease(t / 8.5);
+  camera.position.set(lerp(-9.5, -0.6, a) + 1.6 * k, lerp(1.6, 6.3, a) - 0.5 * k, lerp(5.5, 21.2, a) - 1.2 * k);
+  camera.lookAt(lerp(-6.5, 0, a), lerp(0.6, 1.72, a), 0);
+  sway(keyL, t, key, 1.4);
+  lamp.position.set(10 - 3 * k, 3 + Math.sin(t * 0.5), 6);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5));
+}
+ready(renderAt);
+}
+main().catch((e) => { console.error(String((e && e.stack) || e)); window.renderAt = () => {}; window.ready = true; });
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>shuya-yang</title>
+<!-- Ep 14 · A (the tree chart): the parent line runs down the chart; at one hour two entries are inked at once,
+     the parent's next and a new branch. A fountain pen writes the birth notice into the new entry while the
+     camera cranes down the chart from the junction to the entry. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, rect, elbow, ghostBox, ghostChain, scribble, nib, wrap, fit, font, label, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "Written into block 478,559 by its miner", text: "Welcome to the world, Shuya Yang!",
+  hot: ["Welcome", "world,"], who: "ViaBTC, coinbase text of the first Bitcoin Cash block", when: "August 1, 2017", mark: true });
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1600, units: 32, seed: 3 });
+scene.add(new THREE.AmbientLight("#ffffff", 0.9));
+const key = new THREE.DirectionalLight("#fff1dc", 2.2); key.position.set(-6, 8, 14); scene.add(key);
+
+// the fountain pen
+const pen = new THREE.Group();
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 6.4, 32), new THREE.MeshStandardMaterial({ color: "#121212", roughness: 0.3, metalness: 0.4 }));
+body.position.y = 4.1; pen.add(body);
+const band = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.28, 32), new THREE.MeshStandardMaterial({ color: K.cobalt, roughness: 0.4, metalness: 0.6, emissive: "#1d2a66" }));
+band.position.y = 2.2; pen.add(band);
+const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.12, 1.0, 32), new THREE.MeshStandardMaterial({ color: "#1c1c1c", roughness: 0.5 }));
+grip.position.y = 1.3; pen.add(grip);
+const tipM = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.8, 24), new THREE.MeshStandardMaterial({ color: K.orange, roughness: 0.25, metalness: 0.8, emissive: "#5a3000" }));
+tipM.position.y = 0.4; tipM.rotation.x = Math.PI; pen.add(tipM);
+pen.scale.setScalar(1.25);
+const penDir = new THREE.Vector3(0.5, -0.3, 0.8).normalize();
+pen.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), penDir);   // leaning up, right and toward the camera
+scene.add(pen);
+
+// layout (canvas px)
+const PX = 420;                                   // the parent line
+const BX = 640, BY = 700, BW = 1520, BH = 470;    // the new entry
+const mark = 230;
+const qx = BX + 190, qmax = BX + BW - 60 - qx;
+let Q, qsize, linesChars, totalChars, whoSize;
+const qy = BY + 215;
+const whoText = [spec.who, spec.when].filter(Boolean).join(" · ");
+function layout() {   // after the fonts have loaded
+  const g0 = S.g;
+  qsize = Math.min(fit(g0, "Welcome to the world,", 112, qmax), 112);
+  Q = wrap(g0, spec.text, { size: qsize, maxW: qmax, lh: 1.08, hot: spec.hot });
+  linesChars = Q.lines.map((l) => l.words.map((w) => w.w).join(" ").length);
+  totalChars = linesChars.reduce((a, b) => a + b, 0);
+  g0.save(); if ("letterSpacing" in g0) g0.letterSpacing = "1.8px";
+  whoSize = fit(g0, whoText.toUpperCase(), 30, BW - 260, "JetBrainsMono", "500"); g0.restore();
+}
+
+function renderAt(t) {
+  if (!Q) layout();
+  const g = S.begin(1250 + 120 * Math.sin(t * 0.5), 820 + 60 * Math.cos(t * 0.4), 1700);
+  // the parent line: a long lineage down the left
+  ghostChain(g, PX, 110, 0, 300, 6, 30, { bw: 300, bh: 110, alpha: 0.42 });
+  ghostChain(g, 2330, 180, 0, 330, 5, 60, { bw: 240, bh: 96, alpha: 0.22 });
+  // the hour of the split: two entries inked at once
+  const pb = ease(t / 0.55);
+  const tipA = ink(g, [[PX, 655], [PX, 700]], pb, { color: K.cobalt, width: 5 });
+  ink(g, [[PX, 655], [BX + 260, 655], [BX + 260, BY]], pb, { color: K.cobalt, width: 5 });
+  ink(g, rect(BX, BY, BW, BH), ease((t - 0.3) / 0.7), { color: K.cobalt, width: 5 });
+  ink(g, rect(BX + 12, BY + 12, BW - 24, BH - 24), ease((t - 0.45) / 0.7), { color: K.cobalt, width: 1.6, alpha: 0.7 });
+  // the parent's entry for the same hour stays a plain entry
+  ink(g, rect(PX - 150, 700 + 0.001, 300, 110), ease((t - 0.25) / 0.6), { color: K.cobalt, width: 4, alpha: 0.85 });
+  scribble(g, PX - 130, 760, 230 * ease((t - 0.8) / 0.6), 77, { alpha: 0.5 });
+  nib(g, PX + 4, 655, 0.6 * (1 - ease((t - 0.6) / 0.4)), "111,140,255");
+
+  // kicker: a small margin note above the entry
+  label(g, spec.kicker, BX + 260 + 26, 640, { size: 30, color: K.orange, alpha: ease((t - 0.35) / 0.5) });
+  // quotation mark, inked in cobalt
+  if (spec.mark) { g.save(); g.globalAlpha = ease((t - 0.7) / 0.4); g.font = font(mark, "InterTight", "800"); g.fillStyle = K.cobalt; g.fillText("“", BX + 40, BY + 250); g.restore(); }
+
+  // the pen writes the notice
+  const wp = clamp((t - 0.85) / 1.25);
+  let chars = wp * totalChars, nibAt = null;
+  g.font = Q.font;
+  Q.lines.forEach((ln, i) => {
+    const f = clamp(chars / linesChars[i]); chars -= linesChars[i];
+    if (f <= 0) return;
+    const by = qy + ln.y, cw = ln.width * f;
+    g.save(); g.beginPath(); g.rect(qx - 10, by - qsize, cw + 10, qsize * 1.35); g.clip();
+    for (const w of ln.words) { g.fillStyle = w.hot ? K.orange : K.paper; g.fillText(w.w, qx + w.x, by); }
+    g.restore();
+    if (f < 1) nibAt = [qx + cw, by - qsize * 0.28 + 14 * Math.sin(cw * 0.06)];
+  });
+  if (nibAt) nib(g, nibAt[0], nibAt[1], 1);
+  // attribution
+  label(g, whoText, qx, BY + BH - 52, { size: whoSize, color: K.muted, alpha: ease((t - 2.0) / 0.5) });
+  S.end();
+
+  // pen: rides the nib while writing, then lifts away down-right
+  let p;
+  if (nibAt) p = S.P(nibAt[0], nibAt[1] + 8, 0.08);
+  else if (t < 0.85) { const a = ease(t / 0.85); p = S.P(BX + 260 + 300 * a, 655 + (qy - 655 - 60) * a, 1.6 * (1 - a) + 0.2); }
+  else { const e = ease((t - 2.1) / 0.45), last = Q.lines[Q.lines.length - 1], d = t - 2.1;
+    const x0 = qx + last.width + 20, y0 = qy + last.y - 40, x1 = BX + BW + 170 + 14 * d, y1 = BY - 150 - 6 * d;
+    p = S.P(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, 0.08 + 1.4 * Math.sin(Math.PI * Math.min(e, 1) * 0.5) + 0.15 * Math.sin(t)); }
+  pen.position.copy(p);
+  penDir.set(0.5 + 0.05 * Math.sin(t * 2.1), -0.3, 0.8).normalize();
+  pen.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), penDir);
+
+  // crane down from the junction to the entry, then keep sinking slowly
+  const c = easeOut(t / 1.9);
+  frame(camera, S, 1390 + 40 * t / 8.5, 520 + 450 * c + 7 * t, 23 - 3.4 * c, { pitch: 0.2 - 0.1 * c, yaw: -0.04 + 0.03 * t / 8.5 });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

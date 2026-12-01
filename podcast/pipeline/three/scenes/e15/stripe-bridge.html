@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>stripe-bridge</title>
+<!-- The platen knob is turned and a finished sheet winds up out of the roller, line by line, seen from the
+     knob end of the carriage. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, sheet, place, flow, type, label, fit, edges, aim } from "./_B-kit.js";
+
+const spec = { kicker: "Stripe left Libra on October 11, 2019", date: "Deal completed February 2025",
+  headline: "Stripe buys the stablecoin company Bridge for $1.1 billion", sub: "The members who left waited, then did it under their own names." };
+await fonts();
+const { scene, camera, composer } = room({ key: [-7, 10, 14], target: [0, 0.5, 0], keyI: 2.3, keyAngle: 0.8, glow: [0.92, 0.15], warm: [0.05, 1.0], rim: [9, 4, 4], rimI: 1.5 });
+const drift = motes(scene, 150, [26, 11, 8], [0, 1, 6]);
+
+const X0 = 230, Y0 = 98, SW = 1470, SH = 1400;
+const sh = sheet(SW, SH, { s: 1.25 });
+place(sh.mesh, X0, Y0, SW, SH); const shY = sh.mesh.position.y; scene.add(sh.mesh);
+const g = sh.g, HF = "%px TBPTwelve";
+const S = fit(g, "Bridge for $1.1 billion", HF, 98, 1250);
+const head = flow(g, spec.headline, { font: HF, size: S, x: 100, y: 178, maxW: 1300, lh: 1.1, breaks: [3, 2, 4], hot: ["$1.1", "billion"] });
+const sub = flow(g, spec.sub, { font: "600 %px InterTight", size: 38, x: 102, y: head.bottom + 136, maxW: 1100, lh: 1.22, breaks: [8, 4] });
+sh.paint((g) => {
+  label(g, spec.kicker, 100, 76, { size: 27 });
+  g.fillStyle = "rgba(245,243,238,0.22)"; g.fillRect(100, 100, SW - 200, 2);
+  type(g, head);
+  label(g, spec.date, 100, head.bottom + 72, { size: 27, color: K.green });
+  type(g, sub, { color: "#d8d5cc" });
+});
+const ROLL = Y0 + sub.bottom + 50;                                    // screen y of the roller's top edge
+const wyS = (sy) => (540 - sy) * U, RR = 0.62;
+const turn = new THREE.Group(); turn.position.set(0, wyS(ROLL) - RR, 0.55); scene.add(turn);
+const roller = new THREE.Mesh(new THREE.CylinderGeometry(RR, RR, 15.8, 40, 1), mat.rubber("#151515")); roller.rotation.z = Math.PI / 2; roller.castShadow = true; turn.add(roller);
+const mk = (r, l, n, x, m) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, n, 1), m); k.rotation.z = Math.PI / 2; k.position.x = x; edges(k, K.green, 0.75, 12); turn.add(k); return k; };
+mk(1.45, 1.0, 12, -8.7, mat.iron("#2a2c2b", { flatShading: true }));           // the big knob, nearest us
+mk(1.02, 0.22, 26, -8.05, mat.steel("#7d8280", { flatShading: true }));          // ratchet wheel
+mk(1.2, 0.8, 12, 8.5, mat.iron("#2a2c2b", { flatShading: true }));
+const dot = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.2, 0.2), mat.glow(K.orange, 1.1)); dot.position.set(-8.7, 1.42, 0); turn.add(dot);
+const bail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 17.2, 8), mat.steel()); bail.rotation.z = Math.PI / 2; bail.position.set(0, wyS(ROLL - 14), 0.95); scene.add(bail);
+for (const x of [-4.4, 4.4]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.7, 14), mat.rubber("#222")); r.rotation.z = Math.PI / 2; r.position.set(x, wyS(ROLL - 14), 0.95); scene.add(r); }
+const body = new THREE.Mesh(new THREE.BoxGeometry(34, 3, 3.4), mat.iron("#1d1f1e")); body.position.set(0, wyS(ROLL) - RR - 2.1, 1.2); edges(body, K.green, 0.35); scene.add(body);
+
+function renderAt(t) {
+  const Fv = 760 * (1 - easeOut(seg(t, 0.1, 2.3))) - 3 * Math.max(0, t - 2.3);
+  sh.mesh.position.y = shY - Fv * U;
+  turn.rotation.x = -Fv * U / RR;
+  const e = ease(t / 8.5);
+  aim(camera, [mix(-5.6, -3.6, e), 1.0 + 0.5 * e, mix(19.3, 18.6, e)], [mix(0.35, 0.15, e), 0.25, 0], 0.004 * Math.sin(t * 0.5));
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

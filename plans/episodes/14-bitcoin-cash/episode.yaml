@@ -1,0 +1,861 @@
+# Production data for Episode 14, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker should draw, and one entry per [BROLL] cue.
+
+title: "The Bitcoin Cash Split"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 14
+
+# This episode's b-roll goes in its own folder, so ids shared with other episodes never overwrite their clips.
+broll_dir: podcast/build/broll/ep14
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP143": tbp/192-tbp143-damned-if-you-do-bored-if-you-dont
+  "TBP148": tbp/203-tbp148-controversial-persona
+  "TBP202": tbp/359-tbp-202-roger-ver
+  "TBP232": tbp/507-the-bitcoin-podcast-232-matthew-aaron
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: fork
+    title: "August 1, 2017: the first birth"
+    block: "Last shared block · 478,558"
+    left: { name: "Bitcoin", note: "kept BTC · 1 MB base limit · SegWit to follow" }
+    right: { name: "Bitcoin Cash", note: "BCH · 8 MB · no SegWit · first block 478,559, ViaBTC" }
+
+  - type: fork
+    title: "November 15, 2018: the twins"
+    block: "Last shared block · 556,766 · 17:52 UTC"
+    left: { name: "Bitcoin Cash (ABC)", note: "kept BCH · 32 MB · new transaction ordering" }
+    right: { name: "Bitcoin SV", note: "BSV · 128 MB · old script rules restored" }
+
+  - type: fork
+    title: "November 15, 2020: the third generation"
+    block: "Last shared block · 661,647 · 14:13 UTC"
+    left: { name: "Bitcoin Cash (BCHN)", note: "kept BCH · no 8% rule" }
+    right: { name: "Bitcoin Cash ABC", note: "BCHA · 8% of each reward to developers · eCash (XEC) from July 2021" }
+
+  - type: bars                       # prints values as "$X.XB"
+    title: "Market value of each branch"
+    source: "CoinGecko · November 30, 2026, 03:33 UTC"
+    unit: "$B"
+    live: true                       # [DATA] refresh on recording day
+    bars:
+      - { label: "Bitcoin (BTC)", value: 1212.7 }
+      - { label: "Bitcoin Cash (BCH)", value: 4.3 }
+      - { label: "Bitcoin SV (BSV)", value: 0.3 }
+      - { label: "eCash (XEC)", value: 0.1 }
+
+# Section names as the audience sees them (cards and YouTube chapters). The headings in
+# script.md are mixed case, so they pass through as written; only the first one gets
+# the episode title card.
+sections:
+  "Entry One: A Birth Notice": { title: "Entry One: A Birth Notice", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order.
+# Kinds: page (screenshot of a real page), code, video (film), three (graphic).
+# The `three` entries below are stock-scene specs (quote | headline | stat | thennow):
+# they are the copy brief for the bespoke scenes that will replace them.
+broll:
+  # ---- Entry One: A Birth Notice ----
+  oak-year:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/b/b4/One_Year._One_Tree._One_Drone.webm"
+    start: 2
+    url: "One Year. One Tree. One Drone · Marius Arnesen · Wikimedia Commons"
+    tag: "CC BY 3.0"
+  birth-block:
+    kind: page
+    capture: "https://www.blockchain.com/explorer/blocks/bch/478559"
+    url: "blockchain.com/explorer · Bitcoin Cash · block 478,559"
+    tag: "August 1, 2017, 18:12:41 UTC · mined by ViaBTC"
+    hold: 13
+    scroll: 420
+  shuya-yang:
+    kind: three
+    scene: e14/shuya-yang
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Written into block 478,559 by its miner"
+    # text: "Welcome to the world, Shuya Yang!"
+    # hot: ["Welcome", "world,"]
+    # who: "ViaBTC, coinbase text of the first Bitcoin Cash block"
+    # when: "August 1, 2017"
+    # mark: true
+  bean-sprout:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/6/65/Lima_Bean_Time_Lapse.webm"
+    start: 20
+    hold: 10
+    url: "Lima Bean Time Lapse · David Marvin · Wikimedia Commons"
+    tag: "CC BY 3.0"
+  tbp143-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/192-tbp143-damned-if-you-do-bored-if-you-dont"
+    url: "thebitcoinpodcast.com · TBP143 · Damned If You Do, Bored If You Don't"
+    tag: "From the archive · August 4, 2017"
+    leap: ["Damned", "Bitcoin", "Cash"]
+  brand-register:
+    kind: three
+    scene: e14/brand-register
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "TBP's: Then to Now"
+    # date: "From The Bitcoin Podcast archive"
+    # headline: "A family tree, filled in branch by branch."
+    # sub: "Who was born. On what date. Who kept the name. What each one inherited."
+  the-method:
+    kind: three
+    scene: e14/the-method
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The method"
+    # text: "What was said on the show in 2017 and 2018, beside what the registers show today."
+    # hot: ["said", "registers"]
+    # mark: false
+
+  # ---- The Parent: Bitcoin, Through Block 478,558 ----
+  parent-entry:
+    kind: three
+    scene: e14/parent-entry
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The parent"
+    # date: "First block · January 3, 2009"
+    # headline: "Bitcoin (BTC)"
+    # sub: "By mid-2017: two years of argument over a 1 MB block limit."
+  ep3-pointer:
+    kind: three
+    scene: e14/ep3-pointer
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The quarrel is Episode 3. Its last line:"
+    # text: "One side stayed in the house, and one side left."
+    # hot: ["stayed", "left."]
+    # mark: false
+  uahf-code:
+    kind: code
+    hold: 8
+    download: "https://raw.githubusercontent.com/bitcoincashorg/bitcoincash.org/master/spec/uahf-technical-spec.md"
+    lines: [77, 93]
+    notes: { 80: "① the hour, as a timestamp: 1501590000", 81: "② August 1, 2017, 12:20 UTC", 92: "③ the fork block must be larger than 1,000,000 bytes" }
+    url: "github.com/bitcoincashorg/bitcoincash.org · spec/uahf-technical-spec.md · REQ-2, REQ-3"
+    tag: "UAHF Technical Specification · v1.6 · July 24, 2017"
+  uahf-rules:
+    kind: three
+    scene: e14/uahf-rules
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "UAHF specification · REQ-3 and REQ-4-1"
+    # text: "The fork block: larger than 1,000,000 bytes. Every node: ready for at least 8,000,000."
+    # hot: ["larger", "8,000,000."]
+    # mark: false
+  abc-sechet:
+    kind: three
+    scene: e14/abc-sechet
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The child's software"
+    # date: "Lead developer: Amaury Séchet"
+    # headline: "Bitcoin ABC"
+    # sub: "Bigger blocks. No Segregated Witness."
+  estate:
+    kind: three
+    scene: e14/estate
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The estate"
+    # text: "Every coin on the books before block 478,559 now existed twice. Nobody had to file a claim."
+    # hot: ["twice."]
+    # mark: false
+
+  # ---- First Generation: Bitcoin Cash, Born August 1, 2017 ----
+  coinbase-post:
+    kind: page
+    capture: "https://web.archive.org/web/20170905081745if_/https://blog.coinbase.com/update-on-bitcoin-cash-8a67a7e8dbdf"
+    url: "blog.coinbase.com · Update on Bitcoin Cash"
+    tag: "Coinbase · David Farmer · August 3, 2017 · archived Sept 5"
+    hold: 16
+    scroll: 520
+  coinbase-early:
+    kind: three
+    scene: e14/coinbase-early
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Coinbase"
+    # date: "December 19, 2017 · thirteen days ahead of its own deadline"
+    # headline: "Bitcoin Cash trading opens early."
+    # sub: "Within a day, the company says it is investigating trading by its own staff."
+  cmc-dec31:
+    kind: page
+    capture: "https://coinmarketcap.com/historical/20171231/"
+    url: "coinmarketcap.com/historical/20171231 · snapshot of December 31, 2017"
+    tag: "Bitcoin Cash · $2,533.01 · rank 4"
+    hold: 13
+    scroll: 260
+  inherited-difficulty:
+    kind: three
+    scene: e14/inherited-difficulty
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Inherited at birth · block 478,559"
+    # value: 860
+    # prefix: ""
+    # suffix: " billion"
+    # decimals: 0
+    # label: "mining difficulty, set for all of Bitcoin's miners"
+    # note: "860,221,984,436 · only a fraction of those miners came along"
+  eda-code:
+    kind: code
+    hold: 8
+    download: "https://raw.githubusercontent.com/bitcoincashorg/bitcoincash.org/master/spec/uahf-technical-spec.md"
+    lines: [237, 245]
+    notes: { 239: "① six blocks taking 12 hours or more", 241: "② difficulty cut by 20%" }
+    url: "github.com/bitcoincashorg/bitcoincash.org · spec/uahf-technical-spec.md · REQ-7"
+    tag: "The emergency difficulty rule · July 2017"
+  mow-intro:
+    kind: three
+    scene: e14/mow-intro
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "On the show · TBP148 · August 20, 2017"
+    # date: "Samson Mow · new chief strategy officer, Blockstream"
+    # headline: "Not a birth, he said."
+    # sub: "A guest from the parent's household."
+  shrem-blocks:
+    kind: three
+    scene: e14/shrem-blocks
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "On the show · TBP146 · August 13, 2017"
+    # text: "bitcoin cash blocks are are like tiny like nothing in them"
+    # hot: ["tiny", "nothing"]
+    # who: "Charlie Shrem, reading a block explorer on air"
+    # when: "August 2017 · about 300 kilobytes in an 8 MB limit"
+    # mark: true
+  daa-nov13:
+    kind: three
+    scene: e14/daa-nov13
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The child's first rule change of its own"
+    # date: "November 13, 2017"
+    # headline: "A new difficulty formula."
+    # sub: "It replaces the emergency rule and adjusts with every block."
+  ratio-nov12:
+    kind: three
+    scene: e14/ratio-nov12
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Sunday, November 12, 2017 · CoinMarketCap snapshot"
+    # value: 23
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "Bitcoin Cash's market value as a share of Bitcoin's"
+    # note: "$23.3 billion against $99.2 billion"
+
+  # ---- The Child's Advocate: May 13, 2018 ----
+  tbp202-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/359-tbp-202-roger-ver"
+    url: "thebitcoinpodcast.com · TBP #202 · Roger Ver"
+    tag: "From the archive · May 13, 2018"
+    hold: 10
+    scroll: 300
+  ver-switch:
+    kind: three
+    scene: e14/ver-switch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The advocate"
+    # date: "On the show · May 13, 2018"
+    # headline: "Roger Ver, of Bitcoin.com"
+    # sub: "When he says “Bitcoin Core,” he means the parent, Bitcoin (BTC)."
+  ln-then-now:
+    kind: three
+    scene: e14/ln-then-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Bitcoin held in Lightning channels"   # [DATA] mempool.emzy.de, 2026-11-30
+    # then: { value: 17, suffix: " BTC", label: "May 2018, by Ver's count" }
+    # now: { value: 3054, suffix: " BTC", label: "as we record" }
+    # scale: log
+    # note: "Lightning's own story is Episode 2"
+  merchant-count:
+    kind: three
+    scene: e14/merchant-count
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "A count with no list"
+    # text: "100,000-plus sites that accept Bitcoin Cash for payments"
+    # hot: ["100,000-plus"]
+    # who: "Roger Ver"
+    # when: "May 2018 · we could not trace the figure to a published list"
+    # mark: true
+  cmc-may13:
+    kind: page
+    capture: "https://coinmarketcap.com/historical/20180513/"
+    url: "coinmarketcap.com/historical/20180513 · snapshot of May 13, 2018"
+    tag: "Bitcoin $149B · Bitcoin Cash $25.6B · rank 4"
+    hold: 11
+    scroll: 260
+  ratio-slide:
+    kind: three
+    scene: e14/ratio-slide
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Bitcoin Cash as a share of Bitcoin's market value"   # [DATA] "now" from CoinGecko, 2026-11-30
+    # then: { value: 17, suffix: "%", label: "May 13, 2018 · the forecast: past 100% in 12 to 18 months" }
+    # now: { value: 0.35, suffix: "%", label: "as we record · it was 3% on November 17, 2019" }
+    # scale: log
+    # note: "17% · 3% · a third of 1%"
+  upgrade-32mb:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/bitcoincashorg/bitcoincash.org/master/spec/may-2018-hardfork.md"
+    lines: [10, 24]
+    notes: { 12: "① activates May 15, 2018 (timestamp 1526400000)", 14: "② the new limit: 32,000,000 bytes", 24: "③ four times the limit it was born with" }
+    url: "github.com/bitcoincashorg/bitcoincash.org · spec/may-2018-hardfork.md"
+    tag: "May 2018 Hardfork Specification · v1.1"
+  stress-test:
+    kind: three
+    scene: e14/stress-test
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "The stress test · September 1, 2018"
+    # value: 2.1
+    # prefix: ""
+    # suffix: " million"
+    # decimals: 1
+    # label: "transactions confirmed in one day, sent on purpose"
+    # note: "BitInfoCharts' count · average fee under a cent"
+  block-fill:
+    kind: three
+    scene: e14/block-fill
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Average Bitcoin Cash block · October 30 – November 29, 2026"   # [DATA] Blockchair
+    # value: 0.1
+    # prefix: ""
+    # suffix: " MB"
+    # decimals: 1
+    # label: "of a 32 MB limit: about a third of 1 percent"
+    # note: "100,158 bytes on average across 4,465 blocks"
+  tx-flat:
+    kind: three
+    scene: e14/tx-flat
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Bitcoin Cash transactions a day"   # [DATA] Blockchair
+    # then: { value: 20400, label: "May 1–13, 2018" }
+    # now: { value: 20600, label: "October 30 – November 29, 2026" }
+    # scale: linear
+    # note: "Eight and a half years apart"
+  parent-tx:
+    kind: three
+    scene: e14/parent-tx
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Bitcoin transactions a day"   # [DATA] blockchain.info chart
+    # then: { value: 203000, label: "May 1–14, 2018" }
+    # now: { value: 580000, label: "October 30 – November 26, 2026" }
+    # scale: linear
+    # note: "Ver said ten years. Eight and a half have passed."
+
+  # ---- Second Generation: The Twins of November 15, 2018 ----
+  nov2018-spec:
+    kind: page
+    capture: "https://upgradespecs.bitcoincashnode.org/2018-nov-upgrade/"
+    url: "upgradespecs.bitcoincashnode.org · 2018 November 15 Network Upgrade Specification"
+    tag: "Bitcoin ABC's plan · canonical transaction order · OP_CHECKDATASIG"
+    hold: 14
+    scroll: 420
+  sv-camp:
+    kind: three
+    scene: e14/sv-camp
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "A second camp · announced August 2018"
+    # date: "nChain · chief scientist Craig Wright · miners backed by Calvin Ayre"
+    # headline: "They refuse the upgrade."
+    # sub: ""
+  sv-terms:
+    kind: three
+    scene: e14/sv-terms
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Bitcoin SV · “Satoshi Vision”"
+    # text: "Restore the oldest script rules. Raise the block limit from 32 MB to 128."
+    # hot: ["Restore", "128."]
+    # mark: false
+  bitmag-week:
+    kind: page
+    capture: "https://bitcoinmagazine.com/technical/one-week-later-latest-developments-bitcoin-cash-split"
+    url: "bitcoinmagazine.com · One Week Later: The Latest Developments in the Bitcoin Cash Split"
+    tag: "Bitcoin Magazine · November 23, 2018"
+    hold: 10
+    scroll: 360
+  tbp232-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/507-the-bitcoin-podcast-232-matthew-aaron"
+    url: "thebitcoinpodcast.com · The Bitcoin Podcast #232 · Matthew Aaron"
+    tag: "From the archive · November 18, 2018"
+    leap: ["232", "Matthew", "Aaron"]
+  ticker-kept:
+    kind: three
+    scene: e14/ticker-kept
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The register corrects the panel"
+    # date: "By November 23, 2018 · Bitcoin Magazine"
+    # headline: "The ticker lived."
+    # sub: "Most exchanges and wallets treated the ABC chain as Bitcoin Cash, BCH."
+  sv-concedes:
+    kind: three
+    scene: e14/sv-concedes
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "About eleven days in"
+    # date: "Late November 2018"
+    # headline: "The other twin takes a new name: Bitcoin SV, BSV."
+    # sub: "Its backers stop contesting “Bitcoin Cash.”"
+  price-halved:
+    kind: three
+    scene: e14/price-halved
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "One Bitcoin Cash · CoinMarketCap Sunday snapshots"
+    # then: { value: 533, prefix: "$", label: "November 11, 2018 · before the split" }
+    # now: { value: 185, prefix: "$", label: "November 25, 2018 · the coin that kept the name" }
+    # scale: linear
+    # note: "Bitcoin over the same two weeks: down about 37%"
+
+  # ---- The Branch That Claimed the Founder ----
+  genesis-2020:
+    kind: three
+    scene: e14/genesis-2020
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Bitcoin SV"
+    # date: "February 4, 2020 · the “Genesis” upgrade"
+    # headline: "No default limit on block size."
+    # sub: "The big-block idea, taken further than anyone."
+  delistings:
+    kind: three
+    scene: e14/delistings
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Bitcoin SV loses venues"
+    # date: "April 15 and 16, 2019"
+    # headline: "Binance announces a delisting. Kraken follows."
+    # sub: "Binance: then the largest exchange by reported volume."
+  copa-page:
+    kind: page
+    capture: "https://www.judiciary.uk/judgments/copa-v-wright/"
+    url: "judiciary.uk · COPA v Wright · High Court of England and Wales"
+    tag: "Crypto Open Patent Alliance v Craig Steven Wright · Mr Justice Mellor"
+    hold: 16
+    scroll: 420
+  copa-declarations:
+    kind: three
+    scene: e14/copa-declarations
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Declared by the High Court · March 14, 2024"
+    # text: "Dr Wright is not the author of the Bitcoin White Paper."
+    # hot: ["not"]
+    # who: "Mr Justice Mellor, High Court of England and Wales"
+    # when: "COPA v Wright · the first of four declarations"
+    # mark: true
+  copa-judgment:
+    kind: page
+    capture: "https://caselaw.nationalarchives.gov.uk/ewhc/ch/2024/1198"
+    url: "caselaw.nationalarchives.gov.uk · [2024] EWHC 1198 (Ch)"
+    tag: "Written judgment · May 20, 2024"
+    hold: 14
+    scroll: 520
+  contempt:
+    kind: three
+    scene: e14/contempt
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The same court"
+    # date: "December 19, 2024"
+    # headline: "Contempt of court."
+    # sub: "Twelve months in prison, suspended for two years."
+  bsv-now:
+    kind: three
+    scene: e14/bsv-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Bitcoin SV · the last 144 blocks, as we record"   # [DATA] WhatsOnChain
+    # value: 547000
+    # prefix: ""
+    # suffix: ""
+    # decimals: 0
+    # label: "transactions"
+    # note: "Bitcoin's daily count over the last month: about 580,000"
+  bsv-block:
+    kind: three
+    scene: e14/bsv-block
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "One Bitcoin SV block · number 977,728"   # [DATA] WhatsOnChain; market value from CoinGecko
+    # value: 43
+    # prefix: ""
+    # suffix: " MB"
+    # decimals: 0
+    # label: "holding 3,846 transactions, about 11 kilobytes apiece"
+    # note: "Market value of the whole branch: about $285 million"
+
+  # ---- Third Generation: November 15, 2020 ----
+  ifp-rule:
+    kind: three
+    scene: e14/ifp-rule
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Bitcoin ABC's rule · from November 15, 2020"
+    # value: 8
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "of every block reward, to an address ABC controlled"
+    # note: "Two years to the day after the twins"
+  bchn-answer:
+    kind: three
+    scene: e14/bchn-answer
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The answer · Bitcoin Cash Node"
+    # text: "The same software, with that one rule taken out."
+    # hot: ["one", "out."]
+    # mark: false
+  name-stays:
+    kind: three
+    scene: e14/name-stays
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Who kept the name · November 2020"
+    # text: "Bitcoin Cash and BCH stayed with the majority. The ABC chain traded as BCHA."
+    # hot: ["BCH", "BCHA."]
+    # mark: false
+  ecash-rebrand:
+    kind: page
+    capture: "https://e.cash/blog/bitcoin-abc-rebrands-to-ecash-becomes-the-first-bitcoin-based-network-to-offer-staking"
+    url: "e.cash/blog · Bitcoin ABC Rebrands to eCash"
+    tag: "BCHA becomes XEC · July 1, 2021, 12:00 UTC · 1 old coin = 1,000,000 new"
+    hold: 16
+    scroll: 520
+  ecash-now:
+    kind: three
+    scene: e14/ecash-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "eCash (XEC) · the last 24 hours, as we record"   # [DATA] Blockchair + CoinGecko
+    # value: 2600
+    # prefix: ""
+    # suffix: ""
+    # decimals: 0
+    # label: "transactions"
+    # note: "Market value about $102 million · final in about 3 seconds, by the project's account"
+
+  # ---- The One That Kept the Name ----
+  may-calendar:
+    kind: three
+    scene: e14/may-calendar
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Bitcoin Cash keeps its calendar"
+    # date: "Every May 15th"
+    # headline: "2023: tokens issued on the chain itself."
+    # sub: "The upgrade its developers call CashTokens."
+  abla:
+    kind: three
+    scene: e14/abla
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "May 15, 2024 and May 15, 2026"
+    # text: "A block limit with a 32 MB floor that rises by itself. Then loops and functions for its scripts."
+    # hot: ["floor", "loops", "functions"]
+    # mark: false
+  halving-ahead:
+    kind: three
+    scene: e14/halving-ahead
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Block 840,000 · the fourth halving"
+    # then: { value: 3, prefix: "April ", suffix: ", 2024", label: "Bitcoin Cash" }
+    # now: { value: 20, prefix: "April ", suffix: ", 2024", label: "Bitcoin" }
+    # scale: linear
+    # note: "The child got there 16 days before its parent"
+  cheap-kept:
+    kind: three
+    scene: e14/cheap-kept
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Median transaction fee, last 24 hours"   # [DATA] Blockchair, 2026-11-30
+    # then: { value: 0.08, suffix: "¢", label: "Bitcoin Cash" }
+    # now: { value: 1, suffix: "¢", label: "Bitcoin" }
+    # scale: log
+    # note: "Cheap payments: that promise was kept"
+  difficulty-now:
+    kind: three
+    scene: e14/difficulty-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Bitcoin Cash mining difficulty"   # [DATA] Blockchair, 2026-11-30
+    # then: { value: 860, suffix: " billion", label: "August 1, 2017 · inherited" }
+    # now: { value: 520, suffix: " billion", label: "as we record" }
+    # scale: linear
+    # note: "Bitcoin's over the same years: about 169 times higher"
+  ver-indict:
+    kind: page
+    capture: "https://www.irs.gov/compliance/criminal-investigation/early-bitcoin-investor-charged-with-tax-fraud"
+    url: "irs.gov · Early bitcoin investor charged with tax fraud"
+    tag: "U.S. Department of Justice release · April 30, 2024 · an indictment is an allegation"
+    hold: 16
+    scroll: 520
+  ver-dpa:
+    kind: page
+    capture: "https://www.justice.gov/opa/pr/roger-ver-admits-misconduct-and-enters-deferred-prosecution-agreement"
+    url: "justice.gov · Roger Ver Admits to Misconduct and Enters into Deferred Prosecution Agreement"
+    tag: "U.S. Department of Justice · October 14, 2025"
+    hold: 15
+    scroll: 420
+
+  # ---- The Tree As It Stands: November 29, 2026 ----
+  oak-return:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/b/b4/One_Year._One_Tree._One_Drone.webm"
+    start: 28
+    hold: 12
+    url: "One Year. One Tree. One Drone · Marius Arnesen · Wikimedia Commons"
+    tag: "CC BY 3.0"
+  one-coin:
+    kind: three
+    scene: e14/one-coin
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Follow one coin through the tree"
+    # date: "Held on July 31, 2017 · never touched"
+    # headline: "One bitcoin then. Four entries now."
+    # sub: ""
+  one-coin-values:
+    kind: three
+    scene: e14/one-coin-values
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The four entries, as we record"   # [DATA] CoinGecko, 2026-11-30
+    # text: "1 BTC, $60,300. 1 BCH, $212. 1 BSV, $14. 1,000,000 XEC, $5."
+    # hot: ["$60,300.", "$212.", "$14.", "$5."]
+    # mark: false
+  first-sunday:
+    kind: three
+    scene: e14/first-sunday
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: "One Bitcoin Cash, in dollars"   # [DATA] "now" from CoinGecko, 2026-11-30
+    # then: { value: 221, prefix: "$", label: "August 6, 2017 · its first Sunday" }
+    # now: { value: 212, prefix: "$", label: "as we record" }
+    # scale: linear
+    # note: "Bitcoin over the same span: $3,214 to about $60,300"
+  name-question:
+    kind: three
+    scene: e14/name-question
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The name in the market's registers"
+    # text: "BTC is Bitcoin. BCH is Bitcoin Cash."
+    # hot: ["Bitcoin.", "Cash."]
+    # mark: false
+  three-quarrels:
+    kind: three
+    scene: e14/three-quarrels
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "2017 · 2018 · 2020"
+    # date: "Three splits"
+    # headline: "The name went where most miners and exchanges went."
+    # sub: "Each time, the other side took a new one."
+  what-held:
+    kind: three
+    scene: e14/what-held
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The promises, against the registers"
+    # text: "Cheap payments: held. Merchant adoption: not measurable. Overtaking Bitcoin: did not happen. Big blocks: built, not yet filled."
+    # hot: ["held.", "not", "filled."]
+    # mark: false
+  no-advice:
+    kind: three
+    scene: e14/no-advice
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "What a family tree records"
+    # text: "Who descended from whom. Not what any branch will be worth."
+    # hot: ["descended", "Not"]
+    # mark: false
+  sources:
+    kind: three
+    scene: e14/sources
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Sources in the description"
+    # date: "Next: Episode 15"
+    # headline: "Libra Died, Stablecoins Won"
+    # sub: "Archive episodes quoted: TBP143, TBP148, TBP #202, TBP #232"

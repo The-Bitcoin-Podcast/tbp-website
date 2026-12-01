@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>account-header</title>
+<!-- One meter on the board. We start tight on its turning disc and pull back to find the account plate dropping
+     into its brass rails beside it. Eight little pointer dials, one per line of the bill, creep round. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, rnd, ready, office, plate, board, enamel, rotor, glint, mesh, std, flat, screw, fit,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const S = { kicker: "Statement of account", date: "Billing period: July 16, 2017 – November 29, 2026",
+  headline: "Account name: Bitcoin mining", sub: "8 lines · amount due at the bottom" };
+const [hA, hB] = [S.headline.slice(0, S.headline.indexOf(":") + 1), S.headline.slice(S.headline.indexOf(":") + 1).trim()];
+
+const st = office({ lift: 150, key: 2.6 }), { scene, camera, composer } = st;
+const wall = board(70, 34, { tone: "#131817" }); wall.position.set(0, 0, -0.7); scene.add(wall);
+
+// ---- the meter
+const MX = 5.35, M = new THREE.Group(); M.position.set(MX, 0, 0); scene.add(M);
+const bake = std("#121212", 0.42, 0.1), brass = std("#8a6a34", 0.35, 0.85);
+mesh(new RoundedBoxGeometry(5.5, 7.5, 0.5, 4, 0.2), bake, 0, -0.55, -0.4, M);
+mesh(new RoundedBoxGeometry(4.9, 3.7, 1.7, 4, 0.18), bake, 0, 1.15, 0.3, M);                  // register block
+mesh(new RoundedBoxGeometry(4.9, 1.45, 1.7, 4, 0.18), bake, 0, -3.5, 0.3, M);                 // terminal block
+for (const x of [-2.3, 2.3]) mesh(new THREE.BoxGeometry(0.22, 2.2, 0.5), bake, x, -1.75, -0.2, M);
+const disc = rotor(2.05); disc.position.set(0, -1.72, 0.55); M.add(disc);
+mesh(new THREE.BoxGeometry(0.5, 0.42, 0.7), std("#7d2f12", 0.5, 0.3), 1.55, -1.72, 1.2, M);    // brake magnet, straddling the rim
+mesh(new THREE.BoxGeometry(0.52, 0.2, 0.72), flat("#050505"), 1.55, -1.72, 1.2, M);
+for (let i = 0; i < 4; i++) { const s = screw(0.16, 0.4 + i); s.position.set(-1.65 + i * 1.1, -3.5, 1.17); M.add(s); }
+const glass = mesh(new RoundedBoxGeometry(5.15, 5.25, 2.3, 4, 0.3), new THREE.MeshStandardMaterial({ color: "#dff5ea", transparent: true, opacity: 0.07, roughness: 0.05, metalness: 0.9, depthWrite: false }), 0, 0.2, 0.45, M);
+const gl = glint(1.6, 5.2, "#d8f3e6", 0.12); gl.position.set(0, 0.2, 1.62); gl.rotation.z = -0.3; M.add(gl);
+// lead seal on its wire
+const seal = new THREE.Group(); seal.position.set(2.0, -2.55, 1.2); M.add(seal);
+mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 20), std("#77797a", 0.6, 0.5), 0, -0.42, 0, seal).rotation.x = Math.PI / 2;
+mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6), std("#b8b2a2", 0.4, 0.8), 0, -0.2, 0, seal);
+
+const DX = [-1.65, -0.55, 0.55, 1.65], pointers = [];
+let face = null, card = null;
+function build() {
+  face = plate(4.5, 3.3, (g, w, h, s) => {
+    g.fillStyle = "#d9d4c6"; g.beginPath(); g.roundRect(0, 0, w, h, 16); g.fill();
+    g.strokeStyle = "#222"; g.lineWidth = 3; g.beginPath(); g.roundRect(10, 10, w - 20, h - 20, 10); g.stroke();
+    for (let i = 0; i < 8; i++) {
+      const cx = (DX[i % 4] + 2.25) * s, cy = (i < 4 ? 0.88 : 2.28) * s, r = 0.42 * s;
+      g.fillStyle = "#efebe0"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = "#1b1b1b"; g.lineWidth = 3; g.stroke();
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.lineWidth = 2.5; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8); g.lineTo(cx + Math.cos(a) * r * 0.96, cy + Math.sin(a) * r * 0.96); g.stroke(); }
+      g.fillStyle = "#1b1b1b"; g.font = `${0.26 * s}px TBPTwelve`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), cx, cy + r + 0.21 * s);
+    }
+  }, { res: 170, lit: true, rough: 0.35 });
+  face.position.set(0, 1.15, 1.16); M.add(face);
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Group(); p.position.set(DX[i % 4], 1.15 + (i < 4 ? 0.77 : -0.63), 1.19); M.add(p);
+    mesh(new THREE.BoxGeometry(0.05, 0.4, 0.02), flat(i === 7 ? "#c96f08" : "#141414"), 0, 0.14, 0, p);
+    mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), flat("#141414"), 0, 0, 0, p).rotation.x = Math.PI / 2;
+    pointers.push(p);
+  }
+  // the account plate
+  card = plate(9.6, 4.7, (g, w, h, s) => {
+    enamel(g, w, h, { bg: "#0f1312" });
+    const L = 0.55 * s; g.textAlign = "left"; g.textBaseline = "alphabetic";
+    g.fillStyle = ORANGE; g.font = `500 ${0.3 * s}px JetBrainsMono`; g.letterSpacing = `${0.02 * s}px`; g.fillText(S.kicker.toUpperCase(), L, 0.78 * s);
+    g.strokeStyle = "rgba(127,209,174,0.5)"; g.lineWidth = 2; g.beginPath(); g.moveTo(L, 1.05 * s); g.lineTo(w - L, 1.05 * s); g.stroke();
+    g.fillStyle = "#b9b4a8"; g.font = `500 ${0.34 * s}px JetBrainsMono`; g.fillText(hA.toUpperCase(), L, 1.66 * s);
+    g.letterSpacing = "0px";
+    const fs = fit(g, hB, (z) => `${z}px TBPTwelve`, w - 2 * L, 1.4 * s); g.font = `${fs}px TBPTwelve`; g.fillStyle = PAPER; g.fillText(hB, L - 0.03 * s, 2.02 * s + fs * 0.74);
+    g.letterSpacing = `${0.012 * s}px`;
+    g.fillStyle = PAPER; g.font = `500 ${0.275 * s}px JetBrainsMono`; g.fillText(S.date.toUpperCase(), L, 3.62 * s);
+    g.fillStyle = VERD; g.fillText(S.sub.toUpperCase(), L, 4.17 * s);
+    g.letterSpacing = "0px";
+  }, { res: 150 });
+  scene.add(card);
+}
+// brass rails the plate drops into
+const CX = -3.75, CY = 0.3;
+for (const x of [CX - 4.9, CX + 4.9]) mesh(new THREE.BoxGeometry(0.2, 6.6, 0.3), brass, x, CY + 0.9, -0.35, scene);
+mesh(new THREE.BoxGeometry(10.0, 0.2, 0.3), brass, CX, CY - 2.45, -0.35, scene);
+const sweep = glint(2.4, 4.7, "#fff1dc", 0.0); sweep.rotation.z = -0.3; scene.add(sweep);
+const lamp = new THREE.PointLight("#ffe7c8", 40, 30, 2); scene.add(lamp);
+
+const A = new THREE.Vector3(), B = new THREE.Vector3();
+function renderAt(t) {
+  if (!face) build();
+  const p = ease(t / 2.3);
+  camera.position.set(lerp(MX + 0.9, -0.25, p) + 0.05 * t, lerp(0.2, 0.25, p), lerp(6.2, 20, p) - 0.07 * t);
+  camera.lookAt(A.set(lerp(MX, 0, p) + 0.03 * t, lerp(-1.3, 0, p), lerp(0.6, 0, p)));
+  disc.rotation.y = -t * 2.2;
+  pointers.forEach((q, i) => { q.rotation.z = (i % 2 ? 1 : -1) * (0.7 + i * 0.9 + t * 2.6 / Math.pow(1.55, 7 - i)); });
+  const d = clamp((t - 0.35) / 1.25), fall = 1 - Math.pow(1 - d, 2.2), bounce = d >= 1 ? 0.07 * Math.exp(-(t - 1.6) * 6) * Math.abs(Math.sin((t - 1.6) * 16)) : 0;
+  card.position.set(CX, CY + (1 - fall) * 8 + bounce, -0.42 + 0.3);
+  seal.rotation.z = 0.16 * Math.sin(t * 1.7) * Math.exp(-t * 0.12);
+  gl.position.x = -2.6 + ((t * 0.8 + 2) % 5.2); gl.material.opacity = 0.12 * clamp(1 - Math.abs(gl.position.x) / 2.4);
+  const sx = -6 + ((t - 1.9 + 4.2) % 4.2) * 3.2; sweep.position.set(CX + sx, CY, 0.02);
+  sweep.material.opacity = t > 1.9 ? 0.09 * clamp(1 - Math.abs(sx) / 4.2) : 0;
+  lamp.position.set(-4 + 2.5 * Math.sin(t * 0.45), 3, 5);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

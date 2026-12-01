@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Speedy Trial rules</title>
+<!-- The wings: the stage manager's prompt desk. A strip of ten cue lights comes on one by one and stops
+     at nine; the rule lights up in the sign window above them. The camera sinks from above the desk. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { P, DIST, sx, sy, flick, wings, lights, canvasTex, woodTex, std, box, motes, textMesh, words, fit, measure, loadFonts } from "./_E-kit.js";
+
+const spec = params({ kicker: "Speedy Trial · the rules", date: "April 24 to August 11, 2021", headline: "90% of one period, or try again",
+  sub: "1,815 of 2,016 blocks. About three months to do it. No forced activation." });
+await loadFonts();
+const { scene, camera, composer } = wings({ bloom: [0.42, 0.55, 0.86], glows: [[0.5, 1.1, 0.6, "255,122,168", 0.12]] });
+const LL = lights(scene, { key: [-8, 12, 14], at: [0, 0, 0], keyI: 2.2, angle: 0.5, pen: 1, fill: 0.5, rose: [10, -8, 6], roseI: 0.9 });
+
+const desk = new THREE.Group(); desk.rotation.x = -0.16; scene.add(desk);
+const mt = woodTex(11, [44, 43, 47], 512, 256); mt.repeat.set(2, 2);
+const fascia = box(17.9, 6.9, 0.5, std({ map: mt, metalness: 0.45, roughness: 0.55 })); fascia.position.set(0, sy(418), -0.26); desk.add(fascia);
+const shelf = box(22, 0.4, 5, std({ color: "#1b1512", roughness: 0.9 })); shelf.position.set(0, sy(418) - 3.75, 1.6); desk.add(shelf);
+for (const [x, y] of [[-8.6, 3.1], [8.6, 3.1], [-8.6, -3.1], [8.6, -3.1]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 12), std({ color: "#8a8580", metalness: 0.8, roughness: 0.3 })); s.rotation.x = Math.PI / 2; s.position.set(x, sy(418) + y, 0.02); desk.add(s); }
+const put = (m, px, py, z = 0.02, align = "left") => { const x = sx(px) - (align === "center" ? m.userData.w / 2 : 0); m.position.set(x, sy(py), z); m.userData.bx = x; desk.add(m); return m; };
+
+const kicker = put(textMesh(spec.kicker.toUpperCase(), { size: 28, fam: "JetBrainsMono", weight: "500", color: P.orange, ls: 1.5, gain: 1.1 }), 170, 158);
+const date = put(textMesh(spec.date.toUpperCase(), { size: 26, fam: "JetBrainsMono", weight: "500", color: "#b9b4aa", ls: 1.2 }), 170, 158);
+date.position.x = sx(1750) - date.userData.w;
+
+// the sign window, and the rule in it
+const win = box(16.1, 1.5, 0.05, std({ color: "#050506", roughness: 0.95 })); win.position.set(0, sy(292), 0); desk.add(win);
+const bead = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(16.1, 1.5)), new THREE.LineBasicMaterial({ color: P.rose })); bead.position.set(0, sy(292), 0.03); desk.add(bead);
+const hs = fit(spec.headline, 1500, 1, 84, 60);
+const head = words(spec.headline, { size: hs, hot: [spec.headline.split(/\s+/)[0]], maxW: 1560, gain: 0.98, hotGain: 1.1 });
+head.group.position.set(-head.w / 2, sy(292) + (hs * 0.66) / 100, 0.04); desk.add(head.group);
+
+// the three riders, on engraved plates
+const subs = spec.sub.split(/(?<=\.)\s+/).filter(Boolean), SS = 28;
+const sw = subs.map((s) => measure(s, SS, "JetBrainsMono", "500", 0.5) + 56), gap = Math.min(50, (1600 - sw.reduce((a, b) => a + b, 0)) / Math.max(subs.length - 1, 1));
+let x0 = 960 - (sw.reduce((a, b) => a + b, 0) + gap * (subs.length - 1)) / 2;
+const plates = subs.map((s, i) => {
+  const g = new THREE.Group(), w = sw[i] / 100;
+  const pl = box(w, 0.6, 0.03, std({ color: "#0d0c0d", roughness: 0.5 })); g.add(pl);
+  const ln = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, 0.6)), new THREE.LineBasicMaterial({ color: "#6b6660" })); ln.position.z = 0.02; g.add(ln);
+  const t = textMesh(s, { size: SS, fam: "JetBrainsMono", weight: "500", color: P.paper, ls: 0.5 }); t.position.set(-w / 2 + 0.28, -0.1, 0.025); g.add(t);
+  g.position.set(sx(x0 + sw[i] / 2), sy(432), 0.02); x0 += sw[i] + gap; desk.add(g); return { g, t, pl };
+});
+
+// ten cue lights; nine come on
+const N = 10, LIT = 9, glowT = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,0.9)"); r.addColorStop(0.35, "rgba(255,255,255,0.28)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+const lamps = [];
+for (let i = 0; i < N; i++) {
+  const g = new THREE.Group(); g.position.set(sx(330 + i * 140), sy(572), 0); desk.add(g);
+  const bez = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.07, 10, 28), std({ color: "#8d8880", metalness: 0.85, roughness: 0.3 })); bez.position.z = 0.04; g.add(bez);
+  const mat = std({ color: "#3b2512", roughness: 0.25, emissive: i < LIT ? P.orange : P.rose, emissiveIntensity: 0 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat); dome.rotation.x = Math.PI / 2; dome.scale.z = 0.7; g.add(dome);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: glowT, color: i < LIT ? P.orange : P.rose, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); glow.position.z = 0.03; g.add(glow);
+  // the switch under it
+  const sg = new THREE.Group(); sg.position.set(0, -0.98, 0.02); g.add(sg);
+  const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 6), std({ color: "#7f7a74", metalness: 0.8, roughness: 0.35 })); nut.rotation.x = Math.PI / 2; sg.add(nut);
+  const lev = new THREE.Group(), stick = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.42, 10), std({ color: "#b9b4ac", metalness: 0.9, roughness: 0.25 })); stick.rotation.x = Math.PI / 2; stick.position.z = 0.22; lev.add(stick); sg.add(lev);
+  lamps.push({ mat, glow, lev, t0: 0.5 + 0.165 * i });
+}
+const dustM = motes(scene, { n: 360, box: [20, 10, 6], center: [0, 1, 5], opacity: 0.55, speed: 2.5 });
+
+function renderAt(t) {
+  const d = easeOut(t / 2.6);
+  camera.position.set(-1.5 + 0.36 * t, 7.2 * (1 - d) + 0.7 - 0.17 * t, DIST * (0.9 + 0.12 * d) - 0.11 * t); camera.lookAt(0.06 * t - 0.25, 0.15, 0);
+  lamps.forEach((L, i) => {
+    const on = i < LIT ? flick(t, L.t0) * (1 + 0.1 * Math.sin(t * 2.6 + i * 1.7)) : clamp((t - 2.3) / 0.6) * (0.22 + 0.2 * Math.sin(t * 2.2));
+    L.mat.emissiveIntensity = on * (i < LIT ? 2.4 : 1.1); L.glow.material.opacity = on * (i < LIT ? 0.55 : 0.3);
+    L.lev.rotation.x = i < LIT ? -0.5 + 1.0 * easeOut((t - L.t0 + 0.06) / 0.1) : -0.5;
+  });
+  head.items.forEach((m) => { m.material.opacity = flick(t, 0.55 + 0.2 * m.userData.n) * (0.94 + 0.06 * Math.sin(t * 3 + m.userData.n)); });
+  plates.forEach((p, i) => { const a = ease((t - 1.95 - 0.16 * i) / 0.35); p.t.material.opacity = a; p.g.position.z = 0.02 + 0.5 * (1 - a); p.g.visible = a > 0; });
+  kicker.material.opacity = ease((t - 0.15) / 0.5); date.material.opacity = ease((t - 0.5) / 0.5);
+  LL.spot.target.position.set(4.5 * Math.sin(t * 0.62), 1.2 * Math.cos(t * 0.47), 0); LL.spot.intensity = 2.3 + 0.5 * Math.sin(t * 0.9 + 1);
+  dustM.update(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

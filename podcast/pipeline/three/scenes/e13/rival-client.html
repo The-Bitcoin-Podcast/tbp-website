@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>rival-client</title>
+<!-- A second, smaller stage seen from a side box: cut-out scenic letters are stood up one by one inside its arch,
+     then a board comes down on two lines across them and the wash dies back. The camera arcs slowly toward the front. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, lerp, clamp, backOut, ready, theatre, makeCanvas, litMat, setPool, boardsTex, brickTex, floorMesh, wallMesh, motes, flat, edges,
+  panel, line, fade, ORANGE, ROSE, PAPER, MUTED, RED } from "./_A-kit.js";
+
+const S = { kicker: "The other proposal · April 25, 2021", date: "Status today: Closed", headline: "BIP 343",
+  sub: "“Mandatory activation of taproot deployment”: the switch set to true." };
+
+const { scene, camera, composer } = theatre({ lift: 150 });
+const FY = -2.6;
+
+// the arch: one piece with the opening cut out of it
+const sh = new THREE.Shape(); sh.moveTo(-9.6, FY - 4); sh.lineTo(9.6, FY - 4); sh.lineTo(9.6, 7); sh.lineTo(-9.6, 7); sh.closePath();
+const hole = new THREE.Path(); hole.moveTo(-6.9, FY); hole.lineTo(-6.9, 2.2); hole.quadraticCurveTo(0, 4.2, 6.9, 2.2); hole.lineTo(6.9, FY); hole.closePath(); sh.holes.push(hole);
+const archG = new THREE.ExtrudeGeometry(sh, { depth: 1.1, bevelEnabled: false, curveSegments: 40 });
+const archM = litMat({ color: "#4c3c44", amb: "#0e0b0d" }); archM.polygonOffset = true; archM.polygonOffsetFactor = 2; archM.polygonOffsetUnits = 2;
+const arch = new THREE.Mesh(archG, archM); arch.position.z = 0; scene.add(arch);
+const archL = edges(archG, ROSE, 0.85); scene.add(archL);
+// a moulding line inside the opening and a cartouche band on the header
+const mould = new THREE.Shape(); mould.moveTo(-7.35, FY); mould.lineTo(-7.35, 2.45); mould.quadraticCurveTo(0, 4.7, 7.35, 2.45); mould.lineTo(7.35, FY);
+const ml = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mould.getPoints(60).map((p) => new THREE.Vector3(p.x, p.y, 1.12))), new THREE.LineBasicMaterial({ color: ROSE, transparent: true, opacity: 0.55 })); scene.add(ml);
+
+const wallM = litMat({ map: brickTex(9), amb: "#040304" });
+const wall = wallMesh(30, 14, wallM, [3.75, 1.75]); wall.position.set(0, 2, -9); scene.add(wall);
+const boards = litMat({ map: boardsTex(12), amb: "#070606" });
+const floor = floorMesh(14.6, 10.2, boards, [1.8, 2.4]); floor.position.set(0, FY, -3.9); scene.add(floor);
+for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.PlaneGeometry(9, 12), flat("#040304")); leg.position.set(sx * 9.6, 1.5, -4.2); leg.rotation.y = -sx * 0.5; scene.add(leg); }
+const dustA = motes(200, [12, 6, 6], [0, 0, -3], { opacity: 0.35 }); scene.add(dustA);
+
+// the cut-out letters, hinged at the boards
+const letM = [], letters = [];
+const kick = line(S.kicker, "sm k c", 960, 40);
+const sub = line(S.sub, "body c", 960, 662);
+
+let board = null;
+function build() {
+  const chars = [...S.headline], LW = 1.72, LH = 2.9, total = chars.length;
+  chars.forEach((ch, i) => {
+    if (ch === " ") return;
+    const cv = makeCanvas(256, 384), g = cv.g;
+    g.font = "330px TBPTwelve"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(ch, 128, 318); cv.tex.needsUpdate = true;
+    const face = litMat({ map: cv.tex, color: "#f5f3ee", amb: "#141214", cut: 0.5 });
+    const side = litMat({ map: cv.tex, color: "#3a2a22", amb: "#0a0808", cut: 0.5 });
+    const grp = new THREE.Group(), geo = new THREE.PlaneGeometry(LW * 1.05, LH); geo.translate(0, LH / 2, 0);
+    for (let k = 5; k >= 1; k--) { const m = new THREE.Mesh(geo, side); m.position.z = -k * 0.035; grp.add(m); }
+    grp.add(new THREE.Mesh(geo, face));
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.06, LH * 0.8, 0.06), flat("#1a1416")); brace.position.set(0, LH * 0.36, -0.55); brace.rotation.x = 0.55; grp.add(brace);
+    grp.position.set((i - (total - 1) / 2) * LW, FY, -2.2);
+    scene.add(grp); letters.push({ grp, i }); letM.push(face, side);
+  });
+  board = new THREE.Group();
+  const p = panel(1536, 232, 8.2, (g, w, h) => {
+    g.fillStyle = "#121012"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = ROSE; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20);
+    const [a, b] = S.date.split(": ");
+    g.font = "500 62px JetBrainsMono"; const aw = g.measureText(a.toUpperCase() + ": ").width;
+    g.font = "128px TBPTwelve"; const bw = g.measureText(b).width, x0 = (w - aw - bw) / 2;
+    g.font = "500 62px JetBrainsMono"; g.fillStyle = PAPER; g.fillText(a.toUpperCase() + ":", x0, 150);
+    g.font = "128px TBPTwelve"; g.fillStyle = RED; g.fillText(b, x0 + aw, 160);
+  });
+  p.material.transparent = false; p.position.y = -0.62; board.add(p);
+  for (const x of [-3.6, 3.6]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 9, 5), flat("#8a7f78")); ch.position.set(x, 4.5, 0); board.add(ch); }
+  scene.add(board);
+}
+
+function renderAt(t) {
+  if (!board) build();
+  const a = lerp(0.44, 0.17, t / 8.5), R = 22.5;
+  camera.position.set(R * Math.sin(a), -0.9 + 0.07 * t, R * Math.cos(a) - 1);
+  camera.lookAt(0, 0.1, -1.2);
+  for (const L of letters) { const p = backOut((t - 0.3 - L.i * 0.13) / 0.6); L.grp.rotation.x = -Math.PI / 2 * (1 - p); }
+  const drop = t - 1.25, dp = easeOut(drop / 0.75);
+  const sw = drop > 0 ? 0.07 * Math.sin(drop * 5.2) * Math.exp(-drop * 0.9) + 0.012 * Math.sin(t * 1.3) : 0;
+  board.position.set(0, lerp(9.5, 2.0, dp) + (drop > 0.75 ? 0.08 * Math.sin((drop - 0.75) * 9) * Math.exp(-(drop - 0.75) * 3) : 0), -2.0);
+  board.rotation.z = sw; board.rotation.x = sw * 0.6;
+  const die = ease((t - 2.0) / 1.6), flick = 1 + 0.04 * Math.sin(t * 2.7) + (t > 2 && t < 3.4 ? 0.12 * Math.sin(t * 31) * (1 - die) : 0);
+  const mats = [...letM, boards, wallM];
+  setPool(mats, 0, 0, 1.5, 0.5, 13, "#ffd9b0", lerp(1.5, 0.75, die) * flick, 0.3);
+  setPool(mats, 1, 0, FY - 1, 0.5, 6.5, ROSE, 0.55, 0.15);
+  setPool(archM, 0, 0, FY - 2, 5, 17, ROSE, 0.42, 0.1);
+  setPool(archM, 1, 0, 1, -1, 12, "#ffd9b0", lerp(0.75, 0.3, die) * flick, 0.4);
+  setPool(archM, 2, 0, 9, 6, 16, "#ffe9d6", 0.3, 0.2);
+  dustA.material.uniforms.uT.value = t;
+  composer.render();
+  fade(kick, ease((t - 0.3) / 0.5)); fade(sub, ease((t - 1.9) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · platform change</title>
+<!-- A fresh notice is unrolled over an old bill on the tiled station wall and brushed flat with paste, while the camera swings round from the side to face it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "Platform change", date: "June 15, 2018 · Ethereum Core Devs Meeting 40", headline: "This service will now depart from a new chain.",
+  lines: ["This service will", "now depart from", "a new chain."], sub: "" });
+await D.fonts();
+
+const st = D.stageD({ fov: 30, glow: [0.7, 0.0, 0.1] });
+const { scene, camera, composer, renderer } = st;
+renderer.localClippingEnabled = true;
+const L = D.lamp(scene, { pos: [5, 8, 12], at: [0, 0, 0], key: 2.5, angle: 0.62, hemi: 0.42 });
+D.tileWall(scene, { z: -0.06, y: 0 });
+const dust = D.motes(scene, { at: [0, 0, 4], box: [16, 9, 5], n: 150 });
+const pass = D.sweep(scene, { w: 36, h: 18, alpha: 0.055, bars: 3, seed: 8, speed: 0.05 }); pass.position.z = 0.9; pass.rotation.z = -0.28;
+
+// what was there before: bills with nothing left to read
+function oldBill(w, h, seed, base) {
+  const [c, g] = D.cv(w * 100, h * 100);
+  D.paperTex(g, c.width, c.height, { base, seed, edge: 0.45, speck: 1400 });
+  g.fillStyle = "rgba(30,22,10,.55)"; g.fillRect(40, 40, c.width - 80, 70);
+  for (let i = 0; i < Math.floor((c.height - 200) / 62); i++) {
+    g.fillStyle = `rgba(30,22,10,${0.3 + 0.2 * rnd(i, seed)})`;
+    g.fillRect(40, 160 + i * 62, (c.width - 80) * (0.45 + 0.5 * rnd(i, seed + 1)), 26);
+  }
+  return D.sheet(w, h, c, { emis: 0.1, cast: false });
+}
+const o1 = oldBill(9.3, 5.7, 3, "#857a5a"); o1.position.set(-0.3, 0.12, 0); o1.rotation.z = -0.035; scene.add(o1);
+const o2 = oldBill(2.8, 3.8, 6, "#6f6750"); o2.position.set(6.6, 0.9, -0.01); o2.rotation.z = 0.06; scene.add(o2);
+const o3 = oldBill(3.0, 2.4, 9, "#787055"); o3.position.set(-6.9, -1.3, -0.01); o3.rotation.z = 0.04; scene.add(o3);
+
+// the new notice
+const NW = 8.2, NH = 4.3, PPU = 240, CW = NW * PPU, CH = NH * PPU;
+const [c, g] = D.cv(CW, CH);
+D.paperTex(g, CW, CH, { seed: 4 });
+g.fillStyle = K.orange; g.fillRect(0, 0, CW, 150);
+D.T(g, S.kicker, 70, 110, { px: 96, color: K.print });
+g.fillStyle = K.print; for (let i = 0; i < 5; i++) g.fillRect(CW - 110 - i * 46, 52, 26, 46);
+D.para(g, S.lines, 70, 368, { px: 200, font: "TBPTwelve", weight: "", color: K.print, maxW: CW - 140, lh: 1.05 });
+D.rule(g, 70, 902, CW - 70, 902, K.print, 4);
+D.T(g, S.date.toUpperCase(), 70, 972, { px: 46, font: "JetBrainsMono", weight: "700", color: K.print, ls: 0.04, maxW: CW - 140 });
+const A = 0.022, G = new THREE.Group(); G.position.set(0.25, 0, 0.03); G.rotation.z = A; scene.add(G);
+const notice = D.sheet(NW, NH, c, { emis: 0.3, cast: false }); G.add(notice);
+const n = new THREE.Vector3(-Math.sin(A), Math.cos(A), 0), clip = new THREE.Plane(n.clone(), 0);
+notice.material.clippingPlanes = [clip];
+const roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, NW + 0.04, 24), D.flat("#d2c49a", 0.85)); roll.rotation.z = Math.PI / 2; roll.castShadow = true; G.add(roll);
+
+// the paste brush
+const brush = new THREE.Group(); G.add(brush);
+brush.add(D.box(1.7, 0.55, 0.3, D.flat("#6b5a3a"), 0, 0, 0), D.box(1.78, 0.2, 0.36, D.brass(), 0, 0.36, 0), D.box(0.34, 1.7, 0.26, D.wood(5, "#3a2a1a", [1, 1]), 0, 1.3, 0));
+
+function renderAt(t) {
+  const u = ease((t - 0.3) / 1.1), yl = D.lerp(NH / 2 + 0.05, -NH / 2 - 0.05, u), r = 0.07 + 0.3 * (1 - u);
+  clip.constant = -n.dot(G.position) - yl;
+  roll.visible = u < 0.999; roll.scale.set(r, 1, r); roll.position.set(0, yl - r * 0.3, r + 0.01);
+  const b = (t - 1.3) / 0.95;
+  brush.visible = b > 0 && b < 1;
+  brush.position.set(D.lerp(-5.6, 5.9, ease(b)), -0.75 + 0.3 * Math.sin(b * 9), 0.22); brush.rotation.z = -0.55 + 0.12 * Math.sin(b * 11);
+  const k = Math.max(0, t - 2.6);
+  const az = t < 2.6 ? D.lerp(28, 7, ease(t / 2.6)) : 7 - k;
+  D.orbit(camera, [0.25, 0, 0], D.lerp(15.4, 14.0, ease(t / 2.6)) - 0.06 * k, 3 + 0.12 * k, az);
+  L.flick(t); pass.userData.move(t); dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

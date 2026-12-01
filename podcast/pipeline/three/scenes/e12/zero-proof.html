@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 12 · zero proof · the coal spur</title>
+<!-- Two rakes of wagons roll in from opposite ends, a word stencilled on each. The loaded ones carry coal; "zero proof" arrives empty. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 120px; top: 92px; color: #7fd1ae; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { K, fonts, yard, fat, edges, sign, text, width, lamp, pool, puffs, lerp } from "./_D-kit.js";
+await fonts();
+
+const spec = { kicker: "TBP123 · “AsicBoost Catch 22” · April 9, 2017", text: "“…he provided absolutely zero proof”", hot: ["zero proof"] };
+document.getElementById("kicker").textContent = spec.kicker;
+const words = spec.text.split(" "), hotN = spec.hot[0].split(" ").length;
+const far = words.slice(0, words.length - hotN), near = words.slice(words.length - hotN);
+
+const st = yard({ fov: 36, fog: [70, 300] });
+const { scene, camera, composer } = st;
+const scratch = document.createElement("canvas").getContext("2d");
+const wheelArr = (() => { const P = [], r = 0.52; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832; P.push(r * Math.cos(a), r * Math.sin(a), 0, r * Math.cos(b), r * Math.sin(b), 0); }
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 3.1416; P.push(r * Math.cos(a), r * Math.sin(a), 0, -r * Math.cos(a), -r * Math.sin(a), 0); } return P; })();
+
+function wagon(word, { fontU, bodyH, hot = false, loaded = true, len = 0, seed = 1 }) {
+  const PPU = 80, font = hot ? "TBPTwelveCut" : "TBPTwelve";
+  if (word) len = width(scratch, word, fontU * PPU, font) / PPU + 1.9;
+  const g = new THREE.Group(), col = hot ? K.orange : K.verd, D = 2.9, y0 = 1.15;
+  const body = new THREE.BoxGeometry(len, bodyH, D); body.translate(0, y0 + bodyH / 2, 0);
+  g.add(new THREE.Mesh(body, new THREE.MeshBasicMaterial({ color: hot ? "#17130d" : "#111514" })));
+  g.add(edges(body, col, hot ? 2.6 : 1.8));
+  const P = [-len / 2, y0 - 0.25, D / 2, len / 2, y0 - 0.25, D / 2, -len / 2 + 0.5, y0 + bodyH - 0.3, D / 2 + 0.01, len / 2 - 0.5, y0 + bodyH - 0.3, D / 2 + 0.01,
+    -len / 2, y0 + 0.2, 0, -len / 2 - 0.55, y0 + 0.2, 0, len / 2, y0 + 0.2, 0, len / 2 + 0.55, y0 + 0.2, 0];
+  g.add(fat(P, col, 1.4, { opacity: 0.7 }));
+  if (word) {
+    const s = sign(len - 0.5, bodyH - 0.3, PPU, (c, w, h) => text(c, word, w / 2, h / 2 + fontU * PPU * 0.36, { size: fontU * PPU, font, align: "center", color: hot ? K.orange : K.paper }));
+    s.position.set(0, y0 + bodyH / 2, D / 2 + 0.03); g.add(s);
+  }
+  if (loaded) {                                   // a heap of coal
+    const sh = new THREE.Shape(); sh.moveTo(-len / 2 + 0.3, 0);
+    const n = Math.max(5, Math.round(len / 1.3));
+    for (let i = 1; i < n; i++) sh.lineTo(-len / 2 + 0.3 + (len - 0.6) * i / n, (0.55 + 0.75 * rnd(seed * 13 + i, 5)) * Math.sin(Math.PI * i / n) ** 0.45);
+    sh.lineTo(len / 2 - 0.3, 0);
+    const heap = new THREE.ExtrudeGeometry(sh, { depth: D - 0.5, bevelEnabled: false }); heap.translate(0, y0 + bodyH, -(D - 0.5) / 2);
+    g.add(new THREE.Mesh(heap, new THREE.MeshBasicMaterial({ color: "#070808" })));
+    g.add(edges(heap, K.muted, 1.2, 1, { opacity: 0.55 }));
+  } else {
+    const l = lamp(K.orange, 2.4); l.position.set(len / 2 - 0.4, y0 + bodyH + 0.35, D / 2); g.add(l); g.userData.lamp = l;
+    g.add(fat([-len / 2 + 0.2, y0 + bodyH, -D / 2 + 0.2, len / 2 - 0.2, y0 + bodyH, -D / 2 + 0.2], K.orange, 1.2, { opacity: 0.5 }));
+  }
+  g.userData.wheels = [];
+  for (const wx of [-len / 2 + 1.0, -len / 2 + 2.3, len / 2 - 2.3, len / 2 - 1.0]) {
+    const w = fat(wheelArr, col, 1.8); w.position.set(wx, 0.62, D / 2 - 0.25); g.add(w); g.userData.wheels.push(w);
+  }
+  g.userData.len = len; return g;
+}
+function rake(list, opts, z, y) {
+  const grp = new THREE.Group(), cars = [];
+  const blanks = [9.5, 11, 10.2];
+  const all = [...blanks.map((l, i) => ({ len: l, seed: 40 + i })), ...list.map((w, i) => ({ word: w, seed: i + 1 })), ...blanks.map((l, i) => ({ len: l + 1, seed: 60 + i }))];
+  let x = 0; const xs = [];
+  all.forEach((a) => { const c = wagon(a.word, { ...opts, len: a.len, seed: a.seed + z }); x += c.userData.len / 2; c.position.x = x; xs.push(x); x += c.userData.len / 2 + 1.1; grp.add(c); cars.push(c); });
+  const a = xs[3] - cars[3].userData.len / 2, b = xs[2 + list.length] + cars[2 + list.length].userData.len / 2;
+  cars.forEach((c) => { c.position.x -= (a + b) / 2; });
+  grp.position.set(0, y, z); scene.add(grp); grp.userData.cars = cars; grp.userData.span = b - a; return grp;
+}
+const DECK = 6.3, ZF = -6.5;
+const rakeF = rake(far, { fontU: 2.15, bodyH: 3.0, loaded: true }, ZF, DECK);
+const rakeN = rake(near, { fontU: 2.95, bodyH: 4.0, hot: true, loaded: false }, 0, 0);
+
+// near track on the ground
+const tr = [-120, 0.12, 1.2, 120, 0.12, 1.2, -120, 0.12, -1.0, 120, 0.12, -1.0];
+const sl = []; for (let i = 0; i < 170; i++) { const x = -110 + i * 1.3; sl.push(x, 0.04, 1.7, x, 0.04, -1.5); }
+scene.add(fat(tr, K.verd, 1.6, { opacity: 0.8 }), fat(sl, K.muted, 2.2, { opacity: 0.35 }));
+// far track on a loading trestle
+const tz = ZF, T = [-120, DECK + 0.1, tz + 1.4, 120, DECK + 0.1, tz + 1.4, -120, DECK - 0.5, tz + 1.4, 120, DECK - 0.5, tz + 1.4];
+for (let i = 0; i < 44; i++) {
+  const x = -118 + i * 5.5;
+  T.push(x, DECK - 0.5, tz + 1.4, x - 0.5, 0, tz + 1.9, x, DECK - 0.5, tz - 1.4, x - 0.5, 0, tz - 1.9,
+    x, DECK - 0.5, tz + 1.4, x + 5.5, 3.1, tz + 1.65, x + 5.5, DECK - 0.5, tz + 1.4, x, 3.1, tz + 1.65, x - 0.25, 3.1, tz + 1.65, x + 5.25, 3.1, tz + 1.65);
+  for (let k = 0; k < 4; k++) T.push(x + k * 1.375, DECK - 0.5, tz + 1.4, x + (k + 0.5) * 1.375, DECK + 0.1, tz + 1.4, x + (k + 0.5) * 1.375, DECK + 0.1, tz + 1.4, x + (k + 1) * 1.375, DECK - 0.5, tz + 1.4);
+}
+scene.add(fat(T, K.verd, 1.5, { opacity: 0.75 }));
+// yard lamp and the glow under the empties
+const mast = fat([-30, 0, -12, -30, 17, -12, -30, 17, -12, -27.5, 17.4, -11], K.verd, 1.8); scene.add(mast);
+const ml = lamp("#cfe9df", 4); ml.position.set(-27.5, 17.2, -11); scene.add(ml);
+const under = pool(K.orange, 30, 0.2); under.position.set(0, 0.05, 2.5); scene.add(under);
+const motes = puffs(160, "#9fb5ad", 0.5, 0.35); scene.add(motes);
+// stockpiles behind
+for (let i = 0; i < 5; i++) {
+  const c = new THREE.ConeGeometry(14 + rnd(i, 1) * 10, 7 + rnd(i, 2) * 6, 9, 1); c.translate(0, 4, 0);
+  const m = new THREE.Mesh(c, new THREE.MeshBasicMaterial({ color: "#0b0d0c" })); m.position.set(-90 + i * 44 + rnd(i, 3) * 10, 0, -50 - rnd(i, 4) * 30); scene.add(m);
+  const e = edges(c, K.verd, 1, 1, { opacity: 0.25 }); e.position.copy(m.position); scene.add(e);
+}
+
+function renderAt(t) {
+  const xf = 78 * (1 - easeOut(t / 1.85)) - 0.13 * t + 0.5;
+  const xn = -70 * (1 - easeOut((t - 0.25) / 1.9)) + 0.15 * t - 0.6;
+  rakeF.position.x = xf; rakeN.position.x = xn;
+  for (const [r, x] of [[rakeF, xf], [rakeN, xn]]) for (const c of r.userData.cars) for (const w of c.userData.wheels) w.rotation.z = -x / 0.52;
+  rakeN.userData.cars.forEach((c, i) => { if (c.userData.lamp) c.userData.lamp.material.opacity = 0.55 + 0.45 * Math.sin(t * 2.6 + i * 2); });
+  under.position.x = xn; under.material.opacity = 0.2 * ease((t - 1.2) / 1);
+  ml.material.opacity = 0.8 + 0.2 * Math.sin(t * 7.1) * Math.sin(t * 2.3);
+  const mp = motes.userData.pos;
+  for (let i = 0; i < 160; i++) {
+    mp[i * 3] = ((rnd(i, 1) * 90 + t * (0.8 + rnd(i, 2) * 1.4)) % 90) - 45;
+    mp[i * 3 + 1] = 1 + rnd(i, 3) * 16 + 0.5 * Math.sin(t * 0.7 + i);
+    mp[i * 3 + 2] = -10 + rnd(i, 4) * 22;
+  }
+  motes.geometry.attributes.position.needsUpdate = true;
+
+  const p = t / 8.5;
+  camera.position.set(lerp(-2.2, 1.6, p), lerp(6.4, 6.0, p), lerp(39.5, 36.6, ease(p)));
+  camera.lookAt(lerp(-1.6, 1.0, p), 5.75, -2);
+  show(document.getElementById("kicker"), ease((t - 0.2) / 0.6), 0);
+  st.tick(); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

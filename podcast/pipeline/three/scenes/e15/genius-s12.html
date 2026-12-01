@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>genius-s12</title>
+<!-- One cutting pinned by a single green-headed pin: it unrolls down the wall, then an orange marker goes over the operative words. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">GENIUS Act, section 4(a)(12) · Non-financial services public companies</div>
+<script type="module">
+import { THREE, fonts, room, box, cyl, steel, matte, sheet, motes, sway, paper, greek, fade, $, ease, easeOut, clamp, lerp, rnd, ready,
+  SANS, TYPE, ORANGE, GREEN, NEWS } from "./_A-kit.js";
+
+async function main() {
+await fonts();
+const key = [-6, 9, 15];
+const { renderer, scene, camera, composer, keyL, lamp } = room({ fov: 30, key, keyI: 2.2, lampAt: [11, -2, 4], lampI: 24, glow: [0.95, 0.7] });
+renderer.localClippingEnabled = true;
+
+const text = "A public company that is not predominantly engaged in 1 or more financial activities ... may not issue a payment stablecoin unless the public company obtains a unanimous vote of the Stablecoin Certification Review Committee";
+const D = 150, CW = 13.9, PAD = 0.5, SIZE = 0.62, LH = 0.77, FONT = `700 ${SIZE * D}px ${SANS}`;
+const mc = document.createElement("canvas").getContext("2d"); mc.font = FONT;
+const toks = text.split(" "), iMay = toks.indexOf("may"), hotIdx = new Set([iMay, iMay + 1, iMay + 2, toks.indexOf("unanimous")]);
+const sp = mc.measureText(" ").width; let x = PAD * D, line = 0; const lay = [];
+toks.forEach((s, i) => { const w = mc.measureText(s).width; if (x + w > (CW - PAD) * D) { line++; x = PAD * D; } lay.push({ s, x, line, w, hot: hotIdx.has(i) }); x += w + sp; });
+const CH = 0.75 + (line + 1) * LH + 0.35, yOf = (l) => (0.75 + (l + 0.5) * LH) * D;
+// marker passes: runs of hot words on one line
+const runs = []; lay.forEach((w, i) => { const p = runs[runs.length - 1]; if (!w.hot) return; if (p && p.line === w.line && p.last === i - 1) { p.x1 = w.x + w.w; p.last = i; } else runs.push({ x0: w.x, x1: w.x + w.w, line: w.line, last: i }); });
+
+// the wall and the cuttings either side
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), matte("#191b19", 0.95)); wall.position.z = -0.12; wall.receiveShadow = true; scene.add(wall);
+const TOP = 3.05;
+[[-9.9, -0.95, 3.2, 5.4, 0.02], [9.95, 0.4, 3.3, 6.6, -0.015], [-9.7, -6.9, 3.0, 4.2, -0.02], [9.8, -6.4, 3.1, 3.6, 0.02], [0.4, -6.0, 9.5, 3.4, 0.004]].forEach(([px, py, w, h, r], i) => {
+  const m = sheet(w, h, (g, cw, ch, d) => { paper(g, cw, ch, "#a9a597", 30 + i); g.fillStyle = "rgba(22,22,20,.5)"; g.fillRect(0.2 * d, 0.22 * d, cw * 0.6, 0.16 * d); greek(g, 0.2 * d, 0.6 * d, cw - 0.4 * d, Math.floor((h - 0.8) / 0.16), 0.16 * d, i + 3); }, { D: 90, emissive: 0.05 });
+  m.position.set(px, py, 0); m.rotation.z = r; scene.add(m);
+  scene.add(cyl(0.09, 0.09, 0.14, matte("#6d736e", 0.4), px, py + h / 2 - 0.25, 0.08).rotateX(Math.PI / 2));
+});
+
+const hang = new THREE.Group(); hang.position.set(0, TOP, 0.05); scene.add(hang);
+const cut = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const clipSheet = sheet(CW, CH, (g, w, h) => {
+  paper(g, w, h, NEWS, 2);
+  g.fillStyle = TYPE; g.fillRect(PAD * D, 0.34 * D, w - 2 * PAD * D, 5); g.fillRect(PAD * D, 0.44 * D, w - 2 * PAD * D, 2);
+  g.font = FONT; g.textBaseline = "middle"; g.fillStyle = TYPE;
+  lay.forEach((w_) => g.fillText(w_.s, w_.x, yOf(w_.line)));
+}, { D, emissive: 0.2 });
+clipSheet.position.y = -CH / 2; clipSheet.material.clippingPlanes = [cut]; clipSheet.material.clipShadows = true; hang.add(clipSheet);
+const mark = sheet(CW, CH, (g, w, h) => g.clearRect(0, 0, w, h), { D, alpha: true, emissive: 0.5, shadow: false });
+mark.material.alphaTest = 0; mark.material.depthWrite = false; mark.position.set(0, -CH / 2, 0.012); hang.add(mark);
+const drawMark = (p) => (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  runs.forEach((r, i) => {
+    const a = clamp(p * runs.length * 0.8 - i * 0.8), b = clamp(p * runs.length * 0.8 - i * 0.8 - 0.55, 0, 0.45) / 0.45, y = yOf(r.line);
+    if (a <= 0) return;
+    g.fillStyle = "rgba(247,147,26,.5)"; g.fillRect(r.x0 - 12, y - SIZE * D * 0.56, (r.x1 - r.x0 + 24) * Math.min(a / 0.55, 1), SIZE * D * 1.1);
+    if (b > 0) {                                  // then round it in grease pencil
+      g.strokeStyle = "rgba(226,118,0,.95)"; g.lineWidth = 8; g.lineCap = "round"; g.beginPath();
+      const cx = (r.x0 + r.x1) / 2, rx = (r.x1 - r.x0) / 2 + 34, ry = SIZE * D * 0.66;
+      for (let s = 0; s <= 60 * b; s++) { const th = -2.2 + (s / 60) * 6.9, wob = 1 + 0.03 * Math.sin(th * 3 + i); const X = cx + rx * wob * Math.cos(th), Y = y + ry * wob * Math.sin(th) + s * 0.12; s ? g.lineTo(X, Y) : g.moveTo(X, Y); }
+      g.stroke();
+    }
+  });
+};
+const roll = cyl(1, 1, CW + 0.04, matte("#d9d4c6", 0.8), 0, 0, 0, 24); roll.rotation.z = Math.PI / 2; hang.add(roll);
+const pinG = new THREE.Group(); pinG.position.set(0, TOP - 0.2, 0.05); scene.add(pinG);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), new THREE.MeshStandardMaterial({ color: GREEN, emissive: GREEN, emissiveIntensity: 0.5, roughness: 0.3 }));
+head.position.z = 0.3; head.castShadow = true; pinG.add(head, cyl(0.03, 0.03, 0.3, steel("#aab3ac", 0.2, 0.9), 0, 0, 0.15, 8).rotateX(Math.PI / 2));
+let shown = -1;
+const dust = motes(scene, 170, [24, 12, 6], -6, 0.04);
+
+function renderAt(t) {
+  const un = ease((t - 0.25) / 1.6), len = lerp(0.9, CH, un), r = lerp(0.42, 0.13, un);
+  cut.constant = -(TOP - len);
+  roll.scale.set(r, 1, r); roll.position.set(0, -len - r * 0.2, r); roll.rotation.x = -len * 2.5;
+  hang.rotation.z = 0.007 * Math.sin(t * 0.8) + 0.012 * (1 - un) * Math.sin(t * 5);
+  const p = Math.round(clamp((t - 1.6) / 1.0) * 90) / 90;
+  if (p !== shown) { shown = p; mark.redraw(drawMark(p)); }
+  const k = ease(t / 8.5);
+  camera.position.set(-1.6 + 2.6 * k, lerp(3.4, 0.2, ease(t / 2.0)) + 0.4 * k, 22.0 - 2.3 * k);
+  camera.lookAt(0, lerp(2.6, 0.52, ease(t / 2.0)), 0);
+  sway(keyL, t, key, 1.3);
+  lamp.position.set(11 - 3 * k, -2 + 2 * Math.sin(t * 0.4), 4);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5));
+}
+ready(renderAt);
+}
+main().catch((e) => { console.error(String((e && e.stack) || e)); window.renderAt = () => {}; window.ready = true; });
+</script>
+</body>
+</html>

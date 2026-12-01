@@ -1,0 +1,11 @@
+/* Ep 15, family E (the emptied house): overlay text for designer E's scenes only. */
+#vig { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 36%, rgba(0,0,0,0) 42%, rgba(0,0,0,.6) 100%); }
+.k { position: absolute; left: 120px; top: 56px; opacity: 0; white-space: nowrap; font: 500 26px JetBrainsMono;
+  letter-spacing: .06em; text-transform: uppercase; color: #57d98a; text-shadow: 0 2px 14px rgba(0,0,0,.95); }
+.k i { font-style: normal; color: #9b978d; }
+.p { position: absolute; opacity: 0; color: #f5f3ee; text-shadow: 0 2px 14px rgba(0,0,0,.95); }
+.p.c { transform: translate(-50%, 0); text-align: center; }
+.p.r { transform: translate(-100%, 0); text-align: right; }
+.mono { font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; }
+.body { font: 600 30px/1.12 InterTight; }

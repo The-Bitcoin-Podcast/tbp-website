@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>two-parts</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// Two great tied tags drop on their strings over a table of five small parcels; the camera trucks past.
+import { THREE, K, D0, clamp, ease, easeOut, rnd, loadFonts, stage, scr, look, table, lot, lamp, flick, motes, card, cord, span, fit, para, kicker, ready, shade } from "./_D-kit.js";
+const spec = { kicker: "In two parts", date: "2019 → 2026", headline: "I. The obituary.  II. The reading of the will.",
+  sub: "Libra asked for five things. Each has gone to somebody. Mostly, to somebody else." };
+await loadFonts();
+const L = 150, CY = 1.0, P = (sx, sy, z = 0) => scr(sx, sy, z, CY, L);
+const { scene, camera, composer } = stage({ lift: L, glow: [0.5, 0.0] });
+table(scene, { front: 0.2 });
+const lamps = [lamp(scene, { x: -0.75, y: 3.12, z: -1.0, r: 0.9, target: [-1.2, 0, -1.2], power: 5 }), lamp(scene, { x: 3.2, y: 3.12, z: -1.0, r: 0.9, target: [2.6, 0, -1.2], power: 5 })];
+const dustAt = motes(scene, { n: 150, box: [-2.5, 0, -2.2, 5, 3, 0] });
+const kk = kicker(spec.kicker, spec.date);
+
+// the five things: small parcels in a row, each with a blank tag
+for (let i = 0; i < 5; i++) {
+  const w = 0.7 + rnd(i, 1) * 0.5, h = 0.34 + rnd(i, 2) * 0.3, b = lot({ w, h, d: 0.6 + rnd(i, 3) * 0.3, color: ["#7d6243", "#6b5a44", "#85683f", "#5f5140", "#7a5c3a"][i], lid: 0.1 });
+  b.position.set(-3.5 + i * 1.75 + (rnd(i, 4) - 0.5) * 0.3, 0, -1.25 + (rnd(i, 5) - 0.5) * 0.3); b.rotation.y = (rnd(i, 6) - 0.5) * 0.5; scene.add(b);
+  const tg = card({ w: 120, h: 60, shape: "tag", hole: "left", glow: 0.3, seed: 20 + i }); tg.position.set(b.position.x + 0.2, 0.17, b.position.z + 0.62); tg.rotation.set(-0.5, 0.2 - rnd(i, 7) * 0.5, 0.1); scene.add(tg);
+}
+
+// the two parts, each on its own tag
+const parts = spec.headline.split(/\s{2,}/);
+function hang(text, w, sx, sy, delay, seed) {
+  const o = { x: 50, maxW: w - 100, size: 76, align: "center", hot: [text.split(" ")[0]], block: true };
+  const c = card({ w, h: 300, shape: "tag", hole: "top", seed, glow: 0.55, draw: (g) => { const r = fit(g, text, { ...o, dry: true }, 196); para(g, text, { ...o, size: r.size, y: 86 + (196 - r.h) / 2 }); } });
+  const [x, y] = P(sx, sy, 0.35), top = 4.6, grp = new THREE.Group(); grp.position.set(x, top, 0.35);
+  c.position.y = y - top; grp.add(c, span(cord(), new THREE.Vector3(), new THREE.Vector3(0, y - top + c.userData.eye.y, 0)));
+  shade(grp, true, false); scene.add(grp); return { grp, delay, top };
+}
+const tags = [hang(parts[0], 640, 610, 318, 0.25, 3), hang(parts[1], 780, 1350, 326, 0.6, 5)];
+
+// the sub line on a slip tacked under the table edge
+const slip = card({ w: 1580, h: 88, glow: 0.5, seed: 8, draw: (g, w, h) => fit(g, spec.sub, { x: 40, y: 22, maxW: w - 80, size: 36, family: "InterTight", weight: 600, align: "center" }, 50) });
+const [slx, sly] = P(960, 606, 0.22); slip.position.set(slx, sly, 0.22); scene.add(slip);
+
+function renderAt(t) {
+  look(camera, [-0.85 + 1.7 * t / 8.5, CY + 0.04, D0], [0, CY, 0]);
+  lamps.forEach((l, i) => l.level(flick(t, 0.1 + i * 0.22)));
+  tags.forEach(({ grp, delay, top }, i) => { const p = clamp((t - delay) / 0.85), tt = Math.max(t - delay - 0.45, 0);
+    grp.position.y = top + (1 - easeOut(p)) * 4.4;
+    grp.rotation.z = (i ? -1 : 1) * 0.085 * Math.exp(-0.9 * tt) * Math.cos(2.7 * tt) + 0.011 * Math.sin(0.8 * t + i * 2.1); });
+  const s = easeOut((t - 1.35) / 0.6); slip.scale.y = Math.max(s, 0.001); slip.position.y = sly - (88 / 200) * s / 2; slip.visible = s > 0.002;
+  dustAt(t); kk(ease((t - 0.2) / 0.5));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>
