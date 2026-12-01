@@ -219,7 +219,10 @@ broll:
     # sub: "Within a day, the company says it is investigating trading by its own staff."
   cmc-dec31:
     kind: page
-    capture: "https://coinmarketcap.com/historical/20171231/"
+    # coinmarketcap.com blocks headless capture: this is the Wayback Machine copy
+    # https://web.archive.org/web/20190320103947/https://coinmarketcap.com/historical/20171231/ with the archive bar cropped off
+    src: plans/episodes/14-bitcoin-cash/pages/cmc-dec31.png
+    start_y: 250
     url: "coinmarketcap.com/historical/20171231 · snapshot of December 31, 2017"
     tag: "Bitcoin Cash · $2,533.01 · rank 4"
     hold: 13
@@ -350,7 +353,10 @@ broll:
     # mark: true
   cmc-may13:
     kind: page
-    capture: "https://coinmarketcap.com/historical/20180513/"
+    # coinmarketcap.com blocks headless capture: this is the Wayback Machine copy
+    # https://web.archive.org/web/20201204081848/https://coinmarketcap.com/historical/20180513/ with the archive bar cropped off
+    src: plans/episodes/14-bitcoin-cash/pages/cmc-may13.png
+    start_y: 130
     url: "coinmarketcap.com/historical/20180513 · snapshot of May 13, 2018"
     tag: "Bitcoin $149B · Bitcoin Cash $25.6B · rank 4"
     hold: 11
