@@ -7,6 +7,148 @@ tags:
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 26, 2026."
 coverHeadline: "Bitcoin tests $80,000 as markets watch the Fed"
+coverKicker: "Weekly Crypto Briefing"
+coverStats:
+  - value: "~$80,029"
+    label: "Bitcoin this week"
+  - value: "150ms"
+    label: "Solana finality"
+  - value: "$38.6B"
+    label: "Real world assets on chain"
+visuals:
+  "1":
+    - type: bars
+      title: "Seven day moves"
+      items:
+        - label: "Bitcoin"
+          value: 3.0
+          display: "-3.0%"
+        - label: "Solana"
+          value: 3.8
+          display: "-3.8%"
+        - label: "Ethereum"
+          value: 4.3
+          display: "-4.3%"
+          highlight: true
+    - type: stats
+      items:
+        - value: "$436M"
+          label: "Leveraged longs liquidated over the weekend"
+        - value: "$636M"
+          label: "Biggest one day Bitcoin ETF outflow since June"
+        - value: "$10.9B"
+          label: "Deribit Bitcoin options expiring October 30"
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-09-25"
+      to: "2026-10-25"
+  "2":
+    type: columns
+    title: "Solana transaction finality"
+    items:
+      - label: "Before Alpenglow"
+        value: 12800
+        display: "~12.8s"
+      - label: "After Alpenglow"
+        value: 150
+        display: "150ms"
+        highlight: true
+    note: "Roughly 85 times faster, about the length of a blink."
+  "3":
+    type: steps
+    title: "GENIUS Act stablecoin rules"
+    items:
+      - when: "2025"
+        what: "GENIUS Act enacted"
+      - when: "This week"
+        what: "OCC finalizes reserve, redemption and custody rules"
+      - when: "January 18, 2027"
+        what: "Rules take effect"
+  "7":
+    type: stats
+    items:
+      - value: "848,517"
+        label: "Bitcoin held by Strategy"
+      - value: "$2.8B"
+        label: "Possible outflows if MSCI excludes it"
+      - value: "November 11"
+        label: "MSCI exclusion list"
+  "8":
+    type: steps
+    title: "The CLARITY Act so far"
+    items:
+      - when: "July 2025"
+        what: "Passes the House 294 to 134"
+      - when: "September 15, 2026"
+        what: "Blocked in a Senate procedural vote, 49 to 50"
+      - when: "After November 3"
+        what: "Congress returns from recess"
+  deepDive:
+    - type: line
+      title: "On chain real world assets, excluding stablecoins"
+      points:
+        - label: "2022"
+          value: 2
+          display: "~$2B"
+        - label: "September 2026"
+          value: 38.6
+          display: "$38.6B"
+      note: "Roughly a 20 times increase, per RWA.xyz."
+    - type: columns
+      title: "One market, three measurements"
+      items:
+        - label: "CoinGecko (narrow)"
+          value: 19
+          display: "~$19B"
+        - label: "RWA.xyz (moderate)"
+          value: 38.6
+          display: "$38.6B"
+          highlight: true
+        - label: "Bernstein (with private credit)"
+          value: 51
+          display: "$51B"
+    - type: donut
+      title: "Where the assets live, by chain"
+      center:
+        value: "47.9%"
+        label: "Ethereum"
+      items:
+        - label: "Ethereum"
+          value: 47.9
+          display: "47.9%"
+        - label: "BNB Chain"
+          value: 12.1
+          display: "12.1%"
+        - label: "Solana"
+          value: 9.8
+          display: "9.8%"
+        - label: "Stellar"
+          value: 9.0
+          display: "9.0%"
+        - label: "All other networks"
+          value: 21.2
+          display: "21.2%"
+    - type: bars
+      title: "2030 forecasts for tokenized assets"
+      items:
+        - label: "McKinsey (base case)"
+          value: 2
+          display: "$2T"
+        - label: "Citi"
+          value: 5.5
+          display: "$5.5T"
+        - label: "BCG"
+          value: 16
+          display: "$16T"
+        - label: "Standard Chartered"
+          value: 30
+          display: "$30T"
+          highlight: true
+    - type: share
+      percent: 56
+      display: "56%"
+      label: "Of measured RWA assets recorded no weekly on chain transfers in 2026"
 ---
 
 ### Week of October 26, 2026

@@ -7,6 +7,107 @@ tags:
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 12, 2026."
 coverHeadline: "Bitcoin falls below $83,000 as rate fears bite"
+coverKicker: "Weekly Crypto Briefing"
+coverStats:
+  - value: "~$82,922"
+    label: "Bitcoin this week"
+  - value: "$680M"
+    label: "Bitcoin ETF outflows"
+  - value: "$38.6B"
+    label: "Real world assets on chain"
+visuals:
+  "1":
+    - type: bars
+      title: "Weekly moves"
+      items:
+        - label: "Bitcoin"
+          value: 2.1
+          display: "-2.1%"
+        - label: "XRP"
+          value: 5.8
+          display: "-5.8%"
+        - label: "Ethereum"
+          value: 6.8
+          display: "-6.8%"
+        - label: "Solana"
+          value: 8.1
+          display: "-8.1%"
+          highlight: true
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-09-11"
+      to: "2026-10-11"
+  "2":
+    type: columns
+    title: "Starknet total value locked"
+    items:
+      - label: "Before the announcement"
+        value: 310
+        display: "~$310M"
+      - label: "After"
+        value: 160
+        display: "~$160M"
+        highlight: true
+    note: "STRK rose about 50% over the same 48 hours."
+  "4":
+    type: steps
+    title: "UK crypto authorization"
+    items:
+      - when: "September 30, 2026"
+        what: "FCA starts accepting applications"
+      - when: "February 28, 2027"
+        what: "Apply by this date to keep operating"
+      - when: "October 25, 2027"
+        what: "New rules take effect"
+  deepDive:
+    - type: line
+      title: "Tokenized real world assets on public chains"
+      points:
+        - label: "January 2026"
+          value: 21
+          display: "~$21B"
+          x: 0
+        - label: "End of Q1"
+          value: 27.5
+          display: "$27.5B"
+          x: 0.3
+        - label: "September"
+          value: 38.6
+          display: "$38.6B"
+          x: 1
+      note: "Most analysts expect $100 billion before 2027."
+    - type: bars
+      title: "Largest tokenized fund managers"
+      items:
+        - label: "BlackRock BUIDL"
+          value: 3
+          display: "$3B+"
+          highlight: true
+        - label: "Circle USYC"
+          value: 2.8
+          display: "$2.7B to $2.9B"
+        - label: "Ondo Finance"
+          value: 2.55
+          display: "$2.5B to $2.6B"
+        - label: "Franklin Templeton BENJI"
+          value: 1.5
+          display: "$1B to $2B"
+    - type: columns
+      title: "RWA protocol exploit losses"
+      items:
+        - label: "All of 2024"
+          value: 6
+          display: "~$6M"
+        - label: "First half of 2025"
+          value: 14.6
+          display: "$14.6M"
+          highlight: true
+      note: "Both of the largest 2025 losses started off chain, not in smart contracts."
+    - type: share
+      percent: 56
+      display: "56%"
+      label: "Of on chain real world asset value sits idle outside DeFi"
 ---
 
 ### Week of October 12 2026
