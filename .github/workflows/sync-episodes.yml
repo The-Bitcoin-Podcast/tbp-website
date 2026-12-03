@@ -6,6 +6,13 @@ name: Sync new episodes
 #
 # On a pull request that touches the sync it runs as a rehearsal: everything
 # up to the commit, and nothing is pushed, deployed or announced.
+#
+# GitHub treats the hourly schedule as best effort and often skips it (in
+# Nov/Dec 2026 it fired about twice a day). So each real run also queues the
+# next one itself: the "next" job waits about an hour, then starts this
+# workflow again. The schedule stays as a backstop that restarts the chain if
+# it ever breaks. To stop the chain, cancel the waiting run, or set the
+# repository variable SYNC_CHAIN to "off".
 
 on:
   schedule:
@@ -21,14 +28,15 @@ permissions:
   contents: write
   actions: write
 
-concurrency:
-  group: sync-episodes-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-  cancel-in-progress: false
-
 jobs:
   sync:
     if: github.repository == 'The-Bitcoin-Podcast/tbp-website'
     runs-on: ubuntu-22.04
+    # Only one sync touches main at a time. Set on the job, not the workflow,
+    # so a run that is only waiting in "next" doesn't hold up a fresh sync.
+    concurrency:
+      group: sync-episodes-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+      cancel-in-progress: false
     env:
       REHEARSAL: ${{ github.event_name == 'pull_request' }}
     steps:
@@ -137,3 +145,34 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node tbp-next/scripts/sync/notify.mjs failed
+
+  # Wait, then start the next sync. Runs after a failed sync too, so one bad
+  # run doesn't stop the hourly checks; a cancelled run ends the chain.
+  next:
+    needs: sync
+    if: >-
+      !cancelled()
+      && github.repository == 'The-Bitcoin-Podcast/tbp-website'
+      && github.event_name != 'pull_request'
+      && vars.SYNC_CHAIN != 'off'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    steps:
+      - name: Wait about an hour
+        run: sleep 3300
+
+      - name: Start the next sync, unless another run already will
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Another sync that is queued or running (a scheduled one, or a
+          # manual one) carries the chain on, so don't start a second chain.
+          others=$(gh api "repos/$REPO/actions/workflows/sync-episodes.yml/runs?per_page=20" \
+            --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.status != \"completed\")] | length")
+          if [ "$others" != "0" ]; then
+            echo "Another sync run is already queued or running; leaving the next check to it."
+            exit 0
+          fi
+          gh workflow run sync-episodes.yml --repo "$REPO" --ref main
+          echo "Started the next sync."
