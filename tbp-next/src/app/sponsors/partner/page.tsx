@@ -6,6 +6,8 @@ import { getAllPeople } from "@/lib/people";
 import { PLACEMENTS, getAllSponsors, getSponsorPageConfig } from "@/lib/sponsors";
 import { SponsorMark, sponsorTally } from "@/components/sponsors/SponsorBits";
 import { SponsorInquiry } from "@/components/sponsors/SponsorInquiry";
+import { WrappedCarousel } from "@/components/sponsors/WrappedCarousel";
+import { WRAPPED_SLIDES, WRAPPED_YEAR } from "@/lib/spotify-wrapped";
 
 export const metadata: Metadata = {
   title: "Sponsor the network",
@@ -94,6 +96,25 @@ export default async function SponsorPartnerPage() {
             </div>
           ))}
         </dl>
+
+        <section aria-labelledby="wrapped-heading" className="mx-auto mt-20 max-w-4xl">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
+            Spotify Wrapped for Creators · {WRAPPED_YEAR}
+          </p>
+          <h2 id="wrapped-heading" className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">
+            A breakout year on Spotify
+          </h2>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">
+            Spotify&rsquo;s own year-end numbers for The Bitcoin Podcast. More people found the
+            show, stayed longer and kept coming back. Swipe or use the arrows to see each card.
+          </p>
+          <div className="mt-8">
+            <WrappedCarousel
+              slides={WRAPPED_SLIDES}
+              label={`The Bitcoin Podcast on Spotify Wrapped ${WRAPPED_YEAR}`}
+            />
+          </div>
+        </section>
 
         <section id="placements" aria-labelledby="placements-heading" className="mt-20 scroll-mt-24">
           <h2 id="placements-heading" className="font-display text-3xl font-extrabold sm:text-4xl">
