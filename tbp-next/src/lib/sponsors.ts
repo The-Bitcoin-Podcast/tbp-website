@@ -149,10 +149,21 @@ export interface SponsorPackage {
   bookingUrl?: string;
 }
 
+/** One audience figure. `placeholder` is set when the value is written as TBD. */
+export interface AudienceStat {
+  value: string;
+  label: string;
+  placeholder?: boolean;
+}
+
 export interface SponsorPageConfig {
   inquiryFormAction?: string;
   contactEmail?: string;
-  audience: { value: string; label: string }[];
+  /** contactEmail is written as TBD: an address is still to come. */
+  contactEmailPlaceholder?: boolean;
+  audience: AudienceStat[];
+  /** A line under the audience numbers: when they were taken and from where. */
+  audienceNote?: string;
   rates: Record<string, string>;
   /** Hosted payment or booking pages, by placement id. */
   booking: Record<string, string>;
@@ -163,6 +174,18 @@ function text(value: unknown): string | undefined {
   if (typeof value === "number") return String(value);
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
+
+/**
+ * "TBD" marks a figure or address that is still to come. Placeholders are shown,
+ * clearly marked, in development and left off the page in production builds, so
+ * a made-up number can never reach the live site.
+ */
+export function isPlaceholder(value: string | undefined): boolean {
+  return value?.toUpperCase() === "TBD";
+}
+
+/** Whether placeholders are drawn on the page (development only). */
+export const SHOW_PLACEHOLDERS = process.env.NODE_ENV !== "production";
 
 /** A link we are willing to send a buyer to: https only. */
 function httpsUrl(value: unknown): string | undefined {
@@ -184,7 +207,9 @@ export function getSponsorPageConfig(): SponsorPageConfig {
     (row: Record<string, unknown>) => {
       const value = text(row?.value);
       const label = text(row?.label);
-      return value && label ? [{ value, label }] : [];
+      if (!value || !label) return [];
+      if (!isPlaceholder(value)) return [{ value, label }];
+      return SHOW_PLACEHOLDERS ? [{ value: "TBD", label, placeholder: true }] : [];
     }
   );
 
@@ -223,10 +248,16 @@ export function getSponsorPageConfig(): SponsorPageConfig {
     }
   );
 
+  const contactEmail = text(data.contactEmail);
+  const emailPending = isPlaceholder(contactEmail);
+  const formAction = text(data.inquiryFormAction);
+
   return {
-    inquiryFormAction: text(data.inquiryFormAction),
-    contactEmail: text(data.contactEmail),
+    inquiryFormAction: isPlaceholder(formAction) ? undefined : formAction,
+    contactEmail: emailPending ? undefined : contactEmail,
+    contactEmailPlaceholder: emailPending && SHOW_PLACEHOLDERS,
     audience,
+    audienceNote: text(data.audienceNote),
     rates,
     booking,
     packages,

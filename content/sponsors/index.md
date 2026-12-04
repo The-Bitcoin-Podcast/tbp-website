@@ -17,18 +17,32 @@ title: Sponsors
 # Where sponsor inquiries go.
 #   inquiryFormAction: the POST URL of a hosted form (Formspree, Tally, Basin...).
 #                      When set, the page shows the full inquiry form.
-#   contactEmail:      shown as an "Email us" button when there is no form.
+#   contactEmail:      shown as an "Email us" button when there is no form, and
+#                      as a "Prefer email?" line under the form when there is one.
 # With neither set, the page sends people to Discord.
+#
+# PLACEHOLDERS: a value written as TBD is still to come. It shows on the page,
+# marked "Placeholder", only while running the site locally (npm run dev). Live
+# builds leave it off, so the live page keeps the Discord button and shows no
+# audience number until a real one replaces TBD.
 inquiryFormAction: ""
-contactEmail: ""
+contactEmail: "demetrick@thebitcoinpodcast.com"
 
-# Audience numbers shown at the top of the page. Example:
-#   audience:
-#     - value: "25k"
-#       label: monthly downloads
-#     - value: "12k"
-#       label: YouTube subscribers
-audience: []
+# Audience numbers shown at the top of the page, before the catalog counts
+# (episodes, shows, hours, guests), which are worked out automatically.
+# Write a figure still to come as TBD (see PLACEHOLDERS above).
+audience:
+  - value: "25k to 30k"
+    label: downloads per month
+  - value: "6.9k"
+    label: YouTube subscribers
+  - value: "500 to 2k"
+    label: downloads per episode
+
+# One line under the numbers saying when they were taken and where from, so
+# buyers can trust them. Example:
+#   audienceNote: "Figures as of November 2026, from Spotify, Apple Podcasts and YouTube Studio."
+audienceNote: "Audience figures as of November 2026."
 
 # Starting prices, shown on each placement as written. Placements without one
 # say "Rates on request". Keys: network, show, episode, newsletter, reports,
