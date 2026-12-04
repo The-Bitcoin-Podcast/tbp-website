@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Issue } from "@/lib/newsletter";
 import { NEWSLETTER_NAME } from "@/lib/newsletter";
 import { IssueVisual } from "./IssueVisual";
+import { LockIcon, Paywall } from "./Paywall";
 
 export function formatIssueDate(date?: string): string {
   if (!date) return "";
@@ -40,6 +41,10 @@ interface NewsletterIssueProps {
 
 export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps) {
   const date = formatIssueDate(issue.date);
+  const lastFree = issue.stories.at(-1)?.number ?? 0;
+  // Locked titles other than the deep dive are stories, numbered after the free ones.
+  const lockedStories = issue.paid ? issue.locked.filter((t) => !/^deep dive/i.test(t)).length : 0;
+  const lockedDeepDive = issue.paid && issue.locked.some((t) => /^deep dive/i.test(t));
 
   return (
     <article className="nl">
@@ -57,7 +62,14 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
           </div>
 
           <div className="mt-14 sm:mt-20">
-            <p className="nl-label nl-label-hot">{issue.kicker || issue.edition}</p>
+            <p className="nl-label nl-label-hot">
+              {issue.kicker || issue.edition}
+              {issue.paid && (
+                <span className="nl-paid-tag ml-3">
+                  <LockIcon className="h-3 w-3" /> Paid
+                </span>
+              )}
+            </p>
             <h1 className="nl-headline mt-5">{issue.headline}</h1>
           </div>
 
@@ -77,8 +89,8 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
             {issue.stories.length > 0 && (
               <>
                 {" "}
-                <span aria-hidden>/</span> {issue.stories.length} stories
-                {issue.deepDive ? " + deep dive" : ""}
+                <span aria-hidden>/</span> {issue.stories.length + lockedStories} stories
+                {issue.deepDive || lockedDeepDive ? " + deep dive" : ""}
               </>
             )}
           </p>
@@ -140,6 +152,18 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
                 </a>
               </li>
             ))}
+            {issue.paid &&
+              issue.locked.map((title, i) => (
+                <li key={title}>
+                  <a href="#paywall-heading" className="nl-contents-locked">
+                    <span className="nl-number">
+                      {/^deep dive/i.test(title) ? "DD" : pad(lastFree + 1 + i)}
+                    </span>
+                    <span>{title}</span>
+                    <LockIcon className="ml-auto h-4 w-4 shrink-0" />
+                  </a>
+                </li>
+              ))}
             {issue.deepDive && (
               <li>
                 <a href="#deep-dive">
@@ -173,6 +197,13 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
           </section>
         ))}
       </div>
+
+      {/* ─── Paid issues end their preview here ─── */}
+      {issue.paid && (
+        <div className={issue.bodyHtml ? "mt-14" : ""}>
+          <Paywall locked={issue.locked} fullIssueUrl={issue.fullIssueUrl} startAt={lastFree + 1} />
+        </div>
+      )}
 
       {/* ─── Deep dive ─── */}
       {issue.deepDive && (

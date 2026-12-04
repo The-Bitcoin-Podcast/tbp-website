@@ -75,6 +75,35 @@ Actions tab with "Run workflow".
 Set `NEXT_PUBLIC_NEWSLETTER_FORM_ACTION` (see `.env.example`) to the email
 service's form URL. Until it is set the form shows "Signups open soon."
 
+## Paid newsletter ($4 a month)
+
+This repo is public, so the site never holds a paid issue in full. The
+newsletter service takes payments and sends the full issue. The site shows a
+free preview of each paid issue, then a paywall with the price and a subscribe
+button. `/news/subscribe` compares the free and paid plans.
+
+Set the price and the two links in `src/lib/subscription.ts` (or the
+`NEXT_PUBLIC_NEWSLETTER_CHECKOUT_URL` and `NEXT_PUBLIC_NEWSLETTER_MEMBER_URL`
+variables). Until the checkout link is set, paid buttons read "Paid
+subscriptions open soon."
+
+To publish a paid issue, commit only the free part (the brief and the first
+story) and describe the rest in frontmatter:
+
+```yaml
+access: paid
+readMinutes: 9          # length of the full issue
+fullIssueUrl: https://… # the issue on the newsletter service
+locked:
+  - Second story title
+  - Third story title
+  - "Deep dive: Its title"
+```
+
+The build fails if a paid issue's file still contains a Deep dive or Quick
+stats section, so a full issue cannot be published by accident. Issues without
+`access: paid` stay free, which covers every issue published so far.
+
 ## Sponsors
 
 The sales page is `/sponsors/partner`. Its contact route, audience numbers,

@@ -951,3 +951,103 @@ body {
 }
 .nl-free td { padding: 0.7rem 0.9rem 0.7rem 0; border-bottom: 1px solid #deded9; vertical-align: top; }
 .nl-free a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Paid issues: the paywall that closes a free preview */
+.nl-paywall {
+  position: relative;
+  margin-top: 5rem;
+  background: var(--nl-ink);
+  color: #ffffff;
+}
+/* The preview fades into the paywall, like a page turning under a cover. */
+.nl-paywall::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 7rem;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff);
+  pointer-events: none;
+}
+.nl-paywall-list { border-top: 2px solid #ffffff; }
+.nl-paywall-list li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr auto;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #d6d6d2;
+}
+.nl-paywall-list .nl-number { font-size: 1.15rem; color: var(--color-brand); }
+.nl-paywall-list svg { color: var(--nl-dim); align-self: center; }
+.nl-paywall-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.nl-paywall-price .nl-number {
+  font-size: clamp(4rem, 10vw, 6rem);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+}
+.nl-paid-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+.nl-contents a.nl-contents-locked {
+  grid-template-columns: 2.5rem 1fr auto;
+  color: var(--color-muted);
+}
+.nl-contents a.nl-contents-locked:hover { color: var(--color-accent); }
+
+/* Subscribe page: the free and paid plans side by side */
+.nl-plans {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.nl-plan {
+  display: flex;
+  flex-direction: column;
+  padding: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+}
+.nl-plan-paid {
+  background: var(--nl-ink);
+  border-color: var(--nl-ink);
+  color: #ffffff;
+}
+.nl-plan .nl-number {
+  font-size: 4rem;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  color: inherit;
+}
+.nl-plan ul { margin-top: 1.75rem; display: grid; gap: 0.85rem; }
+.nl-plan li {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: 0.6rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+.nl-plan li::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.45rem;
+  border-radius: 999px;
+  background: var(--color-brand);
+}
