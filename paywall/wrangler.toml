@@ -1,0 +1,24 @@
+# Cloudflare Worker for the Fergulati Finds paid tier. Setup steps: README.md.
+name = "tbp-paywall"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# The Worker answers on its own subdomain of the site, e.g.
+# members.thebitcoinpodcast.com. Uncomment once the domain is on Cloudflare.
+# routes = [{ pattern = "members.thebitcoinpodcast.com", custom_domain = true }]
+
+[vars]
+SITE_URL = "https://thebitcoinpodcast.com"
+API_URL = "https://members.thebitcoinpodcast.com"
+EMAIL_FROM = "Fergulati Finds <news@thebitcoinpodcast.com>"
+# The $4 a month price from `node scripts/setup-stripe.mjs` (price_...).
+STRIPE_PRICE_ID = ""
+
+# Create with: npx wrangler kv namespace create PAYWALL, then paste the id here.
+[[kv_namespaces]]
+binding = "PAYWALL"
+id = ""
+
+# Secrets are never written in this file. Set each one with
+#   npx wrangler secret put NAME
+# STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, SESSION_SECRET, ADMIN_TOKEN

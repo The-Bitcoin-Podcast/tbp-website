@@ -1,30 +1,31 @@
 /**
- * The paid tier of the Fergulati Finds newsletter.
+ * The paid tier of the Fergulati Finds newsletter: $4 a month through Stripe.
  *
- * The site is static and its repo is public, so it can never hold a paid issue
- * in full: anything committed here can be read on GitHub. Payments, accounts
- * and the full paid issues live with the newsletter service. The site shows
- * each paid issue's free preview and sends readers to that service to pay.
+ * The site is static and its repo is public, so it never holds a paid issue in
+ * full. A small server (the Cloudflare Worker in /paywall at the repo root)
+ * takes payments through Stripe, signs readers in by emailed link, and hands
+ * the paid part of an issue only to a signed-in paying reader.
  *
- * The links below are public by nature (anyone can visit a checkout page).
- * Paste them between the quotes once the newsletter service is set up, or set
- * the NEXT_PUBLIC_ variable of the same purpose at build time.
+ * Set NEXT_PUBLIC_PAYWALL_API to that server's address at build time, e.g.
+ * https://members.thebitcoinpodcast.com. Until it is set, paid buttons read
+ * "Paid subscriptions open soon".
  */
 
-/** Monthly price in US dollars. */
+/** Monthly price in US dollars. The real charge is the Stripe price the server uses. */
 export const PAID_PRICE_USD = 4;
 
 export const PAID_PRICE_LABEL = `$${PAID_PRICE_USD} a month`;
 
-/** Where a reader starts a paid subscription (the service's checkout or upgrade page). */
-export const CHECKOUT_URL = process.env.NEXT_PUBLIC_NEWSLETTER_CHECKOUT_URL || "";
-// e.g. Ghost: https://news.example.com/#/portal/signup  Substack: https://example.substack.com/subscribe
+/** The paywall server, without a trailing slash. */
+export const PAYWALL_API = (process.env.NEXT_PUBLIC_PAYWALL_API || "").replace(/\/+$/, "");
 
-/** Where a paying reader signs in to read paid issues on the service. */
-export const MEMBER_URL = process.env.NEXT_PUBLIC_NEWSLETTER_MEMBER_URL || "";
+/** True once the paywall server is set; until then paid buttons show "opening soon". */
+export const PAID_OPEN = PAYWALL_API.length > 0;
 
-/** True once a checkout link is set; until then paid buttons show "opening soon". */
-export const PAID_OPEN = CHECKOUT_URL.length > 0;
+/** Starts a Stripe checkout; after paying, the reader comes back to `returnPath`, signed in. */
+export function checkoutUrl(returnPath = "/news"): string {
+  return `${PAYWALL_API}/checkout?return=${encodeURIComponent(returnPath)}`;
+}
 
 /** What a paid subscription includes, in the order it is pitched. */
 export const PAID_BENEFITS = [

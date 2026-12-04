@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Issue } from "@/lib/newsletter";
 import { NEWSLETTER_NAME } from "@/lib/newsletter";
-import { IssueVisual } from "./IssueVisual";
+import { IssueSections } from "./IssueSections";
 import { LockIcon, Paywall } from "./Paywall";
 
 export function formatIssueDate(date?: string): string {
@@ -155,7 +155,11 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
             {issue.paid &&
               issue.locked.map((title, i) => (
                 <li key={title}>
-                  <a href="#paywall-heading" className="nl-contents-locked">
+                  <a
+                    href="#paywall-heading"
+                    className="nl-contents-locked"
+                    data-target={/^deep dive/i.test(title) ? "deep-dive" : `story-${lastFree + 1 + i}`}
+                  >
                     <span className="nl-number">
                       {/^deep dive/i.test(title) ? "DD" : pad(lastFree + 1 + i)}
                     </span>
@@ -179,76 +183,16 @@ export function NewsletterIssue({ issue, sponsor, footer }: NewsletterIssueProps
 
       {!issue.bodyHtml && sponsor && <div className="mx-auto max-w-[760px] px-6 sm:px-8">{sponsor}</div>}
 
-      {/* ─── Stories ─── */}
-      <div className="mx-auto max-w-[760px] px-6 sm:px-8">
-        {issue.stories.map((story) => (
-          <section key={story.id} id={story.id} className="nl-story">
-            <p className="nl-numeral" aria-hidden>
-              {pad(story.number)}
-            </p>
-            <h2 className="nl-story-title">{story.title}</h2>
-            {story.visuals.map((visual, i) => (
-              <IssueVisual key={i} visual={visual} />
-            ))}
-            <div
-              className="prose prose-lg nl-prose max-w-none"
-              dangerouslySetInnerHTML={{ __html: story.html }}
-            />
-          </section>
-        ))}
-      </div>
-
-      {/* ─── Paid issues end their preview here ─── */}
-      {issue.paid && (
-        <div className={issue.bodyHtml ? "mt-14" : ""}>
-          <Paywall locked={issue.locked} fullIssueUrl={issue.fullIssueUrl} startAt={lastFree + 1} />
-        </div>
-      )}
-
-      {/* ─── Deep dive ─── */}
-      {issue.deepDive && (
-        <section id="deep-dive" className="nl-deep mt-20 scroll-mt-16">
-          <div className="nl-deep-head">
-            <div className="mx-auto max-w-[760px] px-6 py-14 sm:px-8 sm:py-20">
-              <p className="nl-label nl-label-hot">Deep dive</p>
-              <h2 className="nl-deep-title mt-5">{issue.deepDive.title}</h2>
-              {issue.deepDive.visuals.slice(0, 1).map((visual, i) => (
-                <IssueVisual key={i} visual={visual} dark />
-              ))}
+      <IssueSections
+        issue={issue}
+        afterStories={
+          issue.paid && (
+            <div className={issue.bodyHtml ? "mt-14" : ""}>
+              <Paywall slug={issue.slug} locked={issue.locked} startAt={lastFree + 1} />
             </div>
-          </div>
-          <div className="mx-auto max-w-[760px] px-6 py-14 sm:px-8">
-            {issue.deepDive.visuals.slice(1).map((visual, i) => (
-              <IssueVisual key={i} visual={visual} />
-            ))}
-            <div
-              className="prose prose-lg nl-prose nl-prose-deep max-w-none"
-              dangerouslySetInnerHTML={{ __html: issue.deepDive.html }}
-            />
-          </div>
-        </section>
-      )}
-
-      {/* ─── The week in numbers ─── */}
-      {issue.quickStats.length > 0 && (
-        <section aria-labelledby="numbers-heading" className="nl-numbers">
-          <div className="mx-auto max-w-[1160px] px-6 py-16 sm:px-8 sm:py-20">
-            <p className="nl-label nl-label-accent">Quick stats</p>
-            <h2 id="numbers-heading" className="nl-section-title mt-4">
-              The week in numbers
-            </h2>
-            <dl className="nl-tiles mt-10">
-              {issue.quickStats.map((stat) => (
-                <div key={stat.label} className="nl-tile">
-                  <dt className="nl-label">{stat.label}</dt>
-                  {stat.value && <dd className="nl-number mt-4">{stat.value}</dd>}
-                  <dd className="mt-3 text-sm leading-relaxed text-muted">{stat.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-      )}
+          )
+        }
+      />
 
       {/* ─── Sources, disclaimer, signup ─── */}
       <div className="mx-auto max-w-[760px] px-6 py-14 sm:px-8">

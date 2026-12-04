@@ -18,11 +18,11 @@ const QUESTIONS = [
   },
   {
     q: "How do I read a paid issue?",
-    a: "It lands in your inbox on publication day. You can also open any paid issue on this site and follow the link to read it in full after signing in.",
+    a: "Open any issue on this site. Once you are signed in, the whole issue is there. We email you when a new one is out, and the link in that email signs you in. On a new device, sign in with your email from the account page.",
   },
   {
     q: "Can I cancel?",
-    a: "Any time, from the link at the bottom of every email. You keep access until the end of the month you paid for.",
+    a: "Any time, from the account page. You keep full issues until the end of the month you already paid for.",
   },
   {
     q: "Is this investment advice?",
@@ -54,7 +54,7 @@ export default function SubscribePage() {
               issue, with the deep dive and the numbers behind it, is {PAID_PRICE_LABEL}.
             </p>
             <div className="mt-10">
-              <SubscribeButton />
+              <SubscribeButton returnPath="/news" />
             </div>
           </div>
         </div>

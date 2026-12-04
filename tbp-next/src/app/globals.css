@@ -1051,3 +1051,4 @@ body {
   border-radius: 999px;
   background: var(--color-brand);
 }
+.nl-paid-tag-open { opacity: 0.55; }

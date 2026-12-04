@@ -114,8 +114,8 @@ export interface IssueSummary {
   readMinutes: number;
   /**
    * `access: paid` in frontmatter. The repo is public, so a paid issue's file
-   * holds only its free preview; the full issue lives with the newsletter
-   * service (see lib/subscription.ts).
+   * holds only its free preview; the paid part is served by the paywall
+   * server (see lib/subscription.ts).
    */
   paid: boolean;
 }
@@ -137,8 +137,6 @@ export interface Issue extends IssueSummary {
   sections?: { id: string; title: string }[];
   /** Paid issues: titles of the stories held back for subscribers (frontmatter `locked`). */
   locked: string[];
-  /** Paid issues: the full issue on the newsletter service (frontmatter `fullIssueUrl`). */
-  fullIssueUrl?: string;
 }
 
 const unescape = (text: string) => text.replace(/\\\$/g, "$").trim();
@@ -252,11 +250,10 @@ function summarize(raw: RawIssue, index: number): IssueSummary {
 }
 
 /** The paywall fields of an issue, shared by both layouts. */
-function paywallOf(raw: RawIssue): Pick<Issue, "locked" | "fullIssueUrl"> {
+function paywallOf(raw: RawIssue): Pick<Issue, "locked"> {
   const locked = raw.data.locked;
   return {
     locked: Array.isArray(locked) ? locked.map((title) => unescape(String(title))) : [],
-    fullIssueUrl: (raw.data.fullIssueUrl as string | undefined) || undefined,
   };
 }
 
@@ -324,7 +321,22 @@ export async function getIssue(slug: string): Promise<Issue | null> {
   const all = readIssues();
   const index = all.findIndex((issue) => issue.slug === slug);
   if (index === -1) return null;
-  const raw = all[index];
+  return parseIssue(all[index], index);
+}
+
+/**
+ * Reads the full text of a paid issue from a file kept outside this public
+ * repo, numbered like its published preview. Used only by the paywall publish
+ * script (scripts/paywall), never by the site build.
+ */
+export async function getFullPaidIssue(file: string, slug: string): Promise<Issue> {
+  const { data, content } = matter(fs.readFileSync(file, "utf-8"));
+  const index = readIssues().findIndex((issue) => issue.slug === slug);
+  if (index === -1) throw new Error(`Publish the preview content/news/${slug}.md first`);
+  return parseIssue({ slug, data: { ...data, access: "full" }, body: content }, index);
+}
+
+async function parseIssue(raw: RawIssue, index: number): Promise<Issue> {
   if (raw.data.access === "paid" && /^##\s+(deep dive|quick stats)/im.test(raw.body)) {
     // The repo is public: a paid section committed here is free to anyone on GitHub.
     throw new Error(
