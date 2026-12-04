@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-153m</title>
+<!-- The high-striker: the mallet lands, the puck runs up the tower as the camera cranes with it, the count rides up to the bell. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, K, TW, IT, MONO, clamp, ease, easeOut, rnd, start, fair, cam, board, tex, fit, bulbs, lit, chase, festoon, box, cyl, mat, ground, confetti } from "./_B-kit.js";
+
+const spec = { kicker: "Bancor · June 12, 2017", value: 153, prefix: "$", suffix: "M", label: "raised in under three hours" };
+
+start(() => {
+  const { scene, camera, composer } = fair({ fov: 32, up: 100, glows: [[0.8, 0.1, 800, "247,147,26", 0.16], [0.2, 0.9, 900, "255,111,181", 0.18]], seed: 61, far: 6 });
+  ground(scene, 0, "#17130f");
+  const TX = 4.4, Y0 = 1.0, Y1 = 10.0;
+  // tower
+  const tw = tex(128, 1024, (g, w, h) => {
+    g.fillStyle = "#3a2030"; g.fillRect(0, 0, w, h); g.fillStyle = "#0f0b0d"; g.fillRect(w / 2 - 14, 0, 28, h);
+    for (let i = 0; i < 40; i++) { g.fillStyle = i % 5 === 0 ? "#f5f3ee" : "rgba(245,243,238,.45)"; const l = i % 5 === 0 ? 30 : 16; g.fillRect(w / 2 - 14 - 8 - l, i * (h / 40), l, 4); g.fillRect(w / 2 + 22, i * (h / 40), l, 4); }
+  });
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(1.0, 9.8, 0.25), [mat("#2a1c1a"), mat("#2a1c1a"), mat("#2a1c1a"), mat("#2a1c1a"), new THREE.MeshStandardMaterial({ map: tw, roughness: 0.8 }), mat("#2a1c1a")]);
+  tower.position.set(TX, 5.5, 0); scene.add(tower);
+  scene.add(box(2.8, 0.6, 1.8, "#2a1c1a", TX - 0.3, 0.3, 0.2), box(1.2, 0.14, 0.9, "#b04a7c", TX - 1.0, 0.67, 0.5));
+  const side = [];
+  for (let i = 0; i < 26; i++) for (const s of [-1, 1]) side.push([TX + s * 0.62, 0.9 + i * 0.37, 0.1]);
+  const tb = bulbs(side, 0.065); scene.add(tb);
+  // bell
+  const bellG = new THREE.Group(); bellG.position.set(TX, 10.95, 0.1);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat("#c9a24e", { metalness: 0.85, roughness: 0.25, side: THREE.DoubleSide })); bell.position.y = -0.7;
+  const clap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat("#8a6a3a", { metalness: 0.8 })); clap.position.y = -0.72;
+  bellG.add(bell, clap); scene.add(bellG);
+  scene.add(box(1.5, 0.16, 0.3, "#8a6a3a", TX, 10.95, 0, { metalness: 0.6 }), box(0.12, 1.0, 0.12, "#8a6a3a", TX - 0.68, 10.5, 0, { metalness: 0.6 }), box(0.12, 1.0, 0.12, "#8a6a3a", TX + 0.68, 10.5, 0, { metalness: 0.6 }));
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshBasicMaterial({ color: "#000" })); flash.position.set(TX, 11.22, 0.1); scene.add(flash);
+  // puck and mallet
+  const puck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(P.orange).multiplyScalar(2.2) })); scene.add(puck);
+  const mal = new THREE.Group(); mal.position.set(TX - 3.2, 0.7, 0.6);
+  mal.add(cyl(0.05, 2.2, "#8a6a3a", 0, 1.1, 0, 8), box(0.7, 0.4, 0.4, "#cfc6b2", 0, 2.2, 0)); scene.add(mal);
+
+  // scoreboard bracketed to the tower
+  const CW = 1840, CH = 700, BW = 9.2, BX = TX - 0.8 - BW / 2, BY = 8.3;
+  scene.add(box(BW + 0.2, 3.7, 0.2, "#1a1216", BX, BY, -0.16), box(BW + 0.4, 0.12, 0.3, "#b04a7c", BX, BY + 1.9, -0.16), box(BW + 0.4, 0.12, 0.3, "#b04a7c", BX, BY - 1.9, -0.16));
+  const fixed = board(CW, CH, BW, (g) => {
+    g.font = MONO(50, 700); g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 80, 96);
+  });
+  fixed.position.set(BX, BY, 0); scene.add(fixed);
+  const lab = board(CW, CH, BW, (g) => {
+    const s = fit(g, spec.label, (s) => IT(s, 700), 900, 88);
+    g.font = IT(s, 700); g.fillStyle = P.paper; g.fillText(spec.label, 84, CH - 66);
+  });
+  lab.position.set(BX, BY, 0.01); scene.add(lab);
+  let last = "";
+  const fig = board(CW, CH, BW, () => {}); fig.position.set(BX, BY, 0.02); scene.add(fig);
+  const drawFig = (v) => {
+    const s = `${spec.prefix}${v}${spec.suffix}`; if (s === last) return; last = s;
+    fig.userData.tex.redraw((g) => { g.font = TW(430); g.fillStyle = P.orange; g.textBaseline = "alphabetic"; g.fillText(s, 70, 520); });
+  };
+  const fr = bulbs(Array.from({ length: 30 }, (_, i) => [BX - BW / 2 + 0.2 + i * ((BW - 0.4) / 29), BY - 2.12, 0]), 0.06); scene.add(fr);
+  const fest = bulbs(festoon([-12, 12.2, -5], [14, 10.5, -5], 40, 1.3).concat(festoon([-12, 7.5, -8], [14, 9.5, -8], 40, 1.2)), 0.08); scene.add(fest);
+  const conf = confetti(360, 7); scene.add(conf);
+
+  const HIT = 0.32, RING = 1.7;
+  function renderAt(t) {
+    const p = clamp((t - HIT) / (RING - HIT)), up = 1 - Math.pow(1 - p, 2.2), dt = t - RING;
+    const fall = dt > 1.0 ? 1 - Math.exp(-(dt - 1.0) * 0.16) : 0;
+    puck.position.set(TX, Y0 + (Y1 - Y0) * up - fall * 3.2 + (dt > 0 ? 0.25 * Math.exp(-dt * 6) * Math.cos(dt * 22) : 0), 0.24);
+    const cp = ease((t - 0.25) / 1.6), cy = 1.9 + 6.4 * cp + 0.025 * Math.max(0, t - 2);
+    const a = 0.09 - 0.018 * t;
+    cam(camera, [Math.sin(a) * 13, cy - 0.5, Math.cos(a) * 13 - 0.05 * t], [0.4 * (1 - cp), cy, 0]);
+    mal.rotation.z = t < HIT ? 0.3 - 1.8 * Math.pow(t / HIT, 2) : -1.5 + 0.4 * easeOut((t - HIT) / 0.5);
+    drawFig(Math.round(spec.value * up));
+    fig.scale.setScalar(dt > 0 ? 1 + 0.06 * Math.exp(-dt * 6) * Math.cos(dt * 18) : 1);
+    fixed.material.opacity = ease((t - 0.5) / 0.4);
+    lab.material.opacity = ease((t - RING - 0.1) / 0.4);
+    const py = puck.position.y;
+    lit(tb, (i) => { const y = 0.9 + Math.floor(i / 2) * 0.37; return dt < 0 ? [K.warm, y < py ? 2.2 : 0.15] : [Math.floor(i / 2) % 2 ? K.warm : K.mag, chase(Math.floor(i / 2), t, 4, 8)]; });
+    lit(fr, (i) => [K.mag, dt < 0 ? 0.2 : 0.3 + 2.2 * Math.pow(Math.max(0, Math.sin(i * 0.5 - t * 3)), 6)]);
+    lit(fest, (i) => [i % 3 ? K.warm : K.mag, 0.5 + 0.9 * (0.5 + 0.5 * Math.sin(t * 1.6 + i * 2.1))]);
+    bellG.rotation.z = dt > 0 ? 0.42 * Math.exp(-dt * 0.55) * Math.sin(dt * 9) : 0;
+    clap.position.x = dt > 0 ? -0.25 * Math.exp(-dt * 0.5) * Math.sin(dt * 9 + 1) : 0;
+    flash.material.color.set(P.mag).multiplyScalar(dt > 0 ? 4 * Math.exp(-dt * 3) + 0.6 + 0.9 * Math.sin(t * 7) ** 2 : 0.05);
+    conf.throwAt(t, RING, [1.2, 11.2, 0.7], { spread: 6.5, lift: 3.0, fall: 1.0, size: 1.7 });
+    composer.render();
+  }
+  return renderAt;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Security budget</title>
+<!-- Ep 9 / D: the lectern microphone in close-up. The question is carried out on its sound: each word appears as the first wavefront reaches it. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #txt { position: absolute; left: 700px; top: 118px; width: 1110px; color: #f5f3ee; text-shadow: 0 2px 16px rgba(0,0,0,.8); }
+  #txt span { display: inline-block; opacity: 0; margin-right: .26em; }
+  #kick { font: 500 26px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #5ee7ff; }
+  #topic { margin-top: 26px; font: 40px TBPTwelveCut; color: #5ee7ff; }
+  #q { margin-top: 20px; font: 100px/1.04 TBPTwelve; }
+  #sub { margin-top: 30px; font: 46px TBPTwelve; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="txt"><div id="kick"></div><div id="topic"></div><div id="q"></div><div id="sub"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_D-kit.js";
+
+const spec = { kicker: "The applicant's central argument", date: "Bitcoin's security budget",
+  headline: "What pays the miners as the new coins run down?", sub: "His answer: fees from second layers." };
+await K.fonts();
+const st = makeStage({ fov: 32, shift: 0, bloom: [0.35, 0.5, 0.8] });
+const { scene, camera, composer } = st;
+K.backdrop(st, { gx: 0.2, gy: 0.35, ga: 0.1 });
+camera.setViewOffset(1920, 1080, 600, 150, 1920, 1080);          // the mic sits left of centre, above the captions
+K.lights(scene, { pos: [6, 8, 10], key: 1.6 });
+
+const $ = (id) => document.getElementById(id);
+const fill = (id, s) => { $(id).innerHTML = s.split(/\s+/).map((w) => `<span>${w}</span>`).join(""); };
+fill("kick", spec.kicker); fill("topic", spec.date); fill("q", spec.headline); fill("sub", spec.sub);
+const words = [...document.querySelectorAll("#txt span")].map((el) => ({ el, late: el.parentElement.id === "sub" ? 0.3 : 0 }));
+
+// microphone: head tilted toward the room, gooseneck down to the lectern edge
+const head = K.mic({ r: 1.0, len: 2.3, rings: 12, longs: 20 });
+head.rotation.z = -0.62; head.rotation.x = 0.15; scene.add(head);
+const dir = new THREE.Vector3(0, -1, 0).applyEuler(head.rotation);        // down the mic's axis
+const neckStart = dir.clone().multiplyScalar(3.2);
+scene.add(K.tube([neckStart.toArray(), dir.clone().multiplyScalar(5.2).toArray(), [-4.6, -6.2, -0.6], [-5.4, -9, -1.2], [-5.2, -12, -1.6]], 0.2, "#22323a"));
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.04, 0.045, 8, 48), new THREE.MeshBasicMaterial({ color: K.CY }));
+ring.position.copy(dir.clone().multiplyScalar(1.75)); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); scene.add(ring);
+scene.add(K.model([K.box(30, 0.5, 9, -4, -12.2, -3), K.box(30, 1.2, 0.5, -4, -11.6, -7.2)], { fill: "#0c1316", eo: 0.5 }));
+// the room behind, soft
+const list = [];
+for (let r = 0; r < 4; r++) for (let i = 0; i < 18; i++) list.push({ x: (i - 8.5) * 3.2 + 6, z: -26 - r * 5, s: 2.3, ry: Math.PI });
+const room = K.chairs(list, { eo: 0.16 }); room.position.y = -16; scene.add(room);
+const fl = K.floorGrid(140, 4, -16, K.CY, 0.07); scene.add(fl);
+
+// sound: arcs leaving the head toward the words
+const ARCS = 21, SEG = 56, arcGeo = new THREE.BufferGeometry();
+const ap = new Float32Array(ARCS * SEG * 6), ac = new Float32Array(ARCS * SEG * 6);
+arcGeo.setAttribute("position", new THREE.BufferAttribute(ap, 3)); arcGeo.setAttribute("color", new THREE.BufferAttribute(ac, 3));
+const arcs = new THREE.LineSegments(arcGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(arcs);
+const motes = K.motes(scene, 200, [30, 16, 10], [8, 0, -4], K.CY, 0.06, 0.35);
+const cy = new THREE.Color(K.CY), v = new THREE.Vector3();
+const front = (t, k) => k === 0 ? 7.6 * (t - 0.3) : 2.1 * (t - 0.35 - k * 1.25);
+const arcR = (t, j) => { const k = Math.floor(j / 3); return front(t, k) + (front(t, k) > 0 ? (j % 3) * 0.09 : 0); };       // radius of wavefront k
+
+function renderAt(t) {
+  const p = ease(t / 3);
+  camera.position.set(1.8 - 0.22 * t, 0.6 + 0.05 * t, 15.6 - 1.4 * p - 0.16 * t);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  head.lines.material.opacity = 0.7 + 0.25 * Math.sin(t * 6) * Math.exp(-t * 0.25);
+  ring.material.color.set(K.CY).multiplyScalar(0.7 + 0.3 * Math.sin(t * 2.4));
+
+  let n = 0;
+  for (let k = 0; k < ARCS; k++) {
+    const R = arcR(t, k), on = R > 0.9 && R < 34;
+    const a = on ? clamp((R - 0.9) / 1.2) * clamp(1 - R / 34) * (k < 3 ? 1 : 0.6) * (k % 3 === 1 ? 1 : 0.5) : 0;
+    for (let s = 0; s < SEG; s++, n++) {
+      for (let e = 0; e < 2; e++) {
+        const th = -0.95 + ((s + e) / SEG) * 1.9, edge = Math.cos(th * 1.45);
+        const w = 0.05 * Math.sin(th * 9 + t * 5 + Math.floor(k / 3)) * (on ? 1 : 0);
+        ap.set([Math.max(R, 0) * Math.cos(th) + w * Math.cos(th), Math.max(R, 0) * Math.sin(th) + w * Math.sin(th), 0], n * 6 + e * 3);
+        ac.set([cy.r * a * edge, cy.g * a * edge, cy.b * a * edge], n * 6 + e * 3);
+      }
+    }
+  }
+  arcGeo.attributes.position.needsUpdate = true; arcGeo.attributes.color.needsUpdate = true;
+  motes(t);
+  composer.render();
+
+  // where the mic head is on screen, and how many px one world unit spans there
+  v.set(0, 0, 0).project(camera); const mx = (v.x * 0.5 + 0.5) * 1920, my = (-v.y * 0.5 + 0.5) * 1080;
+  v.set(1, 0, 0).project(camera); const ppu = (v.x * 0.5 + 0.5) * 1920 - mx;
+  for (const w of words) {
+    if (!w.c) { const b = w.el.getBoundingClientRect(); w.c = [b.left + b.width / 2, b.top + b.height / 2]; }
+    const d = Math.hypot(w.c[0] - mx, w.c[1] - my) / ppu;
+    const a = ease((front(t - w.late, 0) - d) / 0.9);
+    let push = 0;
+    for (let k = 1; k < 7; k++) { const x = front(t, k) - d; push += Math.exp(-x * x * 1.2); }
+    w.el.style.opacity = a;
+    w.el.style.transform = `translateX(${(1 - a) * -26 + push * 3}px)`;
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

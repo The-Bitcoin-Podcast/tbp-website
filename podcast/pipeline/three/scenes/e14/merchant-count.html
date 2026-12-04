@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>merchant-count</title>
+<!-- A closed album lies on the desk with loose prints between its pages. One slips out, rises, and turns
+     over: the claim is written on the back of the print, not on any list. The camera follows it in. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, ready, rnd, fonts, study, motes, sheet, portrait, printMesh, cv, ctex,
+  wrap, drawLines, put, V, lerp, ORANGE, COBALT, DARKINK } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "A count with no list", text: "100,000-plus sites that accept Bitcoin Cash for payments", hot: ["100,000-plus"],
+  who: "Roger Ver", when: "May 2018 · we could not trace the figure to a published list" };
+
+const st = study({ fov: 30, key: [-8, 20, 10], keyI: 2.4, pool: [0.55, 0.45] });
+const { scene, camera, composer, lamp } = st;
+lamp.target.position.set(-1, 0, 0);
+const drift = motes(scene, { centre: [0, 4, 2], box: [22, 8, 14] });
+
+// the closed album
+const PSI = 0.38, A = V(-3.6, 0, -2.6);
+const album = new THREE.Group(); album.position.copy(A); album.rotation.y = PSI; scene.add(album);
+const cloth = new THREE.MeshStandardMaterial({ color: "#262a3b", roughness: 0.8 });
+const [ec, eg] = cv(512, 64); eg.fillStyle = "#1a1917"; eg.fillRect(0, 0, 512, 64);
+for (let i = 0; i < 26; i++) { eg.fillStyle = i % 2 ? "rgba(255,240,220,0.07)" : "rgba(0,0,0,0.3)"; eg.fillRect(0, i * 2.46, 512, 1.2); }
+const edgeM = new THREE.MeshStandardMaterial({ map: ctex(ec), roughness: 0.9 });
+for (const y of [0.13, 1.27]) { const b = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.26, 13.2), cloth); b.position.y = y; b.castShadow = b.receiveShadow = true; album.add(b); }
+const block = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.88, 12.9), [edgeM, edgeM, cloth, cloth, edgeM, edgeM]);
+block.position.y = 0.7; block.castShadow = true; album.add(block);
+{ // a blind-tooled panel on the cover, picked out in a thin cobalt line
+  const lm = new THREE.MeshStandardMaterial({ color: "#3d4f99", emissive: COBALT, emissiveIntensity: 0.12, roughness: 0.5 });
+  for (const [w, d, x, z] of [[7.6, 0.06, 0, -5.1], [7.6, 0.06, 0, 5.1], [0.06, 10.2, -3.8, 0], [0.06, 10.2, 3.8, 0]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), lm); m.position.set(x + 0.2, 1.41, z); album.add(m);
+  }
+}
+const spine = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 13.2), cloth); spine.position.set(-5.1, 0.7, 0); album.add(spine);
+// two other loose prints showing at the page edges
+for (const [x, z, r, s] of [[2.6, 6.75, 0.08, 2], [5.15, -2.2, 0.0, 7]]) {
+  const p = printMesh(portrait(400, 300, { n: 4, seed: s, tone: 1 }), 3.2, 2.4, { th: 0.02 });
+  p.position.set(x, 0.5 + 0.12 * s / 7, z - (x > 5 ? 0 : 1.0)); p.rotation.y = r; album.add(p);
+}
+
+// the loose print: a crowd on the front, the claim written on the back
+const PW = 7.2, PH = 5.0;
+const front = portrait(1440, 1000, { n: 11, seed: 21, tone: 0, border: 0.045 });
+const bk = sheet(PW, PH, 200, { base: "#e9e2d1", light: true, fibre: 1.3 });
+{
+  const g = bk.g;
+  put(g, S.kicker.toUpperCase(), 84, 118, { fam: "JetBrainsMono", w: "500", px: 38, ls: 4, color: COBALT });
+  g.fillStyle = COBALT; g.fillRect(84, 140, 260, 4);
+  put(g, "“", 66, 400, { fam: "InterTight", w: "800", px: 240, color: ORANGE });
+  const Q = { fam: "InterTight", w: "800", px: 100, ls: -1 };
+  const lines = wrap(g, S.text, Q, 1130, S.hot);
+  drawLines(g, lines, 232, 268, 112, Q, { color: DARKINK });
+  const yW = 268 + (lines.length - 1) * 112 + 104;
+  put(g, S.who.toUpperCase(), 232, yW, { fam: "JetBrainsMono", w: "500", px: 42, ls: 3, color: DARKINK });
+  const wl = wrap(g, S.when, { fam: "InterTight", w: "600", px: 40 }, 1130);
+  drawLines(g, wl, 232, yW + 60, 50, { fam: "InterTight", w: "600", px: 40 }, { color: "#5d584f" });
+  bk.up();
+}
+const loose = printMesh(front, PW, PH, { back: bk.tex, th: 0.035, glow: 0.08, backGlow: 0.22 });
+scene.add(loose);
+
+// path: out of the album along its +z, then up to face the camera
+const ax = V(Math.cos(PSI), 0, -Math.sin(PSI)), az = V(Math.sin(PSI), 0, Math.cos(PSI));
+const P0 = A.clone().addScaledVector(az, 0.6).addScaledVector(ax, 0.4).setY(0.7);
+const P1 = A.clone().addScaledVector(az, 7.6).addScaledVector(ax, 0.6).setY(0.95);
+const P = V(0.9, 3.4, 2.6);
+const d = V(0.22, 0.46, 0.86).normalize();
+const zl = V(0, 1, 0).addScaledVector(d, -d.y).normalize(), yl = d.clone().negate(), xl = new THREE.Vector3().crossVectors(yl, zl);
+const q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, PSI, 0));
+const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xl, yl, zl));
+const T = P.clone().addScaledVector(zl, -0.95), E = T.clone().addScaledVector(d, 14.6);
+const C0 = V(6.5, 11.5, 15.5), L0 = V(-2.2, 0.6, -1.4);
+const wob = new THREE.Quaternion(), qq = new THREE.Quaternion();
+
+function bez(a, b, c, k) { const u = 1 - k; return a.clone().multiplyScalar(u * u).addScaledVector(b, 2 * u * k).addScaledVector(c, k * k); }
+function renderAt(t) {
+  drift(t);
+  const s1 = ease((t - 0.15) / 1.0);                   // slide out
+  const s2 = ease((t - 0.95) / 1.25);                  // rise and turn over
+  const pos = s2 > 0 ? bez(P1, V(P1.x + 0.8, 4.2, P1.z + 0.6), P, s2) : P0.clone().lerp(P1, s1);
+  pos.y += 0.06 * Math.sin(t * 1.3) * s2;
+  loose.position.copy(pos);
+  qq.copy(q0).slerp(q1, s2);
+  wob.setFromEuler(new THREE.Euler(0.03 * Math.sin(t * 0.9) * s2, 0, 0.025 * Math.sin(t * 0.7 + 1) * s2));
+  loose.quaternion.copy(qq).multiply(wob);
+  const k = 0.88 * ease(t / 2.5) + 0.12 * clamp(t / 8.5);
+  camera.position.copy(C0).lerp(E, k).add(V(0.35 * Math.sin(t * 0.35) * k, 0, -0.5 * clamp((t - 2.5) / 6)));
+  camera.lookAt(L0.clone().lerp(T, k));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

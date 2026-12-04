@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Reentry</title>
+<!-- Designer C. Each letter of each line runs a loop-the-loop before it settles: it enters, circles back and
+     re-enters. A thin orange loop with a bead stays beside "Re-enter." and keeps cycling. Camera pushes in. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Reentrancy</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+import { loadFonts, textLine, lightRig, CAP } from "./_c_kit.js";
+
+const F = await loadFonts();
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.4, 0.4, 0.8] });
+lightRig(scene);
+const motes = dust(scene, 900, 18, 60);
+
+const SZ = 1.2, D = 0.42, R = 1.15, XC = 7.1;
+const LINES = ["Withdraw.", "Re-enter.", "Withdraw again."];
+const Y = [2.55, 0.95, -0.65];
+const lines = LINES.map((s, i) => {
+  const l = textLine(F.solid, s, SZ, D, { hot: ["re-enter."] });
+  l.group.position.y = Y[i]; scene.add(l.group); return l;
+});
+
+// the persistent loop: an orange ring beside "Re-enter." with a bead running round it, and two ghost rings
+const ringMat = new THREE.MeshStandardMaterial({ color: "#f7931a", emissive: "#f7931a", emissiveIntensity: 0.7 });
+const ghostMat = new THREE.MeshStandardMaterial({ color: "#3a3834", emissive: "#2a2a28", emissiveIntensity: 0.5, transparent: true });
+const rings = Y.map((y, i) => {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(R, i === 1 ? 0.035 : 0.02, 8, 96), i === 1 ? ringMat : ghostMat);
+  m.position.set(XC, y + R, 0); scene.add(m); return m;
+});
+const bead = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), ringMat);
+scene.add(bead);
+const trail = [];
+for (let k = 0; k < 14; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06 * (1 - k / 16), 10, 8), new THREE.MeshBasicMaterial({ color: "#f7931a", transparent: true, opacity: 0.5 * (1 - k / 14) })); scene.add(b); trail.push(b); }
+
+// a letter's path: from the right edge, left to the loop, once round it, then left to its seat
+const XS = 13;
+function place(m, tx, ty, u) {
+  const A = XS - XC, B = 2 * Math.PI * R, Cc = Math.max(XC - tx, 0), L = A + B + Cc;
+  const s = L * (1 - Math.pow(1 - clamp(u), 2.4));
+  let x, y, rz = 0;
+  if (s < A) { x = XS - s; y = ty; }
+  else if (s < A + B) {
+    const ph = -Math.PI / 2 - (s - A) / R;
+    x = XC + R * Math.cos(ph); y = ty + R + R * Math.sin(ph); rz = ph + Math.PI / 2;
+  } else { x = XC - (s - A - B); y = ty; rz = -2 * Math.PI; }
+  m.position.set(x, y - ty, 0); m.rotation.z = rz;
+}
+
+const START = [0.15, 0.42, 0.7], STAG = 0.032, DUR = 0.95;
+function renderAt(t) {
+  camera.position.set(1.45 - 0.06 * t, 0.85 + 0.03 * t, 18.0 - 0.24 * t);
+  camera.lookAt(1.25, 0.72, 0);
+  lines.forEach((l, li) => l.items.forEach((it, k) => {
+    const u = (t - START[li] - k * STAG) / DUR;
+    it.mesh.visible = u > 0;
+    place(it.mesh, it.x, Y[li], u);
+    it.mesh.rotation.y = 0.05 * Math.sin(t * 0.9 + k * 0.4) * clamp(u);
+  }));
+  rings.forEach((r, i) => { r.scale.setScalar(ease((t - 0.1 - i * 0.2) / 0.6)); r.rotation.y = 0.35 * Math.sin(t * 0.5 + i); });
+  const ph = -Math.PI / 2 - t * 2.6;
+  const ring = rings[1];
+  const at = (p) => new THREE.Vector3(XC + R * Math.cos(p) * Math.cos(ring.rotation.y), Y[1] + R + R * Math.sin(p), -R * Math.cos(p) * Math.sin(ring.rotation.y));
+  bead.position.copy(at(ph)); bead.visible = t > 0.7;
+  trail.forEach((b, k) => { b.position.copy(at(ph + (k + 1) * 0.13)); b.visible = t > 0.7; });
+  motes.rotation.y = t * 0.02;
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

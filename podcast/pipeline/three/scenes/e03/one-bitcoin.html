@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>one-bitcoin</title>
+<!-- Close on the table: one tall lacquered piece standing in the lamp light, a second lying toppled beside it,
+     rocking. The camera circles them; the quote pulls into focus line by line. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,9,8,.9) 0%, rgba(8,9,8,.6) 38%, rgba(8,9,8,0) 60%); }
+  #mark { left: 104px; top: 128px; font: 800 200px/1 InterTight; color: #f7931a; opacity: 0; }
+  .q { left: 120px; font-size: 124px; line-height: 1; opacity: 0; }
+  #q1 { top: 268px; } #q2 { top: 404px; } #q3 { top: 540px; }
+  #who { left: 124px; top: 682px; font: 500 28px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="k" id="k">A guest's call · July 2017</div>
+<div class="abs" id="mark">“</div>
+<div class="abs t12 q" id="q1"><span class="hot">One</span> Bitcoin</div>
+<div class="abs t12 q" id="q2">is better</div>
+<div class="abs t12 q" id="q3">than <span class="hot">two.</span></div>
+<div class="abs" id="who">Aaron van Wirdum · July 2017</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, pieceGeo, army, PIECE, HEX, mix, show } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ fov: 30, mapSize: 16, lamp: [0.6, 6, 0.4], angle: 0.55, penumbra: 0.9, power: 0.85, ambient: 0.22, mapSeed: 31, fog: [10, 30], motes: 200 });
+const { scene, camera, composer } = R;
+R.lamp.shade.visible = false;
+camera.setViewOffset(1920, 1080, -1920 * 0.2, 0, 1920, 1080);
+
+const geo = pieceGeo("king");
+const one = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: HEX.orange, roughness: 0.22, metalness: 0.1, emissive: HEX.orange, emissiveIntensity: 0.06 }));
+one.castShadow = true; one.receiveShadow = true; scene.add(one);
+// the other one: same piece, down on its side
+const two = new THREE.Group();
+const twoM = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: "#6f6c64", roughness: 0.5 }));
+twoM.castShadow = true; twoM.rotation.z = Math.PI / 2 - 0.19; twoM.position.set(0.9, 0.42, 0); two.add(twoM); scene.add(two);
+two.position.set(0.6, 0, -1.7); two.rotation.y = -0.5;
+// rank and file, far back in the dark
+const back = army(scene, 14, PIECE.muted);
+for (let i = 0; i < 14; i++) back.put(i, -6 + i * 1.0 + rnd(i, 1) * 0.5, -5 - rnd(i, 2) * 2.5, { ry: i });
+back.done();
+
+function renderAt(t) {
+  const az = 0.15 + 0.062 * t;
+  camera.position.set(0.4 + 7.4 * Math.sin(az), 1.75 + 0.05 * t, 0.3 + 7.4 * Math.cos(az));
+  camera.up.set(0, 1, 0); camera.lookAt(0.5, 0.92, 0.3);
+  R.lamp.set(0.6 + 0.5 * Math.sin(t * 0.75), 0.4, 0.5 + 0.8 * Math.sin(t * 0.75), 0.4, ease(t / 0.8));
+  one.rotation.y = t * 0.1;
+  // the fallen piece rocks, settling but never quite still
+  twoM.rotation.x = 0.5 * Math.sin(t * 1.5) * Math.exp(-t * 0.16);
+  two.rotation.y = -0.5 + 0.05 * Math.sin(t * 0.75) * Math.exp(-t * 0.1);
+  R.update(t); composer.render();
+  const $ = (id) => document.getElementById(id);
+  show($("k"), ease(t / 0.5), 0);
+  $("mark").style.opacity = ease((t - 0.2) / 0.5);
+  ["q1", "q2", "q3"].forEach((id, i) => {
+    const a = ease((t - 0.45 - i * 0.45) / 0.8), el = $(id);
+    el.style.opacity = a; el.style.filter = a < 1 ? `blur(${(1 - a) * 22}px)` : "none";
+    el.style.letterSpacing = `${(1 - a) * 0.12}em`;
+  });
+  show($("who"), ease((t - 2.2) / 0.5), 12);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

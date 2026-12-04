@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>issue-host</title>
+<!-- The shop's hanging sign: all of it on one hook. The camera starts on the hook and drops back to the sign;
+     a second hook beside it is still empty. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, fit, drawText, std, face, box, faced, rod, V, wall, motes,
+  clamp, ease, lerp, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "Known issue 2 · One easy host",
+  text: "If everybody starts using LunaNode and something happens, then it will be a big drama.",
+  hot: ["big", "drama."], who: "Nicolas Dorier", when: "TBP #277 · 2019" };
+
+const { scene, camera, composer } = stage({ up: 140 });
+lights(scene, { key: [5, 12, 14], keyI: 2.4, amb: 0.8 });
+wall(scene, -1.6, "#121110");
+const [wc] = surface(1024, 256, "#261d15", { seed: 4, streaks: 320, n: 3000 });
+box(scene, 40, 1.0, 1.2, std("#ffffff", { map: tx(wc) }), 0, 3.85, -0.4);    // the beam
+const iron = std("#33312d", { metalness: 0.7, roughness: 0.45 });
+const hookAt = (x, mat) => {
+  const g = new THREE.Group(); g.position.set(x, 3.0, 0); scene.add(g);
+  const h = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 10, 28, Math.PI * 1.2), mat); h.rotation.z = Math.PI; h.castShadow = true; g.add(h);
+  rod(g, V(-0.26, 0, 0), V(-0.26, 0.62, 0), 0.07, mat);
+  return g;
+};
+hookAt(0, std(P.orange, { metalness: 0.6, roughness: 0.35, emissive: P.orange, emissiveIntensity: 0.25 }));
+hookAt(3.1, std(P.teal, { metalness: 0.6, roughness: 0.35, emissive: P.teal, emissiveIntensity: 0.2 }));   // the second hook: empty
+
+// the sign, hung from the one hook
+const pivot = new THREE.Group(); pivot.position.set(0, 2.78, 0); scene.add(pivot);
+const SW = 13.2, SH = 4.1, TW = 2640, TH = 820, [c, g] = surface(TW, TH, "#141412", { seed: 3, n: 5000 });
+g.strokeStyle = P.orange; g.lineWidth = 5; g.strokeRect(30, 30, TW - 60, TH - 60);
+g.strokeStyle = "#3a3832"; g.lineWidth = 2; g.strokeRect(48, 48, TW - 96, TH - 96);
+const TX = 250, lay = fit(g, S.text, "TBPTwelve", TW - TX - 110, 3, 150, S.hot), lh = lay.px * 1.13;
+const y0 = 80 + (640 - 80 - lh * lay.lines.length) / 2 + lay.px * 0.84;
+g.font = `${Math.round(lay.px * 1.8)}px TBPTwelve`; g.fillStyle = P.orange; g.fillText("“", 86, y0 + lay.px * 0.7);
+drawText(g, lay, TX, y0, lh, { color: "#f2ecdc" });
+g.font = "500 52px JetBrainsMono"; g.fillStyle = P.muted; g.fillText([S.who, S.when].join(" · "), TX, 744);
+faced(pivot, SW, SH, 0.22, std("#0c0c0b"), face(tx(c), { emissiveIntensity: 0.32 }), 0, -1.55 - SH / 2, 0);
+for (const sx of [-1, 1]) {
+  rod(pivot, V(0, 0, 0), V(sx * 5.7, -1.5, 0), 0.035, iron);
+  const eye = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 20), iron); eye.position.set(sx * 5.7, -1.52, 0); pivot.add(eye);
+}
+
+// kicker on a plate nailed to the wall
+{
+  const [kc, kg] = surface(1120, 124, "#161513", { seed: 11, n: 1200 });
+  kg.font = "500 54px JetBrainsMono"; kg.fillStyle = P.teal; kg.fillText(S.kicker, 36, 82);
+  faced(scene, 5.6, 0.62, 0.08, std("#0c0c0b"), face(tx(kc), { emissiveIntensity: 0.3 }), -5.6, 2.65, -1.5);
+}
+const lamp = new THREE.PointLight("#ffd9a0", 0, 0, 2); lamp.position.set(-3, 1, 6); scene.add(lamp);
+const dustAt = motes(scene, 130);
+const a = V(0, 0, 0), b = V(0, 0, 0);
+
+function renderAt(t) {
+  pivot.rotation.z = 0.022 * Math.sin(1.15 * t) + 0.09 * Math.exp(-1.3 * t) * Math.sin(3 * t + 0.6);
+  pivot.rotation.y = 0.06 * Math.sin(0.8 * t + 0.6);
+  pivot.rotation.x = 0.02 * Math.sin(0.6 * t);
+  lamp.intensity = 90 * ease((t - 0.6) / 1.4);
+  dustAt(t);
+  const p = ease((t - 0.15) / 1.9), late = Math.max(0, t - 2);
+  camera.position.set(lerp(0.9, 0, p) + 0.9 * Math.sin(0.25 * late), lerp(3.5, 0.3, p), lerp(6.5, 20, p) + 0.2 * late);
+  camera.lookAt(0, lerp(2.9, 0, p), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

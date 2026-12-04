@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>pow-pos</title>
+<!-- Two hanging dot-matrix platform indicators: one sentence scrolls onto the first, the other is written across the second. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, tex, rig, face, box, rod, steel, lights, bokeh, motes, plate, at, dots, lerp, IVORY, ORANGE, MONO } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.82, -0.1, 0.12], vault: [0.3, 0.5], bloom: [0.42, 0.55, 0.8] });
+const bk = bokeh(scene, { seed: 11, n: 54 }), mt = motes(scene, { n: 140 });
+lights(scene, { key: [4, 7, 9] });
+
+const D = 18;                                        // canvas px per dot (9 px on screen)
+const dotSprite = (col) => { const c = document.createElement("canvas"); c.width = c.height = D * 2; const g = c.getContext("2d");
+  const q = g.createRadialGradient(D, D, 0, D, D, D); q.addColorStop(0, col); q.addColorStop(0.36, col); q.addColorStop(0.42, col + "55"); q.addColorStop(1, col + "00");
+  g.fillStyle = q; g.fillRect(0, 0, D * 2, D * 2); return c; };
+const SPR = { iv: dotSprite(IVORY), or: dotSprite(ORANGE) };
+
+/** A hanging dot-matrix indicator. lines: [{ t, hot: [from, to) letters }]; mode "scroll" or "wipe". */
+function sign(lines, nch, x0, y0, z, mode, t0) {
+  const cols = nch * 6 - 1 + 6, rows = lines.length * 7 + (lines.length - 1) * 3 + 6, w = cols * D, h = rows * D;
+  const T = tex(w, h), off = document.createElement("canvas"); off.width = w; off.height = h;
+  const og = off.getContext("2d"); og.fillStyle = "#090806"; og.fillRect(0, 0, w, h); og.fillStyle = "#1e1b14";
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) { og.beginPath(); og.arc((c + 0.5) * D, (r + 0.5) * D, D * 0.3, 0, 7); og.fill(); }
+  const data = lines.map((l) => dots(l.t));
+  const grp = new THREE.Group(), top = (540 + 700) / 100;                     // pivot far above, so it sways like a hung sign
+  grp.position.set(0, top, z);
+  const add = (m) => { m.position.y -= top; grp.add(m); };
+  add(face(T, w / 2, h / 2, { x: x0, y: y0, bright: 1.35 }));
+  add(box(x0 - 22, y0 - 22, w / 2 + 44, h / 2 + 44, 0.5, steel("#1a1a19"), -0.27));
+  add(box(x0 - 30, y0 - 34, w / 2 + 60, 14, 0.9, steel("#262624"), -0.1));
+  for (const x of [x0 + 90, x0 + w / 2 - 90]) add(rod(x, -700, y0 - 30, 0.045, steel("#242422"), -0.25));
+  scene.add(grp);
+  function draw(t) {
+    const g = T.g; g.globalAlpha = 1; g.drawImage(off, 0, 0);
+    lines.forEach((l, li) => {
+      const { bits, own } = data[li], ts = t0 + li * 0.27;
+      const shift = mode === "scroll" ? Math.round((1 - easeOut((t - ts) / 1.0)) * cols) : 0;
+      const edge = mode === "wipe" ? clamp((t - ts) / 0.75) * (cols + 4) : 1e9;
+      for (let c = 0; c < bits.length; c++) {
+        const dc = c + shift; if (dc >= cols - 6 || c > edge) continue;
+        const m = bits[c]; if (!m) continue;
+        const hot = l.hot && own[c] >= l.hot[0] && own[c] < l.hot[1];
+        g.globalAlpha = Math.min(1, 0.8 + 0.2 * Math.sin(c * 0.3 - t * 3.2 + li * 1.7) + (edge - c < 3 ? 0.4 : 0));
+        for (let r = 0; r < 7; r++) if (m & (1 << r)) g.drawImage(hot ? SPR.or : SPR.iv, (3 + dc) * D - D / 2, (3 + li * 10 + r) * D - D / 2);
+      }
+    });
+    T.needsUpdate = true;
+  }
+  return { grp, draw };
+}
+
+const A = sign([{ t: "PROOF OF WORK:" }, { t: "BURN ELECTRICITY.", hot: [5, 17] }], 17, 165, 88, 0.6, "scroll", 0.3);
+const B = sign([{ t: "PROOF OF STAKE:" }, { t: "LOCK UP A DEPOSIT, AND", hot: [10, 18] }, { t: "LOSE PART OF IT IF YOU" }, { t: "SIGN TWO HISTORIES." }], 22, 545, 325, 0, "wipe", 1.0);
+const kick = plate([{ t: "TWO WAYS TO EARN THE NEXT BLOCK", s: 26, font: MONO, weight: 500, color: ORANGE, ls: 1.5 }], { rivets: false });
+scene.add(at(kick, 1215, 150, kick.userData.w, kick.userData.h, -0.2));
+scene.add(rod(1215 + 60, -700, 152, 0.02, steel("#242422"), -0.22), rod(1215 + kick.userData.w - 60, -700, 152, 0.02, steel("#242422"), -0.22));
+
+function renderAt(t) {
+  A.draw(t); B.draw(t); bk.update(t); mt.update(t);
+  A.grp.rotation.z = 0.0035 * Math.sin(t * 0.9); B.grp.rotation.z = 0.003 * Math.sin(t * 0.75 + 1.3);
+  kick.material.opacity = 1;
+  const p = t / 8.5;
+  rig(camera, { x: lerp(940, 980, p), y: 400, cx: 960, cy: 400, yaw: lerp(-8, 7, p), pitch: -2, k: 100 });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

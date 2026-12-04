@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>roll-call</title>
+<!-- The plan chest: the top drawer slides out and the title sheet lying in it comes out from under the chest top.
+     Camera cranes up from the chest front and tilts down over the open drawer. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, P, DISPLAY, fonts, stageE, sheet, crate, table, boom, motes, drawingFrame, grid, lerp, seg, ease, easeOut, rnd } from "./_E-kit.js";
+
+const spec = { kicker: "From The Bitcoin Podcast archive", date: "Episode 9", headline: "TBP's: Then to Now", sub: "Your clerk will read the record." };
+await fonts();
+const { scene, camera, render } = stageE({ fov: 35, fog: [34, 90], wash: [0.5, 0.2, 0.08] });
+table(scene, -7, 220, 2.5);
+const dustP = motes(scene, 500, [50, 24, 40]);
+
+// the chest
+const chest = crate(22, 7, 9); chest.position.set(0, -3.5, -4.5); scene.add(chest);
+for (let i = 0; i < 4; i++) {
+  const y = -1.95 - i * 1.25;
+  const f = crate(21.4, 1.1, 0.12, { fill: P.wood2, eo: 0.55 }); f.position.set(0, y, 0.06); scene.add(f);
+  for (const x of [-6.5, 6.5]) { const h = crate(1.8, 0.16, 0.3, { fill: "#0c0f10", eo: 0.9 }); h.position.set(x, y, 0.25); scene.add(h); }
+  const lab = crate(1.6, 0.5, 0.05, { fill: "#2a3033", edge: P.orange, eo: 0.5 }); lab.position.set(0, y, 0.15); scene.add(lab);
+}
+// things left on the chest top
+for (let i = 0; i < 3; i++) {
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 8 + i * 1.5, 20), new THREE.MeshLambertMaterial({ color: i === 1 ? "#cfcdc6" : "#e9e6df" }));
+  r.rotation.z = Math.PI / 2; r.rotation.y = 0.12 - i * 0.1; r.position.set(-4 + i * 3.2, 0.33, -3.4 + i * 1.1); scene.add(r);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.22, 20), new THREE.MeshBasicMaterial({ color: i === 2 ? P.orange : P.cyan }));
+  b.rotation.copy(r.rotation); b.position.copy(r.position); scene.add(b);
+}
+
+// the top drawer
+const drawer = new THREE.Group(); scene.add(drawer);
+const bottom = crate(21, 0.1, 8, { fill: "#0b0e0f", eo: 0.4 }); bottom.position.set(0, -1.2, -4); drawer.add(bottom);
+for (const x of [-10.5, 10.5]) { const s = crate(0.16, 0.95, 8, { fill: P.wood2 }); s.position.set(x, -0.7, -4); drawer.add(s); }
+const front = crate(21.4, 1.15, 0.3, { fill: P.wood2 }); front.position.set(0, -0.68, 0.15); drawer.add(front);
+for (const x of [-6.5, 6.5]) { const h = crate(1.8, 0.16, 0.3, { fill: "#0c0f10" }); h.position.set(x, -0.68, 0.45); drawer.add(h); }
+const lab = crate(1.6, 0.5, 0.05, { fill: P.paper, edge: P.orange }); lab.position.set(0, -0.68, 0.33); drawer.add(lab);
+
+const S = sheet(20, 7.4, 2000);
+S.mesh.rotation.x = -Math.PI / 2; S.mesh.position.set(0, -1.12, -4.0); drawer.add(S.mesh);
+{
+  const g = S.g, cw = S.cw, ch = S.ch;
+  g.fillStyle = P.sheet; g.fillRect(0, 0, cw, ch);
+  grid(g, cw, ch, 50, 0.06); drawingFrame(g, cw, ch, 30);
+  g.textBaseline = "alphabetic";
+  g.font = "500 38px JetBrainsMono"; g.letterSpacing = "4px"; g.fillStyle = P.cyan;
+  g.fillText(spec.kicker.toUpperCase(), 96, 132);
+  g.letterSpacing = "0px";
+  let fs = 240; g.font = `${fs}px ${DISPLAY}`;
+  const mw = g.measureText(spec.headline).width; if (mw > 1790) fs = Math.floor(fs * 1790 / mw);
+  g.font = `${fs}px ${DISPLAY}`; g.fillStyle = P.paper; g.fillText(spec.headline, 92, 150 + fs * 0.98);
+  const by = 150 + fs * 0.98 + 44;
+  g.fillStyle = P.orange; g.fillRect(96, by, 420, 8);
+  g.strokeStyle = P.cyan; g.globalAlpha = 0.6; g.lineWidth = 2; g.beginPath(); g.moveTo(540, by + 4); g.lineTo(cw - 96, by + 4); g.stroke(); g.globalAlpha = 1;
+  g.font = "600 60px InterTight"; g.fillStyle = P.paper; g.fillText(spec.sub, 96, by + 110);
+  // title block with the episode number
+  g.font = `76px ${DISPLAY}`; const dw = g.measureText(spec.date).width;
+  const bx = cw - 96 - dw - 60, bw = dw + 60, bh = 124, byy = ch - 70 - bh;
+  g.strokeStyle = P.orange; g.lineWidth = 4; g.strokeRect(bx, byy, bw, bh);
+  g.fillStyle = P.orange; g.fillText(spec.date, bx + 30, byy + 92);
+  S.touch();
+}
+
+function renderAt(t) {
+  const s = 7.7 * easeOut(seg(t, 0.35, 2.0)) + 0.02 * Math.sin(t * 0.9);
+  drawer.position.z = s;
+  const e = ease(seg(t, 0, 2.3)), late = Math.max(0, t - 2.3);
+  boom(camera, { x: 0.25 * Math.sin(t * 0.35), y: -1, z: lerp(0.5, 5.0, e) + 0.03 * late },
+    lerp(28, 23, e) - 0.13 * late, lerp(0.42, 1.2, e) + 0.007 * late, lerp(-0.2, -0.035, e) + 0.011 * late);
+  dustP.position.set(0.3 * t, 0.12 * t, 0);
+  render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

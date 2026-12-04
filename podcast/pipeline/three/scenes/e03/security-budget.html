@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>security-budget</title>
+<!-- Two stacks of a hundred coins, a miner's revenue then and now: the coins that came from fees are orange. 24 of them, then less than half of one. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kick { position: absolute; left: 120px; top: 64px; font: 500 26px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase; color: #7fe3a0; opacity: 0; }
+  .v { position: absolute; opacity: 0; white-space: nowrap; text-shadow: 0 2px 16px rgba(0,0,0,.85); }
+  .v .n { font: 124px/1 TBPTwelve; color: #f7931a; }
+  .v .l { margin-top: 12px; font: 500 28px JetBrainsMono; letter-spacing: .04em; color: #f5f3ee; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kick">Fees as a share of miner revenue</div>
+<div class="v" id="v1"><div class="n" id="n1">0%</div><div class="l">December 2017</div></div>
+<div class="v" id="v2"><div class="n" id="n2">0.00%</div><div class="l">the last day of blocks</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, pin, ready } from "../stage.js";
+import { K, fonts, stageE, lights, table, blob, coinGeo, coinMats, motes } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ bloom: [0.5, 0.5, 0.6], pools: [[0.2, 0.2, 800, "rgba(247,147,26,.09)"], [0.9, 0.9, 800, "rgba(127,227,160,.07)"]] });
+const L = lights(scene, { keyI: 2.4, rimI: 1.1 });
+table(scene, { r: 22 });
+const TH = 0.048, R = 0.85, X1 = -3.5, X2 = 2.2, TOP = 100 * TH;
+blob(scene, X1, 0, 0, 1.9, 0.85); blob(scene, X2, 0, 0, 1.9, 0.85);
+const geo = coinGeo(R, TH * 0.94, 40);
+const steelM = coinMats("#8d8f94", { rough: 0.36, metal: 0.9 }), feeM = coinMats(K.orange, { rough: 0.4, metal: 0.55, emissive: K.orange, ei: 0.55 });
+const s1 = new THREE.InstancedMesh(geo, steelM, 76), f1 = new THREE.InstancedMesh(geo, feeM, 24), s2 = new THREE.InstancedMesh(geo, steelM, 99);
+scene.add(s1, f1, s2);
+const lastSteel = new THREE.Mesh(coinGeo(R, TH * 0.56, 40), steelM), sliver = new THREE.Mesh(coinGeo(R, TH * 0.44, 40), new THREE.MeshBasicMaterial({ color: K.orange }));
+scene.add(lastSteel, sliver);
+// map-marking brackets in phosphor green
+const gm = new THREE.MeshBasicMaterial({ color: K.green });
+const br = new THREE.Group(); br.position.set(X1 + 1.12, 0, 0);
+const bv = new THREE.Mesh(new THREE.BoxGeometry(0.03, 24 * TH, 0.03), gm); bv.position.y = TOP - 12 * TH; br.add(bv);
+for (const y of [TOP, TOP - 24 * TH]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.03), gm); b.position.set(-0.08, y, 0); br.add(b); }
+const tick = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.03), gm); tick.position.set(X2 + 1.12, TOP - 0.22 * TH, 0);
+scene.add(br, tick);
+const drift = motes(scene, 160, [16, 8, 6], [0, 3, 2]);
+const d = new THREE.Object3D(), $ = (id) => document.getElementById(id), P = new THREE.Vector3();
+const TK = (k) => 0.3 + k * 0.016;
+function place(mesh, i, k, x, t, seed) {
+  const p = (t - TK(k)) / 0.14;
+  d.position.set(x + 0.035 * (rnd(k, seed) - 0.5), (k + 0.5) * TH + 0.7 * (1 - easeOut(p)), 0.035 * (rnd(k, seed + 1) - 0.5));
+  d.rotation.set(0, rnd(k, seed + 2) * 6.28, 0); d.scale.setScalar(p > 0 ? 1 : 0.0001); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix);
+}
+function renderAt(t) {
+  for (let k = 0; k < 76; k++) place(s1, k, k, X1, t, 1);
+  for (let k = 76; k < 100; k++) place(f1, k - 76, k, X1, t, 1);
+  for (let k = 0; k < 99; k++) place(s2, k, k, X2, t, 5);
+  s1.instanceMatrix.needsUpdate = f1.instanceMatrix.needsUpdate = s2.instanceMatrix.needsUpdate = true;
+  const pl = (t - TK(99)) / 0.14, ps = (t - 2.0) / 0.2;
+  lastSteel.visible = pl > 0; lastSteel.position.set(X2, 99 * TH + 0.28 * TH + 0.7 * (1 - easeOut(pl)), 0);
+  sliver.visible = ps > 0; sliver.position.set(X2, 99 * TH + 0.78 * TH + 0.7 * (1 - easeOut(ps)), 0);
+  sliver.material.color.set(K.orange).multiplyScalar(0.85 + 0.25 * Math.sin(t * 3));
+  feeM.forEach((m) => (m.emissiveIntensity = 0.5 + 0.15 * Math.sin(t * 2.2)));
+  const a1 = ease((t - 1.55) / 0.4), a2 = ease((t - 1.95) / 0.4);
+  br.scale.y = 1; br.visible = a1 > 0; gm.opacity = 1; tick.visible = a2 > 0; tick.scale.x = a2;
+  L.key.position.set(5 + 3 * Math.sin(t * 0.5), 9, 7);
+  const ly = 0.3 + 1.3 * ease(t / 2.0) + 0.22 * (t / 8.5), a = -0.1 + 0.2 * ease(t / 8.5);
+  camera.position.set(Math.sin(a) * 14.6, ly + 0.75, Math.cos(a) * 14.6);
+  camera.lookAt(0, ly, 0);
+  drift(t);
+  composer.render();
+
+  $("kick").style.opacity = ease((t - 0.1) / 0.5);
+  const fees = clamp(Math.floor((t - TK(76)) / 0.016) + 1, 0, 24);
+  $("n1").textContent = `${fees}%`;
+  $("n2").textContent = `${(0.44 * ease((t - 1.95) / 0.5)).toFixed(2)}%`;
+  pin($("v1"), camera, P.set(X1 + 1.45, TOP, 0), 0, -6); $("v1").style.opacity = a1;
+  pin($("v2"), camera, P.set(X2 + 1.45, TOP, 0), 0, -6); $("v2").style.opacity = a2;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

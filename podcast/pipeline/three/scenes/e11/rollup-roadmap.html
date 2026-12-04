@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>rollup-roadmap</title>
+<!-- A board of three-sided slats turns a third of a turn: the old route gives way to the new one. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, tex, rig, box, rod, steel, lights, bokeh, motes, line, back, lerp, IVORY, ORANGE, PAPER, MONO, SANS } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.5, -0.2, 0.15], vault: [0.5, 0.56], bloom: [0.2, 0.5, 0.86] });
+const bk = bokeh(scene, { seed: 81 }), mt = motes(scene, { n: 120 });
+const L = lights(scene, { amb: 0.35, key: [-3, 9, 8], keyI: 1.3, lamp: [-8, 2, 3.5, 14] });
+
+// a board of three-sided slats: each turns a third of a turn and the old route gives way to the new one
+const N = 30, BW = 1500, BH = 600, X0 = 210, Y0 = 100, SW = BW / N / 100, AP = SW / (2 * Math.sqrt(3));
+const CWp = 3000, CHp = 1200;
+const oldFace = tex(CWp, CHp, (g) => {                   // the old route: one straight line, every stop in a row
+  g.fillStyle = "#121211"; g.fillRect(0, 0, CWp, CHp);
+  g.strokeStyle = "rgba(255,233,176,.5)"; g.lineWidth = 14; g.beginPath(); g.moveTo(200, 600); g.lineTo(2800, 600); g.stroke();
+  for (let i = 0; i < 9; i++) { const x = 200 + i * 325; g.fillStyle = "#121211"; g.strokeStyle = "rgba(255,233,176,.7)"; g.lineWidth = 12;
+    g.beginPath(); g.arc(x, 600, 34, 0, 7); g.fill(); g.stroke(); }
+});
+const newFace = tex(CWp, CHp, (g) => {
+  g.fillStyle = "#141413"; g.fillRect(0, 0, CWp, CHp);
+  line(g, "RE-ROUTING · OCTOBER 2, 2020", 110, 170, 2780, 54, { font: MONO, weight: 500, color: ORANGE, ls: 3 });
+  line(g, [["A ", PAPER], ["rollup-centric", ORANGE]], 110, 440, 2780, 262, {});
+  line(g, "ethereum roadmap", 110, 720, 2780, 262, { color: PAPER });
+  line(g, "VITALIK BUTERIN, FELLOWSHIP OF ETHEREUM MAGICIANS", 110, 880, 2780, 54, { font: MONO, weight: 500, color: IVORY, ls: 2 });
+  line(g, "Others compute. Ethereum holds the data.", 110, 1040, 2780, 86, { font: SANS, weight: 700, color: PAPER });
+});
+const mats = [oldFace, newFace].map((T) => new THREE.MeshStandardMaterial({ map: T, emissiveMap: T, emissive: "#ffffff", emissiveIntensity: 0.8, roughness: 0.6, metalness: 0.1 }));
+const blankMat = steel("#141413", 0.5, 0.2), slats = [], capGeo = new THREE.CylinderGeometry(SW / Math.sqrt(3), SW / Math.sqrt(3), 0.04, 3);
+for (let i = 0; i < N; i++) {
+  const grp = new THREE.Group(); grp.position.set((X0 - 960) / 100 + (i + 0.5) * SW, (540 - (Y0 + BH / 2)) / 100, -AP);
+  for (let k = 0; k < 3; k++) {
+    const geo = new THREE.PlaneGeometry(SW - 0.012, BH / 100), uv = geo.attributes.uv;
+    for (let v = 0; v < 4; v++) uv.setX(v, (i + uv.getX(v)) / N);
+    const m = new THREE.Mesh(geo, k < 2 ? mats[k] : blankMat), a = k * 2 * Math.PI / 3;
+    m.rotation.y = a; m.position.set(AP * Math.sin(a), 0, AP * Math.cos(a)); grp.add(m);
+  }
+  const cap = new THREE.Mesh(capGeo, steel("#2c2c29", 0.4, 0.5)); cap.position.y = BH / 200 + 0.02; cap.rotation.y = Math.PI; grp.add(cap);
+  scene.add(grp); slats.push(grp);
+}
+scene.add(box(X0 - 34, Y0 - 40, BW + 68, BH + 80, 0.5, steel("#171716"), -0.75));
+const fr = steel("#262624", 0.45, 0.4);
+scene.add(box(X0 - 34, Y0 + BH + 4, BW + 68, 30, 0.9, fr, -0.3));
+for (const x of [X0 - 34, X0 + BW + 6]) scene.add(box(x, Y0 - 40, 28, BH + 74, 0.9, fr, -0.3));
+for (const x of [X0 + 200, X0 + BW - 200]) scene.add(rod(x, -700, Y0 - 30, 0.07, steel("#222220"), -0.7));
+
+const wave = (t, i, t0) => { const u = (t - t0 - i * 0.035) / 0.5; return u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0; };
+function renderAt(t) {
+  for (let i = 0; i < N; i++) slats[i].rotation.y = -(2 * Math.PI / 3) * back((t - 0.55 - i * 0.045) / 0.55, 1.2) + 0.06 * (wave(t, i, 4.6) - wave(t, N - i, 6.6));
+  L.lamp.position.x = -9 + 18 * (((t + 2.5) / 5.5) % 1); L.lamp.intensity = 14 * Math.sin(Math.PI * (((t + 2.5) / 5.5) % 1));
+  bk.update(t); mt.update(t);
+  const s = ease((t - 0.2) / 2.1), d = Math.max(0, t - 2.3) / 6.2;
+  rig(camera, { x: 960, y: 400, yaw: lerp(10, 0, s) - 4 * d, pitch: lerp(40, 1, s) - 2 * d, k: lerp(108, 100, s) + 2.5 * d });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

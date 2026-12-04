@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Unlock: one key, three padlocks</title>
+<!-- unlock: three padlocks hang in a chain, one from the next. A single blue key comes down the chain
+     and each lock springs in turn; the camera cranes down with it. Each part of the first sentence
+     snaps in on a click; the second sentence swings down on a hinge. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { top: 132px; }
+  #l1 { position: absolute; left: 116px; top: 180px; font: 118px/1.04 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #l1 span { display: inline-block; opacity: 0; transform-origin: 0 70%; }
+  #l1 .hot, #l2 b { color: #f7931a; }
+  #hinge { position: absolute; left: 120px; top: 470px; perspective: 900px; }
+  #l2 { font: 700 60px/1.16 InterTight; letter-spacing: -.012em; color: #f5f3ee; white-space: nowrap; transform-origin: 0 0; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.8);
+        border-top: 3px solid #6fb7ff; padding-top: 18px; }
+  #l2 b { font-weight: 700; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">One secret</div>
+<div id="l1"><span>It unlocks</span><br><span class="hot">every</span> <span>hop.</span></div>
+<div id="hinge"><div id="l2">No secret, and everyone<br><b>keeps</b> their money.</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { backdrop, WARM, COOL, lightRig, metal, padlock, key, rope, motes, halo } from "./_D-kit.js";
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 35, shift: 0, bloom: [0.4, 0.5, 0.8] });
+backdrop(scene, [[0.78, 0.5, 0.42, COOL, 0.13], [0.72, 1.1, 0.5, WARM, 0.18], [0.0, 0.0, 0.4, WARM, 0.06]]);
+lightRig(renderer, scene, { env: 0.6 });
+const drift = motes(scene, 150, [24, 16, 8], 31);
+
+const LX = 4.9, S = 0.95, Y0 = [3.0, 0.2, -2.6], T = [0.85, 1.35, 1.85], PIV = 9;
+const chain = new THREE.Group(); chain.position.set(LX, PIV, 0); scene.add(chain);   // pivots high up so it can sway
+const locks = Y0.map((y, i) => {
+  const l = padlock({ body: ["#b8873a", "#c46a2e", "#a9793a"][i] }); l.scale.setScalar(S); chain.add(l);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 8, 20), metal("#c9ccd1", 0.3)); ring.rotation.y = Math.PI / 2; ring.position.y = -1.06; l.add(ring);
+  const fl = halo("#6fb7ff", 1, 1); fl.position.set(0, -0.1, 0.6); l.add(fl); l.userData.flash = fl;
+  return l;
+});
+const topRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 8, 20), metal("#c9ccd1", 0.3)); topRing.rotation.y = Math.PI / 2;
+topRing.position.set(0, Y0[0] + 1.86 * S - PIV, 0); chain.add(topRing);
+const cord = rope(1, 0.035, new THREE.MeshBasicMaterial({ color: "#8d8778" })); chain.add(cord.group);
+cord.set([new THREE.Vector3(0, Y0[0] + 1.86 * S + 0.2 - PIV, 0), new THREE.Vector3(0, 6, 0)]);
+// the one key
+const k = key({ color: "#6fb7ff", len: 2.0 });
+k.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.emissive = new THREE.Color("#2f7fd0"); o.material.emissiveIntensity = 0.9; } });
+k.scale.setScalar(0.85); scene.add(k);
+const kglow = halo("#6fb7ff", 4, 0.45); scene.add(kglow);
+
+const $ = (id) => document.getElementById(id);
+const chunks = [...$("l1").querySelectorAll("span")];
+function renderAt(t) {
+  // an opened lock's body drops on its shackle, and everything hanging below drops with it
+  let drop = 0; const ly = [];
+  locks.forEach((l, i) => {
+    const p = easeOut((t - T[i]) / 0.22), since = t - T[i];
+    drop += 0.43 * S * p; ly[i] = Y0[i] - drop;
+    l.position.set(0, ly[i] - PIV, 0);
+    l.userData.open(0.45 * p);
+    l.rotation.y = 0.5 * p + (since > 0 ? 0.22 * Math.exp(-since * 1.5) * Math.sin(since * 8) : 0) + 0.05 * Math.sin(t * 0.9 + i);
+    l.userData.flash.scale.setScalar(since > 0 ? 0.3 + 5 * Math.exp(-since * 5) : 0.001);
+  });
+  chain.rotation.z = 0.02 * Math.sin(t * 0.8) + (t > T[0] ? 0.015 * Math.sin(t * 2.2) * Math.exp(-(t - T[0]) * 0.4) : 0);
+
+  // the key comes down the left side of the chain, jabs at each lock, then idles by the last one
+  const stop = (i) => (i < 0 ? 7.5 : ly[i] - 0.3 * S);
+  let ky;
+  if (t < T[0]) ky = stop(-1) + (stop(0) - stop(-1)) * ease((t - 0.2) / (T[0] - 0.25));
+  else if (t < T[1]) ky = stop(0) + (stop(1) - stop(0)) * ease((t - T[0] - 0.08) / (T[1] - T[0] - 0.12));
+  else ky = stop(1) + (stop(2) - stop(1)) * ease((t - T[1] - 0.08) / (T[2] - T[1] - 0.12));
+  let jab = 0; T.forEach((x) => { jab += Math.exp(-Math.pow((t - x + 0.03) / 0.07, 2)); });
+  const idle = clamp((t - T[2] - 0.3) / 1.2);
+  k.position.set(LX - 3.15 + 0.32 * jab - 0.5 * ease(idle), ky + 0.1 * Math.sin(t * 1.5) * idle, 0.9);
+  k.rotation.set(t * 0.9 + 4 * jab, 0, 0.06 * Math.sin(t * 1.1) * idle);
+  kglow.position.copy(k.position); kglow.position.x += 0.6; kglow.scale.setScalar(3.6 + 0.6 * Math.sin(t * 2.4) + 3 * jab);
+
+  drift(t);
+  const follow = ease((t - 0.3) / 1.7), back = ease((t - 2.1) / 2.6);
+  const cy = 3.4 - 5.0 * follow + 2.0 * back + 0.07 * Math.max(t - 4.7, 0);
+  const D = 13.5 + 3.6 * ease(t / 2.4) - 0.07 * t;
+  camera.position.set(0.5 * Math.sin(t * 0.2) - 0.3, cy + 0.4, D);
+  camera.lookAt(0.6 - 0.6 * ease(t / 2.4), cy, 0);
+  composer.render();
+
+  show($("kicker"), ease((t - 0.15) / 0.5), 0);
+  chunks.forEach((s, i) => {
+    const a = easeOut((t - T[i]) / 0.3), since = Math.max(t - T[i], 0);
+    s.style.opacity = clamp(a * 2); s.style.transform = `scale(${1 + 0.45 * (1 - a)})`;
+    s.style.textShadow = `0 0 ${40 * Math.exp(-since * 3)}px rgba(111,183,255,${0.9 * Math.exp(-since * 2.5)}), 0 2px 18px rgba(0,0,0,.8)`;
+  });
+  const h = (t - 2.1) / 0.75, sw = clamp(h);
+  const ang = -92 * (1 - easeOut(sw)) + (h > 1 ? 6 * Math.exp(-(h - 1) * 4) * Math.sin((h - 1) * 9) : 0);
+  $("l2").style.opacity = clamp(sw * 5); $("l2").style.transform = `rotateX(${ang}deg)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

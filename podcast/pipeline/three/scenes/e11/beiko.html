@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>beiko</title>
+<!-- Ep 11 / E: a turntable from above. The engine was lined up for one road; the bridge swings past it and
+     keeps creeping round. The words swing into place the same way. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(10,10,11,.88) 0%, rgba(10,10,11,.62) 38%, rgba(10,10,11,0) 58%); }
+  #kicker { top: 110px; }
+  #q { position: absolute; left: 120px; top: 170px; width: 830px; font: 88px/1.08 TBPTwelve; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+  #q span { display: inline-block; opacity: 0; transform-origin: 0 100%; }
+  #q span.hot { color: #f7931a; }
+  #who { top: 0; width: 860px; font: 500 26px/1.35 JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+  #who b { color: #ffe9b0; font-weight: 500; }
+  .tag { font-size: 28px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="q"></div>
+<div class="ov" id="who"></div>
+<div class="tag" id="tag"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, pin, ready } from "../stage.js";
+import { night, makeTrack, run, glow, wordSpans, IVORY, ORANGE, V } from "./_e-kit.js";
+
+const spec = params({ kicker: "Lateness log · April 2022", text: "It won't be June, but likely in the few months after.",
+  hot: ["won't", "June,"], who: "Tim Beiko", when: "April 2022 · sixth postponement followed on June 30", mark: true });
+const { scene, camera, composer } = night({ fov: 34, shift: 0.1, horizon: 0.02, glowA: 0, stars: 0, fog: [50, 120], amb: 1.3, bloom: [0.4, 0.5, 0.75] });
+const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+const R = 9.5;
+const yard = new THREE.Mesh(new THREE.RingGeometry(R, 260, 72, 1), lam("#1b1915")); yard.rotation.x = -Math.PI / 2; scene.add(yard);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 72), lam("#0f0e0d")); floor.rotation.x = -Math.PI / 2; floor.position.y = -1; scene.add(floor);
+const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1, 72, 1, true), new THREE.MeshLambertMaterial({ color: "#3b3832", side: THREE.BackSide })); wall.position.y = -0.5; scene.add(wall);
+const cope = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.55, 72, 1), lam("#4a463f")); cope.rotation.x = -Math.PI / 2; cope.position.y = 0.02; scene.add(cope);
+const ringRail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.9, 0.05, 6, 96), new THREE.MeshBasicMaterial({ color: "#6f6a5e" })); ringRail.rotation.x = Math.PI / 2; ringRail.position.y = -0.92; scene.add(ringRail);
+// the roads radiating from the pit
+const JUNE = -0.45, roads = [];
+for (let i = 0; i < 12; i++) {
+  if (i === 4 || i === 7 || i === 8) continue;
+  const a = JUNE - i * Math.PI / 6;
+  const tr = makeTrack(scene, run((u) => [Math.cos(a) * (R + 0.5 + 44 * u), Math.sin(a) * (R + 0.5 + 44 * u)], 4), { headOp: 0.3, every: 0.8 });
+  const end = glow(IVORY, 1.3, 0.5); end.position.set(Math.cos(a) * (R + 2), 0.9, Math.sin(a) * (R + 2)); scene.add(end);
+  roads.push({ a, tr, end });
+}
+// the bridge, with its engine
+const bridge = new THREE.Group(); scene.add(bridge);
+const deck = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.3, 0.5, 3.3), lam("#2a2723")); deck.position.y = -0.1; bridge.add(deck);
+for (const z of [-0.72, 0.72]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.3, 0.16, 0.08), new THREE.MeshBasicMaterial({ color: IVORY, transparent: true, opacity: 0.8 })); r.position.set(0, 0.24, z); bridge.add(r); }
+for (const z of [-1.6, 1.6]) { const g = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.6, 0.9, 0.12), lam("#3a362f")); g.position.set(0, 0.5, z); bridge.add(g); }
+const hut = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.8, 1.1), lam("#33302a")); hut.position.set(-R + 1.4, 1.1, 2.1); bridge.add(hut);
+const eng = new THREE.Group(); eng.position.set(0.6, 0.3, 0); bridge.add(eng);
+const plate = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.3, 2.6), lam("#141311")); plate.position.y = 1.0; eng.add(plate);
+const boiler = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 5.2, 24), lam("#2b2824")); boiler.rotation.z = Math.PI / 2; boiler.position.set(1.3, 2.2, 0); eng.add(boiler);
+const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.7, 2.6), lam("#3a2108")); cab.position.set(-2.8, 2.5, 0); eng.add(cab);
+const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.16, 2.8), lam("#5a330c")); cabRoof.position.set(-2.8, 3.9, 0); eng.add(cabRoof);
+const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.9, 14), lam("#141311")); chim.position.set(3.1, 3.5, 0); eng.add(chim);
+const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), lam("#8a6a2a")); dome.position.set(1.2, 3.2, 0); eng.add(dome);
+const hl = glow(IVORY, 2.6, 1); hl.position.set(4.25, 2.3, 0); eng.add(hl);
+const beam = new THREE.PointLight(IVORY, 90, 34, 1.15); beam.position.set(7.5, 2.4, 0); eng.add(beam);
+const yardLamp = new THREE.PointLight("#ffe9b0", 220, 70, 1.15); yardLamp.position.set(-4, 14, 6); scene.add(yardLamp);
+const puffs = Array.from({ length: 7 }, () => { const s = glow("#b9b4a8", 1, 0.2); s.material.blending = THREE.NormalBlending; scene.add(s); return s; });
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const spans = wordSpans($("q"), spec.text, spec.hot);
+if (spec.mark) { spans[0].textContent = "“" + spans[0].textContent; spans.at(-1).textContent += "”"; }
+$("who").innerHTML = `<b>${spec.who}</b> · ${spec.when}`;
+$("tag").textContent = (spec.hot[1] || "").replace(/[^A-Za-z0-9]+$/, "");
+const _p = new THREE.Vector3();
+
+function renderAt(t) {
+  const a = JUNE - (1.02 * ease((t - 0.7) / 2.5) + 0.05 * Math.max(0, t - 0.7));
+  bridge.rotation.y = -a;
+  const away = ease((t - 0.8) / 0.7);
+  roads.forEach((r, i) => {
+    const near = Math.exp(-Math.pow(Math.atan2(Math.sin(r.a - a), Math.cos(r.a - a)) / 0.16, 2));
+    r.tr.head.material.opacity = 0.22 + 0.6 * near; r.end.material.opacity = 0.35 + 0.6 * near;
+    if (i === 0) r.end.material.color.set(near > 0.5 ? IVORY : "#ff5a4a");
+  });
+  puffs.forEach((s, i) => {
+    const f = ((t * 0.45 + i / puffs.length) % 1);
+    _p.set(3.7, 4.0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -a);
+    s.position.set(_p.x + f * 1.5, 4.3 + f * 5, _p.z + f * 0.8); s.scale.setScalar(0.8 + f * 3.2); s.material.opacity = 0.2 * (1 - f) * Math.min(1, f * 6);
+  });
+  hl.scale.setScalar(2.5 + 0.25 * Math.sin(t * 5.3) * Math.sin(t * 1.3));
+  const az = 0.42 + 0.032 * t;
+  camera.position.set(31 * Math.sin(az), 17.5 - 0.16 * t, 31 * Math.cos(az));
+  camera.lookAt(0, 0.5, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  spans.forEach((s, i) => {
+    const p = easeOut((t - 0.45 - i * 0.13) / 0.55);
+    s.style.opacity = clamp(p * 1.6); s.style.transform = `rotate(${(1 - p) * -72}deg)`;
+  });
+  const qb = $("q").getBoundingClientRect();
+  $("who").style.top = `${qb.bottom + 24}px`;
+  show($("who"), ease((t - 2.2) / 0.5), 12);
+  pin($("tag"), camera, V(Math.cos(JUNE) * (R + 2), 0.9, Math.sin(JUNE) * (R + 2)), 0, -50);
+  $("tag").style.opacity = ease((t - 0.3) / 0.4) * (1 - 0.5 * away); $("tag").style.color = away > 0.5 ? "#ff6b5e" : "#ffe9b0";
+}
+ready(renderAt);
+</script>
+</body>
+</html>

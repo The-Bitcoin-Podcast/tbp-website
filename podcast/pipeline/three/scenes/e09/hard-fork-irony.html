@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hard-fork-irony</title>
+<!-- The application sheet is pushed across the desk from under its folder, already typed. Then the rubber stamp
+     leaves the ink pad, comes down once and goes back: DRAFT. Seen from straight above; the desk jolts on the blow
+     and the view turns slowly afterwards. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, P, DISPLAY, fonts, stageE, sheet, crate, flat, table, boom, toks, wrap, lerp, seg, ease, easeOut, easeIn, clamp, rnd } from "./_E-kit.js";
+
+const spec = { kicker: "Paul Sztorc · truthcoin.info, November 24, 2015", text: "“With sidechains … all hard forks can become soft forks.”", hot: ["hard forks", "soft forks."] };
+await fonts();
+const { scene, camera, render } = stageE({ fov: 35, fog: [40, 90], wash: [0.5, 0.4, 0.05] });
+table(scene, 0, 200, 2, 0.12);
+
+// folder the sheet comes out of (top of frame), and the ink pad
+const folder = crate(19, 0.3, 7, { fill: "#1a2023" }); folder.position.set(-1.6, 0.2, -10.4); scene.add(folder);
+const tabF = crate(4, 0.3, 0.8, { fill: "#1a2023", edge: P.orange }); tabF.position.set(-7, 0.2, -6.6); scene.add(tabF);
+const PAD = new THREE.Vector3(8.1, 0, -3.7);
+const pad = crate(4.2, 0.36, 3.0, { fill: "#1a2023" }); pad.position.set(PAD.x, 0.18, PAD.z); pad.rotation.y = -0.1; scene.add(pad);
+const padInk = flat(3.6, 2.4, "#b63a30", 1); padInk.rotation.x = -Math.PI / 2; padInk.rotation.z = -0.1; padInk.position.set(PAD.x, 0.37, PAD.z); scene.add(padInk);
+// a pencil and a scale rule, for the desk
+const rule = crate(9, 0.08, 0.7, { fill: "#d9d6cf", edge: null }); rule.position.set(-13.5, 0.05, 1.5); rule.rotation.y = 1.3; scene.add(rule);
+
+// ---- the sheet
+const PW = 14.5, PH = 7.6;
+const paper = new THREE.Group(); scene.add(paper);
+const S = sheet(PW, PH, 1740);
+S.mesh.rotation.x = -Math.PI / 2; paper.add(S.mesh);
+{
+  const g = S.g, cw = S.cw, ch = S.ch;
+  g.fillStyle = P.paper; g.fillRect(0, 0, cw, ch);
+  g.strokeStyle = "#0f0f0f"; g.lineWidth = 4; g.strokeRect(36, 36, cw - 72, ch - 72);
+  g.fillStyle = "#0f0f0f"; g.font = "600 40px JetBrainsMono"; g.letterSpacing = "2px"; g.textBaseline = "alphabetic";
+  g.fillText(spec.kicker.toUpperCase(), 84, 124); g.letterSpacing = "0px";
+  g.fillRect(84, 150, cw - 168, 4);
+  const ws = toks(spec.text, spec.hot);
+  let fs = 150, lines;
+  for (;;) { lines = wrap(g, ws, 9999, `${fs}px ${DISPLAY}`, [3, 7]); if (Math.max(...lines.map((l) => l.w)) <= cw - 190 || fs < 80) break; fs -= 2; }
+  lines.forEach((ln, li) => ln.words.forEach((w) => {
+    const x = 84 + w.x, y = 286 + li * fs * 1.06;
+    if (w.hot) { g.fillStyle = P.orange; g.fillRect(x - 4, y + 12, w.w + 8, 11); }
+    g.fillStyle = w.hot ? "#dc7400" : "#0f0f0f"; g.fillText(w.t, x, y);
+  }));
+  // form furniture: boxes along the foot of the sheet
+  g.strokeStyle = "rgba(15,15,15,0.55)"; g.lineWidth = 2;
+  for (let i = 0; i < 3; i++) g.strokeRect(84 + i * 250, ch - 250, 220, 150);
+  g.strokeStyle = "rgba(15,15,15,0.3)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(104 + i * 250, ch - 150); g.lineTo(284 + i * 250, ch - 150); g.stroke(); }
+  S.touch();
+}
+// the stamp's mark
+const IMP = { x: 4.25, z: 2.62, rot: 0.11, w: 5.0, h: 1.7 };
+const I = sheet(IMP.w, IMP.h, 1000, { transparent: true });
+I.mesh.rotation.set(-Math.PI / 2, 0, IMP.rot); I.mesh.position.set(IMP.x, 0.012, IMP.z); I.mat.depthWrite = false; paper.add(I.mesh);
+{
+  const g = I.g, cw = I.cw, ch = I.ch, word = "DRAFT";
+  g.strokeStyle = g.fillStyle = P.red; g.lineWidth = 16; g.strokeRect(14, 14, cw - 28, ch - 28); g.lineWidth = 5; g.strokeRect(40, 40, cw - 80, ch - 80);
+  g.font = `226px ${DISPLAY}`; g.letterSpacing = "16px"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(word, cw / 2 + 9, ch / 2 + 80);
+  g.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 1500; i++) { g.globalAlpha = 0.35 + rnd(i, 4) * 0.6; g.beginPath(); g.arc(rnd(i, 1) * cw, rnd(i, 2) * ch, 1 + rnd(i, 3) * 4.5, 0, 7); g.fill(); }
+  g.globalCompositeOperation = "source-over"; I.touch();
+}
+
+// ---- the stamp
+const stamp = new THREE.Group(); scene.add(stamp);
+const block = crate(IMP.w + 0.3, 0.8, IMP.h + 0.3, { fill: "#20272a" }); block.position.y = 0.4; stamp.add(block);
+const die = flat(IMP.w, IMP.h, "#b63a30", 1); die.rotation.x = Math.PI / 2; die.position.y = -0.01; stamp.add(die);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 1.7, 20), new THREE.MeshLambertMaterial({ color: "#d9d6cf" })); neck.position.y = 1.65; stamp.add(neck);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.85, 24, 16), new THREE.MeshLambertMaterial({ color: "#eeebe4" })); knob.position.y = 2.9; stamp.add(knob);
+const band = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.16, 20), new THREE.MeshBasicMaterial({ color: P.orange })); band.position.y = 0.88; stamp.add(band);
+const shadow = flat(IMP.w + 0.8, IMP.h + 0.8, "#000000", 0.3); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+
+const HIT = 3.3, tgt = new THREE.Vector3(), cur = new THREE.Vector3();
+function renderAt(t) {
+  // sheet slides out from under the folder and settles
+  const s = easeOut(seg(t, 0.15, 1.25));
+  paper.position.set(-1.6 + 0.4 * (1 - s), 0.02, lerp(-9.2, -1.35, s) + 0.012 * Math.sin(t * 0.7));
+  paper.rotation.y = lerp(0.14, -0.03, s);
+  const jolt = t >= HIT && t < HIT + 0.5 ? Math.pow(1 - (t - HIT) / 0.5, 2) : 0;
+  // stamp path: pad -> over the mark -> down -> back to the pad
+  tgt.set(IMP.x, 0, IMP.z); paper.localToWorld(tgt);
+  let y, k, ry;
+  if (t < 2.45) { k = 0; y = 0.38; }
+  else if (t < 3.12) { const a = ease(seg(t, 2.45, 3.12)); k = a; y = 0.38 + 3.4 * Math.sin(Math.PI * Math.min(a, 0.62) / 1.24); }
+  else if (t < HIT) { const a = easeIn(seg(t, 3.12, HIT)); k = 1; y = lerp(0.38 + 3.4 * Math.sin(Math.PI * 0.5), 0.04, a); }
+  else if (t < HIT + 0.16) { k = 1; y = 0.04; }
+  else if (t < 4.8) { const a = ease(seg(t, HIT + 0.16, 4.8)); k = 1 - a; y = 0.04 + 3.0 * Math.sin(Math.PI * a) + 0.34 * a; }
+  else { k = 0; y = 0.38; }
+  cur.set(lerp(PAD.x, tgt.x, k) + 2.6 * Math.sin(Math.PI * k), y, lerp(PAD.z, tgt.z, k));
+  ry = lerp(-0.1, paper.rotation.y + IMP.rot, k);
+  stamp.position.copy(cur); stamp.rotation.y = ry; stamp.rotation.z = 0.05 * Math.sin(Math.PI * k) * (t < HIT ? 1 : -1);
+  shadow.position.set(cur.x + y * 0.25, 0.05, cur.z + y * 0.12); shadow.rotation.z = ry; shadow.material.opacity = 0.34 * clamp(1 - y / 5) * (y > 0.4 ? 1 : 0.4);
+  I.mat.opacity = t >= HIT ? 1 : 0;
+  I.mesh.scale.setScalar(1 + 0.03 * jolt);
+  boom(camera, { x: -0.25 + 0.16 * jolt * Math.sin((t - HIT) * 70), y: 0, z: 0.75 + 0.13 * jolt * Math.cos((t - HIT) * 53) },
+    20.9 - 0.075 * t - 0.25 * jolt, 1.27, 0, -0.035 + 0.0085 * t);
+  render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

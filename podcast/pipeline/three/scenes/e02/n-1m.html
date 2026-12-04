@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 n-1m: one counter terminal, and all the others</title>
+<!-- A card terminal on a café counter shows a code to scan. The camera pulls back and the dark behind it
+     fills with other counters' screens switching on, out to the horizon. The figure assembles out of the
+     same square modules as the code. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(9,10,12,.9) 0%, rgba(9,10,12,.72) 36%, rgba(9,10,12,0) 60%); }
+  #k { position: absolute; left: 120px; top: 110px; font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #f7931a; white-space: nowrap; }
+  #fig { position: absolute; left: 100px; top: 150px; }
+  #lab { position: absolute; left: 120px; top: 452px; width: 860px; font: 700 48px/1.18 InterTight; letter-spacing: -.01em; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.85); }
+  #note { position: absolute; left: 120px; top: 600px; font: 500 26px JetBrainsMono; letter-spacing: .02em; color: #b9b5ab; white-space: nowrap; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div id="k"></div>
+<canvas id="fig" width="900" height="290"></canvas>
+<div id="lab"></div><div id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, canvasTex, rr, slab, qr, discTex, fitEl } from "./_E-kit.js";
+
+const spec = { kicker: "Square · on by default since March 30, 2026", value: 1, prefix: "~", suffix: "M",
+  label: "U.S. merchants with bitcoin payments switched on, by May 2026", note: "Paid over Lightning · merchants receive dollars by default" };
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker; $("lab").textContent = spec.label; $("note").textContent = spec.note;
+const FIG = `${spec.prefix}${spec.value}${spec.suffix}`;
+
+const { scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.42, 0.5, 0.78] });
+backdrop(scene, (g) => { glow(g, 1300, 330, 1000, RGB.volt, 0.08); glow(g, 1500, 1200, 900, RGB.orange, 0.16); }, "#08090b");
+scene.add(new THREE.AmbientLight("#ffffff", 0.45));
+const lamp = new THREE.PointLight("#ffcf9a", 2.6, 0, 0); lamp.position.set(-3, 7, 5); scene.add(lamp);
+const scrL = new THREE.PointLight(HEX.volt, 1.4, 0, 0); scrL.position.set(0, 2.4, 2.2); scene.add(scrL);
+
+// the counter
+const counter = new THREE.Mesh(new THREE.BoxGeometry(13, 0.4, 5), new THREE.MeshStandardMaterial({ color: "#5d3a1e", roughness: 0.55 }));
+counter.position.set(0.5, -0.2, 0); scene.add(counter);
+const edge = new THREE.Mesh(new THREE.BoxGeometry(13.04, 0.09, 5.04), new THREE.MeshStandardMaterial({ color: "#c47a33", roughness: 0.3, metalness: 0.8, emissive: "#3a1d05" }));
+edge.position.set(0.5, 0.0, 0); scene.add(edge);
+// the terminal: a stand and a tilted head with a screen and a keypad
+const term = new THREE.Group(); scene.add(term);
+const shell = new THREE.MeshStandardMaterial({ color: "#3d3b38", roughness: 0.4, metalness: 0.35 });
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.16, 40), shell); base.position.y = 0.1; term.add(base);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 1.1, 20), shell); neck.position.set(0, 0.7, -0.25); neck.rotation.x = -0.25; term.add(neck);
+const head = new THREE.Group(); head.position.set(0, 1.95, 0); head.rotation.x = -0.42; term.add(head);
+head.add(new THREE.Mesh(slab(2.5, 3.5, 0.3, 0.34, 0.05), shell));
+const scr = canvasTex(512, 512);
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ map: scr.tex })); screen.position.set(0, 0.52, 0.226); head.add(screen);
+const keyMat = new THREE.MeshStandardMaterial({ color: "#6b6964", roughness: 0.5 });
+for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.06), keyMat); k.position.set(-0.78 + c * 0.52, -0.95 - r * 0.4, 0.24); head.add(k); }
+function paintScreen(t) {
+  const g = scr.g; g.fillStyle = "#8fb4e6"; g.fillRect(0, 0, 512, 512);
+  qr(g, 66, 66, 380, 25, 9, "#0b0e14", "#a9c8f2", Math.floor(t * 2.5) + 1);
+  const y = 66 + ((t * 0.45) % 1) * 380;                       // scan line
+  const sg = g.createLinearGradient(0, y - 30, 0, y); sg.addColorStop(0, "rgba(111,183,255,0)"); sg.addColorStop(1, "rgba(111,183,255,.75)");
+  g.fillStyle = sg; g.fillRect(50, y - 30, 412, 30);
+  scr.tex.needsUpdate = true;
+}
+
+// every other counter out there: screens on a dark plain, coming on in a spreading wave
+const N = 3800, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), dist = new Float32Array(N), hue = [];
+for (let i = 0; i < N; i++) {
+  const z = -5 - Math.pow(rnd(i, 1), 1.6) * 150, x = (rnd(i, 2) - 0.5) * (40 + -z * 1.5);
+  pos.set([Math.round(x / 1.3) * 1.3 + (rnd(i, 5) - 0.5) * 0.3, -2.6, Math.round(z / 1.3) * 1.3], i * 3); dist[i] = Math.hypot(x, z);
+  hue.push(rnd(i, 3) > 0.9 ? new THREE.Color(HEX.orange) : rnd(i, 4) > 0.5 ? new THREE.Color(HEX.volt) : new THREE.Color("#cfe4ff"));
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.5, map: discTex(0.35), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+
+// the figure, built from modules like the code on the screen
+const fg = $("fig").getContext("2d"); let cells = null, figSize = 0, figY = 0;
+function buildFigure() {
+  const o = document.createElement("canvas"); o.width = 900; o.height = 290; const g = o.getContext("2d");
+  figSize = 300; g.font = `${figSize}px TBPTwelve`;
+  while (g.measureText(FIG).width > 860) { figSize -= 4; g.font = `${figSize}px TBPTwelve`; }
+  const m = g.measureText(FIG); figY = 145 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  g.fillStyle = "#fff"; g.textBaseline = "alphabetic"; g.fillText(FIG, 20, figY);
+  const d = g.getImageData(0, 0, 900, 290).data, S = 10; cells = [];
+  for (let y = 0; y < 290; y += S) for (let x = 0; x < 900; x += S) if (d[((y + S / 2) * 900 + x + S / 2) * 4 + 3] > 110) cells.push([x, y, cells.length]);
+}
+function paintFigure(t) {
+  fg.clearRect(0, 0, 900, 290);
+  const solid = ease((t - 1.75) / 0.6), S = 10;
+  if (solid < 1) for (const [x, y, i] of cells) {
+    const at = 0.35 + 1.3 * rnd(i, 7), a = clamp((t - at) / 0.1); if (a <= 0) continue;
+    const fresh = Math.exp(-(t - at) * 9), tw = rnd(i, 60 + Math.floor(t * 5)) > 0.985 ? 1 : 0;
+    fg.globalAlpha = a * (1 - solid * 0.999) + tw * solid;
+    fg.fillStyle = fresh > 0.3 || tw ? "#ffe2b0" : HEX.orange; fg.fillRect(x + 1, y + 1, S - 2, S - 2);
+  }
+  fg.globalAlpha = solid; fg.fillStyle = HEX.orange; fg.font = `${figSize}px TBPTwelve`; fg.textBaseline = "alphabetic"; fg.fillText(FIG, 20, figY);
+  if (solid > 0) for (const [x, y, i] of cells) if (rnd(i, 60 + Math.floor(t * 5)) > 0.985) { fg.globalAlpha = solid; fg.fillStyle = "#ffe2b0"; fg.fillRect(x + 1, y + 1, S - 2, S - 2); }
+  fg.globalAlpha = 1;
+}
+
+const c = new THREE.Color();
+let built = false;
+function renderAt(t) {
+  if (!built) { buildFigure(); fitEl($("k"), 900, 26, 20); built = true; }
+  paintScreen(t); paintFigure(t);
+  const front = 4 + 15 * t + 1.2 * t * t;       // how far the wave has reached
+  for (let i = 0; i < N; i++) {
+    const a = clamp((front - dist[i]) / 3), tw = 0.72 + 0.28 * Math.sin(t * (1.5 + 3 * rnd(i, 8)) + i);
+    const flash = 1 + 1.6 * clamp(1 - (front - dist[i]) / 8) * a;
+    c.copy(hue[i]).multiplyScalar(a * tw * flash * 0.8); col.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.attributes.color.needsUpdate = true;
+  scrL.intensity = 1.2 + 0.3 * Math.sin(t * 2.2);
+  // pull back and up, the terminal held right of centre
+  const k = easeOut(t / 7), d = 8.6 + 6.4 * k + 0.12 * t, off = 0.265 * d;
+  camera.position.set(-off + 1.2 - 1.2 * k, 2.5 + 2.3 * k + 0.03 * t, d);
+  camera.lookAt(-off, 1.75 + 0.5 * k, 0);
+  composer.render();
+
+  $("k").style.opacity = ease(t / 0.5);
+  const a1 = easeOut((t - 1.5) / 0.6), a2 = easeOut((t - 1.9) / 0.6);
+  $("lab").style.opacity = a1; $("lab").style.transform = `translateY(${(1 - a1) * 18}px)`;
+  $("note").style.opacity = a2;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

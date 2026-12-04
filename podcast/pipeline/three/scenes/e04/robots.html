@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>robots</title>
+<!-- Side-on: a queue to the ticket booth, and wind-up robots hopping along its heads to the window. One sign flips up on the roof, one is hoisted up a pole. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, K, TW, MONO, clamp, ease, easeOut, rnd, start, fair, cam, board, words, fit, bulbs, lit, chase, box, cyl, mat, ground, pegs, tex } from "./_B-kit.js";
+
+const spec = { kicker: "Monahan's prediction", text: "Bots buy first. Regular people buy later, higher.", hot: ["later,", "higher."] };
+
+start(() => {
+  const { scene, camera, composer } = fair({ fov: 28, up: 136, glows: [[0.8, 0.62, 700, "247,147,26", 0.2], [0.25, 0.7, 900, "255,111,181", 0.15]], seed: 51 });
+  ground(scene, 0, "#17130f");
+  const stripes = tex(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#b04a7c" : "#d8cdbb"; g.fillRect(i * 32, 0, 32, h); } });
+  // far tents, for depth as the camera tracks
+  for (let i = 0; i < 4; i++) {
+    const x = -13 + i * 8.5 + rnd(i, 3) * 2, s = 0.8 + rnd(i, 4) * 0.5;
+    const top = new THREE.Mesh(new THREE.ConeGeometry(3 * s, 2.2 * s, 16, 1, true), new THREE.MeshBasicMaterial({ map: stripes, color: "#3a3440" })); top.position.set(x, 3.1 * s + 1.1 * s, -16);
+    const dr = new THREE.Mesh(new THREE.CylinderGeometry(3 * s, 3 * s, 3.1 * s, 16, 1, true), new THREE.MeshBasicMaterial({ map: stripes, color: "#2a2630" })); dr.position.set(x, 1.55 * s, -16);
+    scene.add(top, dr);
+  }
+
+  // the booth
+  const BX = 5.0;
+  scene.add(box(2.4, 2.7, 2.0, "#3a2030", BX, 1.35, 0));
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd9a0").multiplyScalar(1.15) })); win.position.set(BX - 1.201, 1.55, 0); win.rotation.y = -Math.PI / 2; scene.add(win);
+  const winF = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ color: "#ffd9a0" })); winF.position.set(BX, 1.6, 1.001); scene.add(winF);
+  scene.add(box(1.7, 0.1, 0.5, "#8a6a3a", BX, 1.05, 1.15, { metalness: 0.5 }));
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 2.8), new THREE.MeshStandardMaterial({ map: stripes })); roof.position.set(BX - 0.15, 2.85, 0.1); roof.rotation.z = 0.06; scene.add(roof);
+  const rb = bulbs(Array.from({ length: 14 }, (_, i) => [BX - 1.75 + i * 0.245, 2.74 + i * 0.015, 1.52]), 0.06); scene.add(rb);
+
+  // roof sign: flips up on its hinge
+  const m0 = document.createElement("canvas").getContext("2d");
+  const s1w = 1500, s1h = 345, S1W = 5.0, S1X = 3.4;
+  const sign1 = board(s1w, s1h, S1W, (g) => {
+    g.fillStyle = "#1a1216"; g.fillRect(0, 0, s1w, s1h); g.strokeStyle = "#e0679f"; g.lineWidth = 8; g.strokeRect(14, 14, s1w - 28, s1h - 28);
+    const s = fit(g, "Bots buy first.", TW, s1w - 130, 240);
+    words(g, "Bots buy first.", [], s1w / 2, s1h / 2 + s * 0.36, { font: TW(s), align: "center" });
+  }, { side: THREE.DoubleSide });
+  const hinge = new THREE.Group(); hinge.position.set(S1X, 3.12, 0.9); sign1.position.y = sign1.userData.h / 2; hinge.add(sign1);
+  for (const dx of [-1.6, 1.6]) hinge.add(box(0.1, 0.5, 0.1, "#8a6a3a", dx, 0, -0.06, { metalness: 0.6 }));
+  scene.add(hinge);
+  for (const dx of [-0.9, 0.9]) scene.add(box(0.12, 0.4, 0.12, "#2a1c1a", BX - 0.2 + dx, 3.0, 0.85));
+
+  // hoisted sign on a pole at the back of the queue
+  const s2w = 1728, s2h = 648, S2W = 6.4, S2X = -3.2;
+  const sign2 = board(s2w, s2h, S2W, (g) => {
+    g.fillStyle = "#1a1216"; g.fillRect(0, 0, s2w, s2h); g.strokeStyle = "#b8944c"; g.lineWidth = 8; g.strokeRect(14, 14, s2w - 28, s2h - 28);
+    g.font = MONO(62, 700); g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 80, 108);
+    const a = fit(g, "Regular people buy", TW, s2w - 160, 220);
+    words(g, "Regular people buy", [], 80, 300, { font: TW(a) });
+    const b = fit(g, "later, higher.", TW, s2w - 160, 250);
+    words(g, "later, higher.", spec.hot, 80, 300 + b * 1.08, { font: TW(b) });
+  });
+  const S2H = sign2.userData.h, hoist = new THREE.Group(); hoist.add(sign2);
+  hoist.add(box(0.5, 0.16, 0.2, "#8a6a3a", -0.4, 0, -0.12, { metalness: 0.6 }));
+  scene.add(hoist);
+  const PX0 = S2X - 0.4;
+  scene.add(cyl(0.09, 6.6, "#2a1c1a", PX0, 3.3, -0.83, 12));
+  const rope = cyl(0.02, 1, "#cfc6b2", PX0 + 0.16, 0, -0.65, 6); scene.add(rope);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(P.mag).multiplyScalar(1.6) })); knob.position.set(PX0, 6.68, -0.83); scene.add(knob);
+
+  // the queue
+  const NQ = 15, QX = (j) => 3.45 - j * 0.8;
+  const queue = pegs(NQ, (i) => ["#6f6a8a", "#c9bfa8", "#b04a7c", "#8f8a80", "#7a6a58"][(i * 3) % 5]); scene.add(queue);
+
+  // wind-up robots
+  const NR = 5, bots = [];
+  const steel = mat("#d5d8da", { metalness: 0.1, roughness: 0.45, emissive: "#3a3d42" }), dark = mat("#e0679f", { roughness: 0.6, emissive: "#4a1c34" });
+  const eyeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(P.orange).multiplyScalar(2.2) });
+  for (let k = 0; k < NR; k++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.44, 0.36), steel); body.position.y = 0.4;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.3), steel); head.position.y = 0.77;
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.2), eyeM); eye.position.set(0.155, 0.79, 0);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), dark); ant.position.y = 0.98;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), eyeM); tip.position.y = 1.09;
+    const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.12), dark); l1.position.set(0.02, 0.1, 0.1);
+    const l2 = l1.clone(); l2.position.z = -0.1;
+    const key = new THREE.Group(); key.position.set(-0.32, 0.45, 0);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), dark); stem.rotation.z = Math.PI / 2; stem.position.x = 0.07;
+    const wing = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.028, 6, 14), mat("#b8944c", { metalness: 0.8, roughness: 0.3 })); wing.rotation.y = Math.PI / 2; wing.position.x = -0.06;
+    key.add(stem, wing);
+    g.add(body, head, eye, ant, tip, l1, l2, key); g.userData.key = key; g.userData.legs = [l1, l2];
+    scene.add(g); bots.push(g);
+  }
+
+  function renderAt(t) {
+    const cx = -0.6 + 0.15 * t;
+    cam(camera, [cx, 2.9, 17 - 0.05 * t], [cx * 0.55, 2.6, 0]);
+    // roof sign
+    const p1 = clamp((t - 0.35) / 0.7);
+    hinge.rotation.x = p1 <= 0 ? -1.55 : -1.55 * Math.exp(-p1 * 5.5) * Math.cos(p1 * 7.5) + 0.02 * Math.sin(t * 1.3);
+    // hoist
+    const p2 = easeOut((t - 1.15) / 1.0), hy = 1.25 + 2.9 * p2 + 0.02 * Math.max(0, t - 2.15) + 0.03 * Math.sin(t * 1.9) * p2;
+    hoist.position.set(S2X, hy, -0.55); hoist.rotation.z = 0.012 * Math.sin(t * 1.4 + 1);
+    const ry = hy + S2H / 2; rope.scale.y = 6.6 - ry; rope.position.y = (6.6 + ry) / 2;
+    knob.material.color.set(P.mag).multiplyScalar(1.2 + 0.8 * Math.sin(t * 4) ** 2);
+    // robots: a continuous stream bouncing from head to head (two places a hop), down at the window and in
+    const squash = new Array(NQ).fill(0);
+    bots.forEach((g, k) => {
+      const s = ((t * 2.9 + k * 3.24 + 9.6) % 16.2) + k * 0.31 - 0.6, x = -11.2 + s;   // window at x = 3.9
+      let y, sc = 1;
+      if (x <= QX(0)) {
+        const ph = ((QX(0) - x) / 1.6) % 1; y = 0.96 + 0.72 * Math.sin(Math.PI * ph);
+        const j = Math.round((QX(0) - x) / 0.8); if (ph < 0.12 || ph > 0.88) { if (j >= 0 && j < NQ) squash[j] = 1; }
+      } else { const u = clamp((x - QX(0)) / 0.5); y = 1.0 * (1 - u * u) + 0.9 * 0; sc = 1 - ease((x - 3.75) / 0.9); y = Math.max(y, 0) + (1 - sc) * 1.1; }
+      g.position.set(x, y, 0.05); g.scale.setScalar(Math.max(0.001, sc * 1.35)); g.rotation.z = -0.12 + 0.1 * Math.sin(s * 3.9);
+      g.userData.key.rotation.x = t * 9 + k;
+      g.userData.legs[0].position.x = 0.02 + 0.07 * Math.sin(t * 16 + k); g.userData.legs[1].position.x = 0.02 - 0.07 * Math.sin(t * 16 + k);
+    });
+    for (let j = 0; j < NQ; j++) queue.place(j, QX(j) + 0.03 * Math.sin(t * 1.3 + j * 2), 0, 0.12 * (rnd(j, 7) - 0.5), squash[j] ? 0.9 : 1, 0.05 * Math.sin(t * 1.1 + j * 1.7) + (squash[j] ? 0.08 : 0));
+    queue.done();
+    lit(rb, (i) => [i % 2 ? K.warm : K.mag, chase(i, t, 3, 6)]);
+    composer.render();
+  }
+  return renderAt;
+});
+</script>
+</body>
+</html>

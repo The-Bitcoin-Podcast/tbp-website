@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>diem-us</title>
+<!-- The carriage return: the first line is typed as the carriage travels one way, the lever throws it all the
+     way back across the frame, and the second line is typed in the new place. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, sheet, place, flow, type, label, fit, edges, aim } from "./_B-kit.js";
+
+const spec = { kicker: "Diem Association press release", date: "May 12, 2021", headline: ["From Geneva", "to the United States"],
+  sub: "Swiss licence application withdrawn. Silvergate Bank of California to issue the Diem dollar." };
+await fonts();
+const { scene, camera, composer } = room({ key: [5, 9, 15], target: [0, 0.5, 0], keyI: 2.2, keyAngle: 0.8, glow: [0.08, 0.2], warm: [0.9, 1.0], rim: [-8, 4, 5], rimI: 1.4 });
+const drift = motes(scene, 150, [26, 11, 8], [0, 1, 6]);
+
+const X0 = 210, Y0 = 100, SW = 1500, SH = 900, PL = 628;
+const sh = sheet(SW, SH, { s: 1.3 });
+const car = new THREE.Group(); scene.add(car);
+place(sh.mesh, X0, Y0, SW, SH); const shY = sh.mesh.position.y; car.add(sh.mesh);
+const g = sh.g, HF = "%px TBPTwelve";
+const S = Math.min(116, fit(g, spec.headline[1], HF, 116, 1280), fit(g, spec.headline[0], HF, 116, 1280));
+const L1 = flow(g, spec.headline[0], { font: HF, size: S, x: 110, y: 235, maxW: 1300 });
+const L2 = flow(g, spec.headline[1], { font: HF, size: S, x: 110, y: 235 + S * 1.12, maxW: 1300 });
+const sub = flow(g, spec.sub, { font: "600 %px InterTight", size: 37, x: 112, y: L2.bottom + 96, maxW: 1240, lh: 1.24 });
+const w1 = L1.words[0].lw, w2 = L2.words[0].lw;
+const subSplit = sub.words.find((q) => q.line === 1)?.k0 ?? sub.n;
+const F = [PL - (Y0 + 235), PL - (Y0 + L2.bottom), PL - (Y0 + sub.words[0].y), 26, 0];
+
+// carriage: platen roller, knobs, paper bail, return lever
+const wyS = (sy) => (540 - sy) * U;
+const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 16.2, 40, 1), mat.rubber("#151515")); roller.rotation.z = Math.PI / 2;
+roller.position.set(0, wyS(718), 0.5); roller.castShadow = true; car.add(roller);
+for (const sx of [-1, 1]) {
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.55, 18, 1), mat.iron("#2a2c2b", { flatShading: true })); knob.rotation.z = Math.PI / 2;
+  knob.position.set(sx * 8.55, wyS(718), 0.5); edges(knob, K.green, 0.6, 20); car.add(knob);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 16), mat.steel()); cap.rotation.z = Math.PI / 2; cap.position.copy(knob.position); car.add(cap);
+}
+const bail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 16.4, 8), mat.steel()); bail.rotation.z = Math.PI / 2; bail.position.set(0, wyS(652), 0.75); car.add(bail);
+const lever = new THREE.Group(); lever.position.set(-8.6, wyS(700), 0.9); car.add(lever);
+const lv = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.6, 0.1), mat.steel()); lv.position.set(0, 1.3, 0); lever.add(lv);
+const tip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.12), mat.glow(K.orange, 0.9)); tip.position.set(0, 2.6, 0); lever.add(tip);
+// fixed: the rail, the machine's top and the card guide at the striking point
+const body = new THREE.Mesh(new THREE.BoxGeometry(30, 3, 3), mat.iron("#1d1f1e")); body.position.set(0, wyS(718) - 2.0, 1.2); edges(body, K.green, 0.35); scene.add(body);
+const guide = new THREE.Group(); guide.position.set(0, wyS(PL), 0.7); scene.add(guide);
+for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.06), mat.steel()); p.position.set(sx * 0.62, -0.1, 0); p.rotation.z = sx * 0.28; guide.add(p); }
+const hair = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.5, 0.02), mat.glow(K.orange, 1.2)); hair.position.set(0, -0.5, 0); guide.add(hair);
+const bell = new THREE.Mesh(new THREE.RingGeometry(0.96, 1.0, 64), new THREE.MeshBasicMaterial({ color: K.green, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+bell.position.set(7.4, wyS(650), 1.3); scene.add(bell);
+
+function renderAt(t) {
+  const p1 = seg(t, 0.35, 1.15), p2 = seg(t, 1.5, 2.5), n3 = Math.floor(seg(t, 3.0, 4.4) * sub.n);
+  const xa = 960 - (X0 + 110), XB = xa - w1, XC = xa - w2;
+  let X = xa - w1 * p1;
+  if (t > 1.15) X = mix(XB, xa, ease(seg(t, 1.15, 1.5)));
+  if (t > 1.5) X = xa - w2 * p2;
+  if (t > 2.55) X = mix(XC, 0, ease(seg(t, 2.55, 3.05)));
+  X += 3 * Math.sin(t * 61) * (seg(t, 3.0, 3.1) - seg(t, 4.4, 4.5));
+  let Fv = mix(F[0], F[1], ease(seg(t, 1.15, 1.45)));
+  Fv = mix(Fv, F[2], ease(seg(t, 2.6, 3.0)));
+  Fv = mix(Fv, F[3], ease(seg(t, 3.0 + 1.4 * subSplit / sub.n - 0.06, 3.0 + 1.4 * subSplit / sub.n + 0.06)));
+  Fv = mix(Fv, F[4], ease(seg(t, 4.45, 4.9)));
+  car.position.x = X * U; sh.mesh.position.y = shY - Fv * U;
+  roller.rotation.x = Fv * U / 0.6;
+  lever.rotation.z = 0.5 - 0.9 * Math.sin(Math.PI * seg(t, 1.1, 1.5));
+  const bp = seg(t, 1.12, 2.0); bell.scale.setScalar(0.3 + 2.4 * easeOut(bp)); bell.material.opacity = bp > 0 && bp < 1 ? 0.8 * (1 - bp) : 0;
+  const n1 = Math.floor(p1 * L1.n + 0.001), n2 = Math.floor(p2 * L2.n + 0.001);
+  sh.paint((g) => {
+    label(g, spec.kicker, 110, 78, { size: 27 });
+    label(g, spec.date, SW - 110, 78, { size: 27, color: K.green, align: "right" });
+    g.fillStyle = "rgba(245,243,238,0.22)"; g.fillRect(110, 104, SW - 220, 2);
+    type(g, L1, { n: n1 }); type(g, L2, { n: n2, color: K.orange });
+    type(g, sub, { n: n3, color: "#d8d5cc" });
+  }, `${n1}|${n2}|${n3}`);
+  const e = ease(t / 8.5);
+  aim(camera, [mix(-0.5, 0.45, e), 0.45 + 0.25 * e, D0 * mix(1.03, 0.985, e)], [0, 0.12 * e, 0], 0.003 * Math.sin(t * 0.5));
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

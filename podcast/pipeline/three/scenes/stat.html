@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Stat</title>
+<!--
+  One number, counted up, over a slow field of drifting blocks. Never still: the camera keeps
+  pushing in and the blocks keep turning for the whole clip.
+  Spec (URL hash, JSON): kicker, value, prefix, suffix, decimals, label, note.
+-->
+<link rel="stylesheet" href="stage.css">
+<style>
+  #num { top: 228px; font: 800 220px/1 InterTight; letter-spacing: -.04em; color: #f5f3ee; white-space: nowrap; }
+  #num b { color: #f7931a; font-weight: 800; }
+  #label { top: 486px; font: 600 44px/1.15 Inter; max-width: 900px; }
+  #note { top: 618px; font: 500 24px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; max-width: 900px; }
+  #bar { position: absolute; left: 120px; top: 460px; height: 4px; width: 0; background: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div id="bar"></div>
+<div class="ov" id="label"></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "./stage.js";
+
+const spec = params({ kicker: "", value: 100, prefix: "", suffix: "", decimals: 0, label: "", note: "", seed: 1 });
+const { scene, camera, composer } = makeStage({ shift: 0.24, bloom: [0.55, 0.5, 0.4] });
+dust(scene, 1400, 22, 70);
+
+// a loose cloud of wireframe blocks; a few lit orange
+const N = 90, blocks = [];
+const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box);
+for (let i = 0; i < N; i++) {
+  const s = spec.seed * 17 + i, hot = rnd(s, 9) < 0.14;
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: hot ? "#5a3207" : "#1c1b19", transparent: true, opacity: hot ? 0.8 : 0.85 })));
+  g.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: hot ? C.orange : C.paper.clone().multiplyScalar(0.45) })));
+  const r = 3 + rnd(s, 1) * 9, th = rnd(s, 2) * Math.PI * 2;
+  g.userData = { base: new THREE.Vector3(r * Math.cos(th), (rnd(s, 3) - 0.5) * 9, r * Math.sin(th) - 4),
+                 spin: new THREE.Vector3(rnd(s, 4) - 0.5, rnd(s, 5) - 0.5, 0).multiplyScalar(0.6),
+                 size: 0.35 + rnd(s, 6) * 0.7, phase: rnd(s, 7) * 6.28 };
+  scene.add(g); blocks.push(g);
+}
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+const fmt = (v) => v.toLocaleString("en-US", { minimumFractionDigits: spec.decimals, maximumFractionDigits: spec.decimals });
+
+function renderAt(t) {
+  const a = -0.35 + 0.05 * t;
+  const d = 22 - 0.55 * t;
+  camera.position.set(d * Math.sin(a), 1.5 + 0.08 * t, d * Math.cos(a));
+  camera.lookAt(0, 0, -2);
+  for (const b of blocks) {
+    const u = b.userData, k = easeOut((t - 0.1 - u.phase * 0.08) / 1.2);
+    b.position.copy(u.base).add(new THREE.Vector3(0, 0.35 * Math.sin(t * 0.6 + u.phase), 0));
+    b.rotation.set(u.spin.x * t + u.phase, u.spin.y * t, 0);
+    b.scale.setScalar(u.size * k);
+  }
+  composer.render();
+
+  const p = easeOut((t - 0.5) / 1.9);
+  $("num").innerHTML = `${spec.prefix}${fmt(spec.value * p)}<b>${spec.suffix}</b>`;
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("num"), ease((t - 0.3) / 0.5));
+  $("bar").style.width = `${260 * easeOut((t - 1.6) / 0.8)}px`;
+  show($("label"), ease((t - 1.5) / 0.6));
+  show($("note"), ease((t - 2.4) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

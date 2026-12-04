@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Put the rabbit back: the handbill</title>
+<!-- Seen from straight above: handbills thrown down onto the boards. The one that matters flutters in and
+     lands face up on the pile; others follow at the edges. The camera turns slowly overhead as it sinks. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, glide, mix, flicker, sheet, tex, leaf, put, para, rule, star, widthOf, planks, slab, spot, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "BIP 110 · “Reduced Data Temporary Softfork”", date: "Numbered December 3, 2025", headline: "Put the rabbit back",
+  sub: "Rule 7: “Tapscripts executing the OP_IF or OP_NOTIF instruction (regardless of result) are invalid.”" });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, shadows: true });
+
+const floor = slab(planks(2048, 1024, { rows: 7, base: "#4a3a2b", seed: 12 }), 60, 30, { repeat: [1.5, 1.5], shadow: true });
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.55));
+const key = spot(scene, { at: [-7, 16, -5], to: [0, 0, 0], color: "#ffd9ae", power: 3.5, angle: 0.5, soft: 0.9, shadow: true });
+const foot = spot(scene, { at: [12, 5, 9], to: [2, 0, 1], color: K.rose, power: 1.6, angle: 0.7, soft: 1 });
+const dustAt = motes(scene, 140, [0, 5, 0, 18, 8, 12]);
+
+const BW = 9.0, CW = 2700, CH = 1350;
+const [r1, r2] = (() => { const i = spec.sub.indexOf(": "); return i < 0 ? ["", spec.sub] : [spec.sub.slice(0, i + 1), spec.sub.slice(i + 2)]; })();
+const billC = sheet(CW, CH, (g, w, h) => {
+  g.strokeStyle = K.ink; g.lineWidth = 8; g.strokeRect(40, 40, w - 80, h - 80);
+  put(g, spec.kicker.toUpperCase(), 130, 152, { fam: F.m, px: 54, track: 2, color: K.ink });
+  put(g, spec.date.toUpperCase(), w - 130, 152, { fam: F.m, px: 54, track: 2, color: K.ink, align: "right" });
+  rule(g, 130, 190, w - 260, K.ink, 9);
+  const px = put(g, spec.headline, w / 2, 530, { px: 420, align: "center", maxW: w - 300 });
+  // a scrawled underline, in footlight rose
+  g.strokeStyle = K.rose; g.lineWidth = 12; g.lineCap = "round"; g.beginPath();
+  for (let x = 330; x <= w - 330; x += 30) { const y = 600 + 9 * Math.sin(x * 0.011) + 4 * Math.sin(x * 0.05); x === 330 ? g.moveTo(x, y) : g.lineTo(x, y); }
+  g.stroke();
+  g.fillStyle = K.ink; g.fillRect(130, 700, 640, 500);
+  put(g, r1, 450, 950, { fam: F.c, px: 190, align: "center", base: "middle", color: K.orange, maxW: 540 });
+  g.strokeStyle = K.ink; g.lineWidth = 6; g.strokeRect(130, 700, w - 260, 500);
+  para(g, r2, 850, 850, w - 1040, { px: 86, wt: 700, color: "#15120f", lh: 1.24 });
+  star(g, w - 190, 1262, 22, K.rose); star(g, 190, 1262, 22, K.rose);
+}, { seed: 61 });
+
+const flat = (m) => { const gp = new THREE.Group(); m.rotation.x = -Math.PI / 2; gp.add(m); scene.add(gp); return gp; };
+// the pile already on the boards: backs and odd bills, no words
+for (let i = 0; i < 9; i++) {
+  const dark = i % 3 === 1;
+  const c = sheet(600, 300, (g, w, h) => { if (i % 2) { g.strokeStyle = dark ? K.rose : K.ink; g.lineWidth = 4; g.strokeRect(20, 20, w - 40, h - 40); } }, { stock: dark ? "#191715" : i % 3 === 2 ? "#e7dfcd" : K.paper, seed: 70 + i });
+  const m = leaf(c, 8.6 + rnd(i, 1), { shadow: true });
+  const gp = flat(m); gp.position.set((rnd(i, 2) - 0.5) * 9, 0.01 + i * 0.006, (rnd(i, 3) - 0.5) * 5); gp.rotation.y = (rnd(i, 4) - 0.5) * 1.5;
+}
+const bill = flat(leaf(billC, BW, { shadow: true, side: THREE.DoubleSide }));
+// two more that come down afterwards, at the edges
+const late = [[-10.7, 3.6, 3.3, 0.5, "#191715"], [10.9, -2.6, 5.4, -0.4, K.paper]].map(([x, z, at, yaw, stock], i) => {
+  const gp = flat(leaf(sheet(600, 300, null, { stock, seed: 90 + i }), 8.4, { shadow: true, side: THREE.DoubleSide }));
+  return { gp, x, z, at, yaw };
+});
+function fall(gp, t, at, dur, from, to, yaw, k) {
+  const q = clamp((t - at) / dur), a = easeOut(q), w = 1 - a;
+  gp.visible = t >= at;
+  gp.position.set(mix(from[0], to[0], a) + 1.3 * w * Math.sin(q * 6 + k), mix(from[1], to[1], a * a * (3 - 2 * a) * 0.4 + a * 0.6), mix(from[2], to[2], a) + 0.9 * w * Math.cos(q * 5 + k));
+  gp.rotation.set(0.75 * w * Math.sin(q * 8 + k), yaw + 1.1 * w, 0.6 * w * Math.cos(q * 7 + k));
+}
+
+function renderAt(t) {
+  const p = glide(t), roll = mix(-0.1, 0.035, p);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.position.set(mix(0.5, 0, p), mix(15.6, 13.5, p), 0.02);
+  camera.lookAt(0, 0, 0);
+  fall(bill, t, 0.15, 1.7, [5, 8.5, -1.5], [0, 0.09, 0], 0.012, 1);
+  for (const [i, l] of late.entries()) fall(l.gp, t, l.at, 2.1, [l.x * 1.5, 9, l.z * 1.6], [l.x, 0.12 + i * 0.01, l.z], l.yaw, 3 + i);
+  key.intensity = 3.5 * flicker(t, 23); foot.intensity = 1.6 * flicker(t, 8);
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

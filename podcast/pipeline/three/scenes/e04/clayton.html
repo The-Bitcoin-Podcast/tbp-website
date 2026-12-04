@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>clayton</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// clayton: the board over the grove gate. The quote is brushed on line by line while every tree down the rows lights its fruit.
+import { THREE, P, clamp, ease, rnd, ready, fonts, stage, ground, grove, canvasTex, plank, box, decal, layout, paint, wear, motes, cam, TW, IT, MONO, lerp } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Senate Banking Committee", text: "I believe every ICO I've seen is a security.", hot: ["every"], who: "SEC Chairman Jay Clayton", when: "Feb 6, 2018" };
+const { scene, camera, composer } = stage({ sunU: 0.76 });
+ground(scene, { furrow: 4 });
+
+const spots = [];
+for (let r = 0; r < 6; r++) for (let k = 0; k < 13; k++) spots.push({ x: (r - 2.5) * 6.4 + (rnd(r * 20 + k, 1) - 0.5) * 0.5, z: -7 - k * 5.6, s: 0.88 + rnd(r * 20 + k, 2) * 0.24 });
+const G = grove(scene, spots, { per: 12 });
+const mote = motes(scene, { n: 60, center: [0, 4, -14], box: [40, 7, 30], color: P.magenta, size: 0.22 });
+
+// the gate board on its two posts
+const BW = 14.4, BH = 4.7, BY = 5.95, TXW = 2400, TXH = Math.round(2400 * BH / BW);
+const gate = new THREE.Group(); scene.add(gate);
+for (const x of [-7.5, 7.5]) gate.add(plank(0.55, 9.6, 0.55, P.bark, 3, [x, 4.8, -0.42]));
+for (let i = 0; i < 4; i++) gate.add(plank(BW, BH / 4 - 0.03, 0.2, P.stain, 4 + i, [0, BY - BH / 2 + (i + 0.5) * BH / 4, 0]));
+gate.add(plank(BW + 1.6, 0.4, 0.7, P.bark, 9, [0, BY + BH / 2 + 0.2, -0.2]));
+
+let split1 = 0, split2 = 0;
+const tex = canvasTex(TXW, TXH, (g, w, h) => {
+  g.fillStyle = P.orange; g.font = MONO(46, 700); g.textBaseline = "alphabetic"; g.letterSpacing = "3px";
+  g.fillText(S.kicker.toUpperCase(), 190, 128);
+  g.font = IT(250, 800); g.fillText("“", 34, 418);
+  const L = layout(g, S.text, TW, w - 230, 400, { maxLines: 2, lh: 1.14, max: 190 });
+  const top = 218; paint(g, L, 190, top, { hot: S.hot });
+  split1 = top - 14; split2 = top + L.px * L.lh - 6;
+  g.fillStyle = "#c9c3b6"; g.font = MONO(46, 500);
+  g.fillText([S.who, S.when].filter(Boolean).join(" · ").toUpperCase(), 190, top + L.px * (0.78 + L.lh) + 96);
+  wear(g, w, h, 11, 700);
+});
+// three strips of the same painting, each wiped on by its own brush stroke
+const cuts = [0, split1, split2, TXH], strips = [];
+for (let i = 0; i < 3; i++) {
+  const y0 = cuts[i], y1 = cuts[i + 1], m = decal(BW, BH * (y1 - y0) / TXH, tex);
+  const uv = m.geometry.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, k < 2 ? 1 - y0 / TXH : 1 - y1 / TXH);
+  m.position.set(0, BY + BH / 2 - BH * (y0 + y1) / 2 / TXH, 0.12);
+  m.material.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), -8)];
+  gate.add(m); strips.push(m);
+}
+// the brush
+const brush = new THREE.Group();
+brush.add(box(0.22, 1.5, 0.22, "#6b4a2c", [0, 1.15, 0]), box(0.62, 0.22, 0.26, "#b9bcc0", [0, 0.36, 0]), box(0.6, 0.5, 0.2, P.paper, [0, 0, 0]));
+brush.rotation.set(0.5, 0, -0.5); scene.add(brush);
+
+const WIPE = [[0.15, 0.55], [0.55, 0.8], [1.3, 0.75]];
+function renderAt(t) {
+  let bx = -9, by = 12;
+  strips.forEach((m, i) => {
+    const p = ease((t - WIPE[i][0]) / WIPE[i][1]), x = lerp(-7.3, 7.3, p);
+    m.material.clippingPlanes[0].constant = x;
+    if (p > 0 && p < 1) { bx = x; by = m.position.y + Math.sin(t * 40) * 0.12; }
+  });
+  const leave = ease((t - 2.05) / 0.7);
+  if (t >= 2.05) { bx = 7.3 + leave * 5; by = strips[2].position.y - leave * 9; }
+  brush.position.set(bx + 0.2, by - 0.1, 0.75); brush.visible = t > 0.15 && leave < 1;
+  for (let i = 0; i < G.count; i++) {
+    const z = G.where[i].p.z, d = 1.0 + (-z - 5) / 75 * 3.6;
+    G.glow(i, 0.12 + 0.7 * ease((t - d) / 0.45) + 0.18 * Math.sin(t * 2.2 + i * 1.7));
+  }
+  G.flush();
+  const p = t / 8.5, e = 1 - (1 - p) * (1 - p);
+  cam(camera, [-0.6 + 1.2 * p, 2.0 + 0.4 * p, 25 - 3.5 * e], [0, 3.3 + 0.1 * p, 0]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

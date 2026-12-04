@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>six-percent</title>
+<!-- Close on a scale's platform: a weight that just sits there, and a pair of tweezers setting a small extra
+     leaf weight, stamped 6%, down beside it. The quote comes up as the lamp light spreads from the platform. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #q { left: 120px; top: 150px; width: 900px; white-space: normal; }
+  #mark { font-family: TBPTwelve; font-size: 150px; line-height: .8; color: #f2c84b; height: 84px; }
+  #text { font: 800 68px/1.08 InterTight; letter-spacing: -.02em; }
+  #text b { color: #f7931a; font-family: TBPTwelve; font-weight: 400; font-size: 84px; letter-spacing: 0; }
+  #by { margin-top: 34px; }
+  #by .m:first-child { color: #f5f3ee; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t k" id="kicker" style="left:120px;top:96px">The 2019 pitch</div>
+<div class="t" id="q">
+  <div id="mark">“</div>
+  <div id="text">Why don't we like give people <b>6%</b> interest annually just for holding Dai?</div>
+  <div id="by"><span class="m">Nik Kunkel</span><span class="m" style="margin-left:26px">Hashing It Out #48 · 2019</span></div>
+</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, land, workbench, mats, motes, knobWeight, shadows, orbit, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer, spot } = workbench({ shift: 0.22, lamp: [5.5, 9, 5], aim: [3.4, 0.6, 0], power: 1.0, angle: 0.5 });
+const M = mats(), dustAt = motes(scene, 200, [10, 6, 8], [3, 3, 0]);
+const CX = 3.4, TOPY = 0.74;
+const plat = new THREE.Group(); plat.position.set(CX, 0, 0); scene.add(plat);
+const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); plat.add(m); return m; };
+add(new THREE.CylinderGeometry(0.75, 0.95, 0.2, 40), M.iron, 0, 0.1, 0);
+add(new THREE.CylinderGeometry(0.12, 0.16, 0.42, 20), M.brass, 0, 0.41, 0);
+add(new THREE.CylinderGeometry(1.35, 1.3, 0.1, 64), M.brass, 0, TOPY - 0.05, 0);
+add(new THREE.TorusGeometry(1.35, 0.03, 8, 64), M.steel, 0, TOPY, 0).rotation.x = Math.PI / 2;
+add(knobWeight(0.55, 1.05, 40), M.iron, -0.5, TOPY, -0.15);
+shadows(plat);
+// the leaf weight and the tweezers that carry it
+const leaf = new THREE.Group(); scene.add(leaf);
+const hDir = new THREE.Vector3(0.78, 0.3, 0.55).normalize(), up = new THREE.Vector3(0, 1, 0);
+const xa = up.clone().addScaledVector(hDir, -up.dot(hDir)).normalize(), za = new THREE.Vector3().crossVectors(xa, hDir);
+const tw = new THREE.Group(); tw.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, hDir, za)); scene.add(tw);
+const bladeGeo = new THREE.BoxGeometry(0.045, 4.6, 0.15); bladeGeo.translate(0, 2.3, 0);
+const blades = [1, -1].map((s) => { const m = new THREE.Mesh(bladeGeo, M.steel); m.position.x = s * 0.03; tw.add(m); return m; });
+const joint = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.17), M.steel); joint.position.y = 4.5; tw.add(joint);
+shadows(tw);
+const REST = new THREE.Vector3(CX + 0.62, TOPY + 0.02, 0.45);
+let leafMat;
+function build() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "#f7931a"; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = "#3a2104"; g.lineWidth = 6; g.strokeRect(14, 14, 228, 228);
+  g.fillStyle = "#1c0f02"; g.font = "130px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("6%", 128, 136);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  leafMat = new THREE.MeshStandardMaterial({ map: tex, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.25, metalness: 0.3, roughness: 0.4 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.035, 0.78), [M.orange, M.orange, leafMat, M.orange, M.orange, M.orange]);
+  m.castShadow = true; leaf.add(m); leaf.rotation.y = 0.28;
+}
+
+function renderAt(t) {
+  if (!leafMat) build();
+  const e = ease((t - 0.5) / 1.2), away = 1 - e;
+  leaf.position.copy(REST).addScaledVector(hDir, away * 2.4).addScaledVector(up, away * 3.2 + 0.0);
+  leaf.rotation.z = away * 0.35;
+  const back = ease((t - 1.85) / 1.1), open = 0.03 + 0.05 * ease((t - 1.7) / 0.25);
+  tw.position.copy(leaf.position).addScaledVector(hDir, 0.3 + back * 7).addScaledVector(up, back * 2.2);
+  blades[0].rotation.z = -open; blades[1].rotation.z = open;
+  const tt = Math.max(0, t - 1.7);
+  plat.position.y = -0.035 * Math.exp(-3 * tt) * Math.sin(11 * tt) * (t > 1.7) + 0.006 * Math.sin(t * 1.6);
+  leafMat.emissiveIntensity = 0.22 + 0.12 * Math.sin(t * 2.2) * ease((t - 1.8) / 0.6);
+  spot.intensity = 900 * (0.25 + 0.85 * ease((t - 0.2) / 1.6));
+  dustAt(t);
+  const u = t / 8.5;
+  orbit(camera, [CX, 1.0, 0], -0.3 + 0.52 * u, 0.3 - 0.06 * u, 8.6 - 0.9 * u);
+  composer.render();
+
+  const r = 1700 * ease((t - 0.3) / 2.0), q = $("q");
+  q.style.opacity = 1;
+  q.style.webkitMaskImage = q.style.maskImage = `radial-gradient(circle at 1150px 420px, #000 ${r * 0.72}px, transparent ${r}px)`;
+  $("kicker").style.opacity = ease((t - 1.6) / 0.5);
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

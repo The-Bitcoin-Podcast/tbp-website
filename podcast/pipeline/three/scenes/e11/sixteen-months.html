@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sixteen-months</title>
+<!-- The hall's big split-flap board, seen from the concourse below: five rows clatter over to the first timetable. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, tex, rig, face, box, rod, steel, glowMat, lights, Flaps, bokeh, motes, dt, lerp, ORANGE, MUTED, MONO } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.5, -0.12, 0.15] });
+const bk = bokeh(scene, { seed: 3 }), mt = motes(scene);
+lights(scene);
+
+const BW = 2048, BH = 1000, S = 0.64, X0 = 960 - BW * S / 2, Y0 = 70;
+const fl = new Flaps({ cw: 116, ch: 148, gap: 8 });
+["ELEGANTLY", "GUARANTEES A", "HARD-FORK POINT", "IN THE NEXT", "16 MONTHS"].forEach((r, i) =>
+  fl.row(r, 36, 104 + i * 160, { T: 0.75 + i * 0.27, stagger: 0.035, cols: 16, hot: i === 4 ? () => true : null }));
+const board = tex(BW, BH);
+function paint(t) {
+  const g = board.g; g.fillStyle = "#0c0c0b"; g.fillRect(0, 0, BW, BH);
+  g.globalAlpha = ease(t / 0.5);
+  dt(g, "THE FIRST TIMETABLE · AUGUST 4, 2015", 40, 66, 44, { font: MONO, weight: 500, color: ORANGE, ls: 3 });
+  g.globalAlpha = ease((t - 2.3) / 0.5);
+  dt(g, "ETHEREUM FOUNDATION BLOG · ETHEREUM PROTOCOL UPDATE 1", 40, 968, 41, { font: MONO, weight: 500, color: MUTED, ls: 2 });
+  g.globalAlpha = 1;
+  fl.draw(g, t); board.needsUpdate = true;
+}
+scene.add(face(board, BW * S, BH * S, { x: X0, y: Y0, bright: 1.08 }));
+scene.add(box(X0 - 30, Y0 - 30, BW * S + 60, BH * S + 60, 0.7, steel("#191918"), -0.37));
+scene.add(box(X0 - 44, Y0 - 44, BW * S + 88, 22, 1.5, steel("#232321"), -0.1));          // hood
+const bar = box(X0 + 10, Y0 - 22, BW * S - 20, 7, 0.06, glowMat("#ffe9b0", 2), 0.35); scene.add(bar);   // strip light under the hood
+for (const x of [X0 + 140, X0 + BW * S - 140]) scene.add(rod(x, -700, Y0 - 40, 0.07, steel("#222220"), -0.3));
+
+function renderAt(t) {
+  paint(t); bk.update(t); mt.update(t);
+  bar.material.color.set("#ffe9b0").multiplyScalar(1.9 + 0.2 * Math.sin(t * 9) * Math.sin(t * 1.7));
+  const p = t / 8.5;
+  rig(camera, { x: 960, y: 390, yaw: lerp(5, -3, p), pitch: lerp(-12, -5, ease(p)), k: lerp(82, 100, easeOut(p)) });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>reddit-2014</title>
+<!-- A deck still sealed in its box, slid into the lamp light: the objection was on file before a card was dealt.
+     Every word is printed on the box; the date is on the unbroken paper seal laid across it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready } from "../stage.js";
+import { LIME, ORANGE, PAPER, fonts, tex, fit, room, sway, motes } from "./_E-kit.js";
+
+const spec = params({ kicker: "r/ethereum · thread 2d84yv", date: "August 11, 2014", headline: "“Miners Frontrunning”",
+  sub: "Filed 353 days before Ethereum launched." });
+await fonts();
+const R = room({ lampPos: [0.5, 9.5, 2.2], lampAt: [0, 0, 0.4], power: 380, angle: 0.5 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 110, 11, 5, 7);
+
+// a faint arc of table layout linework, far side
+const arc = new THREE.Mesh(new THREE.RingGeometry(8.6, 8.64, 96, 1, Math.PI * 0.15, Math.PI * 0.7),
+  new THREE.MeshBasicMaterial({ color: LIME, transparent: true, opacity: 0.35 }));
+arc.rotation.x = -Math.PI / 2; arc.position.set(0, 0.003, 7.5); scene.add(arc);
+
+const BW = 4.6, BH = 0.72, BD = 2.9;
+const words = spec.headline.split(" ");
+const l1 = words[0].toUpperCase(), l2 = words.slice(1).join(" ").toUpperCase();
+const top = tex(2048, 1291, (g, w, h) => {
+  g.fillStyle = "#16130f"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = ORANGE; g.lineWidth = 7; g.strokeRect(44, 44, w - 88, h - 88);
+  g.lineWidth = 2; g.strokeRect(62, 62, w - 124, h - 124);
+  g.fillStyle = LIME; g.font = "500 58px JetBrainsMono"; g.textBaseline = "alphabetic";
+  g.letterSpacing = "4px"; g.fillText(spec.kicker.toUpperCase(), 112, 168);
+  g.letterSpacing = "0px";
+  const s = Math.min(fit(g, l2, "TBPTwelve", 1820, 260), 250);
+  g.font = `${s}px TBPTwelve`; g.fillStyle = PAPER; g.fillText(l1, 108, 205 + s * 0.86);
+  g.fillStyle = ORANGE; g.fillText(l2, 108, 205 + s * 0.86 + s * 0.98);
+  g.fillStyle = PAPER; g.font = "600 72px InterTight"; g.fillText(spec.sub, 112, 872);
+});
+const dark = new THREE.MeshStandardMaterial({ color: "#16130f", roughness: 0.45 });
+const box = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, BD),
+  [dark, dark, new THREE.MeshStandardMaterial({ map: top, color: "#d0d0d0", roughness: 0.4 }), dark, dark, dark]);
+box.position.y = BH / 2; box.castShadow = true; box.receiveShadow = true;
+const deck = new THREE.Group(); deck.add(box); scene.add(deck);
+// orange pinstripe round the sides
+const stripe = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.012, 0.05, BD + 0.012), new THREE.MeshStandardMaterial({ color: ORANGE, roughness: 0.5 }));
+stripe.position.y = BH * 0.5; deck.add(stripe);
+
+// the paper seal, laid across the box near its front edge and down both ends
+const sealTex = tex(2048, 220, (g, w, h) => {
+  g.fillStyle = "#efeadf"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#16130f"; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28);
+  g.fillStyle = "#16130f"; g.font = "132px TBPTwelve"; g.textBaseline = "middle";
+  const d = spec.date.toUpperCase(), dw = g.measureText(d).width;
+  g.fillText(d, 150, h / 2 + 6);
+  g.fillStyle = "#7da10f"; g.beginPath(); g.arc(84, h / 2, 26, 0, 7); g.fill();
+  g.strokeStyle = "#16130f"; g.lineWidth = 4;
+  for (let x = 150 + dw + 60; x < w - 40; x += 26) { g.beginPath(); g.moveTo(x, 48); g.lineTo(x + 40, h - 48); g.stroke(); }
+});
+const paperM = new THREE.MeshStandardMaterial({ color: "#a9a59b", roughness: 0.9 });
+const SW = 0.5, SZ = 0.98;
+const paperS = paperM.clone();
+const strip = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.03, 0.012, SW),
+  [paperS, paperS, new THREE.MeshStandardMaterial({ map: sealTex, color: "#b8b4aa", roughness: 0.9 }), paperS, paperS, paperS]);
+strip.geometry.translate((BW + 0.03) / 2, 0, 0);
+strip.position.set(-(BW + 0.03) / 2, BH + 0.007, SZ); strip.castShadow = true; deck.add(strip);
+const ends = [-1, 1].map((sgn) => {
+  const e = new THREE.Mesh(new THREE.BoxGeometry(0.012, BH, SW), paperM);
+  e.geometry.translate(0, -BH / 2, 0); e.position.set(sgn * (BW / 2 + 0.008), BH + 0.012, SZ); deck.add(e); return e;
+});
+
+// a glint that crosses the cellophane now and then
+const glintTex = tex(256, 8, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.8, BD), new THREE.MeshBasicMaterial({ map: glintTex, color: "#eaffb0",
+  transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+glint.rotation.x = -Math.PI / 2; glint.position.y = BH + 0.02; deck.add(glint);
+
+const look = new THREE.Vector3(), nrm = new THREE.Vector3(), pt = new THREE.Vector3(), clip = new THREE.Plane();
+for (const m of strip.material) m.clippingPlanes = [clip];
+paperM.clippingPlanes = null;
+function renderAt(t) {
+  // slid in from the dealer's right, turning as it comes to rest
+  const k = easeOut((t - 0.15) / 1.35);
+  deck.position.set(0.1 + (1 - k) * 9.5, 0, 0.05 - (1 - k) * 1.2);
+  deck.rotation.y = -0.045 + (1 - k) * 0.7 + 0.012 * Math.sin(t * 0.5);
+  const s = ease((t - 1.45) / 0.7);
+  strip.visible = s > 0.001; deck.updateMatrixWorld(true);
+  nrm.set(-1, 0, 0).transformDirection(deck.matrixWorld);
+  pt.set(-BW / 2 - 0.02 + s * (BW + 0.06), 0, 0).applyMatrix4(deck.matrixWorld);
+  clip.setFromNormalAndCoplanarPoint(nrm, pt);
+  ends[0].scale.y = Math.max(0.0001, ease((t - 1.35) / 0.3)); ends[0].visible = t > 1.35;
+  ends[1].scale.y = Math.max(0.0001, ease((t - 2.1) / 0.3)); ends[1].visible = t > 2.1;
+  const gp = ((t - 3.2) % 3.4) / 1.5;
+  glint.position.x = -1.9 + 3.8 * clamp(gp); glint.material.opacity = t > 3.2 ? 0.2 * Math.sin(Math.PI * clamp(gp)) : 0;
+
+  const flick = t < 0.9 ? (0.75 + 0.25 * Math.sin(t * 60) * (1 - t / 0.9)) : 1;
+  lamp.intensity = 380 * (0.12 + 0.88 * ease(t / 0.7)) * flick;
+  sway(R, t); dustAt(t);
+  const az = -0.11 + 0.026 * t, d = 5.9 - 0.075 * t, hgt = 7.9 - 0.06 * t;
+  camera.position.set(0.2 + d * Math.sin(az), hgt, 0.75 + d * Math.cos(az));
+  look.set(0.2, 0.4, 0.78); camera.lookAt(look);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

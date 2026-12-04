@@ -1,0 +1,147 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Flat refund</title>
+<!--
+  A brass balance. One hundred grey tokens rain onto the left pan and tip the beam; one orange ether coin
+  drops onto the right pan and the beam swings back to dead level, then breathes. The camera rises on a
+  pedestal from below the pans to above the beam. The number rolls up on mechanical odometer drums.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #odo { position: absolute; right: 110px; top: 196px; display: flex; opacity: 0; font: 250px/1 TBPTwelve; color: #f5f3ee;
+         text-shadow: 0 4px 24px rgba(0,0,0,.8); }
+  .win { height: 250px; overflow: hidden; width: .62em; text-align: center; position: relative;
+         border-left: 2px solid rgba(155,151,141,.18); }
+  .win:first-child { border-left: none; }
+  .win::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,15,15,.75), rgba(15,15,15,0) 22%, rgba(15,15,15,0) 78%, rgba(15,15,15,.75)); }
+  .strip div { height: 250px; }
+  #k2 { position: absolute; right: 110px; top: 150px; left: auto; text-align: right; }
+  #label { position: absolute; right: 110px; top: 482px; width: 760px; text-align: right; opacity: 0;
+           font: 700 46px/1.16 InterTight; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #tick { position: absolute; right: 110px; top: 462px; height: 4px; width: 0; background: #f7931a; }
+  #shade { background: linear-gradient(270deg, rgba(15,15,15,.88) 0%, rgba(15,15,15,.6) 34%, rgba(15,15,15,0) 56%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="k2"></div>
+<div id="odo"></div>
+<div id="tick"></div>
+<div id="label"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, easeIn, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+import { $, shadows, std, grain, floor, fog, wob, env, bounce } from "./_a-kit.js";
+
+const spec = params({ kicker: "The refund", value: 100, prefix: "", suffix: "", decimals: 0, label: "DAO tokens for 1 ether, no matter what you'd paid", note: "", seed: 10 });
+const { renderer, scene, camera, composer } = makeStage({ fov: 34, shift: -0.2, bloom: [0.5, 0.5, 0.65] });
+shadows(renderer); env(renderer, scene, 0.3);
+fog(scene, 16, 50);
+dust(scene, 1000, 18, 60);
+floor(scene, { y: 0, color: "#1c1b19", map: grain(51, { base: [80, 78, 72], amp: 22, rep: 6 }) });
+scene.add(new THREE.HemisphereLight("#d9d2c2", "#0f0f0f", 0.25));
+const key = new THREE.SpotLight("#fff0dc", 6, 0, 0.55, 0.6, 0); key.position.set(3, 14, 8); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.target.position.set(0, 3, 0); scene.add(key, key.target);
+const rim = new THREE.PointLight("#f7931a", 70, 30, 1.5); rim.position.set(-4, 8, -6); scene.add(rim);
+
+const brass = std("#a8844f", 0.32, 0.85), darkM = std("#2a2825", 0.6, 0.4);
+const mk = (g, m, x, y, z, p = scene) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+mk(new THREE.CylinderGeometry(1.5, 1.7, 0.35, 48), darkM, 0, 0.18, 0);
+mk(new THREE.CylinderGeometry(0.13, 0.17, 5.6, 24), brass, 0, 3.1, 0);
+const PY = 6.0, ARM = 3.1, DROP = 2.7;
+mk(new THREE.SphereGeometry(0.24, 24, 16), brass, 0, PY + 0.02, 0);
+const beam = new THREE.Group(); beam.position.y = PY; scene.add(beam);
+mk(new THREE.BoxGeometry(ARM * 2 + 0.3, 0.13, 0.2), brass, 0, 0, 0, beam);
+mk(new THREE.ConeGeometry(0.09, 0.7, 12), brass, 0, 0.45, 0, beam);
+function pan() {
+  const g = new THREE.Group(); scene.add(g);
+  for (let k = 0; k < 3; k++) {  // three hanging wires
+    const a = k / 3 * Math.PI * 2, rx = Math.cos(a) * 1.0, rz = Math.sin(a) * 1.0;
+    const w = mk(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), brass, 0, 0, 0, g);
+    const L = Math.hypot(rx, DROP, rz); w.scale.y = L; w.position.set(rx / 2, DROP / 2, rz / 2);
+    w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-rx, DROP, -rz).normalize());
+  }
+  mk(new THREE.CylinderGeometry(1.1, 0.9, 0.14, 48), brass, 0, 0, 0, g);
+  return g;
+}
+const panL = pan(), panR = pan();
+
+// 100 tokens: four stacks of 25 on the left pan
+const NC = 100, coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 24), std("#a29e95", 0.35, 0.8), NC);
+coins.castShadow = true; coins.frustumCulled = false; scene.add(coins);
+const SP = [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]];
+const eth = mk(new THREE.CylinderGeometry(0.62, 0.62, 0.13, 48), std("#f7931a", 0.25, 0.85, { emissive: new THREE.Color("#f7931a"), emissiveIntensity: 0.3 }), 0, 0, 0);
+const O = new THREE.Object3D();
+const landT = (i) => 0.3 + i * 0.017 + 0.28;   // when coin i settles
+const ETH_LAND = 2.55;
+
+$("k2").textContent = spec.kicker; $("label").textContent = spec.label;
+// odometer drums
+const digits = String(Math.round(spec.value)).length;
+$("odo").innerHTML = Array.from({ length: digits }, () => `<div class="win"><div class="strip">${[0,1,2,3,4,5,6,7,8,9,0].map((d) => `<div>${d}</div>`).join("")}</div></div>`).join("");
+const strips = [...document.querySelectorAll(".strip")];
+
+function angle(t) {
+  let landed = 0; for (let i = 0; i < NC; i++) landed += clamp((t - landT(i) + 0.05) / 0.05);
+  const pre = 0.3 * landed / NC;
+  if (t < ETH_LAND) return pre;
+  const u = t - ETH_LAND;
+  return 0.3 * Math.exp(-u * 1.3) * Math.cos(u * Math.PI * 2 * 0.75) + 0.006 * Math.sin(t * 1.1) * clamp(u / 2);
+}
+
+function renderAt(t) {
+  const r = ease(t / 8.5);
+  camera.position.set(-1.2 + 1.6 * r + 0.05 * wob(t, 1), 1.6 + 4.4 * r, 15.5 - 1.0 * r);
+  camera.lookAt(0.3, 2.6 + 2.0 * r, 0);
+
+  const th = angle(t);
+  beam.rotation.z = th;
+  const endL = new THREE.Vector3(-ARM * Math.cos(th), PY - ARM * Math.sin(th), 0);
+  const endR = new THREE.Vector3(ARM * Math.cos(th), PY + ARM * Math.sin(th), 0);
+  panL.position.set(endL.x, endL.y - DROP, 0); panR.position.set(endR.x, endR.y - DROP, 0);
+  const sway = 0.03 * Math.sin(t * 1.7);
+  panL.rotation.z = sway; panR.rotation.z = -sway;
+
+  for (let i = 0; i < NC; i++) {
+    const s = i % 4, h = Math.floor(i / 4), t1 = landT(i), u = clamp((t - (t1 - 0.28)) / 0.28);
+    const restY = panL.position.y + 0.09 + h * 0.052;
+    if (u <= 0) { O.scale.setScalar(0.0001); O.position.set(0, -5, 0); O.rotation.set(0, 0, 0); }
+    else {
+      O.position.set(panL.position.x + SP[s][0], restY + 3.2 * (1 - u * u), SP[s][1]);
+      O.rotation.set((1 - u) * rnd(i, 1) * 3, 0, (1 - u) * rnd(i, 2) * 3);
+      O.scale.setScalar(1);
+    }
+    O.updateMatrix(); coins.setMatrixAt(i, O.matrix);
+  }
+  coins.instanceMatrix.needsUpdate = true;
+  const e = bounce((t - (ETH_LAND - 0.45)) / 0.45);
+  eth.visible = t > ETH_LAND - 0.45;
+  eth.position.set(panR.position.x, panR.position.y + 0.14 + 3.6 * (1 - e), 0);
+  eth.rotation.set(0, t * 0.4, 0);
+  composer.render();
+
+  // odometer
+  show($("k2"), ease(t / 0.5), 0);
+  $("odo").style.opacity = ease((t - 0.2) / 0.4);
+  const v = spec.value * easeOut((t - 0.3) / 2.2);
+  strips.forEach((st, k) => {
+    const place = Math.pow(10, digits - 1 - k);
+    let pos = Math.floor(v / place) % 10;
+    const lower = v % place, roll = place === 1 ? v % 1 : clamp(lower - (place - 1));
+    pos += roll;
+    st.style.transform = `translateY(${-pos * 250}px)`;
+  });
+  $("tick").style.width = `${300 * easeOut((t - 1.4) / 0.8)}px`;
+  show($("label"), ease((t - 1.5) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html><html><head><meta charset="utf-8"><title>bip91</title>
+<!-- A control console with ten toggle switches. Eight are thrown one by one; then an orange gang bar lifts and
+     forces the last two. The text is punched out letter by letter on label tape. Camera trucks left. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, grit, words, mono, lampField, col, sstep, mix, std, box, cyl, G, O, P, M } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "BIP 91 · the bridge", date: "Locked in July 21 · active at block 477,120",
+  headline: "Miners make SegWit signaling mandatory at 80%.", sub: "Compatible with the August 1st deadline." };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.5, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#050606", glows: [] });
+scene.add(new THREE.AmbientLight("#b9c7c0", 0.5));
+const key = new THREE.DirectionalLight("#ffffff", 1.5); key.position.set(-5, 7, 9); scene.add(key);
+const sheen = new THREE.PointLight("#ffe0b8", 14, 0, 1.8); scene.add(sheen);
+
+// console face
+const pt = grit("#2a2f2d", { n: 12000, a: 0.06 }); pt.repeat.set(6, 2.5);
+const panel = box(26, 11, 0.3, std("#ffffff", 0.62, 0.55, { map: pt })); panel.position.set(-1, 2.2, -0.3); scene.add(panel);
+const dark = std("#111413", 0.5, 0.6), chrome = std("#c9cdc9", 0.28, 0.9);
+for (const y of [-0.62, 1.62]) { const g = box(26, 0.05, 0.05, dark); g.position.set(-1, y, -0.13); scene.add(g); }
+
+// toggles + pilot lamps
+const NT = 10, SPX = 1.36, TX0 = -(NT - 1) * SPX / 2 - 0.9, TY = 0.42, LY = 1.36;
+const L = lampField(NT, { r: 0.17, seg: 18 }); scene.add(L.mesh);
+const levers = [], tipM = std(P, 0.4, 0.1, { emissive: col(P), emissiveIntensity: 0.3 });
+for (let i = 0; i < NT; i++) {
+  const x = TX0 + i * SPX;
+  L.put(i, x, LY, 0.02);
+  const bz = cyl(0.25, 0.14, dark, 20); bz.rotation.x = Math.PI / 2; bz.position.set(x, LY, -0.1); scene.add(bz);
+  const nut = cyl(0.3, 0.18, chrome, 6); nut.rotation.x = Math.PI / 2; nut.position.set(x, TY, -0.08); scene.add(nut);
+  const pv = new THREE.Group(); pv.position.set(x, TY, 0); scene.add(pv);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.08, 1.0, 16), chrome); st.rotation.x = Math.PI / 2; st.position.z = 0.5; pv.add(st);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), tipM); tip.position.z = 1.0; pv.add(tip);
+  levers.push(pv);
+}
+const gang = box(NT * SPX + 0.5, 0.1, 0.12, new THREE.MeshBasicMaterial({ color: O })); scene.add(gang);
+const GX = TX0 + (NT - 1) * SPX / 2;
+for (const s of [-1, 1]) { const g = box(0.1, 3, 0.1, dark); g.position.set(GX + s * (NT * SPX / 2 + 0.2), TY - 1.3, 0.3); gang.userData[s] = g; scene.add(g); }
+
+// label tape, punched letter by letter
+const X0 = -7.6, tapes = [], typed = [];
+const tape = (w, y, t0, cps, h) => {
+  const strip = box(1, h, 0.03, new THREE.MeshBasicMaterial({ color: "#090b0a" })); strip.position.set(X0 - 0.22, y, -0.12); scene.add(strip);
+  w.group.position.set(X0, y, -0.08); scene.add(w.group);
+  w.parts.forEach((p, i) => typed.push([p, t0 + i / cps]));
+  tapes.push({ strip, w: w.w + 0.44, t0, t1: t0 + w.parts.length / cps });
+};
+tape(mono(spec.kicker, { split: "char" }), 5.05, 0.15, 60, 0.5);
+const h1 = words("Miners make SegWit signaling", { size: 0.8, split: "char" }), h2 = words("mandatory at 80%.", { size: 0.8, split: "char" });
+tape(h1, 4.2, 0.35, 34, 1.0); tape(h2, 3.3, 0.35 + 24 / 34, 34, 1.0);
+tape(words(spec.sub, { font: "InterTight", weight: "600", size: 0.44, color: "#d9d6cf", split: "char" }), 2.5, 1.45, 50, 0.6);
+tape(mono(spec.date, { split: "char", color: P, size: 0.28 }), 1.98, 1.75, 70, 0.44);
+
+const cg = col(G), cw = col("#f2fff6"), tmp = new THREE.Color();
+const flipT = (i) => (i < 8 ? 0.7 + i * 0.33 : 4.42);
+function renderAt(t) {
+  const lift = ease((t - 4.2) / 0.3) * (1 - ease((t - 4.75) / 0.6));
+  gang.position.set(GX, TY - 0.86 + 1.0 * lift, 0.92);
+  for (let i = 0; i < NT; i++) {
+    const d = t - flipT(i), a = easeOut(d / (i < 8 ? 0.16 : 0.2));
+    levers[i].rotation.x = mix(0.55, -0.5, a) + (d > 0 ? 0.06 * Math.exp(-d * 9) * Math.sin(d * 40) : 0);
+    const fresh = d > 0 ? Math.exp(-d * 3.5) : 0, run = Math.max(0, Math.sin(t * 2.6 - i * 0.7));
+    tmp.copy(cg).lerp(cw, fresh * 0.8);
+    L.tint(i, tmp, clamp(d / 0.08) * (1.2 + 1.3 * fresh + (t > 5 ? 0.45 * run * run : 0)), 0.05);
+  }
+  L.commit();
+  for (const [p, t0] of typed) {
+    const d = t - t0, s = 1 - easeOut(d / 0.09);
+    p.mesh.material.opacity = d >= 0 ? 1 : 0; p.mesh.scale.setScalar(1 + 0.35 * s); p.mesh.position.z = 0.25 * s;
+  }
+  for (const tp of tapes) { const w = Math.max(0.001, tp.w * clamp((t - tp.t0 + 0.06) / (tp.t1 - tp.t0))); tp.strip.scale.x = w; tp.strip.position.x = X0 - 0.22 + w / 2; }
+  const q = t / 8.5, cx = mix(0.3, -2.5, q);
+  sheen.position.set(mix(8, -9, q), 0.9, 2.6);
+  camera.position.set(cx, 1.55 + 0.12 * Math.sin(q * 3.1), 13.7);
+  camera.lookAt(cx * 0.82 - 0.2, 1.42, 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

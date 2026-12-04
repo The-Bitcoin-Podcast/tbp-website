@@ -1,0 +1,139 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-2150</title>
+<!--
+  The price as a mountain range: a flat-shaded ridge whose crest is ether's climb, peaking on the
+  day. The camera flies in low over the foothills toward the lit summit; the number rolls in on
+  odometer wheels.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #num { top: 196px; font: 400 230px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; display: flex; }
+  #num .w { display: inline-block; height: 1.1em; overflow: hidden; }
+  #num .w > div { display: flex; flex-direction: column; will-change: transform; }
+  #num .w span, #num .c { display: block; height: 1.1em; line-height: 1.1em; }
+  #num .o { color: #f7931a; }
+  #label { top: 486px; font: 600 46px/1.15 Inter; max-width: 820px; }
+  #note { top: 568px; font: 500 24px/1.45 JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; max-width: 760px; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.9) 0%, rgba(15,15,15,.72) 34%, rgba(15,15,15,0) 58%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div class="ov" id="label"></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "June 17, 2016", value: 21.5, prefix: "$", suffix: "", decimals: 2,
+  label: "ether's price that day", note: "DAO holdings: about a quarter of a billion dollars, on paper" });
+const { scene, camera, composer } = makeStage({ fov: 40, shift: 0.2, bloom: [0.6, 0.5, 0.55] });
+scene.fog = new THREE.Fog(0x0f0f0f, 26, 78);
+dust(scene, 900, 30, 80);
+
+// --- terrain: crest follows a rising price, summit at u = 0.62, then the drop
+const PEAK = 0.62;
+function price(u) {
+  const rise = Math.pow(clamp(u / PEAK), 2.2) * 0.85 + 0.12;
+  const wob = 0.05 * Math.sin(u * 41) + 0.03 * Math.sin(u * 97 + 1);
+  const crash = u > PEAK ? 1 - 0.55 * easeOut((u - PEAK) / 0.06) : 1;
+  const spike = Math.exp(-Math.pow((u - PEAK) / 0.018, 2)) * 0.12;
+  return (rise + wob) * crash + spike;
+}
+const SX = 72, SZ = 44, NX = 150, NZ = 84;
+const hAt = (x, z) => {
+  const u = x / SX + 0.5;
+  const ridge = Math.exp(-(z * z) / (2 * 3.2 * 3.2));
+  const hills = 0.7 * Math.sin(x * 0.31 + z * 0.22) * Math.cos(z * 0.41 - x * 0.12) + 0.4 * Math.sin(x * 0.83 + z * 0.67);
+  return 9 * price(u) * ridge + hills * (0.35 + 0.65 * (1 - ridge)) - 1.5;
+};
+const geo = new THREE.PlaneGeometry(SX, SZ, NX, NZ); geo.rotateX(-Math.PI / 2);
+const P = geo.attributes.position, col = new Float32Array(P.count * 3);
+const lo = new THREE.Color("#191816"), mid = new THREE.Color("#4a4740");
+for (let i = 0; i < P.count; i++) {
+  const x = P.getX(i), z = P.getZ(i), y = hAt(x, z); P.setY(i, y);
+  const k = clamp((y + 1) / 8.5), c = lo.clone().lerp(mid, clamp(k * 1.6)).lerp(C.orange, clamp((k - 0.62) * 2.4));
+  col.set([c.r, c.g, c.b], i * 3);
+}
+geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+geo.computeVertexNormals();
+const land = new THREE.Mesh(geo.toNonIndexed(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 }));
+land.geometry.computeVertexNormals();
+scene.add(land);
+const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: "#3a3833", wireframe: true, transparent: true, opacity: 0.22 }));
+wire.position.y = 0.01; scene.add(wire);
+scene.add(new THREE.HemisphereLight("#f5f3ee", "#0f0f0f", 0.35));
+const sun = new THREE.DirectionalLight("#ffd6a0", 2.2); sun.position.set(20, 14, -10); scene.add(sun);
+const rim = new THREE.DirectionalLight("#f7931a", 0.9); rim.position.set(-20, 6, 18); scene.add(rim);
+
+// crest line (the price itself), drawn in
+const CN = 600, cpos = new Float32Array(CN * 3);
+for (let i = 0; i < CN; i++) { const x = (i / (CN - 1) - 0.5) * SX; cpos.set([x, hAt(x, 0) + 0.08, 0], i * 3); }
+const cgeo = new THREE.BufferGeometry(); cgeo.setAttribute("position", new THREE.BufferAttribute(cpos, 3));
+scene.add(new THREE.Line(cgeo, new THREE.LineBasicMaterial({ color: C.orange })));
+
+// summit beacon
+const px = (PEAK - 0.5) * SX, py = hAt(px, 0);
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 30, 8, 1, true),
+  new THREE.MeshBasicMaterial({ color: C.orange, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+beam.position.set(px, py + 15, 0); scene.add(beam);
+const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+const gg = gc.getContext("2d"), rg = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+rg.addColorStop(0, "rgba(255,220,170,1)"); rg.addColorStop(0.25, "rgba(247,147,26,.8)"); rg.addColorStop(1, "rgba(247,147,26,0)");
+gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+glow.position.set(px, py + 0.3, 0); scene.add(glow);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 64),
+  new THREE.MeshBasicMaterial({ color: C.orange, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+ring.rotation.x = -Math.PI / 2; ring.position.set(px, py + 0.05, 0); scene.add(ring);
+
+// --- text: odometer wheels
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+const str = spec.prefix + spec.value.toFixed(spec.decimals) + spec.suffix;
+const wheels = [];
+$("num").innerHTML = [...str].map((ch, i) => {
+  if (!/[0-9]/.test(ch)) return `<span class="c ${ch === "$" ? "o" : ""}">${ch}</span>`;
+  const d = +ch, loops = 2 + (str.length - i) % 3;
+  wheels.push({ i, stop: loops * 10 + d, delay: 0.12 * (str.length - i) });
+  return `<span class="w"><div>${Array.from({ length: loops * 10 + 10 }, (_, k) => `<span>${k % 10}</span>`).join("")}</div></span>`;
+}).join("");
+const wheelEls = [...$("num").querySelectorAll(".w > div")];
+
+function renderAt(t) {
+  const f = t / 8.5;
+  camera.position.set(-31 + 15 * easeOut(f * 1.1) + 1.2 * f, 4.2 + 2.4 * ease(f), 21 - 6 * f);
+  camera.lookAt(px - 1 + 1.5 * f, py * 0.55, 0);
+  const draw = ease((t - 0.2) / 2.4);
+  cgeo.setDrawRange(0, Math.max(2, Math.floor(CN * draw)));
+  const lit = ease((t - 2.0) / 0.8);
+  const pulse = 0.5 + 0.5 * Math.sin(t * 3.1);
+  glow.scale.setScalar((2.5 + 1.2 * pulse) * lit + 0.001);
+  beam.material.opacity = 0.35 * lit * (0.7 + 0.3 * pulse);
+  const rp = (t * 0.55) % 1;
+  ring.scale.setScalar(1 + 6 * rp); ring.material.opacity = lit * (1 - rp) * 0.8;
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("num"), ease((t - 0.2) / 0.4), 10);
+  wheelEls.forEach((el, k) => {
+    const w = wheels[k], p = easeOut((t - 0.3 - w.delay) / 1.7);
+    el.style.transform = `translateY(${-p * w.stop * 1.1}em)`;
+  });
+  show($("label"), ease((t - 1.5) / 0.6));
+  show($("note"), ease((t - 2.1) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

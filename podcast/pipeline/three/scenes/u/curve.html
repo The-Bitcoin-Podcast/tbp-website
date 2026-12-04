@@ -1,0 +1,116 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>curve</title>
+<!--
+  Designer G. Reentrancy as light: a closed (3,2) knot of dim glass tube, with a bright comet that runs
+  the loop and keeps re-entering it, a red echo one lap behind. The camera spirals down around the knot.
+  Text: the headline decodes from scrambled glyphs, left to right.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #date { top: 204px; font: 500 24px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; }
+  #h { position: absolute; left: 120px; top: 262px; width: 980px; font: 80px/1.08 TBPTwelve; color: #f5f3ee; }
+  #h .w { display: inline-block; white-space: nowrap; margin-right: .32em; }
+  #h .c { display: inline-block; text-align: center; opacity: 0; }
+  #h .c.raw { color: #f7931a; }
+  #sub { top: 0; font: 600 40px/1.2 Inter; color: #f5f3ee; max-width: 860px; }
+  #sub b { color: #ff6b5e; font-weight: 600; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="date"></div>
+<div id="h"></div>
+<div class="ov" id="sub"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "Reentrancy never went away", date: "July 2023 · Curve Finance",
+  headline: "The flaw wasn't in the developers' code.", sub: "Reentrancy again: $50–70 million lost." });
+const { scene, camera, composer } = makeStage({ fov: 40, shift: 0.25, bloom: [0.9, 0.5, 0.12] });
+dust(scene, 1400, 24, 75);
+
+class Knot extends THREE.Curve {
+  getPoint(u, out = new THREE.Vector3()) {
+    const a = u * Math.PI * 2, p = 3, q = 2, r = 2.4 + 1.1 * Math.cos(p * a);
+    return out.set(r * Math.cos(q * a) * 1.6, 1.6 * Math.sin(p * a) * 1.3, r * Math.sin(q * a) * 1.6);
+  }
+}
+const knot = new Knot();
+const SEG = 900;
+const group = new THREE.Group(); scene.add(group);
+group.add(new THREE.Mesh(new THREE.TubeGeometry(knot, SEG, 0.12, 10, true),
+  new THREE.MeshBasicMaterial({ color: "#2a2926", transparent: true, opacity: 0.9 })));
+group.add(new THREE.Mesh(new THREE.TubeGeometry(knot, SEG, 0.13, 10, true), new THREE.MeshBasicMaterial({ color: C.muted, wireframe: true, transparent: true, opacity: 0.08 })));
+// the light: a slightly fatter tube lit by a moving head along uv.x
+const light = new THREE.Mesh(new THREE.TubeGeometry(knot, SEG, 0.16, 10, true), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uH: { value: 0 }, uK: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uH; uniform float uK; varying vec2 vUv;
+    void main(){
+      float d = fract(uH - vUv.x);           // distance behind the head (0..1 of the loop)
+      float tail = exp(-d*7.0) * step(0.0, d);
+      float echo = exp(-fract(uH - 0.5 - vUv.x)*10.0) * 0.55;
+      vec3 c = mix(vec3(1.0,0.6,0.12), vec3(1.0,0.93,0.8), exp(-d*60.0)) * (tail*2.2);
+      c += vec3(1.0,0.35,0.29) * echo;
+      float a = clamp(tail + echo, 0.0, 1.0) * uK;
+      gl_FragColor = vec4(c*uK, a);
+    }` }));
+group.add(light);
+const hc = document.createElement("canvas"); hc.width = hc.height = 64; const hg = hc.getContext("2d");
+const rg = hg.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.3, "rgba(255,255,255,.35)"); rg.addColorStop(1, "rgba(255,255,255,0)"); hg.fillStyle = rg; hg.fillRect(0, 0, 64, 64);
+const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), color: new THREE.Color("#ffd9a8"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+group.add(head);
+const hp = new THREE.Vector3();
+
+// text
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date;
+$("sub").textContent = spec.sub;
+$("h").innerHTML = spec.headline.split(/\s+/).map((w) => `<span class="w">${[...w].map((ch) => `<span class="c" data-ch="${ch.replace(/"/g, "&quot;")}">${ch}</span>`).join("")}</span>`).join("");
+const chars = [...document.querySelectorAll("#h .c")];
+const GLY = "ABCDEFGHKMNPRSTVXZ0123456789#%&/<>=+";
+let sized = false;
+
+function renderAt(t) {
+  if (!sized) { chars.forEach((c) => { c.style.width = `${c.getBoundingClientRect().width}px`; }); sized = true; }
+  // spiral down around the knot
+  const a = 0.6 + 0.32 * t, R = 21 - 0.15 * t, y = 9.5 - 1.5 * t;
+  camera.position.set(R * Math.sin(a), y, R * Math.cos(a));
+  camera.lookAt(0, -0.3, 0);
+  group.rotation.y = -0.05 * t;
+
+  const H = (t * 0.27 + 0.05) % 1;
+  light.material.uniforms.uH.value = H;
+  light.material.uniforms.uK.value = ease((t - 0.2) / 0.6);
+  knot.getPoint(H, hp); head.position.copy(hp); head.scale.setScalar(2.2 * ease((t - 0.2) / 0.6) * (1 + 0.15 * Math.sin(t * 9)));
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("date"), ease((t - 0.2) / 0.5), 0);
+  const fr = Math.floor(t * 18);
+  chars.forEach((c, i) => {
+    const t0 = 0.35 + i * 0.04, t1 = t0 + 0.45;
+    if (t < t0) { c.style.opacity = 0; return; }
+    c.style.opacity = 1;
+    if (t >= t1) { if (c.textContent !== c.dataset.ch) c.textContent = c.dataset.ch; c.classList.remove("raw"); }
+    else { c.textContent = GLY[Math.floor(rnd(i, fr) * GLY.length)]; c.classList.add("raw"); }
+  });
+  const hb = $("h").getBoundingClientRect();
+  $("sub").style.top = `${hb.bottom + 26}px`;
+  show($("sub"), ease((t - 1.9) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

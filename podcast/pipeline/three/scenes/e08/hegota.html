@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hegota</title>
+<!-- Seven dealer buttons set in a ring round the deck: the committee. They light one after another, each drawing
+     a line to the deck; the deck is cut open and one orange card is pushed into it. The camera walks round the table. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<style>
+  #kicker { left: 120px; top: 84px; }
+  #date { right: 120px; top: 84px; }
+  #h1, #h2 { left: 0; width: 1920px; text-align: center; font: 800 76px/1 InterTight; letter-spacing: -.02em; opacity: 1; }
+  #h1 { top: 138px; } #h2 { top: 224px; color: #f7931a; }
+  #h1 span { display: inline-block; opacity: 0; margin: 0 .13em; }
+  #sub { left: 1474px; top: 372px; font: 600 33px/1.25 InterTight; white-space: normal; width: 336px; border-top: 3px solid #c6f432; padding-top: 14px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t mono orange" id="kicker"></div>
+<div class="t mono lime" id="date"></div>
+<div class="t" id="h1"></div>
+<div class="t" id="h2"></div>
+<div class="t" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { LIME, ORANGE, PAPER, fonts, tex, room, sway, motes, card, backTex, $ } from "./_E-kit.js";
+
+const spec = params({ kicker: "EIP-7805 · FOCIL · ethereum.org roadmap", date: "Hegotá · expected 2027",
+  headline: "A committee of validators can force a transaction in.", sub: "Scheduled for the upgrade after Glamsterdam." });
+await fonts();
+const R = room({ lampPos: [0, 10, 2.5], lampAt: [0, 0, 0.6], power: 470, angle: 0.5, amb: 0.22 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 90, 10, 5, 8);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const words = spec.headline.split(" "), cut = Math.min(5, words.length - 1);
+$("h1").innerHTML = words.slice(0, cut).map((w) => `<span>${w}</span>`).join("");
+$("h2").textContent = words.slice(cut).join(" ");
+const spans = [...$("h1").children];
+
+const CEN = new THREE.Vector3(0, 0, 0.6);
+// the deck, cut in two so it can be opened
+const edgeTex = tex(64, 256, (g) => { g.fillStyle = "#cfcbc0"; g.fillRect(0, 0, 64, 256); g.fillStyle = "#7d796f"; for (let y = 0; y < 256; y += 8) g.fillRect(0, y, 64, 2); });
+const sideM = new THREE.MeshStandardMaterial({ map: edgeTex, color: "#bdb9ae", roughness: 0.8 });
+const bt = backTex(false);
+const topM = new THREE.MeshStandardMaterial({ map: bt, color: "#cfcbc0", roughness: 0.6 });
+const DW = 1.5, DD = 2.1, HH = 0.34;
+const half = (top) => { const m = new THREE.Mesh(new THREE.BoxGeometry(DW, HH, DD), [sideM, sideM, top ? topM : sideM, sideM, sideM, sideM]); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
+const lower = half(false), upper = half(true);
+const forced = card({ w: DW, h: DD, r: 0.1, thick: 0.03, faceColor: ORANGE, backColor: ORANGE, edge: ORANGE }); scene.add(forced);
+
+// the committee: seven buttons in a ring that is slowly passed round
+const N = 7, RR = 2.4, ring = new THREE.Group(); ring.position.copy(CEN); scene.add(ring);
+const pucks = [];
+for (let i = 0; i < N; i++) {
+  const a = (i / N) * Math.PI * 2 + 0.3, p = new THREE.Group(); p.position.set(RR * Math.sin(a), 0, RR * Math.cos(a)); ring.add(p);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.17, 48), new THREE.MeshStandardMaterial({ color: "#c9c5ba", roughness: 0.45 }));
+  b.position.y = 0.085; b.castShadow = true; p.add(b);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.37, 48), new THREE.MeshStandardMaterial({ color: "#191714", roughness: 0.5 }));
+  cap.rotation.x = -Math.PI / 2; cap.position.y = 0.172; p.add(cap);
+  const lm = new THREE.MeshBasicMaterial({ color: LIME });
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 48), lm); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.175; p.add(halo);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.09, 24), lm); dot.rotation.x = -Math.PI / 2; dot.position.y = 0.175; p.add(dot);
+  const len = RR - 0.55 - 1.2, wire = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.006, len), lm); wire.geometry.translate(0, 0, len / 2);
+  const wg = new THREE.Group(); wg.rotation.y = a + Math.PI; wg.position.set((RR - 0.55) * Math.sin(a), 0.008, (RR - 0.55) * Math.cos(a));
+  wg.add(wire); ring.add(wg);
+  pucks.push({ lm, wire, t0: 0.3 + i * 0.14 });
+}
+const dim = new THREE.Color("#33400f"), lit = new THREE.Color(LIME), look = new THREE.Vector3();
+
+function renderAt(t) {
+  ring.rotation.y = 0.05 * t;
+  for (const [i, p] of pucks.entries()) {
+    const k = ease((t - p.t0) / 0.25), pulse = 0.82 + 0.18 * Math.sin(t * 2.2 - i * 0.9);
+    p.lm.color.copy(dim).lerp(lit, k * pulse);
+    p.wire.scale.z = Math.max(0.001, easeOut((t - p.t0 - 0.05) / 0.4));
+  }
+  // open the deck, drive the card in, close it
+  const open = ease((t - 1.25) / 0.3) - ease((t - 2.05) / 0.3), inn = easeOut((t - 1.5) / 0.55), arrive = easeOut((t - 0.7) / 0.8);
+  lower.position.set(CEN.x, HH / 2, CEN.z);
+  upper.position.set(CEN.x, HH * 1.5 + 0.03 + 0.3 * open, CEN.z); upper.rotation.y = 0.05 * open;
+  const sx = -6.5 + (CEN.x - 1.75 + 6.5) * arrive + (1.75 + 0.2) * inn;
+  forced.position.set(sx, HH + 0.016 + 0.25 * (1 - arrive), CEN.z + 0.05 + 2.2 * (1 - arrive));
+  forced.rotation.y = 0.5 * (1 - arrive) + 0.012 * Math.sin(t * 1.1);
+
+  spans.forEach((s, j) => { const a = ease((t - 0.3 - j * 0.2) / 0.3); s.style.opacity = a; s.style.transform = `translateY(${(1 - a) * 18}px)`; });
+  const b = easeOut((t - 1.62) / 0.4); $("h2").style.opacity = b; $("h2").style.transform = `scale(${1.12 - 0.12 * b})`;
+  $("kicker").style.opacity = ease((t - 0.2) / 0.5); $("date").style.opacity = ease((t - 1.9) / 0.5); $("sub").style.opacity = ease((t - 2.1) / 0.5);
+
+  lamp.intensity = 470 * (0.3 + 0.7 * ease(t / 0.6)) * (1 + 0.25 * Math.max(0, 1 - Math.abs(t - 1.95) / 0.25));
+  sway(R, t); dustAt(t);
+  const az = -0.42 + 0.085 * t, d = 12.6 - 0.05 * t, el = 0.41;
+  camera.position.set(CEN.x + d * Math.cos(el) * Math.sin(az), d * Math.sin(el), CEN.z + d * Math.cos(el) * Math.cos(az));
+  look.set(CEN.x, -0.2, CEN.z); camera.lookAt(look);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

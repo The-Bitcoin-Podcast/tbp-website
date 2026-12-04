@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ton-today</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// ton-today: a street of shut shops the morning after; one shutter goes up, the lights come on and the fascia reads.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, lights, tex, fitPx, line, grime, shutterTex, pavingTex, signMat, panel, box, ground, weeds, motes, flicker, look, TW, MONO, INT, lerp } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "After the case", date: "Today", headline: "The code lives on as TON.", sub: "Run by an independent community, not Telegram." };
+const { scene, camera, composer } = stage({ fov: 35, bloom: [0.28, 0.5, 0.8], sky: { hy: 0.2, gx: 0.2, k: 0.9 } });
+lights(scene, { amb: 1.5, sky: "#a9a3c0", gnd: "#4a3a30", key: [-8, 10, 14], keyI: 1.5, keyColor: "#c9c0e0" });
+ground(scene, { map: pavingTex(2, "#1a1918"), rep: 40 });
+
+// the terrace: upper wall with dead windows
+const upper = new THREE.Mesh(new THREE.PlaneGeometry(60, 9), new THREE.MeshStandardMaterial({ map: tex(2048, 512, (g, w, h) => {
+  g.fillStyle = "#3a3532"; g.fillRect(0, 0, w, h); grime(g, w, h, 1500, 0.07, 5);
+  for (let i = 0; i < 14; i++) { const x = 60 + i * 146; g.fillStyle = "#0c0c0d"; g.fillRect(x, 150, 86, 190); g.strokeStyle = "#2c2a28"; g.lineWidth = 6; g.strokeRect(x, 150, 86, 190); g.beginPath(); g.moveTo(x + 43, 150); g.lineTo(x + 43, 340); g.stroke();
+    if (i % 5 === 2) { g.fillStyle = "#3a3128"; g.fillRect(x + 3, 153, 80, 184); } }
+  g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, h - 40, w, 40);
+}), roughness: 1 }));
+upper.position.set(0, 9.9, 0); scene.add(upper);
+const base = box(60, 5.5, 0.4, "#141413"); base.position.set(0, 2.75, -0.35); scene.add(base);
+
+// shut neighbours
+const units = [[-15, 6, "#4a4846", 1], [-9, 6, "#55504a", 2], [9, 6, "#474848", 3], [15, 6, "#504b44", 4]];
+units.forEach(([x, w, col, k]) => {
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.5, 3.3), new THREE.MeshStandardMaterial({ map: shutterTex(col, k * 9), roughness: 0.7, metalness: 0.3 })); sh.position.set(x, 1.65, 0.05); scene.add(sh);
+  const fa = panel(w - 0.3, 1.2, tex(512, 128, (g, cw, ch) => { g.fillStyle = ["#3d362f", "#30363a", "#3b3230", "#353535"][k - 1]; g.fillRect(0, 0, cw, ch); grime(g, cw, ch, 300, 0.1, k);
+    g.fillStyle = "rgba(245,243,238,.07)"; for (let i = 0; i < 5 + k; i++) g.fillRect(70 + i * 46 + rnd(i, k) * 10, 44, 30, 40); }), { d: 0.25, glow: 0.05 }); fa.position.set(x, 4.0, 0.15); scene.add(fa);
+  const pil = box(0.3, 5.5, 0.5, "#191817"); pil.position.set(x - w / 2, 2.75, 0.1); scene.add(pil);
+});
+const pilR = box(0.3, 5.5, 0.5, "#191817"); pilR.position.set(18, 2.75, 0.1); scene.add(pilR);
+// closure notice pasted on the shop next door: the kicker
+const note = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.78), signMat(tex(1056, 250, (g, w, h) => { g.fillStyle = "#e9e5da"; g.fillRect(0, 0, w, h); grime(g, w, h, 200, 0.05, 8);
+  g.fillStyle = P.orange; g.fillRect(0, 0, 26, h); const px = fitPx(g, S.kicker.toUpperCase(), (p) => MONO(p, 700), w - 130, 96); line(g, S.kicker.toUpperCase(), w / 2 + 13, h / 2 + px * 0.36, (p) => MONO(p, 700), px, { color: P.ink, align: "center", ls: 2 }); }), 0.35));
+note.position.set(-8.05, 2.65, 0.09); note.rotation.z = -0.025; scene.add(note);
+
+// the open one: interior, window band, door, shutter, fascia
+const inner = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 3.3), new THREE.MeshBasicMaterial({ map: tex(1024, 300, (g, w, h) => {
+  const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, "#ffc46b"); r.addColorStop(0.6, "#f7931a"); r.addColorStop(1, "#8a4a10"); g.fillStyle = r; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(60,25,5,.55)"; for (let s = 0; s < 3; s++) g.fillRect(40, 60 + s * 78, w - 300, 8);
+  for (let i = 0; i < 34; i++) { const s = i % 3, bw = 14 + rnd(i, 3) * 26, bh = 22 + rnd(i, 4) * 40; g.fillStyle = `rgba(50,20,5,${0.45 + 0.4 * rnd(i, 6)})`; g.fillRect(50 + rnd(i, 5) * (w - 360), 60 + s * 78 - bh, bw, bh); }
+  const v = g.createRadialGradient(w * 0.45, 20, 0, w * 0.45, 20, w * 0.5); v.addColorStop(0, "rgba(255,240,200,.5)"); v.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = v; g.fillRect(0, 0, w, h);
+}) }));
+inner.position.set(0, 1.65, -0.12); scene.add(inner);
+const riser = box(8.9, 0.5, 0.3, "#141312"); riser.position.set(-1.35, 0.25, 0.05); scene.add(riser);
+for (const x of [-5.85, -2.9, 0, 3.1, 5.85]) { const m = box(0.14, 3.3, 0.2, "#0d0d0d"); m.position.set(x, 1.65, 0.06); scene.add(m); }
+const band = new THREE.Mesh(new THREE.PlaneGeometry(8.75, 1.5), signMat(tex(2048, 351, (g, w, h) => { g.fillStyle = "#121110"; g.fillRect(0, 0, w, h);
+  const L = ["Run by an independent community,", "not Telegram."], px = fitPx(g, L[0], (p) => INT(p, 700), w - 120, 130);
+  L.forEach((l, i) => line(g, l, w / 2, h / 2 - px * 0.2 + i * px * 1.12, (p) => INT(p, 700), px, { color: P.paper, align: "center" })); }), 0.7));
+band.position.set(-1.38, 1.75, 0.2); scene.add(band);
+const today = panel(1.5, 0.62, tex(480, 200, (g, w, h) => { g.fillStyle = "#16090f"; g.fillRect(0, 0, w, h); g.strokeStyle = P.magenta; g.lineWidth = 12; g.strokeRect(12, 12, w - 24, h - 24);
+  const px = fitPx(g, S.date.toUpperCase(), (p) => MONO(p, 700), w - 90, 120); line(g, S.date.toUpperCase(), w / 2, h / 2 + px * 0.36, (p) => MONO(p, 700), px, { color: P.magenta, align: "center", ls: 4 }); }), { d: 0.04, glow: 0.9 });
+const todayG = new THREE.Group(); todayG.position.set(4.48, 2.95, 0.16); today.position.y = -0.55; todayG.add(today);
+const cord = box(0.02, 0.3, 0.02, "#999"); cord.position.y = -0.12; todayG.add(cord); scene.add(todayG);
+const shutM = shutterTex("#55524e", 44); shutM.wrapT = THREE.RepeatWrapping;
+const shutG = new THREE.PlaneGeometry(11.6, 3.3); shutG.translate(0, -1.65, 0);
+const shut = new THREE.Mesh(shutG, new THREE.MeshStandardMaterial({ map: shutM, roughness: 0.7, metalness: 0.3 })); shut.position.set(0, 3.3, 0.2); scene.add(shut);
+const fTex = tex(2048, 330, (g, w, h) => { g.fillStyle = "#151413"; g.fillRect(0, 0, w, h); grime(g, w, h, 200, 0.04, 12); g.strokeStyle = P.magenta; g.lineWidth = 5; g.strokeRect(18, 18, w - 36, h - 36);
+  const px = fitPx(g, S.headline, TW, w - 150, 260); line(g, S.headline, w / 2, h / 2 + px * 0.33, TW, px, { color: P.paper, align: "center" }); });
+const fMat = signMat(fTex, 0.05);
+const fascia = panel(11.9, 1.92, fMat, { d: 0.3 }); fascia.position.set(0, 4.42, 0.25); scene.add(fascia);
+const hood = box(12.1, 0.12, 0.7, "#0f0f0f"); hood.position.set(0, 5.45, 0.45); scene.add(hood);
+const spill = new THREE.Mesh(new THREE.PlaneGeometry(13, 7), new THREE.MeshBasicMaterial({ map: tex(256, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, "rgba(247,160,60,.55)"); r.addColorStop(1, "rgba(247,147,26,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h);
+  const e = g.createLinearGradient(0, 0, w, 0); e.addColorStop(0, "rgba(0,0,0,1)"); e.addColorStop(0.2, "rgba(0,0,0,0)"); e.addColorStop(0.8, "rgba(0,0,0,0)"); e.addColorStop(1, "rgba(0,0,0,1)"); g.globalCompositeOperation = "destination-out"; g.fillStyle = e; g.fillRect(0, 0, w, h); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.02, 3.6); scene.add(spill);
+const warm = new THREE.PointLight("#ffb054", 0, 22, 1.4); warm.position.set(0, 2.2, 3); scene.add(warm);
+const signL = new THREE.PointLight("#ffe2c0", 0, 14, 1.2); signL.position.set(0, 5.6, 2.5); scene.add(signL);
+
+// left-over bunting along the terrace
+const bunt = [], BN = 34;
+for (let i = 0; i < BN; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array([-0.26, 0, 0, 0.26, 0, 0, 0, -0.62, 0]), 3)), new THREE.MeshBasicMaterial({ color: [P.magenta, "#c9c4b8", P.orange][i % 3], side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
+  scene.add(m); bunt.push(m); }
+const kerb = box(60, 0.18, 0.4, "#252422"); kerb.position.set(0, -0.02, 5.4); scene.add(kerb);
+const weed = weeds(scene, [[-12.1, 0.3, 14, 0.7, 0.5], [-6.2, 0.3, 9, 0.5, 0.3], [8.4, 0.3, 12, 0.8, 0.5], [12.2, 0.3, 8, 0.5, 0.4], [-9.5, 0.3, 6, 0.4, 0.8]]);
+const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2), new THREE.MeshBasicMaterial({ color: P.magenta, side: THREE.DoubleSide })); scene.add(tick);
+const mote = motes(scene, { n: 200, box: [30, 8, 8], at: [0, 4, 4], opacity: 0.35 });
+
+function renderAt(t) {
+  const p = t / 8.5, up = ease((t - 0.35) / 1.5);
+  shut.scale.y = Math.max(1 - up, 0.03); shutM.repeat.y = Math.max(1 - up, 0.03);
+  const on = flicker(t, 1.1, 1.9); fMat.emissiveIntensity = 0.05 + 0.6 * on + 0.03 * Math.sin(t * 3.1); signL.intensity = 26 * on;
+  warm.intensity = 60 * up * (1 + 0.04 * Math.sin(t * 2.2)); spill.material.opacity = up * (0.9 + 0.06 * Math.sin(t * 2.2));
+  todayG.rotation.z = 0.07 * Math.sin(t * 1.4 + 1) * (0.4 + 0.6 * Math.exp(-t * 0.25));
+  bunt.forEach((m, i) => { const u = i / (BN - 1), x = -17 + u * 34, sag = Math.sin(u * Math.PI * 3) ** 2; m.position.set(x, 7.15 - 0.55 * sag + 0.03 * Math.sin(t * 1.5 + i), 0.3); m.rotation.z = 0.2 * Math.sin(t * 1.7 + i * 0.8); m.rotation.x = 0.25 * Math.sin(t * 1.2 + i * 0.5); });
+  tick.position.set(-11 + t * 2.1 + 0.4 * Math.sin(t * 2), 0.12 + 0.1 * Math.abs(Math.sin(t * 3.3)), 2.3 + 0.3 * Math.sin(t * 0.8)); tick.rotation.set(t * 2.3, t * 1.1, t * 3.1);
+  weed(t); mote(t);
+  const d = lerp(19.4, 17.2, ease(p));
+  look(camera, [lerp(-3.2, -1.25, p), 2.25 + 0.2 * p, d], [lerp(-2.3, -1.2, p), 1.98, 0]);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>fee-drop</title>
+<!-- The tale-of-the-tape board, hung on chains under one hard light: two figure cards drop into its slots,
+     then and now, either side of a measuring strip. Camera arcs round the board as it sways. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, SANS, stageB, canvasTex, paper, distress, typeset, fitSize, label, bill, rig, haze, std, box, rod, brickWall } from "./_B-kit.js";
+
+const spec = { kicker: "Base · median transaction fee · The Block, citing Dune",
+  then: { fig: "$0.50", label: "March 13, 2024" }, now: { fig: "$0.0012", label: "after Dencun" },
+  note: "Starknet (ZK): an average swap fell from over $6.80 to $0.04" };
+
+const { scene, camera, composer } = stageB();
+const { spot } = rig(scene, { amb: 0.14, pos: [0, 9, 7], at: [0, 0, 0], power: 4.0, angle: 0.6, pen: 0.6 });
+const hang = new THREE.Group(); hang.position.set(0, 7, 0); scene.add(hang);
+let cardA, cardB, noteS, built = false;
+const BW = 10.3, BH = 4.5, CY = 0.12, CW = 4.3, CH = 2.45;
+
+function card(o, dark) {
+  return bill(CW, CH, (g, w, h) => {
+    paper(g, w, h, dark ? { base: P.orange, age: 0.45, seed: 12, folds: 0 } : { age: 0.5, seed: 14, folds: 0 });
+    g.strokeStyle = P.ink; g.lineWidth = 6; g.strokeRect(20, 20, w - 40, h - 40);
+    const size = fitSize(g, [o.fig], { maxW: w - 110, max: 290 });
+    typeset(g, o.fig, { x: 55, y: 60 + (290 - size) * 0.5, size, maxW: w - 110, align: "center", color: P.ink });
+    g.fillStyle = P.ink; g.fillRect(55, h - 128, w - 110, 5);
+    label(g, o.label, w / 2, h - 62, { size: 46, color: P.ink, align: "center", weight: "700" });
+    distress(g, w, h, dark ? P.orange : P.paper, 500, dark ? 3 : 4);
+    for (const x of [70, w - 70]) { g.fillStyle = "#0b0b0b"; g.beginPath(); g.arc(x, 62, 13, 0, 7); g.fill(); }
+  });
+}
+
+function build() {
+  brickWall(scene, { z: -6, seed: 6, tint: 0.6 });
+  const face = bill(BW, BH, (g, w, h) => {
+    paper(g, w, h, { base: "#1a1917", dark: true, age: 0.5, seed: 21, folds: 0 });
+    for (let y = 0; y < h; y += 150) { g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(0, y, w, 3); }       // boards
+    g.strokeStyle = P.paper; g.lineWidth = 4; g.strokeRect(26, 26, w - 52, h - 52);
+    label(g, spec.kicker, w / 2, 112, { size: 40, color: P.orange, align: "center" });
+    g.fillStyle = P.paper; g.fillRect(70, 140, w - 140, 3);
+    // the measuring strip between the two columns
+    const cx = w / 2; g.fillStyle = "#e9d9a6"; g.fillRect(cx - 34, 168, 68, 520);
+    for (let i = 0; i <= 52; i++) { g.fillStyle = i % 10 === 0 ? P.crimson : P.ink; g.fillRect(cx - 34, 172 + i * 9.9, i % 10 === 0 ? 68 : i % 5 === 0 ? 40 : 22, i % 10 === 0 ? 4 : 2); }
+    // slot rails
+    for (const sx of [-1, 1]) { const x0 = cx + sx * (0.5 * 200 + CW * 100) - CW * 100; g.strokeStyle = "rgba(245,243,238,0.22)"; g.lineWidth = 3; g.strokeRect(x0 - 8, 168, CW * 200 + 16, CH * 200 + 30); }
+  });
+  const board = box(BW + 0.3, BH + 0.3, 0.22, std("#141312", 0.8)); board.position.set(0, -7 + 0.05, -0.12); hang.add(board);
+  face.position.set(0, -7 + 0.05, 0.0); hang.add(face);
+  const chain = std("#3a3835", 0.4, 0.8);
+  for (const sx of [-1, 1]) { const c = rod(0.035, 6, chain, 8); c.position.set(sx * 4.3, -7 + 0.05 + BH / 2 + 3.1, -0.1); hang.add(c);
+    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 8, 20), chain); eye.position.set(sx * 4.3, -7 + 0.05 + BH / 2 + 0.2, -0.1); hang.add(eye); }
+  cardA = card(spec.then, false); cardB = card(spec.now, true);
+  hang.add(cardA, cardB);
+  noteS = bill(7.2, 0.52, (g, w, h) => {
+    paper(g, w, h, { age: 0.5, seed: 31, folds: 0 });
+    const size = fitSize(g, [spec.note], { font: SANS, weight: "700", maxW: w - 70, max: 44 });
+    typeset(g, spec.note, { x: 35, y: (h - size) / 2 + 2, size, font: SANS, weight: "700", maxW: w - 70, align: "center" });
+  });
+  const np = new THREE.Group(); np.position.set(0, -7 + 0.05 - BH / 2 + 0.92, 0.04); noteS.position.set(0, -0.26, 0); np.add(noteS); hang.add(np); noteS.userData.pv = np;
+  const shaft = haze(scene, 14, 5.5, 0.05); shaft.aim(new THREE.Vector3(0, 9, 7), new THREE.Vector3(0, -2, 0));
+}
+
+function drop(m, x, t0, t) {
+  const p = clamp((t - t0) / 0.75), e = easeOut(p);
+  const bounce = p < 1 ? 0.12 * Math.sin(p * Math.PI * 3) * (1 - p) : 0;
+  m.visible = t > t0;
+  m.position.set(x, -7 + 0.05 + CY - 0.02 + 6.5 * (1 - e) + bounce, 0.03);
+  m.rotation.z = (1 - e) * 0.05 * (x < 0 ? 1 : -1);
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  drop(cardA, -(0.5 + CW / 2), 0.45, t);
+  drop(cardB, 0.5 + CW / 2, 1.05, t);
+  const np = noteS.userData.pv, q = clamp((t - 1.75) / 0.7);
+  np.visible = t > 1.75; np.rotation.x = -1.4 * (1 - easeOut(q)) + 0.1 * Math.sin(q * Math.PI * 2) * (1 - q);
+  // the board hangs and sways; a knock when each card lands
+  const knock = (t0) => { const d = t - t0; return d > 0 ? Math.exp(-d * 1.6) * Math.sin(d * 5.5) : 0; };
+  hang.rotation.z = 0.01 * Math.sin(t * 1.05) + 0.012 * knock(1.1) - 0.012 * knock(1.7);
+  hang.rotation.x = 0.012 * Math.sin(t * 0.8 + 1) + 0.02 * knock(1.1) + 0.02 * knock(1.7);
+  hang.rotation.y = 0.035 * Math.sin(t * 0.55);
+  const a = -0.34 + 0.066 * t, R = 10.9;
+  camera.position.set(Math.sin(a) * R, 0.25 + 0.03 * t, Math.cos(a) * R);
+  camera.lookAt(0, 0.05, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

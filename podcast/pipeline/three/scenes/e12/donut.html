@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>donut</title>
+<!-- A recording meter: a round paper chart turning under a pen arm with two nibs. One nib inks the small middle,
+     the other the wide outside band, and the chart becomes the donut (areas 6 to 50). The sentence is printed line by
+     line on the recorder's enamel plate beside it. The camera rises slowly past the pen arm. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, rnd, ready, office, plate, canvas, board, enamel, glint, mesh, std, flat, screw, wrap, drawLines,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Line 8 · New service · Russell Cann, The Bitcoin Podcast #317, August 2020",
+  text: "“…there's a 6-megawatt Tier 3 center in the middle of the donut, And then the outside of a donut is another 50 megawatts of ASIC machines.”",
+  hot: ["middle of the donut,", "50 megawatts"] };
+
+const st = office({ lift: 150, key: 2.4 }), { scene, camera, composer } = st;
+const wall = board(70, 36, { tone: "#121615", seed: 31 }); wall.position.set(0, 0, -0.9); scene.add(wall);
+
+const CX = 5.35, CY = -0.45, RP = 3.05, RI = 0.95, RG = 1.1, RO = Math.sqrt(RI * RI * 50 / 6 + RG * RG), PEN = 0.62;   // pen angle, radians
+const bake = std("#131313", 0.4, 0.1), brass = std("#8a6a34", 0.35, 0.85);
+const R = new THREE.Group(); R.position.set(CX, CY, 0); scene.add(R);
+mesh(new THREE.CylinderGeometry(RP + 0.32, RP + 0.42, 0.8, 72, 1, true), std("#131313", 0.4, 0.1, { side: THREE.DoubleSide }), 0, 0, -0.3, R).rotation.x = Math.PI / 2;
+mesh(new THREE.TorusGeometry(RP + 0.26, 0.12, 14, 72), bake, 0, 0, 0.1, R);
+mesh(new THREE.CircleGeometry(RP + 0.3, 48), flat("#050606"), 0, 0, -0.5, R);
+// pen arm with its two nibs
+const arm = new THREE.Group(); arm.position.set(Math.cos(PEN) * (RP + 0.75), Math.sin(PEN) * (RP + 0.75), -0.05); arm.rotation.z = PEN + Math.PI; R.add(arm);
+mesh(new THREE.BoxGeometry(RP + 0.45, 0.07, 0.04), std("#b9bcb8", 0.3, 0.9), (RP + 0.45) / 2, 0, 0, arm);
+mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 20), brass, 0, 0, -0.1, arm).rotation.x = Math.PI / 2;
+const nibs = [[(RG + RO) / 2, ORANGE], [RI * 0.55, VERD]].map(([r, c]) => { const n = mesh(new THREE.ConeGeometry(0.09, 0.3, 12), flat(c), RP + 0.75 - r, 0, -0.14, arm); n.rotation.x = -Math.PI / 2; return n; });
+const gl = glint(1.4, 5.6, "#d8f3e6", 0.07); gl.position.z = 0.2; gl.rotation.z = -0.4; R.add(gl);
+
+const PW = 8.9, PH = 5.7, SC = 100, F = "700 60px InterTight", LH = 76;
+let chart = null, paper = null, text = null, tbg = null, lines = null, lastTheta = -1, lastText = -1;
+function build() {
+  const s = 150, n = Math.round(2 * RP * s), c = n / 2;
+  paper = canvas(n, n); const g = paper.g;
+  g.fillStyle = "#e2ddce"; g.beginPath(); g.arc(c, c, c - 1, 0, 7); g.fill();
+  g.strokeStyle = "rgba(60,110,95,0.5)";
+  for (let k = 1; k <= 12; k++) { g.lineWidth = k % 4 === 0 ? 2.5 : 1.2; g.beginPath(); g.arc(c, c, (k / 12.4) * c, 0, 7); g.stroke(); }
+  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; g.lineWidth = k % 6 === 0 ? 3 : 1.2; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.1, c + Math.sin(a) * c * 0.1); g.lineTo(c + Math.cos(a) * c * 0.99, c + Math.sin(a) * c * 0.99); g.stroke(); }
+  const v = g.createRadialGradient(c * 0.8, c * 0.7, c * 0.2, c, c, c); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.3)"); g.fillStyle = v; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+  chart = plate(2 * RP, 2 * RP, null, { res: s, transparent: true, gain: 0.98 });
+  chart.material.alphaTest = 0.5; chart.material.transparent = false; chart.material.depthWrite = true; chart.position.z = -0.4; R.add(chart);
+  mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 20), brass, 0, 0, -0.3, R).rotation.x = Math.PI / 2;
+  // the plate
+  tbg = canvas(PW * SC, PH * SC); enamel(tbg.g, tbg.w, tbg.h, { bg: "#0f1312" });
+  lines = wrap(tbg.g, S.text, PW * SC - 110, F, { hot: S.hot });
+  text = plate(PW, PH, null, { res: 150 }); text.position.set(-8.45 + PW / 2, -0.3, -0.75); scene.add(text);
+  const kick = plate(14.4, 0.56, (g2, w, h, s2) => {
+    g2.fillStyle = ORANGE; g2.font = `500 ${0.262 * s2}px JetBrainsMono`; g2.letterSpacing = `${0.014 * s2}px`; g2.textBaseline = "middle"; g2.textAlign = "left"; g2.fillText(S.kicker.toUpperCase(), 0.05 * s2, h / 2);
+  }, { res: 150, transparent: true });
+  kick.position.set(-8.45 + 7.2, 3.1, -0.8); scene.add(kick);
+}
+function drawChart(theta) {
+  const cv = chart.userData.cv, g = cv.g, c = cv.w / 2, s = cv.w / (2 * RP), th = Math.min(theta, Math.PI * 2);
+  g.clearRect(0, 0, cv.w, cv.h); g.drawImage(paper.c, 0, 0);
+  if (th > 0.001) {
+    g.fillStyle = "rgba(247,147,26,0.9)"; g.beginPath(); g.arc(c, c, RO * s, -(PEN + th), -PEN); g.arc(c, c, RG * s, -PEN, -(PEN + th), true); g.closePath(); g.fill();
+    g.fillStyle = "rgba(74,170,138,0.92)"; g.beginPath(); g.moveTo(c, c); g.arc(c, c, RI * s, -(PEN + th), -PEN); g.closePath(); g.fill();
+  }
+  g.strokeStyle = "rgba(40,60,52,0.22)";                                 // the printed grid shows through the ink
+  for (let k = 1; k <= 12; k++) { g.lineWidth = k % 4 === 0 ? 2.5 : 1.2; g.beginPath(); g.arc(c, c, (k / 12.4) * c, 0, 7); g.stroke(); }
+  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; g.lineWidth = k % 6 === 0 ? 3 : 1.2; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.1, c + Math.sin(a) * c * 0.1); g.lineTo(c + Math.cos(a) * c * 0.99, c + Math.sin(a) * c * 0.99); g.stroke(); }
+  g.fillStyle = "#2a2d2c"; g.beginPath(); g.arc(c, c, 0.12 * s, 0, 7); g.fill();
+  cv.tex.needsUpdate = true;
+}
+function drawText(t) {
+  const cv = text.userData.cv, g = cv.g, k = cv.w / tbg.w;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tbg.c, 0, 0, cv.w, cv.h); g.setTransform(k, 0, 0, k, 0, 0);
+  const y0 = (PH * SC - lines.length * LH) / 2 + 56;
+  lines.forEach((L, li) => {
+    const p = ease((t - 0.35 - li * 0.3) / 0.6); if (p <= 0) return;
+    g.save(); g.beginPath(); g.rect(55, y0 + li * LH - 62, (L.width + 10) * p, 84); g.clip();
+    drawLines(g, [L], 58, y0 + li * LH, LH, F);
+    g.restore();
+    if (p < 1) { g.fillStyle = VERD; g.fillRect(55 + (L.width + 10) * p, y0 + li * LH - 52, 4, 62); }       // the printing edge
+  });
+  cv.tex.needsUpdate = true;
+}
+const lamp = new THREE.PointLight("#ffe7c8", 40, 30, 2); scene.add(lamp);
+
+function renderAt(t) {
+  if (!chart) build();
+  const p = clamp((t - 0.3) / 3.5), theta = Math.PI * 2 * (1 - Math.pow(1 - p, 1.8)) * 1.0 + 0.11 * t;
+  const ink = Math.min(theta, Math.PI * 2);
+  if (ink !== lastTheta) { drawChart(ink); lastTheta = ink; }
+  chart.rotation.z = -theta;
+  const tt = Math.min(t, 3.2); if (tt !== lastText) { drawText(tt); lastText = tt; }
+  nibs.forEach((n, i) => { n.position.z = -0.14 + 0.012 * Math.sin(t * 7 + i * 2); });
+  arm.rotation.z = PEN + Math.PI + 0.004 * Math.sin(t * 5.3);
+  gl.position.x = -3 + ((t * 0.65 + 2.2) % 6); gl.material.opacity = 0.07 * clamp(1 - Math.abs(gl.position.x) / 2.6);
+  camera.position.set(0.1, -0.75 + 0.14 * t, 20.5 - 0.07 * t);
+  camera.lookAt(0.1, 0.0, 0);
+  lamp.position.set(CX - 3 + 2 * Math.sin(t * 0.5), 3, 5);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

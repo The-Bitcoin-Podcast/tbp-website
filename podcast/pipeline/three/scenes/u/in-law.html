@@ -1,0 +1,123 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Recognized in law</title>
+<!--
+  A heavy brass seal press over a charter on a dark desk. It slams down, a ring of dust kicks out, and when
+  it lifts an orange wax seal is left on the paper. The camera booms down from overhead to a three-quarter
+  view. The headline is stamped onto the frame, centred, at the moment of impact.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .ctr { position: absolute; left: 110px; right: 110px; text-align: center; opacity: 0; }
+  #k4 { top: 140px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+  #date { top: 180px; font: 500 24px JetBrainsMono; letter-spacing: .08em; color: #9b978d; }
+  #hl { top: 228px; font: 124px/1 TBPTwelve; color: #f5f3ee; text-shadow: 0 6px 30px rgba(0,0,0,.85); }
+  #sub { top: 372px; font: 600 38px InterTight; color: #d8d4ca; text-shadow: 0 2px 18px rgba(0,0,0,.85); }
+  #shade { background: radial-gradient(ellipse 1100px 380px at 50% 28%, rgba(15,15,15,.82), rgba(15,15,15,0)); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ctr" id="k4"></div>
+<div class="ctr" id="date"></div>
+<div class="ctr" id="hl"></div>
+<div class="ctr" id="sub"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, easeIn, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+import { $, shadows, std, grain, fog, wob, env, ring } from "./_a-kit.js";
+
+const spec = params({ kicker: "Claim four", date: "2018 → 2024", headline: "DAOs, recognized in law.", sub: "Vermont, Wyoming, and Utah's DAO Act." });
+const { renderer, scene, camera, composer } = makeStage({ fov: 36, shift: 0, bloom: [0.55, 0.5, 0.6] });
+shadows(renderer); env(renderer, scene, 0.15);
+fog(scene, 16, 40);
+dust(scene, 900, 16, 50);
+scene.add(new THREE.HemisphereLight("#ddd5c4", "#0f0f0f", 0.25));
+
+const mk = (g, m, x, y, z, p = scene) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+// desk
+mk(new THREE.BoxGeometry(40, 0.5, 30), std("#2a1f17", 0.7, 0.05, { map: grain(101, { base: [92, 70, 52], amp: 22, rep: 3 }) }), 0, -0.25, 0);
+// the charter: ruled paper, no writing
+function ruled() {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 680; const g = c.getContext("2d");
+  g.fillStyle = "#e9e3d5"; g.fillRect(0, 0, 512, 680);
+  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(90,70,40,${0.04 * rnd(i, 1)})`; g.fillRect(rnd(i, 2) * 512, rnd(i, 3) * 680, 3, 3); }
+  g.strokeStyle = "rgba(120,110,95,.35)"; g.lineWidth = 2; g.strokeRect(30, 30, 452, 620);
+  g.fillStyle = "rgba(60,55,48,.28)";
+  for (let r = 0; r < 18; r++) { const w = 300 + rnd(r, 4) * 100; g.fillRect(70, 90 + r * 22, w, 6); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const doc = mk(new THREE.BoxGeometry(4.2, 0.03, 5.6), std("#bdb7aa", 0.9, 0, { map: ruled() }), 0, 0.015, 0);
+doc.rotation.y = -0.08;
+const SEAL = new THREE.Vector3(0.9, 0.03, 1.5);
+// wax seal: a scalloped disc with an embossed ring
+const ws = new THREE.Shape();
+for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, r = 0.95 + 0.06 * Math.sin(a * 9) + 0.03 * Math.sin(a * 23); i ? ws.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ws.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+const waxM = std("#d9700f", 0.35, 0.1, { emissive: new THREE.Color("#f7931a"), emissiveIntensity: 0.15 });
+const wax = new THREE.Group(); wax.position.copy(SEAL); scene.add(wax);
+const disc = mk(new THREE.ExtrudeGeometry(ws, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 }), waxM, 0, 0, 0, wax);
+disc.rotation.x = -Math.PI / 2;
+const emb = mk(new THREE.TorusGeometry(0.62, 0.045, 8, 48), waxM, 0, 0.12, 0, wax); emb.rotation.x = Math.PI / 2;
+const emb2 = mk(new THREE.TorusGeometry(0.3, 0.04, 8, 32), waxM, 0, 0.12, 0, wax); emb2.rotation.x = Math.PI / 2;
+for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mk(new THREE.BoxGeometry(0.05, 0.05, 0.16), waxM, Math.cos(a) * 0.46, 0.12, Math.sin(a) * 0.46, wax).rotation.y = -a; }
+// the press
+const press = new THREE.Group(); scene.add(press);
+const brass = std("#a9844e", 0.3, 0.85);
+mk(new THREE.CylinderGeometry(1.0, 1.0, 0.5, 48), brass, 0, 0.25, 0, press);
+mk(new THREE.CylinderGeometry(0.62, 0.9, 0.35, 48), brass, 0, 0.67, 0, press);
+mk(new THREE.CylinderGeometry(0.3, 0.36, 1.6, 24), brass, 0, 1.6, 0, press);
+mk(new THREE.SphereGeometry(0.62, 32, 20), std("#2a1c12", 0.5, 0.1), 0, 2.75, 0, press);
+// impact dust ring
+const shock = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.15, 64), new THREE.MeshBasicMaterial({ color: "#e6dccb", transparent: true, opacity: 0, depthWrite: false }));
+shock.rotation.x = -Math.PI / 2; shock.position.copy(SEAL); shock.position.y += 0.04; scene.add(shock);
+
+const key = new THREE.SpotLight("#fff0da", 3.2, 0, 0.5, 0.6, 0); key.position.set(-5, 13, 6); key.target.position.copy(SEAL);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); scene.add(key, key.target);
+const warm = new THREE.PointLight("#f7931a", 0, 10, 1.5); warm.position.set(SEAL.x, 1.5, SEAL.z + 0.6); scene.add(warm);
+
+$("k4").textContent = spec.kicker; $("date").textContent = spec.date; $("hl").textContent = spec.headline; $("sub").textContent = spec.sub;
+const HIT = 1.0;
+
+function renderAt(t) {
+  // press: hover, slam, hold, lift away and hover
+  let y;
+  if (t < HIT - 0.32) y = 4.6 + 0.1 * Math.sin(t * 3);
+  else if (t < HIT) y = 4.6 - 4.57 * easeIn((t - HIT + 0.32) / 0.32);
+  else if (t < HIT + 0.35) y = 0.03;
+  else y = 0.03 + 2.6 * easeOut((t - HIT - 0.35) / 1.3) + 0.08 * Math.sin((t - HIT) * 1.6);
+  const aside = easeOut((t - HIT - 0.5) / 2.0);
+  press.position.set(SEAL.x + 3.4 * aside, y + 0.08, SEAL.z - 3.4 * aside);
+  press.rotation.y = 0.3 * t;
+  wax.visible = t >= HIT;
+  const sq = t >= HIT ? 1 + 0.25 * Math.exp(-(t - HIT) * 10) : 1;
+  wax.scale.set(sq, 1 / sq, sq);
+  const s = clamp((t - HIT) / 0.9);
+  shock.scale.setScalar(1 + 2.6 * easeOut(s)); shock.material.opacity = t < HIT ? 0 : 0.45 * (1 - s);
+  warm.intensity = 14 * ease((t - HIT) / 0.6) * (0.85 + 0.15 * Math.sin(t * 2.2));
+
+  // camera booms down from overhead to three-quarter
+  const b = ease(t / 8.5) * 0.8 + 0.2 * t / 8.5;
+  const kick = ring(t, HIT, 6, 6) * 0.12;
+  camera.position.set(0.6 + 2.6 * b + 0.05 * wob(t, 1), 17 - 8.5 * b + kick, 6 + 7 * b);
+  camera.lookAt(0.5, 0.3 * b + kick * 0.3, -2.7 + 0.6 * b);
+  composer.render();
+
+  show($("k4"), ease(t / 0.5), 0);
+  show($("date"), ease((t - 0.2) / 0.5), 0);
+  const hl = $("hl"), p = clamp((t - (HIT - 0.22)) / 0.22);
+  hl.style.opacity = p > 0 ? Math.min(1, p * 1.5) : 0;
+  const jit = t > HIT ? Math.exp(-(t - HIT) * 9) * 8 : 0;
+  hl.style.transform = `translate(${jit * (rnd(Math.floor(t * 60), 1) - 0.5)}px, ${jit * (rnd(Math.floor(t * 60), 2) - 0.5)}px) scale(${1 + 0.9 * (1 - easeIn(p))})`;
+  show($("sub"), ease((t - 1.7) / 0.6), 16);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>five-years</title>
+<!-- Seen from straight above: three colours of model pieces are pushed onto one territory, which then cracks in two. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #date { left: 120px; top: 128px; font: 58px TBPTwelveCut; color: #7fe3a0; opacity: 0; text-shadow: 0 2px 18px #000; }
+  .hl { left: 120px; font-size: 92px; line-height: 1; opacity: 0; }
+  #h1 { top: 214px; } #h2 { top: 316px; }
+  #sub { left: 120px; top: 452px; font: 700 42px InterTight; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 18px #000; }
+  #sub b { color: #f7931a; font-weight: 700; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="k">What one line became</div>
+<div class="abs" id="date">2015 → 2017</div>
+<div class="abs t12 hl" id="h1">Developers, miners and</div>
+<div class="abs t12 hl" id="h2">businesses at war.</div>
+<div class="abs" id="sub">And, in 2017, a network broken in two.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, topDown, army, blob, PIECE, HEX, mix, wipe, show } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 34, lamp: [5, 15, 1], shade: false, angle: 0.72, power: 1.15, mapSeed: 3 });
+const { scene, camera, composer } = R;
+const $ = (id) => document.getElementById(id);
+
+// the territory: a card cut-out, in two halves along a jagged line
+const CX = 5.6, CZ = 1.0, RAD = 4.0, N = 72, b = blob(11, N, 0.13);
+const P = (i) => { const th = i / N * Math.PI * 2; return [RAD * b[(i + N) % N] * Math.cos(th), RAD * b[(i + N) % N] * Math.sin(th)]; };
+const top = P(N / 4), bot = P(3 * N / 4), jag = [];
+for (let k = 1; k < 12; k++) { const p = k / 12; jag.push([mix(top[0], bot[0], p) + (rnd(k, 40) - 0.5) * 0.9, mix(top[1], bot[1], p)]); }
+function half(side) {
+  const s = new THREE.Shape(); const pts = [];
+  if (side > 0) { for (let i = -N / 4; i <= N / 4; i++) pts.push(P(i)); pts.push(...jag); }
+  else { for (let i = N / 4; i <= 3 * N / 4; i++) pts.push(P(i)); pts.push(...jag.slice().reverse()); }
+  pts.forEach((p, i) => s[i ? "lineTo" : "moveTo"](p[0], p[1]));
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, [new THREE.MeshStandardMaterial({ color: "#56544a", roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: "#cfc9b8", roughness: 0.9 })]);
+  m.castShadow = true; m.receiveShadow = true;
+  const g = new THREE.Group(); g.add(m); g.position.set(CX, 0.01, CZ); scene.add(g);
+  return g;
+}
+const halves = [half(1), half(-1)];
+// the break itself, glowing in the gap
+const crack = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([top, ...jag, bot].map((p) => new THREE.Vector3(p[0], 0, -p[1])), false, 'catmullrom', 0.05), 80, 0.05, 6),
+  new THREE.MeshBasicMaterial({ color: HEX.orange, transparent: true, opacity: 0 }));
+crack.position.set(CX, 0.03, CZ); scene.add(crack);
+
+// three camps of pieces
+const camps = [
+  { c: PIECE.paper, from: [0.2, -1], at: [-0.3, -1.9] },   // from the top
+  { c: PIECE.orange, from: [1, 0], at: [1.5, 0.9] },    // from the right
+  { c: PIECE.green, from: [-0.5, 1], at: [-1.7, 1.5] },    // from below
+].map((k, n) => ({ ...k, n, m: army(scene, 12, k.c) }));
+
+function renderAt(t) {
+  topDown(camera, 0.25 * Math.sin(t * 0.3), 20.5 + 0.22 * t, 0, -0.05 + 0.013 * t);
+  R.lamp.set(5 + 0.5 * Math.sin(t * 0.8), 1, 5.4 + 0.3 * Math.sin(t * 0.8), 1, ease(t / 0.7));
+  const sp = ease((t - 1.6) / 1.0), off = 0.55 * sp + 0.03 * Math.max(0, t - 2.6);
+  halves[0].position.x = CX + off; halves[0].rotation.y = -0.035 * sp - 0.002 * Math.max(0, t - 2.6);
+  halves[1].position.x = CX - off; halves[1].rotation.y = 0.03 * sp + 0.002 * Math.max(0, t - 2.6);
+  crack.material.opacity = sp * (0.75 + 0.25 * Math.sin(t * 5));
+  for (const k of camps) {
+    for (let i = 0; i < 12; i++) {
+      const a = easeOut((t - 0.15 - k.n * 0.2 - i * 0.04) / 1.0);
+      const row = i % 4, col = Math.floor(i / 4);
+      const side = k.from[1] === 0;
+      let x = k.at[0] + (side ? col * 0.72 : (row - 1.5) * 0.72) + (rnd(i, k.n + 60) - 0.5) * 0.25;
+      let z = k.at[1] + (side ? (row - 1.5) * 0.72 : col * 0.72 * k.from[1]) + (rnd(i, k.n + 70) - 0.5) * 0.25;
+      // clash: jostle toward the middle and back
+      const j = a * 0.12 * Math.sin(t * 2.4 + i * 1.7 + k.n);
+      x += -k.from[0] * j + k.from[0] * 16 * (1 - a); z += -k.from[1] * j + k.from[1] * 16 * (1 - a);
+      // which half it stands on
+      const jx = jag[clamp(Math.round((0.5 - z / (2 * RAD)) * 12) - 1, 0, 10)][0];
+      x += (x > jx ? 1 : -1) * off;
+      k.m.put(i, CX + x, CZ + z, { y: 0.11, ry: i });
+    }
+    k.m.done();
+  }
+  R.update(t); composer.render();
+  show($("k"), ease(t / 0.5), 0);
+  wipe($("date"), ease((t - 0.2) / 0.5));
+  wipe($("h1"), ease((t - 0.5) / 0.7));
+  wipe($("h2"), ease((t - 1.0) / 0.7));
+  wipe($("sub"), ease((t - 1.8) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

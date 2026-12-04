@@ -1,0 +1,872 @@
+[
+ {
+  "id": "notice",
+  "section": "Notice of Death",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Deaths",
+   "date": "June 18, 2019 – January 31, 2022",
+   "headline": "LIBRA, a currency proposed by Facebook. Aged two years, seven months.",
+   "sub": "28 founding members. A launch planned for 2020. No coin ever issued to the public."
+  },
+  "line": "It was announced with 28 founding members and a launch planned for the first half of 2020. It never issued a coin to the public. By the end it had changed its name, its country and its design, and it was sold for parts."
+ },
+ {
+  "id": "cause-line",
+  "section": "Notice of Death",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Cause of death, as given by the Diem Association · January 31, 2022",
+   "text": "It nevertheless became clear from our dialogue with federal regulators that the project could not move ahead.",
+   "hot": [
+    "could",
+    "not",
+    "move",
+    "ahead."
+   ],
+   "mark": true
+  },
+  "line": "The cause of death, in its own association's words: after talks with federal regulators, it became clear that the project could not move ahead."
+ },
+ {
+  "id": "brand-line",
+  "section": "Notice of Death",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The Bitcoin Podcast archive",
+   "date": "Episode 15",
+   "headline": "TBP's: Then to Now",
+   "sub": "Libra Died, Stablecoins Won"
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. Today's edition comes in two parts."
+ },
+ {
+  "id": "two-parts",
+  "section": "Notice of Death",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "In two parts",
+   "date": "2019 → 2026",
+   "headline": "I. The obituary.  II. The reading of the will.",
+   "sub": "Libra asked for five things. Each has gone to somebody. Mostly, to somebody else."
+  },
+  "line": "First the obituary, set down the way a newspaper of record would: born, lived, died, survived by. Then the reading of the will. Libra asked for five things in 2019. Each has since gone to somebody. Mostly, to somebody else."
+ },
+ {
+  "id": "basket",
+  "section": "Born June 18, 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Libra white paper · June 2019",
+   "text": "One Libra will not always be able to convert into the same amount of a given local currency.",
+   "hot": [
+    "not",
+    "always"
+   ],
+   "mark": true
+  },
+  "line": "And the coin would not be a dollar. It would be backed by a basket of bank deposits and short-term government securities in several currencies. One Libra would not always convert into the same amount of any of them."
+ },
+ {
+  "id": "founders-28",
+  "section": "Born June 18, 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Named in the white paper · June 18, 2019",
+   "value": 28,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "founding members",
+   "note": "Visa · Mastercard · PayPal · Stripe · eBay · Uber · Spotify · Vodafone · Coinbase. Target by launch: about 100",
+   "seed": 15
+  },
+  "line": "The family was large. The paper named 28 founding members, among them Visa, Mastercard, PayPal, Stripe, eBay, Uber, Spotify, Vodafone and Coinbase. It hoped for about 100 by launch."
+ },
+ {
+  "id": "mint-cap",
+  "section": "Born June 18, 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "libra_coin.mvir, line 8 · June 18, 2019",
+   "text": "A resource that grants access to LibraCoin.mint. Only the Association account has one.",
+   "hot": [
+    "Only",
+    "Association"
+   ],
+   "mark": false
+  },
+  "line": "Below it sits the right to mint. The comment in the file says only the association's account has one. A seat in that association required an investment of at least 10 million dollars. Our hosts noticed who was handing out the seats:"
+ },
+ {
+  "id": "open-promise",
+  "section": "Born June 18, 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Libra white paper · June 2019",
+   "text": "Our ambition is for the Libra network to become permissionless.",
+   "hot": [
+    "permissionless."
+   ],
+   "mark": true
+  },
+  "line": "The paper had an answer to that. Libra would begin as a closed club, it said, and start opening its validator seats to anyone within five years of launch. That promise comes up again at the very end.  ---"
+ },
+ {
+  "id": "too-big",
+  "section": "A Difficult Infancy",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Waters, Maloney, Clay, Green and Lynch to Facebook · July 2, 2019",
+   "text": "Failure to cease implementation before we can do so, risks a new Swiss-based financial system that is too big to fail.",
+   "hot": [
+    "too",
+    "big",
+    "to",
+    "fail."
+   ],
+   "mark": true
+  },
+  "line": "On July 2nd she and four colleagues requested an immediate moratorium in writing. Their phrase for the risk was \"a new Swiss-based financial system that is too big to fail.\""
+ },
+ {
+  "id": "andreas-264",
+  "section": "A Difficult Infancy",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "From the archive",
+   "date": "July 8, 2019 · The Bitcoin Podcast #264",
+   "headline": "Andreas M. Antonopoulos, on Libra",
+   "sub": "Published eight days before the first hearing"
+  },
+  "line": "That week the author Andreas Antonopoulos was a guest on our show for the fifth time. The episode was published on July 8th, before any hearing had been held. He acted out a briefing in a senator's office, and then he made a forecast:"
+ },
+ {
+  "id": "seven-leave",
+  "section": "A Difficult Infancy",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "October 4 – 14, 2019",
+   "date": "28 named · 21 signed",
+   "headline": "PayPal. Visa. Mastercard. Stripe. eBay. Mercado Pago. Booking Holdings.",
+   "sub": "Seven founding members gone in eleven days. The other 21 signed the charter in Geneva."
+  },
+  "line": "Three days later Visa, Mastercard, Stripe, eBay and Mercado Pago were gone. Booking Holdings followed on the 14th. That week in Geneva the charter was signed. Of the 28 founders named in June, 21 put their names to it."
+ },
+ {
+  "id": "zuck-pledge",
+  "section": "A Difficult Infancy",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Mark Zuckerberg, prepared testimony · October 23, 2019",
+   "text": "Facebook will not be part of launching the Libra payments system anywhere in the world until US regulators approve.",
+   "hot": [
+    "until",
+    "US",
+    "regulators",
+    "approve."
+   ],
+   "mark": true
+  },
+  "line": "His prepared testimony carried a pledge: \"Facebook will not be part of launching the Libra payments system anywhere in the world until US regulators approve.\" That approval was never given."
+ },
+ {
+  "id": "hio-openlibra",
+  "section": "A Difficult Infancy",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "From the archive · Hashing It Out",
+   "date": "Recorded December 2019",
+   "headline": "OpenLibra: Lucas Geiger and Zaki Manian",
+   "sub": "A plan to run Libra's code without Facebook"
+  },
+  "line": "That winter, the network's engineering show, Hashing It Out, invited on two people from a project named OpenLibra. They planned to copy Libra's code and run it without Facebook. One of the hosts thought the original was already finished:"
+ },
+ {
+  "id": "full-reserve",
+  "section": "A Difficult Infancy",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "How a guest described Libra · Hashing It Out, December 2019",
+   "text": "A full reserve bank. It takes deposits and lends nothing out.",
+   "hot": [
+    "full",
+    "reserve",
+    "bank."
+   ],
+   "mark": false
+  },
+  "line": "The guests did not agree. One of them had just described Libra as a full-reserve bank, one that takes deposits and lends nothing out. He put a size on it:"
+ },
+ {
+  "id": "two-readings",
+  "section": "A Difficult Infancy",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Two forecasts, one hour of tape · December 2019",
+   "then": {
+    "value": 0,
+    "prefix": "",
+    "suffix": "",
+    "label": "the host: dead as soon as it was announced"
+   },
+   "now": {
+    "value": 1,
+    "prefix": "$",
+    "suffix": " trillion",
+    "label": "the guest: easily, and nothing to stop it"
+   },
+   "scale": "linear",
+   "note": "The record took two more years to choose."
+  },
+  "line": "Two readings, from one hour of tape. Dead on arrival, or too large for any government to stop. The record took two more years to choose between them.  ---"
+ },
+ {
+  "id": "forgoing",
+  "section": "A Change of Name",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Libra white paper v2.0 · April 2020 · the third of four changes",
+   "text": "Forgoing the future transition to a permissionless system.",
+   "hot": [
+    "Forgoing"
+   ],
+   "mark": true
+  },
+  "line": "And the promise to open up was withdrawn. The heading in the paper reads: \"Forgoing the future transition to a permissionless system.\" In May the wallet company, Calibra, was renamed Novi."
+ },
+ {
+  "id": "diem-us",
+  "section": "A Change of Name",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Diem Association press release",
+   "date": "May 12, 2021",
+   "headline": "From Geneva to the United States",
+   "sub": "Swiss licence application withdrawn. Silvergate Bank of California to issue the Diem dollar."
+  },
+  "line": "On May 12th, 2021, it changed countries. Diem withdrew its application for a Swiss payment licence and moved its operations to the United States. A California bank named Silvergate would issue its coin, the Diem dollar."
+ },
+ {
+  "id": "novi-pilot",
+  "section": "A Change of Name",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The Novi wallet opens",
+   "date": "October 19, 2021",
+   "headline": "A pilot in the United States and Guatemala. Without Diem.",
+   "sub": "The coin inside was the Pax Dollar, issued by Paxos."
+  },
+  "line": "That October the Novi wallet finally opened, as a small pilot in the United States and Guatemala. It did not carry Diem. It carried the Pax Dollar, a coin issued by another company, Paxos.  ---"
+ },
+ {
+  "id": "cause-one",
+  "section": "Died January 31, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Cause of death, first account · Stuart Levey, Diem · January 31, 2022",
+   "text": "A senior regulator informed us that Diem was the best-designed stablecoin project the US Government had seen ... it nevertheless became clear from our dialogue with federal regulators that the project could not move ahead.",
+   "hot": [
+    "best-designed",
+    "could",
+    "not",
+    "move",
+    "ahead."
+   ],
+   "mark": true
+  },
+  "line": "On the cause, the record holds two accounts. The first is the association's. Its chief executive, Stuart Levey, wrote that a senior regulator had called Diem the best-designed stablecoin project the government had seen. And yet, he wrote, \"it nevertheless became clear from our dialogue with federal regulators that the project could not move ahead.\""
+ },
+ {
+  "id": "cause-two",
+  "section": "Died January 31, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Cause of death, second account · David Marcus · November 30, 2024",
+   "text": "100% a political kill",
+   "hot": [
+    "political",
+    "kill"
+   ],
+   "mark": true
+  },
+  "line": "The second account came from David Marcus, in November 2024. He wrote that the project had been \"100% a political kill,\" carried out through pressure on the banks involved. That is one participant's telling, published almost three years on."
+ },
+ {
+  "id": "no-law",
+  "section": "Died January 31, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Absent from both accounts",
+   "date": "2019 – 2022",
+   "headline": "No law passed. No court ruling. No published refusal.",
+   "sub": "Sale price: $182 million. $50 million in cash and 1,221,217 Silvergate shares."
+  },
+  "line": "Note what is absent from both. No law was passed to stop Libra. No court ruled against it. No regulator published a refusal."
+ },
+ {
+  "id": "silvergate-end",
+  "section": "Died January 31, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The buyer",
+   "date": "January 2023 → March 8, 2023",
+   "headline": "Silvergate writes off $196 million. Then winds down its bank.",
+   "sub": "Novi, the wallet, had closed on September 1, 2022."
+  },
+  "line": "The buyer did not outlive it by long. In January 2023 Silvergate reported a charge of 196 million dollars against the technology it had bought. On March 8th, 2023, it announced that it would wind down its bank. Novi, the wallet, had already closed, on September 1st, 2022."
+ },
+ {
+  "id": "survived-by",
+  "section": "Died January 31, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Survived by",
+   "date": "",
+   "headline": "A parent. 21 charter members. A programming language.",
+   "sub": "It left no coin. It left a list of things it had asked for."
+  },
+  "line": "Libra is survived by its parent, Meta; by the 21 members who signed its charter; and by a programming language. It left no coin. It left a list of things it had asked for.  ---"
+ },
+ {
+  "id": "will-opens",
+  "section": "The Will: First Bequest, the Dollar Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The reading of the will",
+   "date": "No such document exists",
+   "headline": "The estate of Libra, as the public record distributes it",
+   "sub": "The first white paper, read as a list of requests. Five items, in order."
+  },
+  "line": "We come to the will. For the avoidance of doubt, no such document exists. Libra left code, two white papers and some press releases. But read the first white paper as a list of requests, and the public record shows where each one went. I shall take them in order."
+ },
+ {
+  "id": "bequest-1",
+  "section": "The Will: First Bequest, the Dollar Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "First bequest",
+   "date": "To Tether and to Circle",
+   "headline": "A digital coin, backed in full by reserves, used across the world",
+   "sub": ""
+  },
+  "line": "First. A digital coin, backed in full by reserves, used across the world."
+ },
+ {
+  "id": "then-two",
+  "section": "The Will: First Bequest, the Dollar Token",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "In circulation, the week Libra was announced",
+   "then": {
+    "value": 3.5,
+    "prefix": "$",
+    "suffix": "B",
+    "label": "Tether · June 16, 2019"
+   },
+   "now": {
+    "value": 0.34,
+    "prefix": "$",
+    "suffix": "B",
+    "label": "USDC · June 18, 2019"
+   },
+   "scale": "linear",
+   "note": "USDC: issued by Circle with Coinbase, a Libra founding member"
+  },
+  "line": "On the weekend before Libra was announced, the largest such coin, Tether, had about 3.5 billion dollars in circulation. USDC, issued by Circle together with Coinbase, itself a Libra founder, had about a third of one billion."
+ },
+ {
+  "id": "funeral-day",
+  "section": "The Will: First Bequest, the Dollar Token",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "All stablecoins on the day Diem was sold · January 31, 2022",
+   "value": 174,
+   "prefix": "$",
+   "suffix": "B",
+   "decimals": 0,
+   "label": "already in circulation",
+   "note": "None of it was Libra's. Today: $284 billion.",
+   "seed": 4
+  },
+  "line": "The growth had not waited for the funeral. On the day Diem was sold, the market Libra had meant to lead already held about 174 billion dollars. None of it was Libra's."
+ },
+ {
+  "id": "trillion-test",
+  "section": "The Will: First Bequest, the Dollar Token",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "The forecast, tested",
+   "then": {
+    "value": 1000,
+    "prefix": "$",
+    "suffix": "B",
+    "label": "2019 forecast: Libra alone, “very easily”"
+   },
+   "now": {
+    "value": 284,
+    "prefix": "$",
+    "suffix": "B",
+    "label": "Nov 2026: every stablecoin in existence"
+   },
+   "scale": "linear",
+   "note": "A little over a quarter of it. Libra's share: nothing."
+  },
+  "line": "Test the forecast from 2019 against that. A trillion dollars, easily, was the guest's figure for Libra alone. Seven years later, every stablecoin in existence adds up to a little over a quarter of it.  ---"
+ },
+ {
+  "id": "bequest-2",
+  "section": "Second Bequest: The Payments Company",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Second bequest",
+   "date": "To PayPal",
+   "headline": "A payments company putting its own name on a coin",
+   "sub": "Andreas M. Antonopoulos, July 2019: “PayPal with a shinier interface”"
+  },
+  "line": "Second. A payments company with hundreds of millions of customers, putting its own name on a coin. In July 2019 Andreas Antonopoulos told our hosts what Libra would amount to in the developed world:"
+ },
+ {
+  "id": "pyusd-supply",
+  "section": "Second Bequest: The Payments Company",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "PayPal USD in circulation · as we record",
+   "value": 2.3,
+   "prefix": "$",
+   "suffix": "B",
+   "decimals": 1,
+   "label": "the ninth-largest stablecoin",
+   "note": "Issued by Paxos. PayPal left Libra on October 4, 2019.",
+   "seed": 9
+  },
+  "line": "As we record there are about 2.3 billion dollars of it, which makes it the ninth-largest stablecoin."
+ },
+ {
+  "id": "freeze-44",
+  "section": "Second Bequest: The Payments Company",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Frozen by the issuer, by its own count · Tether, April 2026",
+   "value": 4.4,
+   "prefix": "$",
+   "suffix": "B",
+   "decimals": 1,
+   "label": "of its own coin, frozen with authorities",
+   "note": "“They're still going to freeze accounts” · Antonopoulos, 2019",
+   "seed": 6
+  },
+  "line": "The freezing arrived as described, though not at PayPal alone. Tether says it has frozen more than 4.4 billion dollars of its own coin in cooperation with authorities."
+ },
+ {
+  "id": "stripe-bridge",
+  "section": "Second Bequest: The Payments Company",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Stripe left Libra on October 11, 2019",
+   "date": "Deal completed February 2025",
+   "headline": "Stripe buys the stablecoin company Bridge for $1.1 billion",
+   "sub": "The members who left waited, then did it under their own names."
+  },
+  "line": "Stripe, which left Libra a week after PayPal, bought a stablecoin company named Bridge for 1.1 billion dollars. That deal closed in February 2025. The members who left did not abandon the idea. They waited, and then did it under their own names.  ---"
+ },
+ {
+  "id": "bequest-3",
+  "section": "Third Bequest: The Law",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Third bequest",
+   "date": "To those who waited",
+   "headline": "A law saying who may issue a dollar coin",
+   "sub": "The Bitcoin Podcast Roundtable #369 · September 27, 2021"
+  },
+  "line": "Third. A law. In 2019 no federal statute in the United States said who may issue a dollar coin, and Libra was told to wait until Congress had acted. In September 2021, with Diem still alive, one of our hosts made a call on the timing:"
+ },
+ {
+  "id": "genius-reserves",
+  "section": "Third Bequest: The Law",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "GENIUS Act, section 4(a)(1)(A)",
+   "text": "maintain identifiable reserves backing the outstanding payment stablecoins ... on an at least 1 to 1 basis",
+   "hot": [
+    "1",
+    "to",
+    "1"
+   ],
+   "mark": true
+  },
+  "line": "It requires an issuer to hold reserves of at least one to one, in assets such as cash, bank deposits and short-dated Treasuries. That is Libra's reserve, without the basket."
+ },
+ {
+  "id": "genius-interest",
+  "section": "Third Bequest: The Law",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "No interest for holders: the white paper, then the statute",
+   "then": {
+    "value": 2019,
+    "prefix": "",
+    "suffix": "",
+    "label": "Libra: “Users of Libra do not receive a return from the reserve.”"
+   },
+   "now": {
+    "value": 2025,
+    "prefix": "",
+    "suffix": "",
+    "label": "GENIUS Act § 4(a)(11): no issuer “shall pay the holder ... any form of interest or yield”"
+   },
+   "scale": "linear",
+   "note": "The two texts, side by side. The years are labels, not quantities."
+  },
+  "line": "It forbids issuers to pay holders interest. Libra's white paper had said the same in 2019: users \"do not receive a return from the reserve.\""
+ },
+ {
+  "id": "genius-s12",
+  "section": "Third Bequest: The Law",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "GENIUS Act, section 4(a)(12) · Non-financial services public companies",
+   "text": "A public company that is not predominantly engaged in 1 or more financial activities ... may not issue a payment stablecoin unless the public company obtains a unanimous vote of the Stablecoin Certification Review Committee",
+   "hot": [
+    "may",
+    "not",
+    "issue",
+    "unanimous"
+   ],
+   "mark": true
+  },
+  "line": "And one paragraph is drawn for a company of Facebook's shape. A public company that is not mainly a financial business may not issue a payment stablecoin without the unanimous vote of a federal committee. In 2019 that idea was a draft bill pinned to Mark Zuckerberg's hearing."
+ },
+ {
+  "id": "mica",
+  "section": "Third Bequest: The Law",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "European Union · Regulation (EU) 2023/1114",
+   "date": "In force for stablecoin issuers since June 30, 2024",
+   "headline": "MiCA: the Markets in Crypto-Assets Regulation",
+   "sub": "A year ahead of the United States"
+  },
+  "line": "The European Union moved sooner. Its Markets in Crypto-Assets Regulation, known as MiCA, has applied to stablecoin issuers since June 30th, 2024."
+ },
+ {
+  "id": "rewrite-test",
+  "section": "Third Bequest: The Law",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The forecast, tested · Hashing It Out, December 2019",
+   "text": "The US would probably have to rewrite a lot of its banking regulations to be able to stop Libra.",
+   "hot": [
+    "rewrite",
+    "stop"
+   ],
+   "mark": true
+  },
+  "line": "Test the forecast. One of the OpenLibra guests said the United States would have to rewrite its banking rules to stop Libra. It stopped Libra without rewriting anything. Then it rewrote them, for the heirs.  ---"
+ },
+ {
+  "id": "bequest-4",
+  "section": "Fourth Bequest: The Tools",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Fourth bequest",
+   "date": "To the staff",
+   "headline": "The technology: a blockchain, and a language called Move",
+   "sub": "The network was sold and written off. The language was open source."
+  },
+  "line": "Fourth. The technology. The payment network was sold with the estate and then written off. The language was not. Move was open source, and its authors took it with them."
+ },
+ {
+  "id": "aptos",
+  "section": "Fourth Bequest: The Tools",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Two chains built by former Libra staff",
+   "date": "October 17, 2022 · May 3, 2023",
+   "headline": "Aptos. Then Sui.",
+   "sub": "Aptos: Mo Shaikh and Avery Ching. Sui: Mysten Labs, with Move's creator, Sam Blackshear."
+  },
+  "line": "Two former Diem staff, Mo Shaikh and Avery Ching, founded Aptos. Its network went live on October 17th, 2022. Five colleagues from Novi founded Mysten Labs, among them Sam Blackshear, who created Move. Their network, Sui, went live on May 3rd, 2023."
+ },
+ {
+  "id": "move-supply",
+  "section": "Fourth Bequest: The Tools",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Stablecoins on Aptos and Sui together · as we record",
+   "value": 1.6,
+   "prefix": "$",
+   "suffix": "B",
+   "decimals": 1,
+   "label": "a little over half of one percent of the market",
+   "note": "Aptos $0.98B · Sui $0.64B · of $283.8B",
+   "seed": 12
+  },
+  "line": "As we record, about 1.6 billion dollars of stablecoins sit on the two chains together, a little over half of one percent of the market."
+ },
+ {
+  "id": "defacto-test",
+  "section": "Fourth Bequest: The Tools",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Rank among all chains by value locked · as we record",
+   "then": {
+    "value": 18,
+    "prefix": "#",
+    "suffix": "",
+    "label": "Sui"
+   },
+   "now": {
+    "value": 37,
+    "prefix": "#",
+    "suffix": "",
+    "label": "Aptos"
+   },
+   "scale": "linear",
+   "note": "2019 forecast: Libra, if launched, “the de facto smart contract platform”. It never launched."
+  },
+  "line": "A guest in 2019 expected that Libra, if it launched, would become the default platform for smart contracts, on Facebook's reach alone. The condition was never met. Its descendants launched without that reach, and rank 18th and 37th among chains by value locked.   ---"
+ },
+ {
+  "id": "bequest-5",
+  "section": "Fifth Bequest: The Wallet",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Fifth bequest",
+   "date": "To the parent, on a condition",
+   "headline": "A wallet inside the largest messaging apps in the world",
+   "sub": "Novi closed on September 1, 2022."
+  },
+  "line": "Fifth, and last of the named items. A wallet inside the largest messaging apps in the world. Novi, as recorded, is closed. For this item the will names the parent, and attaches a condition. One of the OpenLibra guests had stated it in 2019:"
+ },
+ {
+  "id": "meta-partners",
+  "section": "Fifth Bequest: The Wallet",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Meta's creator payouts · April 29, 2026",
+   "date": "Colombia and the Philippines",
+   "headline": "The coin: Circle's USDC. The payments: Stripe. The wallet: someone else's.",
+   "sub": "Meta, to Fortune: “exploring how stablecoins could become part of our suite of options”"
+  },
+  "line": "The coin is USDC, issued by Circle. The payouts are handled with Stripe. The money arrives in a wallet the creator already holds, from some other company. Meta told Fortune it is \"exploring how stablecoins could become part of our suite of options.\""
+ },
+ {
+  "id": "partner-test",
+  "section": "Fifth Bequest: The Wallet",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The forecast, tested · Hashing It Out, December 2019",
+   "text": "facebook may just partner with the whoever succeeds",
+   "hot": [
+    "partner"
+   ],
+   "mark": true
+  },
+  "line": "So the parent inherited the right to use a digital dollar. It did not inherit the right to issue one.  ---"
+ },
+ {
+  "id": "residue-basket",
+  "section": "The Residue: Left to Nobody",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The residue · left to nobody",
+   "date": "One of three",
+   "headline": "The basket: a coin that answered to no single government",
+   "sub": "Nobody issues it."
+  },
+  "line": "That leaves the residue: the parts of the estate that no heir has claimed. There are three. One. The basket. Libra's first coin answered to no single government."
+ },
+ {
+  "id": "res-open",
+  "section": "The Residue: Left to Nobody",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The residue · left to nobody",
+   "date": "Two of three",
+   "headline": "The open door: validator seats for anyone",
+   "sub": "Withdrawn by Libra in April 2020. Never offered by the coins that won."
+  },
+  "line": "Two. The promise to open the doors. Libra withdrew it in 2020, and the coins that won never made it. In 2019 a host of ours called 28 companies a cartel. Tether and Circle each decide alone what is minted and what is frozen."
+ },
+ {
+  "id": "res-unbanked",
+  "section": "The Residue: Left to Nobody",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The residue · left to nobody",
+   "date": "Three of three",
+   "headline": "The people named on the first page",
+   "sub": "Antonopoulos, 2019: it would be banned wherever it threatened control of money. Never tested."
+  },
+  "line": "Three. The people named on the first page. In 2019 Andreas Antonopoulos doubted they would ever be allowed to hold Libra. Governments, he said, would ban it wherever it threatened their control of money. That was never tested, because Libra never reached one of them."
+ },
+ {
+  "id": "findex",
+  "section": "The Residue: Left to Nobody",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Adults with no account · World Bank Global Findex",
+   "then": {
+    "value": 1.7,
+    "prefix": "",
+    "suffix": " billion",
+    "label": "2017 survey, cited by Libra"
+   },
+   "now": {
+    "value": 1.3,
+    "prefix": "",
+    "suffix": " billion",
+    "label": "2025 report"
+   },
+   "scale": "linear",
+   "note": "None of them was ever reached by Libra."
+  },
+  "line": "The World Bank's count of adults with no account has since fallen from 1.7 billion to 1.3 billion. Its latest report puts the mobile phone at the centre of that change."
+ },
+ {
+  "id": "estate-settled",
+  "section": "The Residue: Left to Nobody",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The estate, settled",
+   "date": "November 2026",
+   "headline": "The product: to its rivals. The law: to those who waited. The language: to the staff.",
+   "sub": "The parent: permission to use what it had tried to own."
+  },
+  "line": "So the estate is settled as follows. The product went to Libra's rivals. The law went to those who waited. The language went to the staff. The parent received permission to use what it had tried to own."
+ },
+ {
+  "id": "to-nobody",
+  "section": "The Residue: Left to Nobody",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The last line of the will",
+   "text": "One currency, standing above every country: left to nobody.",
+   "hot": [
+    "left",
+    "to",
+    "nobody."
+   ],
+   "mark": false
+  },
+  "line": "And the idea that began it, one currency standing above every country, was left to nobody. None of this is investment advice. A coin that holds its peg is still a claim on whoever issued it. The notes under this video carry a source for every date and figure, and the four archive recordings they were checked against."
+ },
+ {
+  "id": "next-time",
+  "section": "The Residue: Left to Nobody",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Next on Then / Now",
+   "date": "Episode 16",
+   "headline": "Proof of Work vs. Proof of Stake: The Debate Revisited",
+   "sub": ""
+  },
+  "line": "The next edition of Then to Now reopens an argument our hosts carried on for years: \"Proof of Work versus Proof of Stake: The Debate Revisited.\""
+ }
+]

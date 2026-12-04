@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 12 · summary of charges · the line gantry</title>
+<!-- The portal gantry where the line leaves the yard. Plates hung from its beam on insulator strings flip down one by one:
+     three small ones for the multipliers, the big one for the suppliers. The camera walks in under the line. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, yard, fat, sign, text, fit, sheet, lamp, pool, catenary, pylon, lerp } from "./_D-kit.js";
+await fonts();
+
+const spec = { kicker: "Summary of charges · July 16, 2017 – November 29, 2026", date: "Usage ×166 · Power ×11 · Pay per block ÷4",
+  headline: "Three suppliers find 62% of the blocks", sub: "Address changed once" };
+const items = spec.date.split(" · ").map((s) => { const i = s.lastIndexOf(" "); return [s.slice(0, i), s.slice(i + 1)]; });
+const st = yard({ fov: 36, fog: [90, 460] });
+const { scene, camera, composer } = st;
+
+// the gantry: two lattice legs and a lattice beam
+const GX = 16.5, BY0 = 15.4, BY1 = 17.1, P = [], L = (a, b, c, d, e, f) => P.push(a, b, c, d, e, f);
+for (const sx of [-1, 1]) for (const dz of [-0.8, 0.8]) for (const dx of [-0.8, 0.8]) L(sx * GX + dx * 1.5, 0, dz * 1.4, sx * GX + dx, BY1, dz);
+for (const sx of [-1, 1]) for (let k = 0; k < 9; k++) {
+  const y0 = k * BY1 / 9, y1 = (k + 1) * BY1 / 9, w0 = 0.8 + 0.4 * (1 - k / 9) * 1.75, w1 = 0.8 + 0.4 * (1 - (k + 1) / 9) * 1.75;
+  for (const dz of [-1, 1]) { L(sx * GX - w0, y0, dz * 1.1, sx * GX + w1, y1, dz * 0.95); L(sx * GX + w0, y0, dz * 1.1, sx * GX - w1, y1, dz * 0.95); L(sx * GX - w1, y1, dz * 0.95, sx * GX + w1, y1, dz * 0.95); }
+}
+for (const dz of [-0.8, 0.8]) { L(-GX - 2, BY0, dz, GX + 2, BY0, dz); L(-GX - 2, BY1, dz, GX + 2, BY1, dz);
+  for (let x = -GX - 2; x < GX + 2 - 0.1; x += 1.85) { L(x, BY0, dz, x + 0.925, BY1, dz); L(x + 0.925, BY1, dz, x + 1.85, BY0, dz); } }
+for (let x = -GX - 2; x <= GX + 2.01; x += 1.85) { L(x, BY0, -0.8, x, BY0, 0.8); L(x, BY1, -0.8, x, BY1, 0.8); }
+scene.add(fat(P, K.verd, 1.9));
+
+// kicker on the beam fascia
+const fascia = sign(27.5, 1.25, 72, (g, w, h) => {
+  sheet(g, w, h, { fill: "#101413", lw: 3, bolts: false });
+  const k = spec.kicker.toUpperCase();
+  text(g, k, w / 2, h * 0.66, { size: fit(g, k, w - 60, 44, "JetBrainsMono", "500", 3), font: "JetBrainsMono", weight: "500", align: "center", color: K.orange, ls: 3 });
+}, { opaque: true });
+fascia.position.set(0, (BY0 + BY1) / 2, 0.86); scene.add(fascia);
+
+// a plate on two insulator strings, hinged along its top edge
+const hung = [];
+function hang(x, top, wu, hu, draw, t0, strings = true) {
+  const pivot = new THREE.Group(); pivot.position.set(x, top, 0.4);
+  const s = sign(wu, hu, 72, draw, { opaque: true }); s.position.y = -hu / 2; pivot.add(s);
+  scene.add(pivot);
+  if (strings) {
+    const S = [];
+    for (const dx of [-wu / 2 + 0.7, wu / 2 - 0.7]) { S.push(x + dx, BY0, 0.4, x + dx, top, 0.4); for (let y = top + 0.25; y < BY0 - 0.1; y += 0.3) S.push(x + dx - 0.16, y, 0.4, x + dx + 0.16, y, 0.4); }
+    scene.add(fat(S, K.verd, 1.5));
+  }
+  hung.push({ pivot, t0, ph: hung.length * 1.7 }); return pivot;
+}
+const SW = 8.7, SH = 3.05;
+items.forEach(([lab, fac], i) => hang((i - 1) * 10.3, 14.55, SW, SH, (g, w, h) => {
+  sheet(g, w, h, { fill: "#121615", lw: 3 });
+  text(g, lab.toUpperCase(), w / 2, 62, { size: 42, font: "JetBrainsMono", weight: "500", align: "center", color: K.verd, ls: 3 });
+  text(g, fac, w / 2, 186, { size: 132, align: "center" });
+}, 0.2 + i * 0.22));
+const [h1, h2] = ["Three suppliers find", "62% of the blocks"];
+const big = hang(0, 10.7, 27.2, 5.2, (g, w, h) => {
+  sheet(g, w, h, { fill: "#121615", stroke: K.orange, lw: 4 });
+  const s = Math.min(fit(g, h1, w - 110, 168), 168);
+  text(g, h1, w / 2, 160, { size: s, align: "center" });
+  const i = h2.indexOf(" ");
+  text(g, [[h2.slice(0, i), K.orange], [h2.slice(i), K.paper]], w / 2, 318, { size: s, align: "center" });
+}, 0.85);
+// the footnote plate hangs off the big one
+{
+  const s = sign(9.6, 1.25, 72, (g, w, h) => { sheet(g, w, h, { fill: "#121615", lw: 3, bolts: false });
+    text(g, spec.sub.toUpperCase(), w / 2, h * 0.68, { size: 46, font: "JetBrainsMono", weight: "600", align: "center", ls: 4 }); }, { opaque: true });
+  s.position.set(0, -5.2 - 0.55 - 0.62, 0); big.add(s);
+  big.add(fat([-3.6, -5.2, 0, -3.6, -5.75, 0, 3.6, -5.2, 0, 3.6, -5.75, 0], K.verd, 1.5));
+}
+if (h1 + " " + h2 !== spec.headline) throw new Error("headline split");
+
+// the line itself: three conductors over the beam and away down the row of towers
+const wires = [], towers = [], beacons = [];
+for (let k = 0; k < 5; k++) { const z = -70 - k * 75, h = 34; const l = fat(pylon(h, { spread: 1.5 }).arr, K.verd, 1.4 - k * 0.12, { opacity: 0.75 - k * 0.1 }); l.position.set(0, 0, z); scene.add(l);
+  const b = lamp(K.red, 4); b.position.set(0, h + 0.5, z); scene.add(b); beacons.push(b); }
+for (const x of [-10.3, 0, 10.3]) {
+  catenary(wires, [x, BY1 + 0.9, 0], [x * 0.9, 34 * 0.66, -70], 5, 20);
+  for (let k = 0; k < 4; k++) catenary(wires, [x * 0.9, 34 * 0.66, -70 - k * 75], [x * 0.9, 34 * 0.66, -145 - k * 75], 6, 12);
+  catenary(wires, [x, BY1 + 0.9, 0], [x * 1.3, 30, 80], 5, 20);
+  wires.push(x, BY1, 0, x, BY1 + 0.9, 0);
+}
+const line = fat(wires, K.orange, 1.8, { opacity: 0.85 }); scene.add(line);
+const caps = [-10.3, 0, 10.3].map((x) => { const s = lamp(K.orange, 1.8); s.position.set(x, BY1 + 0.9, 0); scene.add(s); return s; });
+const road = pool(K.verd, 50, 0.07); road.position.set(0, 0.05, 6); scene.add(road);
+const foot = []; for (const sx of [-1, 1]) foot.push(sx * 6, 0.05, 60, sx * 6, 0.05, -400);
+scene.add(fat(foot, K.muted, 1.3, { opacity: 0.4 }));
+
+function renderAt(t) {
+  hung.forEach(({ pivot, t0, ph }) => {
+    const s = t - t0;
+    let a = -1.55 * (1 - easeOut(s / 0.6));
+    if (s > 0.45) a += 0.16 * Math.exp(-2.2 * (s - 0.45)) * Math.sin(6.5 * (s - 0.45));
+    pivot.rotation.x = a + 0.014 * Math.sin(t * 1.25 + ph);
+    pivot.rotation.z = 0.004 * Math.sin(t * 0.9 + ph * 2);
+  });
+  caps.forEach((c, i) => { c.material.opacity = 0.55 + 0.45 * Math.sin(t * 3.4 + i * 2.1); });
+  beacons.forEach((b, i) => { b.material.opacity = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.2 - i * 0.9), 4); });
+  line.position.y = 0.04 * Math.sin(t * 1.4);
+
+  const p = 0.35 * easeOut(t / 3) + 0.65 * (t / 8.5);
+  camera.position.set(lerp(-1.3, 0.9, t / 8.5), lerp(5.2, 7.0, p), lerp(46.5, 38.6, p));
+  camera.lookAt(0, lerp(8.3, 7.75, p), 0);
+  st.tick(); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

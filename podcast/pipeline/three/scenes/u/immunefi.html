@@ -1,0 +1,116 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>immunefi</title>
+<!-- Instrument: a graduated glass level tube on the left. Orange liquid fills it to the top mark with bubbles
+     rising; the camera orbits the tube; the figure rides up with the liquid level and the label's letter
+     spacing closes in. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(270deg, rgba(15,15,15,.88) 0%, rgba(15,15,15,.6) 40%, rgba(15,15,15,0) 62%); }
+  #kicker { left: 800px; top: 190px; }
+  #num { left: 800px; top: 250px; font: 220px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #num b { color: #f7931a; font-weight: normal; }
+  #label { left: 800px; top: 520px; font: 700 52px/1.12 InterTight; max-width: 960px; white-space: nowrap; }
+  #rule { position: absolute; left: 800px; top: 492px; height: 3px; width: 0; background: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div id="rule"></div>
+<div class="ov" id="label"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = { kicker: "Bug bounties", value: 100, prefix: "$", suffix: "M+", label: "paid by Immunefi alone for critical bugs since 2021" };
+const { scene, camera, composer } = makeStage({ fov: 36, shift: -0.27, bloom: [0.4, 0.45, 0.5] });
+dust(scene, 1100, 18, 60);
+
+const TH = 5.4, TR = 0.85, LR = 0.74, base = -TH / 2;
+const T = new THREE.Group(); scene.add(T);
+// glass: faint body, bright rims, a vertical highlight
+T.add(new THREE.Mesh(new THREE.CylinderGeometry(TR, TR, TH, 48, 1, true), new THREE.MeshBasicMaterial({ color: "#d8d2c4", transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false })));
+for (const y of [-TH / 2, TH / 2]) {
+  const r = new THREE.Mesh(new THREE.TorusGeometry(TR, 0.045, 8, 64), new THREE.MeshBasicMaterial({ color: "#8f8a80" }));
+  r.rotation.x = Math.PI / 2; r.position.y = y; T.add(r);
+}
+// caps
+const capG = new THREE.CylinderGeometry(TR * 1.25, TR * 1.25, 0.35, 48);
+for (const y of [-TH / 2 - 0.2, TH / 2 + 0.2]) {
+  const cap = new THREE.Mesh(capG, new THREE.MeshBasicMaterial({ color: "#1e1d1a" })); cap.position.y = y; T.add(cap);
+  const ce = new THREE.LineSegments(new THREE.EdgesGeometry(capG, 30), new THREE.LineBasicMaterial({ color: "#55524b" })); ce.position.y = y; T.add(ce);
+}
+// graduated ring marks around the glass, every 10%
+const marks = [];
+for (let i = 0; i <= 10; i++) {
+  const y = base + 0.15 + (TH - 0.3) * i / 10;
+  const m = new THREE.Mesh(new THREE.TorusGeometry(TR + 0.01, i % 5 === 0 ? 0.022 : 0.011, 4, 64, Math.PI * 0.9),
+    new THREE.MeshBasicMaterial({ color: "#77736a" }));
+  m.rotation.x = Math.PI / 2; m.rotation.z = Math.PI * 0.05; m.position.y = y; T.add(m); marks.push({ m, f: i / 10 });
+}
+// liquid column and surface
+const liqMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#e0820f") });
+const liq = new THREE.Mesh(new THREE.CylinderGeometry(LR, LR, 1, 48), liqMat); T.add(liq);
+const surf = new THREE.Mesh(new THREE.CircleGeometry(LR, 48), new THREE.MeshBasicMaterial({ color: "#c98a3a" }));
+surf.rotation.x = -Math.PI / 2; T.add(surf);
+// bubbles
+const NB = 70, bpos = new Float32Array(NB * 3);
+const bgeo = new THREE.BufferGeometry(); bgeo.setAttribute("position", new THREE.BufferAttribute(bpos, 3));
+T.add(new THREE.Points(bgeo, new THREE.PointsMaterial({ color: "#fff0d0", size: 0.07, transparent: true, opacity: 0.85 })));
+// stand
+const stand = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 0.25, 48), new THREE.MeshBasicMaterial({ color: "#161614" }));
+stand.position.y = -TH / 2 - 0.5; T.add(stand);
+const se = new THREE.LineSegments(new THREE.EdgesGeometry(stand.geometry, 30), new THREE.LineBasicMaterial({ color: C.orange.clone().multiplyScalar(0.5) }));
+se.position.copy(stand.position); T.add(se);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").innerHTML = "paid by Immunefi alone<br>for critical bugs since 2021";
+const full = TH - 0.3;
+
+function renderAt(t) {
+  const k = t / 8.5;
+  const yaw = -0.7 + 1.25 * ease(k) + 0.1 * k, d = 15.5 - 1.0 * k;
+  camera.position.set(d * Math.sin(yaw), 1.4 - 0.6 * k, d * Math.cos(yaw));
+  camera.lookAt(0, -0.85, 0);
+
+  const L = easeOut((t - 0.35) / 2.0);
+  const slosh = 0.035 * Math.sin(t * 3.1) * ease((t - 2.2) / 0.6);
+  const h = Math.max(0.001, full * L + 0.15 + slosh * L);
+  liq.scale.y = h; liq.position.y = base + h / 2;
+  surf.position.y = base + h + 0.001;
+  surf.rotation.y = 0;
+  surf.rotation.z = 0.05 * Math.sin(t * 2.3) * L;
+  for (const mk of marks) mk.m.material.color.set(mk.f <= L + 0.001 ? "#ffd9a0" : "#77736a");
+  liqMat.color.setRGB(0.55 + 0.04 * Math.sin(t * 1.7), 0.24, 0.02);
+  for (let i = 0; i < NB; i++) {
+    const r = Math.sqrt(rnd(i, 1)) * (LR - 0.08), a = rnd(i, 2) * 6.283 + t * 0.4;
+    const sp = 0.5 + rnd(i, 3) * 0.9;
+    const y = ((rnd(i, 4) * 6 + t * sp) % Math.max(0.2, h));
+    bpos.set([r * Math.cos(a), base + y, r * Math.sin(a)], i * 3);
+  }
+  bgeo.attributes.position.needsUpdate = true;
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const nv = Math.round(spec.value * L);
+  $("num").innerHTML = `${spec.prefix}${nv}<b>${spec.suffix}</b>`;
+  $("num").style.opacity = ease((t - 0.3) / 0.4);
+  $("num").style.transform = `translateY(${(1 - L) * 140}px)`;
+  $("rule").style.width = `${220 * easeOut((t - 1.4) / 0.7)}px`;
+  const b = easeOut((t - 1.2) / 1.1);
+  $("label").style.opacity = ease((t - 1.2) / 0.6);
+  $("label").style.letterSpacing = `${0.32 * (1 - b) - 0.01}em`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

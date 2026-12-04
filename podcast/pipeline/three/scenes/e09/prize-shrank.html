@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The prize shrank</title>
+<!-- Ep 9 / D: the lectern in its pool of light. The pool closes in from the dashed ring of 2023 to today's size (areas in proportion), and the figure rides in on its edge, counting down, as the camera backs away. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .t { position: absolute; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 16px rgba(0,0,0,.95); white-space: nowrap; }
+  #kick { left: 120px; top: 62px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #5ee7ff; }
+  #then { color: #5ee7ff; } #then .v { font: 112px/1 TBPTwelve; } #then .l { font: 500 27px JetBrainsMono; margin-top: 10px; }
+  #now { color: #f7931a; } #now .v { font: 150px/1 TBPTwelve; } #now .l { font: 500 30px JetBrainsMono; margin-top: 6px; }
+  #note { right: 120px; top: 684px; font: 36px TBPTwelveCut; color: #f5f3ee; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="t" id="kick"></div>
+<div class="t" id="then"><div class="v"></div><div class="l"></div></div>
+<div class="t" id="now"><div class="v"></div><div class="l"></div></div>
+<div class="t" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, pin, ready } from "../stage.js";
+import * as K from "./_D-kit.js";
+
+const spec = { kicker: "Ethereum fees per day, 7-day average",
+  then: { value: 2300, prefix: "$", suffix: "K", label: "as cited in the interview, autumn 2023" },
+  now: { value: 211, prefix: "$", suffix: "K", label: "as we record" }, note: "Fees fell on the neighbours' land as well." };
+await K.fonts();
+const st = makeStage({ fov: 35, shift: 0, bloom: [0.32, 0.5, 0.8] });
+const { scene, camera, composer } = st;
+K.backdrop(st, { gx: 0.33, gy: 0.45, ga: 0.05 });
+camera.setViewOffset(1920, 1080, 330, 5, 1920, 1080);
+K.lights(scene, { pos: [4, 12, 8], key: 1.5 });
+const $ = (id) => document.getElementById(id), qs = (s) => document.querySelector(s);
+$("kick").textContent = spec.kicker; $("note").textContent = spec.note;
+qs("#then .v").textContent = spec.then.prefix + spec.then.value + spec.then.suffix; qs("#then .l").textContent = spec.then.label; qs("#now .l").textContent = spec.now.label;
+
+const R1 = 9, R2 = R1 * Math.sqrt(spec.now.value / spec.then.value);      // areas in proportion
+scene.add(K.floorGrid(120, 2, -0.02, K.CY, 0.07));
+// the lectern
+scene.add(K.model([K.box(2.3, 4.1, 1.5, 0, 2.05, 0), K.box(3.1, 0.25, 2.3, 0, 0.12, 0), K.box(3.0, 0.2, 2.2, 0, 4.35, 0.1, 0.32, 0, 0), K.box(1.5, 2.6, 0.06, 0, 2.3, 0.79)], { fill: "#0d1518", eo: 0.9 }));
+const mk = K.mic({ r: 0.22, len: 0.55 }); mk.position.set(0.5, 6.1, 0.3); mk.rotation.set(0.5, 0, -0.3); scene.add(mk);
+scene.add(K.tube([[0.75, 5.75, 0.05], [0.95, 5.2, -0.2], [0.8, 4.5, -0.3]], 0.045));
+// the room behind
+scene.add(K.model([K.box(46, 3.2, 2.6, 0, 1.6, -19)], { fill: "#0b1114", eo: 0.35 }));
+scene.add(K.panelling(90, 22, 22, 0, -23, K.CY, 0.08));
+// then: dashed ring now: the lit pool and its rim.
+const rp = [];
+for (let k = 0; k < 144; k += 2) { const a = (k / 144) * Math.PI * 2, b = ((k + 1) / 144) * Math.PI * 2; rp.push(R1 * Math.cos(a), 0, R1 * Math.sin(a), R1 * Math.cos(b), 0, R1 * Math.sin(b)); }
+const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3));
+const thenRing = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: K.CY, transparent: true, opacity: 0.85 })); thenRing.position.y = 0.02; scene.add(thenRing);
+const light = K.pool(1.25, "255,214,150", 0.5); light.rotation.x = -Math.PI / 2; light.position.y = 0.03; scene.add(light);
+const rim = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96), new THREE.MeshBasicMaterial({ color: K.OR, side: THREE.DoubleSide, transparent: true }));
+rim.rotation.x = -Math.PI / 2; rim.position.y = 0.04; scene.add(rim);
+const motes = K.motes(scene, 200, [26, 12, 20], [0, 6, 0], "#ffe0b0", 0.07, 0.35);
+const P = new THREE.Vector3(), A = new THREE.Vector3(R1 * Math.cos(0.72), 0, -R1 * Math.sin(0.72));
+
+function renderAt(t) {
+  const p = ease(t / 3);
+  camera.position.set(-1.2 + 0.2 * t, 9.2 + 2.4 * p + 0.1 * t, 17.5 + 4.6 * p + 0.22 * t);
+  camera.lookAt(0, 1.4, 0);
+  camera.updateMatrixWorld();
+  const k = ease((t - 1.0) / 1.3), r = R1 + (R2 - R1) * k;
+  const live = 1 + 0.012 * Math.sin(t * 2.6);
+  light.scale.setScalar(r * live); rim.scale.setScalar(r * live);
+  light.material.opacity = ease(t / 0.5) * (0.9 + 0.1 * Math.sin(t * 2.1));
+  rim.material.opacity = ease((t - 0.9) / 0.3);
+  thenRing.rotation.y = t * 0.035;
+  thenRing.material.opacity = 0.35 + 0.5 * ease((t - 0.2) / 0.5);
+  motes(t);
+  composer.render();
+
+  show($("kick"), ease((t - 0.1) / 0.4), 0);
+  pin($("then"), camera, A, 34, -214); $("then").style.opacity = ease((t - 0.35) / 0.45);
+  const val = Math.round(spec.then.value * (r / R1) * (r / R1));
+  qs("#now .v").textContent = spec.now.prefix + (k >= 1 ? spec.now.value : val) + spec.now.suffix;
+  pin($("now"), camera, P.set(r, 0, 0), 46, -150); $("now").style.opacity = ease((t - 0.95) / 0.3);
+  qs("#now .l").style.opacity = ease((t - 2.2) / 0.3);
+  show($("note"), ease((t - 2.2) / 0.4), 16);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

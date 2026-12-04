@@ -1,0 +1,129 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · reason-signatures</title>
+<!-- Straight down on the platform. The words are sprayed onto the asphalt a letter at a time; along the edge a
+     queue of luggage waits while one guard with a hand lamp checks it, a piece at a time, far too slowly. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, fonts, night, tex, platformTex, sign, fit, mono, glow, pool, metal, box, cyl, flick } from "./_B-kit.js";
+
+const S = { kicker: "Reason one", date: "Signatures inside the virtual machine", headline: "Too slow to check.", sub: "That is what forced a 1,500 ETH minimum." };
+await fonts();
+const { scene, camera, composer } = night({ fov: 30 });
+scene.add(new THREE.HemisphereLight("#4a4e5a", "#141414", 0.42));
+const m = metal();
+
+// asphalt, edge line, coping, track bed
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 12), new THREE.MeshStandardMaterial({ map: platformTex({ studs: false, lineAt: 2, coping: 2, base: "#37373a" }), roughness: 0.9 }));
+floor.material.map.wrapS = floor.material.map.wrapT = THREE.RepeatWrapping; floor.material.map.repeat.set(8, 2);
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -2.9); scene.add(floor);
+const lineT = tex(512, 64, (g, w, h) => { g.fillStyle = P.ivory; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(0,0,0,${0.2 + rnd(i, 2) * 0.6})`; g.fillRect(rnd(i, 3) * w, rnd(i, 4) * h, 2 + rnd(i, 5) * 10, 1 + rnd(i, 6) * 4); } });
+lineT.wrapS = THREE.RepeatWrapping; lineT.repeat.set(12, 1);
+const line = new THREE.Mesh(new THREE.PlaneGeometry(48, 0.2), new THREE.MeshBasicMaterial({ map: lineT, transparent: true, opacity: 0.8 }));
+line.rotation.x = -Math.PI / 2; line.position.set(0, 0.012, 2.55); scene.add(line);
+for (let i = 0; i < 110; i++) { const s = cyl(0.05, 0.05, 0.02, new THREE.MeshStandardMaterial({ color: "#6a675f" }), 8); s.position.set(-24 + i * 0.44, 0.01, 2.2 + (i % 2) * 0.12); scene.add(s); }
+const coping = box(48, 0.2, 0.55, new THREE.MeshStandardMaterial({ color: "#5a5852", roughness: 0.9 })); coping.position.set(0, -0.08, 3.37); scene.add(coping);
+const bed = box(48, 0.1, 6, new THREE.MeshStandardMaterial({ color: "#161616", roughness: 1 })); bed.position.set(0, -1.3, 6.6); scene.add(bed);
+const rail = box(48, 0.14, 0.09, new THREE.MeshStandardMaterial({ color: "#8a8780", roughness: 0.35, metalness: 0.6 })); rail.position.set(0, -1.15, 4.15); scene.add(rail);
+
+// two station lamps, off the top of the picture, give the floor its light
+for (const [x, z] of [[-6.5, -5.2], [6.8, -5.0]]) {
+  const l = new THREE.PointLight(P.ivory, 150, 34, 2); l.position.set(x, 6.5, z + 1.6); scene.add(l);
+}
+
+// painted words
+const flat = (mesh, x, z) => { mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, 0.02, z); scene.add(mesh); return mesh; };
+const X0 = -6.0, PPU = 150;
+const worn = (g, W, H, n, seed) => { g.globalCompositeOperation = "destination-out"; for (let i = 0; i < n; i++) { g.fillStyle = `rgba(0,0,0,${0.15 + rnd(i, seed) * 0.5})`; g.fillRect(rnd(i, seed + 1) * W, rnd(i, seed + 2) * H, 1 + rnd(i, seed + 3) * 5, 1 + rnd(i, seed + 4) * 3); } g.globalCompositeOperation = "source-over"; };
+const kick = flat(sign(4.4, 0.5, PPU, (g, u, W, H) => { mono(g, S.kicker, 0, 0.36 * u, 0.27 * u, P.orange, { weight: 700 }); worn(g, W, H, 120, 4); }, { transparent: true }), X0 + 2.2, -3.3);
+const date = flat(sign(7.2, 0.5, PPU, (g, u, W, H) => { mono(g, S.date, W, 0.36 * u, 0.225 * u, P.muted, { align: "right" }); worn(g, W, H, 120, 9); }, { transparent: true }), -X0 - 3.6, -3.3);
+const sub = flat(sign(10, 0.62, PPU, (g, u, W, H) => { g.font = `700 ${0.43 * u}px ${IT}`; g.fillStyle = P.ivory; g.fillText(S.sub, 0, 0.45 * u); worn(g, W, H, 260, 14); }, { transparent: true }), X0 + 5, -0.62);
+// headline, a letter at a time
+const HH = 1.5, HMAX = 12.1;
+let hs = 0; const xs = [];
+const hT = tex(HMAX * PPU, HH * PPU, (g, W, H) => {
+  hs = fit(g, S.headline, TW, 1.2 * PPU, HMAX * PPU - 4);
+  g.fillStyle = P.paper; g.fillText(S.headline, 0, 1.12 * PPU);
+  for (let i = 0; i <= S.headline.length; i++) xs.push(g.measureText(S.headline.slice(0, i)).width / PPU);
+  worn(g, W, H, 1500, 23);
+});
+const letters = [];
+for (let i = 0; i < S.headline.length; i++) {
+  const a = xs[i], b = xs[i + 1] + (i === S.headline.length - 1 ? 0.02 : 0);
+  if (S.headline[i] === " ") continue;
+  const geo = new THREE.PlaneGeometry(b - a, HH); const uv = geo.attributes.uv;
+  for (let k = 0; k < 4; k++) uv.setX(k, (uv.getX(k) ? b : a) / HMAX);
+  const mesh = flat(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: hT, transparent: true, opacity: 0 })), X0 + (a + b) / 2, -1.9);
+  const puff = pool(P.ivory, 1.1, 0); puff.position.set(X0 + (a + b) / 2, 0.03, -1.75); scene.add(puff);
+  letters.push({ mesh, puff, at: 0.3 + letters.length * 0.105 });
+}
+
+// the queue of luggage along the edge
+const cols = ["#5e4a34", "#4a4038", "#6a5238", "#3f3832", "#57483a"];
+const TX = (k) => -5.7 + k * 1.72, ticks = [];
+for (let k = -3; k < 13; k++) {
+  const w = 1.05 + rnd(k, 1) * 0.45, d = 0.6 + rnd(k, 2) * 0.35, h = 0.5 + rnd(k, 3) * 0.6;
+  const g = new THREE.Group(), b = box(w, h, d, new THREE.MeshStandardMaterial({ color: cols[(k + 5) % 5], roughness: 0.75 })); b.position.y = h / 2; g.add(b);
+  for (const s of [-0.28, 0.28]) { const st = box(0.09, h + 0.02, d + 0.03, new THREE.MeshStandardMaterial({ color: "#2a2018", roughness: 0.8 })); st.position.set(s * w, h / 2, 0); g.add(st); }
+  const hd = box(0.34, 0.05, 0.07, m); hd.position.set(0, h + 0.03, 0); g.add(hd);
+  const tag = box(0.2, 0.01, 0.3, new THREE.MeshStandardMaterial({ color: "#8f876f" })); tag.position.set(w * 0.3, h + 0.012, -d / 2 - 0.12); tag.rotation.y = rnd(k, 4) - 0.5; g.add(tag);
+  g.position.set(TX(k), 0, 1.5 + (rnd(k, 5) - 0.5) * 0.14); g.rotation.y = (rnd(k, 6) - 0.5) * 0.24; scene.add(g);
+  if (k >= 0 && k < 4) {
+    const tk = sign(0.5, 0.5, 128, (c, u, W, H) => { c.strokeStyle = P.ivory; c.lineWidth = 0.1 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(0.1 * u, 0.28 * u); c.lineTo(0.22 * u, 0.4 * u); c.lineTo(0.42 * u, 0.1 * u); c.stroke(); }, { transparent: true });
+    tk.rotation.x = -Math.PI / 2; tk.position.set(TX(k) - w * 0.2, h + 0.03, 1.55); tk.material.opacity = 0; scene.add(tk); ticks.push(tk);
+  }
+}
+
+// the guard, from above: cap, shoulders, an arm with the lamp, the rolled flag under the other arm
+const guard = new THREE.Group(); scene.add(guard);
+const coat = new THREE.MeshStandardMaterial({ color: "#1f2126", roughness: 0.85 });
+const sh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12), coat); sh.scale.set(1, 0.5, 0.55); sh.position.y = 1.4; guard.add(sh);
+const capG = cyl(0.2, 0.22, 0.12, new THREE.MeshStandardMaterial({ color: "#15161a" }), 20); capG.position.y = 1.72; guard.add(capG);
+const band = cyl(0.225, 0.225, 0.04, new THREE.MeshBasicMaterial({ color: P.ivory }), 20); band.position.y = 1.66; guard.add(band);
+const peak = box(0.26, 0.02, 0.16, new THREE.MeshStandardMaterial({ color: "#101114" })); peak.position.set(0, 1.68, 0.24); guard.add(peak);
+const armG = box(0.13, 0.12, 0.62, coat); armG.position.set(0.38, 1.3, 0.36); armG.rotation.y = -0.25; guard.add(armG);
+const flag = box(0.07, 0.07, 0.8, new THREE.MeshBasicMaterial({ color: P.orange })); flag.position.set(-0.42, 1.2, 0.1); flag.rotation.y = 0.5; guard.add(flag);
+const lampG = new THREE.Group(); guard.add(lampG);
+const lb = cyl(0.1, 0.12, 0.2, m, 12); lampG.add(lb);
+const lg = glow("#ffc56a", 1.5, 1); lg.position.y = 0.1; lampG.add(lg);
+const ll = new THREE.PointLight("#ffbf66", 26, 7, 2); ll.position.y = -0.1; lampG.add(ll);
+
+// stop and go: a long look at each piece, a few steps to the next
+const stops = [[0, 0], [1.0, 0], [1.75, 1], [4.3, 1], [5.05, 2], [7.5, 2], [8.25, 3], [9, 3]];
+function guardX(t) {
+  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) {
+    const [t0, k0] = stops[i - 1], [t1, k1] = stops[i];
+    return TX(k0) + (TX(k1) - TX(k0)) * ease((t - t0) / (t1 - t0));
+  }
+  return TX(3);
+}
+
+function renderAt(t) {
+  for (const { mesh, puff, at } of letters) { const a = clamp((t - at) / 0.1); mesh.material.opacity = a * 0.96; puff.material.opacity = 0.5 * a * Math.exp(-(t - at) * 5) * (t > at ? 1 : 0); }
+  kick.material.opacity = ease((t - 0.1) / 0.3); sub.material.opacity = ease((t - 1.85) / 0.35); date.material.opacity = ease((t - 2.05) / 0.35);
+  const gx = guardX(t), v = (guardX(t + 0.05) - gx) / 0.05;
+  guard.position.set(gx - 0.1, 0, 0.5 + 0.03 * Math.sin(t * 2.2)); guard.rotation.y = 0.1 * Math.sin(t * 1.1) + 0.22 * v;
+  lampG.position.set(0.5 + 0.16 * Math.sin(t * 1.7), 1.0 + 0.05 * Math.sin(t * 3.1), 0.78 + 0.14 * Math.cos(t * 1.3));
+  const f = flick(t, 1, 0.07); ll.intensity = 26 * f; lg.material.opacity = f;
+  [1.0, 4.3, 7.5].forEach((tt, i) => (ticks[i].material.opacity = ease((t - tt + 0.25) / 0.25)));
+  const r = 0.02 - 0.004 * t;
+  camera.up.set(Math.sin(r), 0, -Math.cos(r));
+  camera.position.set(-0.2 + 0.06 * t, 16 - 0.07 * t, 0);
+  camera.lookAt(-0.2 + 0.06 * t, 0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

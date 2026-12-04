@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hop: three hands</title>
+<!-- hop: three open hands in a row (You, Bob, the café). A locked box is tossed from the first hand to
+     Bob's and stops there, trailing a lit fuse that burns shorter; the key that opens it turns, blue,
+     over the café's hand. The camera trucks sideways with the box; the sentence is wiped on behind it. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #q { position: absolute; left: 0; width: 1920px; top: 118px; text-align: center; color: #f5f3ee; font: 800 70px/1.22 InterTight; letter-spacing: -.012em; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #q div { white-space: nowrap; }
+  #q b { font: 80px/1 TBPTwelve; font-weight: normal; color: #f7931a; letter-spacing: 0; }
+  .tag { font-size: 28px; color: #f7931a; }
+  .tag.arrow { color: #9b978d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="q"><div id="q1">Bob only gets paid if he can show</div><div id="q2">the <b>secret</b> before the <b>deadline.</b></div></div>
+<div class="tag" id="k0">You</div><div class="tag arrow" id="k1">→</div><div class="tag" id="k2">Bob</div><div class="tag arrow" id="k3">→</div><div class="tag" id="k4">the café</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, pin, ready } from "../stage.js";
+import { backdrop, WARM, COOL, lightRig, metal, matte, padlock, key, rope, motes, halo, RoundedBoxGeometry } from "./_D-kit.js";
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 35, shift: 0, bloom: [0.4, 0.5, 0.82] });
+backdrop(scene, [[0.5, 1.1, 0.7, WARM, 0.2], [0.85, 0.35, 0.35, COOL, 0.12], [0.1, 0.3, 0.3, WARM, 0.05]]);
+lightRig(renderer, scene, { env: 0.55, key: 2.6 });
+const drift = motes(scene, 150, [26, 12, 8], 21);
+
+const up = new THREE.Vector3(0, 1, 0);
+function hand() {
+  const g = new THREE.Group(), m = matte("#9a9082", 0.8);
+  g.add(new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.44, 1.8, 3, 0.2), m));
+  const seg = (base, a, L, r) => {
+    const c = new THREE.Mesh(new THREE.CapsuleGeometry(r, L, 4, 10), m);
+    c.position.set(base.x + Math.cos(a) * L / 2, base.y + Math.sin(a) * L / 2, base.z); c.rotation.z = a - Math.PI / 2; g.add(c);
+    return new THREE.Vector3(base.x + Math.cos(a) * L, base.y + Math.sin(a) * L, base.z);
+  };
+  for (let i = 0; i < 4; i++) {
+    const L = i === 0 || i === 3 ? 0.5 : 0.62;
+    const e = seg(new THREE.Vector3(0.82, 0, -0.63 + i * 0.42), 0.25, L, 0.17);
+    seg(e, 0.9, 0.42, 0.16);
+  }
+  const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.6, 4, 10), m), d = new THREE.Vector3(0.35, 0.55, 0.76).normalize();
+  th.position.set(0.2, 0.05, 0.85).addScaledVector(d, 0.35); th.quaternion.setFromUnitVectors(up, d); g.add(th);
+  const wd = new THREE.Vector3(-0.8, -0.5, -0.3).normalize();
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, 1.4, 16), m);
+  wrist.position.set(-0.75, -0.02, 0).addScaledVector(wd, 0.6); wrist.quaternion.setFromUnitVectors(up, wd.clone().negate()); g.add(wrist);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.8, 5, 18), metal("#1c1f25", 0.6, 0.4));
+  cuff.position.set(-0.75, -0.02, 0).addScaledVector(wd, 3.6); cuff.quaternion.setFromUnitVectors(up, wd.clone().negate()); g.add(cuff);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.06, 8, 24), metal("#c46a2e", 0.35));
+  ring.position.set(-0.75, -0.02, 0).addScaledVector(wd, 1.15); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), wd); g.add(ring);
+  return g;
+}
+const X = [-5.2, 0, 5.2], HY = -1.35;
+const hands = X.map((x) => { const h = hand(); h.position.set(x, HY, 0); h.rotation.y = 0.18; scene.add(h); return h; });
+
+// the locked box
+const box = new THREE.Group(); scene.add(box);
+box.add(new THREE.Mesh(new RoundedBoxGeometry(1.8, 1.25, 1.35, 3, 0.1), metal("#262a31", 0.45, 0.8)));
+[0.42, -0.42].forEach((y) => { const b = new THREE.Mesh(new RoundedBoxGeometry(1.86, 0.12, 1.41, 2, 0.04), metal("#c46a2e", 0.35)); b.position.y = y; box.add(b); });
+const lock = padlock(); lock.scale.setScalar(0.4); lock.position.set(0, -0.12, 0.83); box.add(lock);
+// the fuse and its spark
+const fuse = rope(12, 0.035, new THREE.MeshBasicMaterial({ color: "#8d8778" })); scene.add(fuse.group);
+const spark = halo("#f7931a", 1.6, 1.2), core = halo("#fff1d0", 0.5, 1.5); scene.add(spark, core);
+const fp = Array.from({ length: 13 }, () => new THREE.Vector3());
+// the secret: a key over the café's hand
+const k = key({ color: "#6fb7ff", len: 1.7 }); k.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.emissive = new THREE.Color("#2f7fd0"); o.material.emissiveIntensity = 0.9; } });
+const kg = new THREE.Group(); k.rotation.z = -Math.PI / 2; k.position.y = 0.6; kg.add(k); kg.scale.setScalar(0.8); scene.add(kg);
+const kglow = halo("#6fb7ff", 5, 0.55); scene.add(kglow);
+
+const $ = (id) => document.getElementById(id);
+const P = new THREE.Vector3();
+function renderAt(t) {
+  const u = ease((t - 0.55) / 1.0), land = Math.max(t - 1.55, 0);
+  const hy = [
+    HY + 0.35 * Math.sin(Math.PI * clamp((t - 0.3) / 0.6)) + 0.05 * Math.sin(t * 1.1),
+    HY - (t > 1.55 ? 0.32 * Math.exp(-land * 3) * Math.cos(land * 7) : 0) + 0.05 * Math.sin(t * 1.0 + 2),
+    HY + 0.06 * Math.sin(t * 0.9 + 4),
+  ];
+  hands.forEach((h, i) => { h.position.y = hy[i]; h.rotation.z = 0.03 * Math.sin(t * 0.8 + i * 2); });
+  const base = (u < 1 ? hy[0] * (1 - u) + hy[1] * u : hy[1]) + 0.22 + 0.63;
+  box.position.set(X[0] + (X[1] - X[0]) * u + 0.1, base + 1.9 * 4 * u * (1 - u), 0.05);
+  box.rotation.set(0, 0.18 + 0.15 * Math.sin(Math.PI * u), -0.55 * Math.sin(Math.PI * u) + 0.02 * Math.sin(t * 1.3));
+
+  // fuse: lit when the box lands, then burning shorter to the end of the clip
+  const lit = t > 1.6, Lf = 3.3 - 0.33 * Math.max(t - 1.6, 0);
+  for (let i = 0; i <= 12; i++) {
+    const s = i / 12;
+    fp[i].set(box.position.x - 0.92 - Lf * 0.3 * s - 0.22 * Math.sin(s * 2.6 + t * 1.3) * s,
+      box.position.y - 0.15 - Lf * 0.92 * s * (0.4 + 0.6 * s), 0.75 + 0.5 * s);
+  }
+  fuse.set(fp);
+  const fl = 0.75 + 0.25 * Math.sin(t * 37) * Math.sin(t * 23 + 1);
+  spark.visible = core.visible = lit; spark.position.copy(fp[12]); core.position.copy(fp[12]);
+  spark.scale.setScalar(1.7 * fl * ease((t - 1.6) / 0.2)); core.scale.setScalar(0.5 * fl);
+
+  kg.position.set(X[2] + 0.1, hy[2] + 1.25 + 0.12 * Math.sin(t * 1.4), 0.1); kg.rotation.y = t * 1.1;
+  kglow.position.copy(kg.position); kglow.position.y += 0.2; kglow.scale.setScalar(4.6 + 0.8 * Math.sin(t * 2.3));
+
+  drift(t);
+  const cx = -1.8 + 1.6 * ease((t - 0.4) / 1.5) + 0.14 * t;
+  camera.position.set(cx, 1.3, 17); camera.lookAt(cx, -0.85, 0);
+  composer.render();
+
+  const p1 = ease((t - 0.5) / 1.1), p2 = ease((t - 1.5) / 0.85);
+  $("q1").style.clipPath = `inset(-20px ${(1 - p1) * 100}% -20px 0)`;
+  $("q2").style.clipPath = `inset(-20px ${(1 - p2) * 100}% -20px 0)`;
+  [["k0", X[0]], ["k1", (X[0] + X[1]) / 2], ["k2", X[1]], ["k3", (X[1] + X[2]) / 2], ["k4", X[2]]].forEach(([id, x], i) => {
+    pin($(id), camera, P.set(x + 0.1, HY, 0.9), 0, 66); $(id).style.opacity = ease((t - 0.15 - i * 0.12) / 0.4);
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

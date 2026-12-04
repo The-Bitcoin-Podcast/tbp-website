@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>How Privacy Pools works</title>
+<!-- A harbour at night, lanterns adrift on black water. A mast lamp first throws the sentence out across the fog like a projection, then swings down and its pool takes in a set of lanterns; the few left outside the ring burn red. Nothing marks which one is yours. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .ln { position: absolute; left: 120px; font: 700 58px/1 InterTight; letter-spacing: -.012em; color: #f5f3ee; white-space: nowrap; opacity: 0; text-shadow: 0 2px 14px rgba(0,0,0,.95), 0 0 4px #000; }
+  .ln .hot { font: 62px/1 TBPTwelve; letter-spacing: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">How Privacy Pools works</div>
+<div class="ln" style="top:176px">Prove your withdrawal comes from a set</div>
+<div class="ln" style="top:262px">that <span class="hot">excludes</span> the stolen deposits,</div>
+<div class="ln" style="top:348px"><span class="hot">without revealing</span> which deposit is yours.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, drift, beam, aim, glow, glowTex, px, dark, box } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.7, 0.7, 0.5] });
+night(scene, { top: "#04040a", mid: "#0b0a14", low: "#06060a", glows: [[0.5, 0.44, 0.6, "rgba(120,105,190,0.14)"]] });
+const ct = cloudTex(23, { a: 0.24 });
+const fogs = [
+  fog(scene, ct, { w: 400, h: 16, y: 5, z: -120, rep: 3, color: "#3d3860", opacity: 0.6, speed: 0.003, add: true }),
+  fog(scene, ct, { w: 160, h: 5, y: 2.7, z: -45, rep: 2, color: "#2c2940", opacity: 0.7, speed: -0.008, off: 0.4 }),
+  fog(scene, ct, { w: 80, h: 3, y: 0.9, z: 4, color: "#4a4563", opacity: 0.25, speed: 0.02, off: 0.1, add: true }),
+];
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), dark("#040407")); sea.rotation.x = -Math.PI / 2; sea.position.z = -110; scene.add(sea);
+
+// the lanterns: a set inside the ring, four left out
+const CX = -2.5, CZ = -15, R = 9.2, lan = [];
+for (let i = 0; i < 27; i++) { const a = rnd(i, 1) * Math.PI * 2, r = R * 0.92 * Math.sqrt(0.04 + 0.96 * rnd(i, 2)); lan.push({ x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r * 0.95, inSet: true }); }
+for (const [x, z] of [[11.5, -10], [14.5, -23], [-17, -24], [-15.5, -5.5]]) lan.push({ x, z, inSet: false });
+const cMuted = new THREE.Color("#57536a"), cPaper = new THREE.Color("#fff3d6"), cRed = new THREE.Color("#ff5a4a");
+lan.forEach((l, i) => {
+  l.g = glow("#fff", 1.1, 1); scene.add(l.g);
+  l.r = glow("#fff", 1, 0.5); l.r.material.depthTest = false; l.r.renderOrder = 1; scene.add(l.r);
+  l.hull = box(0.34, 0.12, 0.34, dark("#020203")); scene.add(l.hull);
+});
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.6, R * 2.6), new THREE.MeshBasicMaterial({ map: glowTex(), color: "#b9afe6", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+pool.rotation.x = -Math.PI / 2; pool.position.set(CX, 0.02, CZ); scene.add(pool);
+const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.09, 120), new THREE.MeshBasicMaterial({ color: "#a78bfa", transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.position.set(CX, 0.03, CZ); scene.add(ring);
+
+// the mast and its lamp
+const K = dark("#020203"), MXp = 10.4, LY = 7.4;
+const pole = box(0.24, 9.4, 0.24, K); pole.position.set(MXp + 0.5, 3.6, 0); scene.add(pole);
+const arm = box(1.4, 0.14, 0.14, K); arm.position.set(MXp, LY + 0.5, 0); scene.add(arm);
+const housing = box(0.8, 0.7, 0.7, K); housing.position.set(MXp - 0.3, LY, 0); scene.add(housing);
+const stay = box(0.06, 5, 0.06, K); stay.position.set(MXp + 1.6, 5.4, 0); stay.rotation.z = 0.45; scene.add(stay);
+const LXp = MXp - 0.75;
+const B = beam({ len: 25, r0: 0.2, r1: 10.4, color: "#b3a6ee", k: 0.3, edge: 1.3, fall: 0.6 }); B.position.set(LXp, LY, 0); scene.add(B);
+const lampG = glow("#ffffff", 2, 1); lampG.position.set(LXp, LY, 0.3); scene.add(lampG);
+
+const $ = (id) => document.getElementById(id), lines = [...document.querySelectorAll(".ln")], tops = [176, 262, 348];
+const A = new THREE.Vector3(-16, 4.9, -3), P = new THREE.Vector3(), T = new THREE.Vector3();
+function renderAt(t) {
+  camera.position.set(0, 3, 20);
+  camera.lookAt(-1.1 + 0.26 * t, 3.9, 0);                      // a slow pan across the water
+  camera.updateMatrixWorld();
+  const w = ease((t - 2.15) / 1.15), land = ease((t - 2.9) / 0.7), d = Math.max(0, t - 3.3);
+  P.set(CX + 0.35 * Math.sin(d * 0.7), 0, CZ + 0.25 * Math.sin(d * 1.1));
+  T.copy(A).lerp(P, w);
+  aim(B, T.x - LXp, T.y - LY, T.z); B.userData.u.t.value = t;
+  B.userData.u.k.value = (0.3 + 0.12 * w) * ease(t / 0.4) * (0.96 + 0.04 * Math.sin(t * 12));
+  pool.position.x = P.x; pool.position.z = P.z; pool.material.opacity = 0.5 * land;
+  ring.material.opacity = 0.75 * land * (0.85 + 0.15 * Math.sin(t * 2));
+  lan.forEach((l, i) => {
+    const bob = 0.07 * Math.sin(t * 1.3 + i * 1.7), x = l.x + 0.12 * Math.sin(t * 0.5 + i), y = 0.32 + bob;
+    const c = l.g.material.color.copy(cMuted).lerp(l.inSet ? cPaper : cRed, land);
+    const s = (l.inSet ? 0.8 + 0.5 * land : 0.8 + 0.25 * land * (0.7 + 0.3 * Math.sin(t * 7 + i))) * (0.94 + 0.06 * Math.sin(t * 5 + i * 3));
+    l.g.position.set(x, y, l.z); l.g.scale.setScalar(s * 1.2);
+    l.r.material.color.copy(c); l.r.position.set(x, -0.9, l.z); l.r.scale.set(0.5 * s, 2.4 * s, 1); l.r.material.opacity = 0.3;
+    l.hull.position.set(x, 0.06 + bob, l.z);
+  });
+  lampG.scale.setScalar(2 + 0.2 * Math.sin(t * 8));
+  drift(fogs, t);
+  composer.render();
+
+  const L = px(camera, LXp, LY, 0);
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+  lines.forEach((el, i) => {
+    const p = easeOut((t - 0.3 - 0.42 * i) / 0.85);
+    el.style.transformOrigin = `${L.x - 120}px ${L.y - tops[i]}px`;
+    el.style.transform = `scale(${0.08 + 0.92 * p})`;
+    el.style.opacity = Math.pow(p, 1.6);
+    el.style.filter = p < 1 ? `blur(${(1 - p) * 7}px)` : "none";
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

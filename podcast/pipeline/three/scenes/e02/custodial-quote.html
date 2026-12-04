@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>custodial-quote</title>
+<!-- A lidded glass jar keeps everyone's coins; the card propped beside it gets the quote rubber-stamped on, line by line. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready, cafe, counter, bokeh, shadow, textTex, norm, bounce, fonts, ORANGE, VOLT } from "./_A-kit.js";
+await fonts;
+const spec = params({ kicker: "TBP #280 · roundtable, 2019", text: "The average person wants a custodial solution.", hot: ["custodial"], who: "Exiled Surfer", when: "2019" });
+const hot = new Set(spec.hot.map(norm));
+
+const { scene, camera, composer, key } = cafe({ fov: 30, glows: [[0.12, 0.12, "247,147,26", 0.2, 900], [0.9, 0.25, "111,183,255", 0.09, 760]], env: 0.2 });
+counter(scene, { d: 12, z: -1 });
+const lamps = bokeh(scene, { n: 30, z: -19, y: 6, spread: [44, 8], op: 0.4 });
+key.position.set(-3, 9, 8);
+
+// the card
+const CWD = 5.7, CHT = 3.25, PW = 1536, PH = Math.round(1536 * CHT / CWD);
+const words = spec.text.split(/\s+/), n3 = Math.ceil(words.length / 3);
+const lines = [words.slice(0, n3), words.slice(n3, 2 * n3), words.slice(2 * n3)].filter((l) => l.length);
+const paper = document.createElement("canvas"); paper.width = PW; paper.height = PH;
+{ const g = paper.getContext("2d"); g.fillStyle = "#c9a36f"; g.fillRect(0, 0, PW, PH);
+  for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${rnd(i, 1) > 0.5 ? "70,40,10" : "255,235,200"},${0.03 + rnd(i, 2) * 0.05})`; g.fillRect(rnd(i, 3) * PW, rnd(i, 4) * PH, 3 + rnd(i, 5) * 40, 1.5); }
+  g.strokeStyle = "rgba(40,22,8,.55)"; g.lineWidth = 5; g.strokeRect(26, 26, PW - 52, PH - 52); }
+const mg = document.createElement("canvas").getContext("2d");
+let size = 150; mg.font = `${size}px TBPTwelve`;
+size = Math.min(size, size * (PW - 190) / Math.max(...lines.map((l) => mg.measureText(l.join(" ")).width)));
+const lh = size * 1.1, y0 = PH / 2 - (lines.length * lh) / 2 + size * 0.8 + 8;
+const who = [spec.who, spec.when].filter(Boolean).join(" · ").toUpperCase();
+let state = "";
+const tex = textTex(PW, PH, null);
+function stamp(t) {
+  const ps = lines.map((_, i) => clamp((t - 0.55 - i * 0.55) / 0.16)), ka = ease((t - 0.25) / 0.4), wa = ease((t - 2.2) / 0.4);
+  const s = ps.map((p) => p.toFixed(2)).join() + ka.toFixed(2) + wa.toFixed(2); if (s === state) return; state = s;
+  tex.redraw((g) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(paper, 0, 0); g.textBaseline = "alphabetic";
+    g.font = "500 44px JetBrainsMono"; g.letterSpacing = "3px"; g.globalAlpha = ka; g.fillStyle = "#7a3d04"; g.textAlign = "left"; g.fillText(spec.kicker.toUpperCase(), 70, 104);
+    g.globalAlpha = wa; g.fillStyle = "#3a2a1a"; g.textAlign = "right"; g.fillText(who, PW - 70, PH - 92); g.textAlign = "left"; g.letterSpacing = "0px";
+    lines.forEach((l, i) => { const p = ps[i]; if (p <= 0) return;
+      const sc = 1.5 - 0.5 * p, cy = y0 + i * lh - size * 0.35;
+      g.save(); g.translate(PW / 2, cy); g.rotate((rnd(i, 7) - 0.5) * 0.035); g.scale(sc, sc); g.translate(-PW / 2, -cy);
+      g.globalAlpha = Math.min(1, p * 1.4); g.font = `${size}px TBPTwelve`;
+      let x = PW / 2 - g.measureText(l.join(" ")).width / 2;
+      l.forEach((w) => { g.fillStyle = hot.has(norm(w)) ? "#d85f00" : "#1b130b"; g.fillText(w, x, y0 + i * lh); x += g.measureText(w + " ").width; });
+      g.restore(); });
+    g.globalAlpha = 1; });
+}
+const card = new THREE.Group();
+const face = new THREE.Mesh(new THREE.BoxGeometry(CWD, CHT, 0.05).translate(0, CHT / 2, 0), [0, 1, 2, 3].map(() => new THREE.MeshStandardMaterial({ color: "#8a6a40" }))
+  .concat([new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: "#8a6a40" })]));
+card.add(face);
+const leg = new THREE.Mesh(new THREE.BoxGeometry(CWD * 0.6, CHT * 0.9, 0.04).translate(0, CHT * 0.45, 0), new THREE.MeshStandardMaterial({ color: "#7a5c36" })); leg.position.set(0, 0.05, -0.05); leg.rotation.x = -0.5; leg.position.z = -0.9; card.add(leg);
+card.position.set(1.55, 0, 0); shadow(card); scene.add(card);
+
+// the jar
+const JX = -3.55, JR = 1.2, JH = 3.3;
+const glassMat = new THREE.MeshPhysicalMaterial({ color: "#bfe0ff", roughness: 0.06, metalness: 0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+const jar = new THREE.Mesh(new THREE.CylinderGeometry(JR, JR, JH, 64, 1, true), glassMat); jar.position.set(JX, JH / 2, 0); jar.renderOrder = 3; scene.add(jar);
+const rimMat = new THREE.MeshBasicMaterial({ color: VOLT, transparent: true, opacity: 0.55 });
+[0.02, JH].forEach((y) => { const r = new THREE.Mesh(new THREE.TorusGeometry(JR, 0.018, 8, 64), rimMat); r.rotation.x = Math.PI / 2; r.position.set(JX, y, 0); scene.add(r); });
+[-1, 1].forEach((sx) => { const hl = new THREE.Mesh(new THREE.PlaneGeometry(0.07, JH * 0.86), new THREE.MeshBasicMaterial({ color: "#dff0ff", transparent: true, opacity: 0.4 })); hl.position.set(JX + sx * JR * 0.82, JH / 2, JR * 0.58); scene.add(hl); });
+const copper = new THREE.MeshStandardMaterial({ color: "#b87333", roughness: 0.3, metalness: 0.85 });
+const lid = new THREE.Group(); lid.position.set(JX, 0, 0); scene.add(lid);
+const lidRing = new THREE.Mesh(new THREE.CylinderGeometry(JR + 0.07, JR + 0.07, 0.3, 64, 1, true), copper); lidRing.position.y = JH + 0.05; lid.add(lidRing);
+const lidTop = new THREE.Mesh(new THREE.RingGeometry(0.42, JR + 0.07, 64), new THREE.MeshStandardMaterial({ color: "#b87333", roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide })); lidTop.rotation.x = -Math.PI / 2; lidTop.position.y = JH + 0.2; lid.add(lidTop);
+shadow(lid);
+// coins: each falls through the lid and settles on the heap
+const gold = new THREE.MeshStandardMaterial({ color: "#f0a02c", roughness: 0.32, metalness: 0.55, emissive: "#f7931a", emissiveIntensity: 0.12 });
+const coinGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.06, 28), coins = [];
+for (let i = 0; i < 44; i++) { const c = new THREE.Mesh(coinGeo, gold); c.castShadow = true; scene.add(c);
+  const layer = Math.floor(i / 6), a = rnd(i, 11) * 6.28, r = Math.sqrt(rnd(i, 12)) * (JR - 0.38);
+  c.userData = { x: JX + Math.cos(a) * r, z: Math.sin(a) * r, y: 0.06 + layer * 0.085 + rnd(i, 13) * 0.05, t0: i < 10 ? -1 : 0.2 + (i - 10) * 0.235, tilt: (rnd(i, 14) - 0.5) * 0.5, spin: rnd(i, 15) * 6 };
+  coins.push(c); }
+const inner = new THREE.PointLight("#ffb050", 6, 6, 1.5); inner.position.set(JX, 0.8, 0.2); scene.add(inner);
+
+function renderAt(t) {
+  const a = -0.13 + 0.03 * t;
+  camera.position.set(Math.sin(a) * 11.4 - 0.2, 3.0 + 0.03 * t, Math.cos(a) * 11.4 - 0.06 * t);
+  camera.lookAt(-0.1, 1.18, 0);
+  stamp(t);
+  let kick = 0; lines.forEach((_, i) => { const d = t - 0.55 - i * 0.55 - 0.12; if (d > 0) kick += 0.07 * Math.exp(-d * 9) * Math.cos(d * 30); });
+  card.rotation.x = -0.2 - kick; card.rotation.y = -0.05;
+  coins.forEach((c, i) => { const u = c.userData, p = (t - u.t0) / 0.6;
+    if (p <= 0) { c.visible = false; return; } c.visible = true;
+    const b = bounce(p), q = clamp(p);
+    c.position.set(u.x * q + JX * (1 - q), 7.2 + (u.y - 7.2) * b, u.z * q);
+    c.rotation.set((1 - q) * (2 + u.spin) + u.tilt * 0.3, u.spin, (1 - q) * 3 + u.tilt * 0.4); });
+  inner.intensity = 5 + 1.5 * Math.sin(t * 2.3) + (t > 0.3 ? 2 * Math.max(0, Math.sin(t * 26.7)) * 0.4 : 0);
+  lamps(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

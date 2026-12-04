@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · sources</title>
+<!-- The thick timetable book open on the counter: its pages riffle over one after another and settle on the spread that says where the sources are, while the camera spirals down onto it. The last page keeps lifting in the draught. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "Sources", date: "Every time on the board, with links", headline: "In the show notes.", lines: ["In the show", "notes."],
+  sub: "With links to the archive episodes. Not investment advice." });
+await D.fonts();
+
+const st = D.stageD({ fov: 30, glow: [0.6, 0.0, 0.1] });
+const { scene, camera, composer } = st;
+const L = D.lamp(scene, { pos: [3, 12, 6], at: [0, 0, 0], key: 3.0, angle: 0.62, hemi: 0.45 });
+D.counter(scene, { seed: 12 });
+const dust = D.motes(scene, { at: [0, 3.5, 1], box: [14, 5, 8], n: 150 });
+
+const PW = 4.6, PD = 3.6, CW = 1104, CH = 864, TOP = 0.345;
+function page(draw, seed, mirror = false) {
+  const [c, g] = D.cv(CW, CH);
+  if (mirror) { g.translate(CW, 0); g.scale(-1, 1); }
+  D.paperTex(g, CW, CH, { base: "#e4d8b2", seed, edge: 0.16 });
+  draw(g); return c;
+}
+function greek(g, seed, y0 = 150) {        // timetable rows with nothing to read: bars, leaders and ticks
+  D.rule(g, 70, y0 - 44, CW - 70, y0 - 44, K.print, 3);
+  for (let i = 0; y0 + i * 52 < CH - 80; i++) {
+    const y = y0 + i * 52; g.fillStyle = `rgba(23,19,14,${0.4 + 0.25 * rnd(i, seed)})`;
+    g.fillRect(70, y, 110 + rnd(i, seed + 1) * 190, 20);
+    D.rule(g, 400, y + 14, 690, y + 14, "rgba(23,19,14,.4)", 3, [3, 11]);
+    for (let k = 0; k < 4; k++) if (rnd(i * 4 + k, seed + 2) > 0.25) g.fillRect(720 + k * 82, y, 54, 20);
+  }
+}
+const left = page((g) => {
+  g.fillStyle = K.orange; g.fillRect(70, 74, 424, 116);
+  D.T(g, S.kicker, 96, 162, { px: 92, color: K.print, maxW: 380 });
+  D.T(g, S.date, 70, 286, { px: 47, font: "InterTight", weight: "700", color: K.print, maxW: CW - 150 });
+  greek(g, 40, 386);
+}, 3, true);
+const right = page((g) => {
+  const r = D.para(g, S.lines, 84, 316, { px: 178, font: "TBPTwelve", weight: "", color: K.print, maxW: CW - 190, lh: 1.0 });
+  const y = 316 + r.px + 78;
+  D.rule(g, 84, y, CW - 90, y, K.print, 4);
+  S.sub.match(/[^.]+\./g).map((s) => s.trim()).forEach((ln, i) => D.T(g, ln, 84, y + 84 + i * 66, { px: 46, font: "InterTight", weight: "700", color: K.print, maxW: CW - 180 }));
+}, 4);
+const gA = page((g) => greek(g, 50), 5), gB = page((g) => greek(g, 60), 6, true);
+
+// the book
+scene.add(D.box(9.75, 0.14, 3.98, D.flat("#241a12", 0.75), 0, 0.07, 0));
+for (const sx of [-1, 1]) scene.add(D.box(PW, 0.2, PD, D.flat("#cfc19a"), sx * (PW / 2 + 0.02), 0.24, 0));
+const rp = D.sheet(PW, PD, right, { emis: 0.25, cast: false }); D.lay(rp, PW / 2 + 0.02, TOP, 0); scene.add(rp);
+const lp = D.sheet(PW, PD, gA, { emis: 0.25, cast: false }); D.lay(lp, -PW / 2 - 0.02, TOP, 0); scene.add(lp);
+const ribbon = D.sheet(0.11, 1.1, (() => { const [c, g] = D.cv(8, 8); g.fillStyle = K.orange; g.fillRect(0, 0, 8, 8); return c; })(), { emis: 0.5 });
+scene.add(ribbon);
+
+const N = 9, SEG = 14, mFrontG = D.mat(gA, { emis: 0.25 }), mBackG = D.mat(gB, { emis: 0.25, side: THREE.BackSide }), mBackL = D.mat(left, { emis: 0.25, side: THREE.BackSide });
+const leaves = [];
+for (let i = 0; i < N; i++) {
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array((SEG + 1) * 2 * 3), uv = new Float32Array((SEG + 1) * 2 * 2), idx = [];
+  for (let s = 0; s <= SEG; s++) for (let v = 0; v < 2; v++) uv.set([s / SEG, 1 - v], (s * 2 + v) * 2);
+  for (let s = 0; s < SEG; s++) { const a = s * 2, b = a + 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const f = new THREE.Mesh(geo, mFrontG), b = new THREE.Mesh(geo, i === N - 1 ? mBackL : mBackG);
+  f.castShadow = b.castShadow = true; f.receiveShadow = b.receiveShadow = true; f.frustumCulled = b.frustumCulled = false;
+  scene.add(f, b); leaves.push({ geo, pos });
+}
+function setLeaf(lf, i, th) {
+  const base = TOP + 0.006 + D.lerp(0.005 * (N - 1 - i), 0.005 * i, th / Math.PI);
+  for (let s = 0; s <= SEG; s++) {
+    const u = s / SEG, r = u * PW, ph = th - 0.6 * Math.sin(th) * u * u;
+    for (let v = 0; v < 2; v++) lf.pos.set([0.02 * Math.cos(th) + r * Math.cos(ph), base + r * Math.sin(ph), (v - 0.5) * PD], (s * 2 + v) * 3);
+  }
+  lf.geo.attributes.position.needsUpdate = true; lf.geo.computeVertexNormals();
+}
+
+function renderAt(t) {
+  leaves.forEach((lf, i) => {
+    let th = Math.PI * ease((t - (0.25 + 0.15 * i)) / 0.6);
+    if (i === N - 1 && t > 2.05) th = Math.PI - 0.075 * (1 - Math.cos((t - 2.05) * 1.25)) - 0.02 * (1 - Math.cos((t - 2.05) * 3.3));
+    setLeaf(lf, i, th);
+  });
+  D.lay(ribbon, 0.1 + 0.05 * Math.sin(t * 0.8), 0.36, PD / 2 + 0.5, 0.16 + 0.09 * Math.sin(t * 0.8));
+  const c2 = ease((t - 0.1) / 2.3), k = Math.max(0, t - 2.4);
+  D.orbit(camera, [0, 0.3, 0], D.lerp(15.5, 12.7, c2) - 0.05 * k, D.lerp(44, 66, c2), D.lerp(24, 3, c2) - 1.1 * k);
+  L.flick(t); dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

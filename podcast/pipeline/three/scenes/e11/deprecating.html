@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>deprecating</title>
+<!-- Ep 11 / E: a set of points. The hand lever is thrown, the straight road goes dark and the diverging
+     road lights; the second line of the quote switches across with the blades. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #top { position: absolute; inset: 0 0 auto 0; height: 520px; background: linear-gradient(180deg, rgba(10,10,11,.75) 0%, rgba(10,10,11,.45) 70%, rgba(10,10,11,0) 100%); }
+  #kicker { top: 106px; }
+  .ln { position: absolute; left: 120px; width: 1690px; height: 96px; overflow: hidden; }
+  .ln div { font: 80px/96px TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 2px 16px rgba(0,0,0,.7); }
+  .ln .hot { color: #f7931a; }
+  #l1 { top: 158px; } #l2 { top: 250px; }
+  #who { top: 372px; font: 500 26px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+  .tag { font-size: 26px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="top"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ln" id="l1"><div></div></div>
+<div class="ln" id="l2"><div></div></div>
+<div class="ov" id="who"></div>
+<div class="tag muted" id="tagA"></div>
+<div class="tag orange" id="tagB"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, pin, ready } from "../stage.js";
+import { night, ground, makeTrack, run, glow, IVORY, ORANGE, V } from "./_e-kit.js";
+
+const spec = params({ kicker: "Meeting 40 notes · June 15, 2018", text: "Danny: we're deprecating EIP-1011 in favor of new design",
+  hot: ["deprecating", "EIP-1011"], who: "Ethereum Core Devs Meeting 40, public notes", when: "56 days after EIP-1011 was filed", mark: true });
+const { scene, camera, composer } = night({ fov: 36, shift: 0, horizon: 0.5, glowX: 0.42, glowA: 0.1, fog: [35, 150], amb: 2.2, bloom: [0.4, 0.5, 0.7] });
+ground(scene);
+const TOE = -6;
+makeTrack(scene, run((u) => [0, 30 + (TOE - 30) * u], 20), { headOp: 0.7 });
+const straight = makeTrack(scene, run((u) => [0, TOE - 220 * u], 40), { headOp: 0.7 });
+const curve = (s) => (s < 46 ? 0.0075 * s * s : 15.87 + 0.69 * (s - 46));
+const branch = makeTrack(scene, run((u) => [curve(u * 190), TOE - u * 190], 150), { head: ORANGE, headOp: 0.12 });
+// blades: two short rails hinged at the heel
+const blades = new THREE.Group(); blades.position.set(0, 0, TOE - 7); scene.add(blades);
+for (const x of [-0.6, 0.6]) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.17, 7), new THREE.MeshBasicMaterial({ color: IVORY }));
+  b.position.set(x, 0.23, 3.5); blades.add(b);
+}
+// hand lever with its weight, and a ground lamp beside it
+const stand = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.9), new THREE.MeshLambertMaterial({ color: "#24211d" })); stand.position.set(-2.5, 0.13, TOE + 0.6); scene.add(stand);
+const lever = new THREE.Group(); lever.position.set(-2.5, 0.25, TOE + 0.6); scene.add(lever);
+const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.5, 0.09), new THREE.MeshLambertMaterial({ color: "#8a8478" })); arm.position.y = 0.75; lever.add(arm);
+const wgt = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 20), new THREE.MeshBasicMaterial({ color: "#a9a498" })); wgt.rotation.x = Math.PI / 2; wgt.position.y = 1.5; lever.add(wgt);
+const rod = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 0.06), new THREE.MeshLambertMaterial({ color: "#5d584f" })); rod.position.set(-1.2, 0.2, TOE + 0.3); scene.add(rod);
+const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.1), new THREE.MeshLambertMaterial({ color: "#1a1815" })); post.position.set(2.4, 0.95, TOE - 1); scene.add(post);
+const lampA = glow(IVORY, 1.5, 1); lampA.position.set(2.4, 2.0, TOE - 1); scene.add(lampA);
+const lampL = new THREE.PointLight(IVORY, 60, 50, 1.2); lampL.position.set(1.6, 2.2, TOE); scene.add(lampL);
+const endA = glow(IVORY, 2.2, 0.8); endA.position.set(0, 1.6, TOE - 120); scene.add(endA);
+const runner = glow(ORANGE, 2.4, 0); scene.add(runner);
+const runner2 = glow(ORANGE, 1.6, 0); scene.add(runner2);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set(spec.hot.map(norm)), words = spec.text.split(/\s+/);
+let cut = 0; words.forEach((w, i) => { if (hot.has(norm(w))) cut = i + 1; });
+if (!cut || cut >= words.length) cut = Math.ceil(words.length / 2);
+const html = (ws) => ws.map((w) => (hot.has(norm(w)) ? `<span class="hot">${w}</span>` : w)).join(" ");
+const L1 = $("l1").firstChild, L2 = $("l2").firstChild;
+L1.innerHTML = (spec.mark ? "“" : "") + html(words.slice(0, cut)); L2.innerHTML = html(words.slice(cut)) + (spec.mark ? "”" : "");
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+$("tagA").textContent = spec.hot[1] || ""; $("tagB").textContent = words.slice(-2).join(" ");
+const cA = new THREE.Color(IVORY), cB = new THREE.Color(ORANGE), cM = new THREE.Color();
+const THROW = 1.15;
+
+function renderAt(t) {
+  const k = ease((t - THROW) / 0.45);
+  lever.rotation.x = -0.75 + 1.5 * k;
+  blades.rotation.y = -0.03 + 0.06 * k;
+  straight.head.material.opacity = 0.7 - 0.62 * k;
+  endA.material.opacity = 0.8 * (1 - k) + 0.05;
+  branch.head.material.opacity = 0.12 + 0.8 * ease((t - THROW - 0.2) / 0.8) + 0.06 * Math.sin(t * 2.4);
+  cM.copy(cA).lerp(cB, k); lampA.material.color.copy(cM); lampL.color.copy(cM);
+  lampA.scale.setScalar(1.5 + 0.9 * Math.sin(Math.PI * clamp((t - THROW) / 0.6)) + 0.08 * Math.sin(t * 5));
+  // a light runs out along the new road, again and again
+  [[runner, 0], [runner2, 1.6]].forEach(([r, off]) => {
+    const ph = ((t - THROW - 0.3 - off) / 3.2); const f = ph - Math.floor(ph);
+    const p = branch.at(f * f * 150 + 2);
+    r.position.set(p.x, 0.5, p.z); r.material.opacity = ph < 0 ? 0 : Math.sin(Math.PI * f) * 0.95;
+  });
+  camera.position.set(-3.6 + 0.22 * t, 2.7 - 0.1 * t, 11 - 0.42 * t);
+  camera.lookAt(1.2 + 0.1 * t, camera.position.y - 0.05, -30);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const a1 = easeOut((t - 0.3) / 0.6), a2 = easeOut((t - THROW - 0.05) / 0.5);
+  L1.style.transform = `translateX(${-(1 - a1) * 104}%)`; L1.style.opacity = clamp(a1 * 3);
+  L2.style.transform = `translate(${(1 - a2) * 150}px, ${(1 - a2) * 96}px)`; L2.style.opacity = clamp(a2 * 2);
+  show($("who"), ease((t - 2.0) / 0.5), 12);
+  pin($("tagA"), camera, V(0, 2.6, TOE - 120)); $("tagA").style.opacity = ease((t - 0.8) / 0.4) * (1 - 0.55 * k);
+  const pb = branch.at(92); pin($("tagB"), camera, V(pb.x, 2.2, pb.z)); $("tagB").style.opacity = ease((t - THROW - 0.5) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

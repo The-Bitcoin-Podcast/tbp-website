@@ -1,0 +1,167 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 12 · next statement · the line runs on</title>
+<!-- A line of lattice pylons marching off to the horizon at night. Current runs in along the conductors from the
+     far end, and the next statement travels with it: each line of lettering comes out of the far glow where the
+     line meets the sky and flies down the wires to settle in front of us. The camera keeps walking along the line. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, yard, fat, sign, text, fit, lamp, pool, puffs, pylon, catenary, lerp } from "./_D-kit.js";
+await fonts();
+
+const spec = { kicker: "Next statement", date: "Episode 13", headline: ["Taproot: The Upgrade", "That Took Four Years"],
+  sub: "Thank you for calling." };
+const st = yard({ fov: 36, fog: [70, 520], bloom: [0.35, 0.5, 0.72] });
+const { scene, camera, composer } = st;
+
+// ---- the line: pylons every 42 units from just behind us to the horizon
+const N = 15, GAP = 42, Z0 = 22, PH = 30;
+const towers = [];
+const tw = [], wires = [];
+for (let i = 0; i < N; i++) {
+  const z = Z0 - i * GAP, x = 2.2 * Math.sin(i * 0.37);           // a slight wander, as real lines do
+  const p = pylon(PH * (1 - 0.02 * (i % 3)), { arms: 3 });
+  for (let k = 0; k < p.arr.length; k += 3) tw.push(p.arr[k] + x, p.arr[k + 1], p.arr[k + 2] + z);
+  towers.push({ x, z, tips: p.tips.map((q) => [q[0] + x, q[1], q[2] + z]), top: [x, PH * (1 - 0.02 * (i % 3)), z] });
+}
+scene.add(fat(tw, K.verd, 1.5, { opacity: 0.85 }));
+// conductors: six phases, each a chain of catenaries tower to tower; also keep sample points for the pulses
+const SAG = 3.2, SEG = 16;
+const runs = [];                                  // per conductor: array of points from far to near
+for (let c = 0; c < 6; c++) {
+  const P = [], pts = [];
+  for (let i = N - 1; i > 0; i--) {
+    const a = towers[i].tips[c], b = towers[i - 1].tips[c];
+    catenary(P, a, b, SAG, SEG);
+    for (let s = (i === N - 1 ? 0 : 1); s <= SEG; s++) {
+      const u = s / SEG; pts.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - SAG * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]);
+    }
+  }
+  // run on past the nearest tower, out of shot behind us
+  const a = towers[0].tips[c], b = [a[0], a[1] - 1, a[2] + 60]; catenary(P, a, b, SAG * 1.4, SEG);
+  wires.push(...P); runs.push(pts);
+}
+scene.add(fat(wires, "#a9d9c4", 1.25, { opacity: 0.75 }));
+// earth wire over the peaks
+{ const P = []; for (let i = N - 1; i > 0; i--) catenary(P, towers[i].top, towers[i - 1].top, SAG * 0.8, SEG); scene.add(fat(P, K.verd, 0.9, { opacity: 0.5 })); }
+
+// orange aerial marker balls on the top phase of the near spans
+const balls = new THREE.Group();
+for (let i = 0; i < 3; i++) for (const c of [4, 5]) {
+  const a = towers[i + 1].tips[c], b = towers[i].tips[c];
+  for (const u of [0.33, 0.66]) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), new THREE.MeshLambertMaterial({ color: K.orange, emissive: "#3a1d00" }));
+    m.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - SAG * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u); balls.add(m);
+  }
+}
+scene.add(balls);
+// beacons on the peaks, a far-to-near chase; small pools of light at the feet of the near towers
+const beacons = towers.map((tw2, i) => { const l = lamp(K.red, 2.2 + i * 0.12); l.position.set(tw2.top[0], tw2.top[1] + 0.5, tw2.top[2]); scene.add(l); return l; });
+for (let i = 0; i < 5; i++) { const p = pool("#7fd1ae", 16, 0.12); p.position.set(towers[i].x, 0.03, towers[i].z); scene.add(p); }
+// the far end: a glow where the line meets the sky
+const FAR = new THREE.Vector3(towers[N - 1].x, 15, towers[N - 1].z - 40);
+const farGlow = lamp(K.orange, 120); farGlow.position.copy(FAR); scene.add(farGlow);
+const farCore = lamp("#ffd9a8", 26); farCore.position.copy(FAR); scene.add(farCore);
+// current: pulses running in along every conductor
+const PULSES = [];
+for (let c = 0; c < 6; c++) for (let k = 0; k < 3; k++) {
+  const s = lamp(k === 0 ? "#ffcf8a" : K.orange, 2.4); scene.add(s);
+  const tail = lamp(K.orange, 1.4); scene.add(tail);
+  PULSES.push({ s, tail, c, ph: k / 3 + 0.11 * c + 0.05 * rnd(c * 3 + k, 5) });
+}
+// low mist drifting across the field
+const NM = 180, mist = puffs(NM, "#9fc4b6", 9, 0.06); scene.add(mist);
+
+// ---- camera path
+function pose(t) {
+  const p = t / 8.5, e = 0.35 * easeOut(clamp(t / 3)) + 0.65 * p;
+  camera.position.set(lerp(-9.5, -7.4, e), lerp(2.0, 3.6, e), lerp(47, 36, e));
+  camera.lookAt(lerp(-62, -58, e), lerp(14.2, 14.8, e), -160);
+}
+
+// ---- the lettering: each line is a plate of light that flies in from the far glow
+const D = 30, upp = 2 * D * Math.tan(THREE.MathUtils.degToRad(18)) / 1080;   // world units per screen px at rest depth
+const PPU = 1 / upp * 1.35;                                                   // texture px per unit (a bit over 1:1)
+const L = [];
+function line(wPx, hPx, cx, cy, t0, dur, draw) {
+  const m = sign(wPx * upp, hPx * upp, PPU, draw);
+  m.material.depthTest = false; m.material.depthWrite = false; m.renderOrder = 10; m.material.toneMapped = false;
+  scene.add(m); L.push({ m, cx, cy, t0, dur });
+}
+const cv = document.createElement("canvas").getContext("2d");
+const K1 = spec.kicker.toUpperCase(), D1 = spec.date.toUpperCase();
+const LX = 150, LW = 1260, lx = (w) => LX + w / 2;
+const shade = (g, s) => { g.shadowColor = "rgba(6,9,8,.92)"; g.shadowBlur = 22 * s; };
+line(LW, 60, lx(LW), 182, 0.15, 1.35, (g, w, h) => {
+  const s = h / 60; shade(g, s); text(g, K1, 4 * s, 44 * s, { size: 34 * s, font: "JetBrainsMono", weight: "500", color: K.verd, ls: 9 * s });
+});
+line(LW, 84, lx(LW), 250, 0.35, 1.4, (g, w, h) => {
+  const s = h / 84; shade(g, s); const tw3 = text(g, D1, 4 * s, 64 * s, { size: 62 * s, font: "JetBrainsMono", weight: "600", color: K.orange, ls: 10 * s });
+  g.fillStyle = K.orange; g.fillRect(4 * s, 78 * s, tw3 - 10 * s, 3 * s);
+});
+const HS = Math.min(fit(cv, spec.headline[0], LW - 20, 140), fit(cv, spec.headline[1], LW - 20, 140));
+spec.headline.forEach((str, i) => line(LW + 40, 180, lx(LW + 40), 382 + i * 138, 0.55 + i * 0.25, 1.55, (g, w, h) => {
+  const s = h / 180; shade(g, s); text(g, str, 8 * s, 138 * s, { size: HS * s, color: K.paper });
+}));
+line(LW, 70, lx(LW), 612, 1.05, 1.35, (g, w, h) => {
+  const s = h / 70; shade(g, s); text(g, spec.sub, 6 * s, 50 * s, { size: 46 * s, font: "InterTight", weight: "700", color: "#cfd8d3" });
+});
+
+const v = new THREE.Vector3(), fwd = new THREE.Vector3(), dir = new THREE.Vector3(), dirFar = new THREE.Vector3();
+function rayTo(px, py, out) {
+  out.set(px / 960 - 1, 1 - py / 540, 0.5).unproject(camera).sub(camera.position).normalize(); return out;
+}
+
+function renderAt(t) {
+  pose(t);
+  camera.getWorldDirection(fwd);
+  // lettering in flight
+  dirFar.copy(FAR).sub(camera.position); const farDepth = dirFar.dot(fwd); dirFar.normalize();
+  for (const l of L) {
+    const e = clamp((t - l.t0) / l.dur), k = easeOut(e);
+    const depth = D * Math.pow(farDepth / D, 1 - ease(Math.pow(e, 0.8)));
+    rayTo(l.cx, l.cy, dir);
+    dir.lerp(dirFar, 1 - k).normalize();
+    l.m.position.copy(camera.position).addScaledVector(dir, depth / dir.dot(fwd));
+    // keep the plates from swelling as the camera walks in: hold them at their rest depth in the camera's frame
+    l.m.quaternion.copy(camera.quaternion);
+    l.m.material.opacity = clamp(e / 0.3) * (0.93 + 0.07 * Math.sin(t * 2.3 + l.cy));
+  }
+  // current along the wires: far to near
+  for (const P of PULSES) {
+    const pts = runs[P.c], u = ((t * 0.32 + P.ph) % 1), f = u * (pts.length - 1), i = Math.floor(f), r = f - i;
+    const a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)];
+    P.s.position.set(lerp(a[0], b[0], r), lerp(a[1], b[1], r), lerp(a[2], b[2], r));
+    const f2 = Math.max(0, f - 2.2), i2 = Math.floor(f2), r2 = f2 - i2, a2 = pts[i2], b2 = pts[Math.min(i2 + 1, pts.length - 1)];
+    P.tail.position.set(lerp(a2[0], b2[0], r2), lerp(a2[1], b2[1], r2), lerp(a2[2], b2[2], r2));
+    const fade = Math.sin(Math.PI * u);
+    P.s.material.opacity = 0.9 * fade; P.tail.material.opacity = 0.45 * fade;
+  }
+  // beacons chase toward us
+  beacons.forEach((b, i) => { const ph = (t * 0.9 - (N - i) * 0.09) % 1; b.material.opacity = 0.15 + 0.85 * Math.pow(Math.max(0, Math.cos(ph * 6.2832)), 12); });
+  farGlow.material.opacity = 0.22 + 0.05 * Math.sin(t * 1.7);
+  farCore.material.opacity = 0.55 + 0.15 * Math.sin(t * 2.9);
+  // mist
+  const mp = mist.userData.pos;
+  for (let i = 0; i < NM; i++) {
+    const x = -60 + ((rnd(i, 61) * 120 + t * (1.2 + rnd(i, 62))) % 120);
+    mp[i * 3] = x; mp[i * 3 + 1] = 0.6 + 2.2 * rnd(i, 63) + 0.3 * Math.sin(t * 0.7 + i); mp[i * 3 + 2] = 30 - rnd(i, 64) * 260;
+  }
+  mist.geometry.attributes.position.needsUpdate = true;
+  st.tick(); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

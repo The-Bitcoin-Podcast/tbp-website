@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mastercoin</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// mastercoin: a sealed evidence bag (a white paper inside) is slid across the desk into the lamp light.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, desk, lamp, motes, canvasTex, paper, slab, box, pencil,
+  fitWrap, drawFit, cam, TW, IT, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "The first ICO", date: "Summer 2013", headline: "Mastercoin.", sub: "Sold at 100 tokens per bitcoin, from one address and a white paper." };
+const { scene, camera, composer } = stage({ fov: 30 });
+desk(scene); lamp(scene, { pos: [7, 15, -6], target: [0, 0, 0] });
+const mote = motes(scene);
+
+const BW = 12.4, BD = 8;
+const bag = new THREE.Group(); scene.add(bag);
+// what's inside: a stapled white paper (grey bars for its lines) and a loose slip
+const wp = slab(6.6, 4.6, canvasTex(660, 460, (g, w, h) => {
+  paper(g, w, h, "#f1eee6", 4, 200);
+  g.fillStyle = "#b9b4a8"; for (let i = 0; i < 9; i++) g.fillRect(60, 60 + i * 42, (0.55 + rnd(i, 3) * 0.4) * (w - 120), 12);
+  g.fillStyle = "#8d8a84"; g.fillRect(24, 20, 44, 8);
+}), { h: 0.12 });
+wp.position.set(-1.6, 0.06, 1.45); wp.rotation.y = 0.07; bag.add(wp);
+const slip = slab(3.4, 1.5, canvasTex(340, 150, (g, w, h) => { paper(g, w, h, "#e9dfc4", 6, 100); g.fillStyle = "#a59f90"; g.fillRect(30, 60, 280, 10); g.fillRect(30, 90, 190, 10); }), { h: 0.04 });
+slip.position.set(3.7, 0.16, 2.6); slip.rotation.y = -0.2; bag.add(slip);
+// the plastic, with its seams and a sliding sheen
+const plastic = new THREE.Mesh(new THREE.PlaneGeometry(BW, BD), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1240, 800, (g, w, h) => {
+  g.clearRect(0, 0, w, h); g.fillStyle = "rgba(235,240,245,.10)"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20);
+  g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 2; g.strokeRect(30, 30, w - 60, h - 60);
+  for (let i = 0; i < 14; i++) { g.strokeStyle = `rgba(255,255,255,${0.05 + rnd(i, 2) * 0.1})`; g.lineWidth = 2 + rnd(i, 5) * 3; g.beginPath();
+    const x = rnd(i, 3) * w, y = 430 + rnd(i, 4) * 330; g.moveTo(x, y); g.quadraticCurveTo(x + 60, y - 20 + rnd(i, 6) * 40, x + 110 + rnd(i, 7) * 130, y + 6); g.stroke(); }
+}) }));
+plastic.rotation.x = -Math.PI / 2; plastic.position.y = 0.24; bag.add(plastic);
+const sheenTex = canvasTex(512, 64, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0.3, "rgba(255,255,255,0)"); gr.addColorStop(0.47, "rgba(255,255,255,.22)"); gr.addColorStop(0.5, "rgba(255,255,255,.05)");
+  gr.addColorStop(0.56, "rgba(255,255,255,.16)"); gr.addColorStop(0.7, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+sheenTex.wrapS = THREE.RepeatWrapping; sheenTex.rotation = 0.5; sheenTex.repeat.set(0.8, 1);
+const sheen = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.3, 3.4), new THREE.MeshBasicMaterial({ map: sheenTex, transparent: true, depthWrite: false }));
+sheen.rotation.x = -Math.PI / 2; sheen.position.set(0, 0.25, 2.2); bag.add(sheen);
+// the orange seal strip and the printed label
+const seal = slab(BW, 0.75, canvasTex(1240, 76, (g, w, h) => { g.fillStyle = P.orange; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(15,15,15,.85)"; for (let x = -40; x < w; x += 56) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 26, h); g.lineTo(x + 62, 0); g.lineTo(x + 36, 0); g.fill(); } }), { h: 0.03, edge: P.orange });
+seal.position.set(0, 0.25, -BD / 2 + 0.375); bag.add(seal);
+const label = slab(11.6, 4.1, canvasTex(2048, 724, (g, w, h) => {
+  paper(g, w, h, P.paper, 2);
+  g.fillStyle = P.ink; g.textBaseline = "alphabetic"; g.font = MONO(54, 700);
+  g.textAlign = "left"; g.fillText(S.kicker.toUpperCase(), 70, 100);
+  g.textAlign = "right"; g.fillText(S.date.toUpperCase(), w - 70, 100); g.textAlign = "left";
+  g.fillStyle = P.magenta; g.fillRect(70, 128, w - 140, 7);
+  const F = fitWrap(g, S.headline, TW, w - 150, 260, 1, 520);
+  drawFit(g, F, 70, 180 + (260 - F.cap) / 2, { color: P.ink, align: "center", boxW: w - 140 });
+  const G = fitWrap(g, S.sub, (s) => IT(s, 700), w - 150, 200, 2, 70, 0.55);
+  drawFit(g, G, 70, 505, { color: "#2a2926" });
+}), { h: 0.02 });
+label.position.set(0, 0.26, -1.15); bag.add(label);
+
+const pen = pencil(6, "#2b2b2b"); pen.position.set(-8.6, 0, 4.6); pen.rotation.y = 0.5; scene.add(pen);
+
+function renderAt(t) {
+  const s = easeOut((t - 0.2) / 1.4), p = t / 8.5;
+  bag.position.set(27 * (1 - s) + 0.12 * p, 0, 0.7 * (1 - s));
+  bag.rotation.y = -0.03 - 0.5 * (1 - s) - 0.012 * p;
+  sheenTex.offset.x = -0.45 + 0.75 * p + 0.5 * (1 - s);
+  const x = -3 + 6 * p;
+  cam(camera, [x, 15, 12], [x * 0.55, 0, -0.45]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

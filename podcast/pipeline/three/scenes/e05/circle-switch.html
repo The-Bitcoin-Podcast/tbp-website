@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>circle-switch</title>
+<!-- A red emergency stop under a hinged guard. The guard lifts, the button breathes but is never pressed, and the guard slowly settles back. The three sentences pull into focus one after another. Camera pushes in from above and in front. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  #veil { background: linear-gradient(270deg, rgba(13,12,11,.92) 0%, rgba(13,12,11,.78) 42%, rgba(13,12,11,0) 62%); }
+  #col { left: 930px; top: 118px; width: 880px; }
+  .s { font: 800 62px/1.08 InterTight; letter-spacing: -.012em; margin-top: 30px; }
+  #s3 { font-family: TBPTwelve; font-weight: 400; font-size: 82px; letter-spacing: 0; margin-top: 38px; white-space: nowrap; }
+  #who { margin-top: 36px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="veil" id="veil"></div>
+<div class="col" id="col">
+  <div class="kick" id="kicker"></div>
+  <div class="s" id="s1"></div>
+  <div class="s" id="s2"></div>
+  <div class="s" id="s3"></div>
+  <div class="attr" id="who"></div>
+</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, start, whenLoaded, workbench, mats, glow, M, box, cyl, ball, grp, words, P } from "./_D-kit.js";
+whenLoaded(() => {
+
+const spec = { kicker: "Back to part five", text: "Circle can freeze that address. It cannot freeze only a portion of it. It has not done so.",
+  hot: ["freeze", "not"], who: "CoinDesk", when: "Nov 19, 2026" };
+
+const st = workbench({ fov: 30, shift: -0.25, lamp: [-5, 11, 6], aim: [0, 1, 0], glow: [0.2, 0.05], power: 450, cone: 0.6, motesAt: [0, 3, 0], benchRot: 0.6 });
+const { scene, camera, composer } = st;
+const m = mats();
+
+const G = grp(scene); G.rotation.y = -0.3;
+box(3.3, 1.1, 3.3, m.iron, G, 0, 0.55, 0);
+box(3.0, 0.08, 3.0, m.yellow, G, 0, 1.14, 0);
+for (const [x, z] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) cyl(0.1, 0.06, m.steel, G, x, 1.2, z, "y", 6);
+cyl(0.85, 0.22, m.steel, G, 0, 1.28, 0, "y", 48);
+cyl(0.42, 0.5, m.steel, G, 0, 1.6, 0);
+const redM = new THREE.MeshStandardMaterial({ color: "#c81f16", roughness: 0.32, metalness: 0.05, emissive: "#ff2a1a", emissiveIntensity: 0.2 });
+cyl(1.02, 0.28, redM, G, 0, 1.95, 0, "y", 56);
+const dome = ball(1.02, redM, G, 0, 2.08, 0); dome.scale.y = 0.3;
+// armoured lead away across the bench
+const cv = new THREE.CatmullRomCurve3([[1.65, 0.5, 0], [2.4, 0.4, 0], [3.2, 0.14, 0.4], [5, 0.13, 1.6], [9, 0.13, 1.0], [18, 0.13, 4]].map((p) => new THREE.Vector3(...p)));
+M(new THREE.TubeGeometry(cv, 70, 0.13, 10), m.steel, G); cyl(0.26, 0.3, m.brass, G, 1.75, 0.5, 0, "x", 6);
+// the guard: a clear cover on a hinge along the back edge
+cyl(0.09, 3.2, m.brass, G, 0, 1.24, -1.5, "x");
+const Cv = grp(G, 0, 1.24, -1.5);
+const cw = 2.9, ch = 1.55;
+const lipM = new THREE.MeshStandardMaterial({ color: "#7d6426", metalness: 0.2, roughness: 0.7 });
+const glass = new THREE.MeshStandardMaterial({ color: "#e9e2cf", transparent: true, opacity: 0.13, roughness: 0.08, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
+const cb = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cw), glass); cb.position.set(0, ch / 2, cw / 2 + 0.05); Cv.add(cb);
+const edges = new THREE.LineSegments(new THREE.EdgesGeometry(cb.geometry), new THREE.LineBasicMaterial({ color: P.brass }));
+edges.position.copy(cb.position); Cv.add(edges);
+box(cw + 0.06, 0.09, 0.09, lipM, Cv, 0, 0.02, cw + 0.05);
+box(0.7, 0.14, 0.3, lipM, Cv, 0, 0.1, cw + 0.22);
+for (const x of [-cw / 2, cw / 2]) box(0.07, 0.07, cw, lipM, Cv, x, 0.02, cw / 2 + 0.05);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("who").textContent = `${spec.who} · ${spec.when}`;
+const ss = spec.text.split(/(?<=\.)\s+/);
+["s1", "s2", "s3"].forEach((id, i) => words($(id), ss[i], spec.hot));
+
+function renderAt(t) {
+  st.live(t);
+  const open = ease((t - 0.7) / 1.0), back = ease((t - 4.2) / 4.6);
+  Cv.rotation.x = -(64 * open - 15 * back + 1.2 * Math.sin(t * 1.3) * open) * Math.PI / 180;
+  redM.emissiveIntensity = 0.22 + 0.5 * open * (0.5 + 0.5 * Math.sin(t * 2.2));
+
+  camera.position.set(-1.7 + 0.13 * t, 7.4 - 0.3 * t, 12.2 - 0.36 * t);
+  camera.lookAt(0, 1.75 + 0.03 * t, 0);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.4);
+  [["s1", 0.35], ["s2", 1.0], ["s3", 1.7]].forEach(([id, t0]) => {
+    const a = ease((t - t0) / 0.6), el = $(id);
+    el.style.opacity = a; el.style.filter = a < 1 ? `blur(${(1 - a) * 16}px)` : "none"; el.style.transform = `scale(${1.05 - 0.05 * a})`; el.style.transformOrigin = "0 50%";
+  });
+  $("who").style.opacity = ease((t - 2.3) / 0.4);
+}
+start(renderAt);
+});
+</script>
+</body>
+</html>

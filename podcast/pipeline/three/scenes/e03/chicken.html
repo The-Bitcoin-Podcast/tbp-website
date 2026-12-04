@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>chicken</title>
+<!-- A field of two-faced counters (orange one side, green the other), every one of them spinning on its edge and
+     none of them landing. The camera cranes up from table height; the letters flip over like the counters. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .ln { left: 120px; font-size: 118px; line-height: 1; perspective: 900px; }
+  #l1 { top: 150px; } #l2 { top: 282px; }
+  .ln span { display: inline-block; opacity: 0; transform-origin: 50% 60%; white-space: pre; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="k">BIP 148 · the gamble</div>
+<div class="abs t12 ln" id="l1"></div>
+<div class="abs t12 ln" id="l2"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, rod, PIECE, HEX, mix, show } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 34, lamp: [0, 8, 1.5], angle: 0.95, penumbra: 0.7, power: 0.75, ambient: 0.3, mapSeed: 17, fog: [16, 44] });
+const { scene, camera, composer } = R;
+R.lamp.shade.visible = false;
+
+// square counters: orange face / green face
+const N = 110;
+const side = new THREE.MeshStandardMaterial({ color: "#2a2620", roughness: 0.7 });
+const fo = new THREE.MeshStandardMaterial({ color: HEX.orange, roughness: 0.5, emissive: HEX.orange, emissiveIntensity: 0.12 });
+const fg = new THREE.MeshStandardMaterial({ color: HEX.green, roughness: 0.5, emissive: HEX.green, emissiveIntensity: 0.1 });
+const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.62, 0.07), [side, side, side, side, fo, fg], N);
+chips.castShadow = true; chips.receiveShadow = true; chips.frustumCulled = false; scene.add(chips);
+const d = new THREE.Object3D();
+// a chalk centre line they can't be sorted across
+const line = rod(scene, "#f5f3ee", 0.03, 0.25); line.castShadow = false;
+
+function letters(id, text, hot) {
+  const el = document.getElementById(id);
+  el.innerHTML = text.split(" ").map((w) => `<span class="w${hot.includes(w) ? " hot" : ""}">${[...w].map((c) => `<span>${c}</span>`).join("")}</span>`).join("<span> </span>");
+  el.querySelectorAll(".w").forEach((w) => { w.style.opacity = 1; });
+  return [...el.querySelectorAll("span:not(.w)")];
+}
+const L = [...letters("l1", "Nobody could count", ["count"]), ...letters("l2", "the sides in advance.", [])];
+
+function renderAt(t) {
+  const up = ease(t / 8.5);
+  camera.position.set(0.5 * Math.sin(t * 0.25), mix(3.0, 8.6, up), mix(12.5, 10.5, up));
+  camera.up.set(0, 1, 0); camera.lookAt(0, mix(1.5, 0.9, up), 0.5);
+  R.lamp.set(0.5 * Math.sin(t * 0.7), 1.5, 0.7 * Math.sin(t * 0.7), 1.5, ease(t / 0.6));
+  line.span([-17, 0.03, 1.6], [17, 0.03, 1.6]);
+  for (let i = 0; i < N; i++) {
+    const col = i % 22, row = Math.floor(i / 22);
+    const x = (col - 10.5) * 1.02 + (rnd(i, 1) - 0.5) * 0.5, z = (row - 2) * 1.5 + 1.6 + (rnd(i, 2) - 0.5) * 0.7;
+    const sp = 2.2 + 3.4 * rnd(i, 3), a = easeOut((t - rnd(i, 4) * 0.7) / 0.8);
+    // spinning on a corner, wobbling, never settling; each slows and speeds up on its own clock
+    const ang = t * sp * (rnd(i, 5) > 0.5 ? 1 : -1) + 1.2 * Math.sin(t * (0.5 + rnd(i, 6)) + i) + i;
+    d.position.set(x, 0.44 * a + 0.02, z);
+    d.rotation.set(0, 0, 0); d.rotateY(ang); d.rotateX(0.14 * Math.sin(t * 1.3 + i)); d.rotateZ(Math.PI / 4);
+    d.scale.setScalar(0.001 + a); d.updateMatrix(); chips.setMatrixAt(i, d.matrix);
+  }
+  chips.instanceMatrix.needsUpdate = true;
+  R.update(t); composer.render();
+  show(document.getElementById("k"), ease(t / 0.5), 0);
+  L.forEach((s, i) => {
+    const a = easeOut((t - 0.45 - i * 0.038) / 0.45);
+    s.style.opacity = a > 0.02 ? 1 : 0;
+    s.style.transform = `rotateX(${(1 - a) * 96}deg)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

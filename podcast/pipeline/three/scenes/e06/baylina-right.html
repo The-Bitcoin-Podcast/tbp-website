@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Baylina's card</title>
+<!-- Straight down on the ring turned corner-up, a painted line across it from corner to corner. The far side's
+     light irises open on the first claim; the near side's lamp opens on the second, then is switched off, and the
+     words stay behind as bare paint with the filament dying. The camera drifts along the line. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_A-kit.js";
+
+const spec = params({ kicker: "Blue corner · Jordi Baylina's card",
+  text: "A proof checked in milliseconds: now on Ethereum's own roadmap. His chain: switched off, July 2026.",
+  hot: ["milliseconds:", "switched", "off,"] });
+const { scene, camera, composer } = K.ringStage({ fov: 30, bloom: [0.4, 0.6, 0.82], glow: [[0.5, 0.2, 0.8, "rgba(245,243,238,0.05)"]] });
+const ring = K.buildRing(scene, { canvas: "#403d38", pads: ["#3b3a37", "#e9e6de", "#3b3a37", "#e9e6de"], ropeEmis: "#161615", padEmis: 0.2 });
+K.L.uAmb.value.set("#0f0f11");
+const tickC = K.seats(scene, { r0: 5.6, rows: 12, size: 0.2, dim: 0.15 });
+const tickM = K.motes(scene, { n: 320, center: [0, 3, 0], box: [9, 5, 9], size: 0.05, opacity: 0.2 });
+
+const S2 = Math.SQRT1_2, ROT = Math.PI / 4, EMW = 0.44, EMP = 130;
+const ab = (a, b) => [S2 * (a - b), S2 * (-a - b)];                 // a: screen-right, b: screen-up (metres) -> world x, z
+let d1, d2, line;
+function init() {
+  const words = spec.text.split(/\s+/), cut = words.findIndex((w) => /\.$/.test(w)) + 1;      // first sentence | second
+  const first = words.slice(0, cut).join(" "), second = words.slice(cut).join(" ");
+  let b = K.board(2000, 580), g = b.g;
+  g.textAlign = "center"; g.font = "500 50px JetBrainsMono"; g.letterSpacing = "5px"; g.fillStyle = K.COL.orange;
+  g.fillText(spec.kicker.toUpperCase(), 1000, 62); g.letterSpacing = "0px"; g.textAlign = "left";
+  let lay = K.layout(g, K.lines(first, [4, 3, 3]), { size: EMP, lh: 1.2, hot: spec.hot });
+  K.drawWords(g, lay, 1000, 104, { align: "center" });
+  b.tex.needsUpdate = true;
+  let [x, z] = ab(0, 1.16);
+  d1 = K.decal(scene, b, 2000 / EMP * EMW, 580 / EMP * EMW, x, z, { rot: ROT, paintMin: 0 });
+  b = K.board(2000, 340); g = b.g;
+  lay = K.layout(g, K.lines(second, [4, 2]), { size: EMP, lh: 1.2, hot: spec.hot });
+  K.drawWords(g, lay, 1000, 10, { align: "center" });
+  b.tex.needsUpdate = true;
+  [x, z] = ab(0, -0.78);
+  d2 = K.decal(scene, b, 2000 / EMP * EMW, 340 / EMP * EMW, x, z, { rot: ROT, paintMin: 0 });
+  b = K.board(1024, 16); b.g.fillStyle = "rgba(245,243,238,0.55)"; b.g.fillRect(0, 4, 1024, 8); b.tex.needsUpdate = true;
+  line = K.decal(scene, b, 8.2, 0.05, 0, 0, { rot: ROT, paintMin: 0.25, order: 1 });
+}
+let inited = false;
+const OFF = 3.1;
+
+function renderAt(t) {
+  if (!inited) { init(); inited = true; }
+  const q = t / 8.5, a0 = -0.3 + 0.6 * q, h = 13.7 - 0.5 * ease(q);
+  const [cx, cz] = ab(a0, -0.66);
+  camera.up.set(-S2, 0, -S2); camera.position.set(cx, h, cz); camera.lookAt(cx, 0, cz);
+  // far side: the light irises open and stays
+  const o1 = easeOut((t - 0.25) / 0.9), br = 1 + 0.03 * Math.sin(t * 4.7) + 0.02 * Math.sin(t * 1.3);
+  let [x, z] = ab(0.25 * Math.sin(t * 0.4), 1.75);
+  K.pool(1, x, z, 0.05 + 3.3 * o1, 0.95 * br * ease(t / 0.3), "#fff6e8", 0.35);
+  [x, z] = ab(-2.6 + 0.2 * Math.cos(t * 0.5), 0.75); K.pool(2, x, z, 1.9 * o1, 0.6 * o1 * br, "#fff6e8", 0.7);
+  [x, z] = ab(2.6 + 0.2 * Math.sin(t * 0.45), 0.75); K.pool(3, x, z, 1.9 * o1, 0.6 * o1 * br, "#fff6e8", 0.7);
+  d1.material.uniforms.uPaintMin.value = 0.82 * ease((t - 1.0) / 0.7);
+  // near side: opens, then is switched off
+  const u = t - OFF, o2 = easeOut((t - 1.25) / 0.7);
+  let lamp = u < 0 ? 1 : u < 0.06 ? 0.25 : u < 0.13 ? 0.7 : u < 0.2 ? 0.08 : 0;
+  const again = t - 5.6; if (again > 0 && again < 0.5) lamp = again < 0.05 ? 0.35 : again < 0.12 ? 0.05 : again < 0.17 ? 0.22 : 0;   // one try at coming back
+  [x, z] = ab(0.2 * Math.cos(t * 0.5), -1.15);
+  K.pool(0, x, z, 0.05 + 2.75 * o2, 0.95 * lamp * br * (t > 1.25 ? 1 : 0), "#fff6e8", 0.4);
+  const ember = u > 0 ? 0.5 * Math.exp(-u * 0.9) + 0.05 + 0.03 * Math.sin(t * 2.3) : 0;
+  [x, z] = ab(0, -1.3); K.pool(4, x, z, 0.75, ember, K.COL.orange, 0.95);
+  d2.material.uniforms.uPaintMin.value = 0.44 * ease((t - 2.0) / 0.9) * (1 + (u > 0 ? 0.06 * Math.sin(t * 1.7) : 0));
+  ring.ropes.forEach((side, s) => side.forEach((r, i) => { const a = 0.01 * Math.sin(t * 6 + s * 2 + i); s % 2 ? r.vib(a, -0.03, 0, 1) : r.vib(0, -0.03, a, 1); }));
+  tickC(t); tickM(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

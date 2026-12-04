@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>xmr-ath</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .t { position: absolute; color: #f5f3ee; white-space: nowrap; text-shadow: 0 2px 26px rgba(0,0,0,.9); }
+  #kick { left: 820px; top: 168px; font: 500 28px JetBrainsMono; letter-spacing: .09em; text-transform: uppercase; color: #f7931a; }
+  #num { left: 808px; top: 214px; font: 236px/1 TBPTwelve; }
+  #num i { font-style: normal; color: #f7931a; }
+  #lab { left: 820px; top: 452px; font: 60px/1 TBPTwelve; color: #f5f3ee; }
+  #note { font: 500 30px JetBrainsMono; letter-spacing: .03em; color: #a78bfa; padding-left: 96px; }
+  #note::before { content: ""; position: absolute; left: 0; top: 19px; width: 80px; height: 2px; background: #a78bfa; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="t" id="kick"></div><div class="t" id="num"></div><div class="t" id="lab"></div><div class="t" id="note"></div>
+<script type="module">
+// xmr-ath: a mirrored glass tower at night. Its floors light from the street up as the price counts to the high,
+// the camera craning up with them; then a violet line settles at today's level and the floors above go dark.
+import { THREE, P, clamp, ease, easeOut, seg, lerp, rnd, fonts, stage, fmt, pin, ready, $ } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Monero · all-time high", value: 797.73, prefix: "$", decimals: 2, label: "January 14, 2026", note: "As we record: about $417" };
+const NOW = 417 / S.value;
+
+const { scene, camera, composer } = stage({ fov: 34, bloom: [0.75, 0.6, 0.55], glows: [[0.2, 0.0, 900, "167,139,250", 0.12], [0.6, 1.05, 1100, "247,147,26", 0.10]] });
+scene.fog = new THREE.FogExp2("#0a0a0d", 0.011);
+
+const TW = 5.6, TH = 16, COLS = 8, ROWS = 40;
+const body = new THREE.Mesh(new THREE.BoxGeometry(TW, TH, TW), new THREE.MeshBasicMaterial({ color: "#0b0b10" }));
+body.position.y = TH / 2; scene.add(body);
+const cap = new THREE.Mesh(new THREE.BoxGeometry(TW * 0.5, 0.9, TW * 0.5), new THREE.MeshBasicMaterial({ color: "#0b0b10" })); cap.position.y = TH + 0.45; scene.add(cap);
+const mast = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 0.06), new THREE.MeshBasicMaterial({ color: "#3a3550" })); mast.position.y = TH + 2; scene.add(mast);
+
+const pw = TW / COLS, ph = TH / ROWS;
+const panes = new THREE.InstancedMesh(new THREE.PlaneGeometry(pw * 0.8, ph * 0.62), new THREE.MeshBasicMaterial({ color: "#ffffff" }), COLS * ROWS * 2);
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+const QR = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
+let n = 0;
+for (let f = 0; f < 2; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, n++) {
+  const u = (c + 0.5) * pw - TW / 2, y = (r + 0.5) * ph;
+  if (f === 0) M.compose(V.set(u, y, TW / 2 + 0.01), Q, ONE); else M.compose(V.set(TW / 2 + 0.01, y, -u), QR, ONE);
+  panes.setMatrixAt(n, M);
+}
+scene.add(panes);
+const col = new THREE.Color(), cOr = new THREE.Color(P.orange), cPa = new THREE.Color(P.paper), cOff = new THREE.Color("#14141c"), cCold = new THREE.Color("#2b2740");
+
+// the rest of the skyline: dark blocks with a few lit windows
+const cityM = new THREE.MeshBasicMaterial({ color: "#0c0c11" });
+const lit = [];
+const city = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cityM, 12); city.frustumCulled = false; scene.add(city);
+for (let i = 0; i < 12; i++) {
+  const w = 3 + rnd(i, 1) * 4, h = 3 + rnd(i, 2) * 6.5, x = 8 + i * 4.3 + rnd(i, 3) * 2 - (i > 8 ? 62 : 0), z = -8 - rnd(i, 4) * 26;
+  M.compose(V.set(x, h / 2, z), Q, new THREE.Vector3(w, h, w)); city.setMatrixAt(i, M);
+  for (let k = 0; k < 14; k++) if (rnd(i * 31 + k, 5) < 0.5) lit.push([x + (rnd(i * 31 + k, 6) - 0.5) * w * 0.85, 0.6 + rnd(i * 31 + k, 7) * (h - 1), z + w / 2 + 0.02, rnd(i * 31 + k, 8)]);
+}
+const lm = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.34, 0.22), new THREE.MeshBasicMaterial({ color: "#ffffff" }), lit.length);
+lit.forEach((l, i) => { M.compose(V.set(l[0], l[1], l[2]), Q, ONE); lm.setMatrixAt(i, M); lm.setColorAt(i, col.set(l[3] < 0.5 ? P.uv : P.paper).multiplyScalar(0.12 + 0.2 * l[3])); });
+scene.add(lm);
+const street = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), new THREE.MeshBasicMaterial({ color: "#07070a" })); street.rotation.x = -Math.PI / 2; scene.add(street);
+
+// today's level
+const hm = TH * NOW, e = TW / 2 + 0.12;
+const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-e, e], [e, e], [e, -e], [-e, -e]].map(([x, z]) => new THREE.Vector3(x, hm, z))),
+  new THREE.LineBasicMaterial({ color: P.uv, transparent: true }));
+const band = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.2, 0.09, TW + 0.2), new THREE.MeshBasicMaterial({ color: "#c9b8ff", transparent: true }));
+band.position.y = hm; scene.add(ring, band);
+const notePt = new THREE.Vector3(e, hm, e);
+
+$("kick").textContent = S.kicker; $("lab").textContent = S.label; $("note").textContent = S.note;
+
+function renderAt(t) {
+  const up = ease(seg(t, 0.2, 2.6)), dr = t / 8.5;
+  camera.position.set(lerp(6.5, 9.6, up) + 0.9 * dr, lerp(1.2, 9.3, up) + 0.5 * dr, lerp(15, 27.5, up) - 0.8 * dr);
+  camera.lookAt(lerp(3.5, 9.0, up) + 0.5 * dr, lerp(5.5, 9.3, up) + 0.3 * dr, 0);
+  const lvl = easeOut(seg(t, 0.4, 2.3)), fall = ease(seg(t, 3.3, 4.6));
+  const sweep = ((t * 0.16) % 1) * 1.6 - 0.3;
+  let i = 0;
+  for (let f = 0; f < 2; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, i++) {
+    const h = (r + 0.5) / ROWS, k = rnd(i, 11);
+    let a = clamp((lvl * 1.02 - h) * ROWS * 0.8) * (k < 0.1 ? 0 : 1);
+    const tw = 0.72 + 0.28 * Math.sin(t * (0.8 + 2 * rnd(i, 12)) + i);
+    col.copy(cOr).lerp(cPa, 0.35 * rnd(i, 13)).multiplyScalar((0.5 + 0.38 * rnd(i, 14)) * tw * (f ? 0.6 : 1));
+    if (h > NOW) col.lerp(cCold, fall * (0.82 + 0.18 * k));
+    col.lerp(cOff, 1 - a);
+    const gl = Math.exp(-(((h - sweep + c * 0.02) / 0.11) ** 2)); // a light passing across the glass
+    col.r += 0.05 * gl; col.g += 0.045 * gl; col.b += 0.09 * gl;
+    panes.setColorAt(i, col);
+  }
+  panes.instanceColor.needsUpdate = true;
+  const mk = ease(seg(t, 3.0, 3.7));
+  ring.material.opacity = mk; band.material.opacity = mk * 0.9;
+  band.scale.setScalar(lerp(1.5, 1, mk));
+  composer.render();
+
+  $("kick").style.opacity = ease(seg(t, 0.2, 0.7));
+  const rise = ease(seg(t, 0.3, 1.2));
+  $("num").style.clipPath = `inset(${(1 - rise) * 100}% 0 -20px 0)`;
+  $("num").style.transform = `translateY(${(1 - rise) * 40}px)`;
+  $("num").innerHTML = `<i>${S.prefix}</i>${fmt(S.value * lvl, S.decimals)}`;
+  const la = ease(seg(t, 1.7, 2.3));
+  $("lab").style.opacity = la; $("lab").style.transform = `translateY(${(1 - la) * 16}px)`;
+  pin($("note"), camera, notePt, 14, -20);
+  $("note").style.opacity = ease(seg(t, 3.3, 3.9));
+  $("note").style.clipPath = `inset(0 ${(1 - ease(seg(t, 3.2, 4.0))) * 100}% 0 0)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

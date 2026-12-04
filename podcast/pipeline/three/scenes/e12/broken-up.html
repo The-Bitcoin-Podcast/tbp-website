@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Broken up into small pools</title>
+<!-- One block of machines on the floor comes apart into five small stacks, still cabled together. The quote is
+     lettered on the wall behind and found by a work light sweeping across it. Camera cranes down to floor level. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { HEX, K, lerp, seg, fonts, F, hall, plate, txt, fit, wrap, hotLine, units, place, rotors, spin, leds, blink, bars, floor, cv, texOf, UW, UH, UD, FANX, FANR } from "./_E-kit.js";
+
+const spec = params({ kicker: "Dave Carlson, TBP138 · July 2017", text: "“…networks of large pools that have been broken up into small pools…”", hot: ["broken up", "small pools"] });
+await fonts();
+const { scene, camera, composer } = hall({ fov: 34, bloom: [0.3, 0.5, 0.74], fog: 0.012, hemi: 1.1, sun: 2.0, sunPos: [3, 7, 9] });
+floor(scene, { color: "#1c1d1c", rough: 0.6 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), new THREE.MeshStandardMaterial({ color: "#1a1c1b", roughness: 0.95 })); wall.position.set(0, 7, -3); scene.add(wall);
+const ribs = []; for (let k = -40; k <= 40; k++) ribs.push([k * 0.55, 7, -2.99, 0.03, 14, 0.02]);
+ribs.push([0, 0.12, -2.95, 60, 0.24, 0.1]);
+scene.add(bars(ribs, "#131514"));
+
+// the quote on the wall
+const TW = 1600, TH = 344, WW = 11.6;
+const rows = wrap(spec.text, spec.hot, 26);
+const probe = document.createElement("canvas").getContext("2d");
+const px = Math.min(...rows.map((r) => fit(probe, r.words.join(" "), F.d, 86, TW - 60)));
+const base = [136, 228, 320];
+const paint = (g) => {
+  txt(g, spec.kicker.toUpperCase(), 12, 40, F.mono(31), HEX.orange, { ls: 2 });
+  rows.forEach((r, k) => hotLine(g, r, 10, base[k], F.d(px)));
+};
+const quote = plate(TW, TH, WW, paint);
+quote.position.set(0, 3.105, -2.96); scene.add(quote);
+const front = (t, k) => lerp(-260, TW + 260, seg(t, 0.35 + 0.18 * k, 1.75 + 0.18 * k));
+const bands = [[0, 60, 0], [60, 160, 0], [160, 252, 1], [252, 344, 2]];
+// the work light's pool on the wall
+const [pc, pg] = cv(256, 256);
+const rg = pg.createRadialGradient(128, 128, 0, 128, 128, 128);
+rg.addColorStop(0, "rgba(255,240,220,0.34)"); rg.addColorStop(0.5, "rgba(255,240,220,0.1)"); rg.addColorStop(1, "rgba(255,240,220,0)");
+pg.fillStyle = rg; pg.fillRect(0, 0, 256, 256);
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), new THREE.MeshBasicMaterial({ map: texOf(pc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+pool.position.set(0, 3.1, -2.975); scene.add(pool);
+const pool2 = pool.clone(); pool2.material = pool.material.clone(); pool2.scale.set(1.5, 1.2, 1); scene.add(pool2);
+
+// the block: five columns, four high, two deep, each column on its own pallet
+const NU = 40, U = units(NU, { grille: false }); scene.add(U);
+const R = rotors(40); scene.add(R);
+const L = leds(20, 0.07); scene.add(L.pts);
+const pal = [0, 1, 2, 3, 4].map(() => { const p = bars([[0, 0.085, 0, 0.5, 0.05, 1.5], [0, 0.03, -0.6, 0.5, 0.06, 0.1], [0, 0.03, 0, 0.5, 0.06, 0.1], [0, 0.03, 0.6, 0.5, 0.06, 0.1]], "#5b574e", { rough: 0.9 }); scene.add(p); return p; });
+// the cable that still joins them
+const cable = bars([[0, 1.56, 0.5, 6.03, 0.03, 0.03], ...[0, 1, 2, 3, 4].map((j) => [(j - 2) * 1.5, 1.46, 0.5, 0.03, 0.2, 0.03])], HEX.verd, { basic: true });
+cable.material.transparent = true; scene.add(cable);
+const P = leds(5, 0.1); scene.add(P.pts);
+
+function renderAt(t) {
+  const h = lerp(1.6, 1.0, easeOut(t / 8.5) * 0.75 + 0.25 * t / 8.5);
+  const th = Math.atan(-h / 10) + 0.114;                       // keeps the stacks' feet at the same height in frame
+  camera.position.set(0.5 * Math.sin(t * 0.22), h, 10);
+  camera.lookAt(0, h + Math.tan(th) * 10, 0);
+  if (t < 2.6 || !quote.userData.done) {
+    quote.userData.draw((g) => {
+      paint(g);
+      g.globalCompositeOperation = "destination-in";
+      for (const [y0, y1, k] of bands) {
+        const f = front(t, k);
+        const gr = g.createLinearGradient(f - 200, 0, f, 0); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.save(); g.beginPath(); g.rect(0, y0, TW, y1 - y0); g.clip(); g.fillStyle = gr; g.fillRect(0, y0, TW, y1 - y0); g.restore();
+      }
+      g.globalCompositeOperation = "source-over";
+    });
+    quote.userData.done = t >= 2.6;
+  }
+  pool.position.x = lerp(-7.4, 11, seg(t, 0.35, 2.3));
+  pool2.position.x = 3.2 * Math.sin(t * 0.3 - 1.2); pool2.material.opacity = 0.5 * ease(seg(t, 2.0, 3.6));
+
+  let n = 0;
+  for (let j = 0; j < 5; j++) {
+    const lag = 0.14 * (2 - Math.abs(j - 2));
+    const x = (j - 2) * lerp(0.52, 1.5, ease(seg(t, 0.85 + lag, 1.95 + lag)));
+    pal[j].position.x = x;
+    for (let l = 0; l < 4; l++) for (let d = 0; d < 2; d++, n++) {
+      const y = 0.11 + UH / 2 + l * 0.31, z = d ? -0.36 : 0.36;
+      place(U, n, x, y, z);
+      if (!d) {
+        const f = j * 4 + l, w = 5 + rnd(f, 2);
+        spin(R, f * 2, x - FANX, y, z + UD / 2 + 0.004, FANR * 0.94, -w * t + f);
+        spin(R, f * 2 + 1, x + FANX, y, z + UD / 2 + 0.004, FANR * 0.94, -w * t + f * 2.3);
+        L.at(f, x, y + 0.118, z + UD / 2 + 0.01); L.set(f, rnd(f, 5) > 0.75 ? K.orange : K.verd, blink(f, t, 7));
+      }
+    }
+  }
+  U.instanceMatrix.needsUpdate = true; R.instanceMatrix.needsUpdate = true; L.flush();
+  const ca = ease(seg(t, 1.9, 2.5));
+  cable.material.opacity = ca * 0.8;
+  for (let i = 0; i < 5; i++) { const u = (t * 0.22 + i / 5) % 1; P.at(i, lerp(-3.0, 3.0, u), 1.56, 0.52); P.set(i, K.verd, ca * (0.5 + 0.5 * Math.sin(u * Math.PI))); }
+  P.flush();
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

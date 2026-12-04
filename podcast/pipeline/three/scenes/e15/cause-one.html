@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>cause-one</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// The sale catalogue open on the desk, seen from above: a leaf turns over and the entry is underneath. Slow push with a roll.
+import { THREE, K, D0, clamp, ease, rnd, loadFonts, stage, scr, look, lamp, flick, motes, card, fit, label, ready, bx, flat, wood } from "./_D-kit.js";
+const spec = { kicker: "Cause of death, first account · Stuart Levey, Diem · January 31, 2022",
+  text: "A senior regulator informed us that Diem was the best-designed stablecoin project the US Government had seen ... it nevertheless became clear from our dialogue with federal regulators that the project could not move ahead.",
+  hot: ["best-designed", "could not move ahead."] };
+await loadFonts();
+const L = 150, CY = 1.2, P = (sx, sy, z = 0) => scr(sx, sy, z, CY, L);
+const { scene, camera, composer } = stage({ lift: L, bloom: [0.14, 0.5, 0.9], glow: [0.9, 0.1], glowA: 0.1, fill: 0.5 });
+
+// the desk, seen from straight above
+const desk = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), wood(4, "#2a1c11", [5, 3])); desk.position.z = -0.32; desk.receiveShadow = true; scene.add(desk);
+const PW = 1500, PH = 640, [cx, cy] = P(1010, 398), spineX = cx - PW / 400;
+// boards and the block of leaves
+scene.add(bx(PW / 100 + 0.36, PH / 200 + 0.3, 0.08, flat("#143024", 0.8), spineX, cy, -0.26));
+scene.add(bx(PW / 100 + 0.1, PH / 200 + 0.06, 0.2, flat("#8f8977", 0.9), spineX, cy, -0.13));
+const rule = (g, w, h, n, x0) => { g.strokeStyle = "rgba(245,243,238,0.1)"; g.lineWidth = 2; for (let i = 0; i < n; i++) { const y = 150 + i * 62; g.beginPath(); g.moveTo(x0, y); g.lineTo(w - 70 - rnd(i, 3) * 300, y); g.stroke(); } };
+// the entry
+const page = card({ w: PW, h: PH, bg: K.stock, glow: 0.5, seed: 2, draw: (g, w, h) => {
+  label(g, spec.kicker, 70, 66, { color: K.orange });
+  g.fillStyle = K.green; g.fillRect(70, 86, w - 140, 2);
+  g.font = "800 170px InterTight"; g.fillStyle = K.orange; g.fillText("“", 60, 236);
+  fit(g, spec.text, { x: 70, y: 176, maxW: w - 150, size: 62, family: "InterTight", weight: 700, lh: 1.13, color: K.paper, hot: spec.hot }, 430); } });
+page.position.set(cx, cy, 0); page.receiveShadow = true; scene.add(page);
+const left = card({ w: PW, h: PH, bg: K.stock, glow: 0.4, seed: 5, draw: (g, w, h) => rule(g, w, h, 8, 400) });
+left.position.set(spineX - PW / 400, cy, 0); scene.add(left);
+// gutter shadow and the ribbon
+scene.add(bx(0.05, PH / 200, 0.012, flat("#050505"), spineX, cy, 0.004));
+scene.add(bx(0.11, PH / 200 + 1.6, 0.012, flat(K.orange, 0.7, { emissive: K.orange, emissiveIntensity: 0.25 }), spineX - 0.42, cy - 0.8, 0.012));
+// the leaf that turns
+const leaf = card({ w: PW, h: PH, bg: "#1b1c1a", glow: 0.4, seed: 7, draw: (g, w, h) => rule(g, w, h, 8, 70) });
+const turn = new THREE.Group(); turn.position.set(spineX, cy, 0.02); leaf.position.x = PW / 400; leaf.castShadow = true; turn.add(leaf); scene.add(turn);
+
+// the lamp, from above: green shade in the corner
+const lp = lamp(scene, { x: 0, y: 2.3, z: 0, r: 0.85, target: [-3.2, 0, 1.9], power: 3.2, angle: 0.95, cone: 0.05, pool: 0.1 });
+const [lx, ly] = P(1850, 14, 2.3); lp.group.position.set(lx, ly, 2.3); lp.group.rotation.x = Math.PI / 2;
+const dustAt = motes(scene, { n: 90, box: [0, 0.5, 0.3, 5, 3.4, 2] });
+
+function renderAt(t) {
+  const u = t / 8.5;
+  look(camera, [0.16 - 0.32 * u, CY - 0.1 + 0.2 * u, D0 + 0.35 - 0.8 * u], [0, CY, 0], -0.022 + 0.04 * u);
+  const p = ease((t - 0.3) / 1.35);
+  turn.rotation.y = -3.07 * p + 0.012 * Math.sin(1.1 * t) * p;
+  lp.level(flick(t, 0.1));
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

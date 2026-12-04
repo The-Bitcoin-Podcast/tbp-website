@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 import subprocess
 import urllib.request
 from difflib import SequenceMatcher
@@ -84,8 +85,12 @@ _NUM = {"zero": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": 
 
 
 def tokens(text: str) -> list[str]:
+    # accents off, so "Gün" is one token ("gun") like Whisper's spelling, not "g" + "n"
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     text = text.lower().replace("’", "'").replace("—", " ").replace("–", " ")
     text = re.sub(r"(\d),(\d)", r"\1\2", text)
+    # the transcript sometimes writes 767,430 as "767 ,430"
+    text = re.sub(r"(\d) ,(\d{3})\b", r"\1\2", text)
     out = []
     for t in re.findall(r"[a-z0-9']+", text):
         t = t.strip("'")
@@ -98,6 +103,11 @@ def word_tokens(words: list[dict]) -> list[tuple[str, int]]:
     """Flatten Whisper words into (token, word_index) pairs."""
     out = []
     for i, w in enumerate(words):
+        raw = w["word"].strip()
+        # Whisper sometimes splits 767,430 into "767" and ",430": rejoin them so they match the script
+        if re.fullmatch(r",\d{3}[.,;:!?]?", raw) and out and out[-1][0].isdigit():
+            out[-1] = (out[-1][0] + re.sub(r"\D", "", raw), i)
+            continue
         for t in tokens(w["word"]):
             out.append((t, i))
     return out
@@ -118,15 +128,19 @@ def find_matches(needle: list[str], hay: list[tuple[str, int]], lo: int = 0, hi:
     first = needle[0]
     scored = []
     step = 1 if n < 40 else 2
+    # A name can come back as two words ("Hygate's" -> "high gates"), so short
+    # sentences are also tried against slightly longer windows.
+    spans = (n, n + 1, n + 2) if n < 12 else (n,)
     for s in range(lo, max(lo + 1, hi - max(1, int(n * 0.6)) + 1), step):
-        window = hay_t[s:s + n]
-        # cheap prefilter: share at least a third of the words
-        if len(set(window) & set(needle)) < max(1, n // 3):
-            continue
-        sm = SequenceMatcher(None, needle, window, autojunk=False)
-        r = sm.ratio()
-        if r >= threshold:
-            scored.append((r, s, sm))
+        for span in spans:
+            window = hay_t[s:s + span]
+            # cheap prefilter: share at least a third of the words
+            if len(set(window) & set(needle)) < max(1, n // 3):
+                continue
+            sm = SequenceMatcher(None, needle, window, autojunk=False)
+            r = sm.ratio()
+            if r >= threshold:
+                scored.append((r, s, sm))
     # keep the best window per overlapping cluster
     scored.sort(key=lambda x: -x[0])
     taken: list[tuple[int, int, float]] = []
@@ -134,10 +148,19 @@ def find_matches(needle: list[str], hay: list[tuple[str, int]], lo: int = 0, hi:
         blocks = [b for b in sm.get_matching_blocks() if b.size]
         a0 = s + blocks[0].b
         a1 = s + blocks[-1].b + blocks[-1].size - 1
+        # Opening or closing words Whisper spelled differently (names, mostly) still
+        # belong to the sentence: widen the span over them so they aren't cut as a gap.
+        # (Callers pass lo just past the previous sentence, so this can't reach into it.)
+        lead, trail = blocks[0].a, n - (blocks[-1].a + blocks[-1].size)
+        if lead:
+            a0 = max(lo, a0 - lead - 2)
+        if trail:
+            a1 = min(hi - 1, a1 + trail)
         if any(not (a1 < t0 or a0 > t1) for t0, t1, _ in taken):
             continue
         # don't accept a match whose opening words are missing entirely
-        if blocks[0].a > max(2, n // 4):
+        # (a name up front may be misheard: allow a few)
+        if blocks[0].a > max(3, n // 3):
             continue
         taken.append((a0, a1, r))
     taken.sort()

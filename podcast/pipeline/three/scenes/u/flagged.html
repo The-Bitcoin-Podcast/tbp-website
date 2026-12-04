@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>flagged</title>
+<!--
+  A range-ring scope: a sweep arm circles, lighting blips inside its range as it passes. One
+  blip sits beyond the outer ring, where the sweep never reaches. The camera pitches from an
+  oblique view up toward overhead. Each sentence decodes out of scrambled characters.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .s { position: absolute; left: 120px; font: 700 60px/1.1 InterTight; letter-spacing: -.015em; color: #f5f3ee; white-space: nowrap; opacity: 0; }
+  .s .hot { color: #f7931a; }
+  .s .x { color: #f7931a; opacity: .55; font-family: JetBrainsMono; font-weight: 500; }
+  #s0 { top: 236px; } #s1 { top: 336px; } #s2 { top: 436px; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.93) 0%, rgba(15,15,15,.8) 46%, rgba(15,15,15,0) 70%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="s" id="s0"></div><div class="s" id="s1"></div><div class="s" id="s2"></div>
+<div class="tag red" id="dtag"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, pin, ready } from "../stage.js";
+
+const spec = params({ kicker: "Hygate's warning",
+  text: "The auditor flagged it. Or never saw the fix. Or never reviewed the deployed code.", hot: ["deployed"] });
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0.3, bloom: [0.8, 0.5, 0.4] });
+dust(scene, 1000, 26, 70);
+
+const RMAX = 9;
+const scope = new THREE.Group(); scene.add(scope);
+const ringPts = [];
+for (let k = 1; k <= 4; k++) {
+  const r = (k / 4) * RMAX;
+  for (let i = 0; i < 128; i++) {
+    const a0 = (i / 128) * Math.PI * 2, a1 = ((i + 1) / 128) * Math.PI * 2;
+    ringPts.push(new THREE.Vector3(r * Math.cos(a0), 0, r * Math.sin(a0)), new THREE.Vector3(r * Math.cos(a1), 0, r * Math.sin(a1)));
+  }
+}
+for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ringPts.push(new THREE.Vector3(0, 0, 0), new THREE.Vector3(RMAX * Math.cos(a), 0, RMAX * Math.sin(a))); }
+scope.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ringPts), new THREE.LineBasicMaterial({ color: "#3a3833" })));
+const disc = new THREE.Mesh(new THREE.CircleGeometry(RMAX, 96), new THREE.MeshBasicMaterial({ color: "#151412", transparent: true, opacity: 0.85 }));
+disc.rotation.x = -Math.PI / 2; disc.position.y = -0.02; scope.add(disc);
+
+// sweep: a fan with a fading tail (shader on a circle)
+const sweepMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { uA: { value: 0 } },
+  vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+  fragmentShader: `varying vec2 vP; uniform float uA;
+    void main(){ float a = atan(vP.y, vP.x); float d = mod(uA - a, 6.2831853);
+      float tail = exp(-d * 2.2); float r = length(vP) / ${RMAX.toFixed(1)};
+      gl_FragColor = vec4(vec3(.97,.58,.1) * tail * .38 * (0.3 + 0.7 * r), 1.); }`,
+});
+const sweep = new THREE.Mesh(new THREE.CircleGeometry(RMAX, 96), sweepMat);
+sweep.rotation.x = -Math.PI / 2; sweep.position.y = 0.01; scope.add(sweep);
+const arm = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(RMAX, 0.02, 0)]),
+  new THREE.LineBasicMaterial({ color: C.orange })); scope.add(arm);
+
+// blips (inside range) and the one beyond the outer ring
+const gc = document.createElement("canvas"); gc.width = gc.height = 64;
+const gg = gc.getContext("2d"), rg = gg.createRadialGradient(32, 32, 0, 32, 32, 32);
+rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.3, "rgba(255,255,255,.6)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+gg.fillStyle = rg; gg.fillRect(0, 0, 64, 64);
+const gtex = new THREE.CanvasTexture(gc);
+const blips = [];
+for (let i = 0; i < 26; i++) {
+  const a = rnd(i, 1) * Math.PI * 2, r = 1.2 + rnd(i, 2) * (RMAX - 1.6);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, color: C.paper, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }));
+  s.position.set(r * Math.cos(a), 0.1, -r * Math.sin(a)); s.userData = { a };
+  scope.add(s); blips.push(s);
+}
+const DA = 2.0, DR = RMAX * 1.28;
+const deployed = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, color: C.red, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }));
+deployed.position.set(DR * Math.cos(DA), 0.1, -DR * Math.sin(DA)); scope.add(deployed);
+const dring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 48), new THREE.MeshBasicMaterial({ color: C.red, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+dring.rotation.x = -Math.PI / 2; dring.position.copy(deployed.position); scope.add(dring);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+$("dtag").textContent = "deployed";
+const sentences = spec.text.match(/[^.]+\./g).map((s) => s.trim());
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set(spec.hot.map(norm));
+const GL = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#$%&/";
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function decode(s, p, t, seed) {
+  const n = Math.floor(p * s.length), frame = Math.floor(t * 24);
+  let out = "", i = 0;
+  for (const w of s.split(" ")) {
+    let a = "";
+    for (const ch of w) {
+      if (i < n) a += esc(ch);
+      else if (i < n + 10) a += `<span class="x">${esc(GL[Math.floor(rnd(i + seed, frame) * GL.length)])}</span>`;
+      i++;
+    }
+    i++;
+    if (a) out += (hot.has(norm(w)) && i - 1 <= n ? `<span class="hot">${a}</span>` : a) + " ";
+  }
+  return out;
+}
+const sEls = [$("s0"), $("s1"), $("s2")];
+
+function renderAt(t) {
+  const A = t * 1.9;                                  // sweep angle (radians)
+  sweepMat.uniforms.uA.value = A;
+  arm.rotation.y = A;
+  blips.forEach((b) => {
+    const d = (((A - b.userData.a) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const seen = A >= b.userData.a ? Math.exp(-d * 0.9) : 0;
+    b.material.opacity = 0.08 + 0.92 * seen; b.scale.setScalar(0.5 + 0.7 * seen);
+  });
+  const pr = 0.5 + 0.5 * Math.sin(t * 3.3);
+  deployed.scale.setScalar(0.8 + 0.4 * pr); deployed.material.opacity = 0.4 + 0.5 * pr;
+  const rr = (t * 0.6) % 1; dring.scale.setScalar(1 + 2 * rr); dring.material.opacity = (1 - rr) * 0.8;
+  // pitch from oblique toward overhead
+  const pitch = 0.5 + 0.55 * ease(t / 8.5), dist = 31;
+  const yaw = 0.25 + 0.05 * t;
+  camera.position.set(dist * Math.cos(pitch) * Math.sin(yaw), dist * Math.sin(pitch), dist * Math.cos(pitch) * Math.cos(yaw));
+  camera.lookAt(-1.5, 0, -2.5);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  sEls.forEach((el, k) => {
+    const t0 = 0.3 + k * 0.62, p = clamp((t - t0) / 0.75);
+    el.style.opacity = t >= t0 ? 1 : 0;
+    el.innerHTML = decode(sentences[k], p, t, k * 100);
+  });
+  pin($("dtag"), camera, deployed.position, 0, 26);
+  $("dtag").style.opacity = clamp((t - 2.0) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

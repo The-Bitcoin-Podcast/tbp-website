@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>meta-partners</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// Three places on the long table, three lamps switched on one after another: a tag hangs under each, over a lot, a lot, and an empty outline. Diagonal push in.
+import { THREE, K, D0, clamp, ease, easeOut, rnd, loadFonts, stage, scr, look, table, lot, lamp, flick, motes, card, lines, dashed, cord, span, fit, para, kicker, ready, bx, flat, shade } from "./_D-kit.js";
+const spec = { kicker: "Meta's creator payouts · April 29, 2026", date: "Colombia and the Philippines",
+  headline: "The coin: Circle's USDC. The payments: Stripe. The wallet: someone else's.",
+  sub: "Meta, to Fortune: “exploring how stablecoins could become part of our suite of options”" };
+await loadFonts();
+const L = 150, CY = 1.05, P = (sx, sy, z = 0) => scr(sx, sy, z, CY, L);
+const S = stage({ lift: L, glow: [0.5, 0.0], glowA: 0.1, fill: 0.5 }), { scene, camera, composer } = S;
+table(scene, { front: 0.2 });
+const kk = kicker(spec.kicker, spec.date);
+
+const items = spec.headline.match(/[^.]+\./g).map((s) => s.trim().split(": "));
+const xs = [-2.9, 0, 2.9], st = [];
+items.forEach(([what, who], i) => {
+  const x = xs[i], lp = lamp(scene, { x, y: 3.75, z: -0.35, r: 0.8, power: 5.5, angle: 0.5, cone: 0.1 });
+  const TW = 530, TH = 236;
+  const tag = card({ w: TW, h: TH, shape: "tag", hole: "top", glow: 0.55, seed: 3 + i, draw: (g, w, h) => {
+    para(g, what + ":", { x: 30, y: 76, maxW: w - 60, size: 40, color: "#6b6352", align: "center" });
+    fit(g, who, { x: 26, y: 128, maxW: w - 52, size: 66, align: "center" }, 80); } });
+  const [, ty] = P(0, 318, 0.3), grp = new THREE.Group(), top = 3.75; grp.position.set(x, top, 0.3);
+  tag.position.y = ty - top; grp.add(tag, span(cord(), new THREE.Vector3(), new THREE.Vector3(0, ty - top + tag.userData.eye.y, 0)));
+  scene.add(grp);
+  st.push({ lp, tag, grp, t0: 0.35 + i * 0.6 });
+});
+// under the first two lamps, a lot; under the third, only the place for one
+const a = lot({ w: 1.5, h: 0.72, d: 1.0, lid: 0.15, color: "#7d6243" }); a.position.set(xs[0], 0, -0.75); a.rotation.y = 0.2; scene.add(a);
+const b = lot({ w: 1.15, h: 0.9, d: 0.9, lid: 0.18, color: "#6a563e" }); b.position.set(xs[1], 0, -0.8); b.rotation.y = -0.15; scene.add(b);
+const none = lines({ w: 320, h: 230, draw: (g, w, h) => dashed(g, 8, 8, w - 16, h - 16, { lw: 7, dash: [26, 16] }) });
+none.rotation.x = -Math.PI / 2; none.position.set(xs[2], 0.012, -0.75); scene.add(none);
+const up = lines({ w: 320, h: 150, draw: (g, w, h) => dashed(g, 6, 6, w - 12, h - 12, { lw: 4 }) }); up.position.set(xs[2], 0.37, -0.2); scene.add(up);
+
+// the sub line on a slip under the table edge
+const slip = card({ w: 1560, h: 98, glow: 0.5, seed: 8, draw: (g, w, h) => fit(g, spec.sub, { x: 40, y: 26, maxW: w - 80, size: 34, family: "InterTight", weight: 600, align: "center" }, 48) });
+const [slx, sly] = P(960, 655, 0.22); slip.position.set(slx, sly, 0.22); scene.add(slip);
+const dustAt = motes(scene, { n: 150, box: [-4, 0, -1.4, 4, 3.2, 0.4] });
+
+function renderAt(t) {
+  const u = t / 8.5;
+  look(camera, [-1.15 + 1.6 * u, CY + 0.5 - 0.42 * u, D0 + 1.3 - 0.85 * u], [0, CY, 0]);
+  st.forEach(({ lp, tag, grp, t0 }, i) => { const lv = flick(t, t0); lp.level(lv); tag.userData.lit(0.04 + 0.96 * lv); grp.rotation.z = 0.012 * Math.sin(0.9 * t + i * 2.2); });
+  const l3 = flick(t, st[2].t0); none.material.opacity = l3 * (0.8 + 0.2 * Math.sin(2.2 * t)); up.material.opacity = 0.55 * l3 * (0.8 + 0.2 * Math.sin(2.2 * t));
+  slip.userData.lit(0.05 + 0.95 * ease((t - 1.7) / 0.5)); S.fill.intensity = 0.08 + 0.42 * ease((t - 0.3) / 1.6);
+  dustAt(t); kk(ease((t - 0.2) / 0.5));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>witness-discount</title>
+<!-- A freight balance: two crates the same size, one marked 4 and one marked 1; the beam tips and the numbers ride the pans. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  .lab { font-size: 46px; }
+  .unit { font-size: 36px; color: #d9d5cb; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, easeOut, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, crate, box, tube, steel, textPlane, motes, el, at, rnd } from "./_B-kit.js";
+await fonts();
+
+// kicker: "The witness discount" · text: "Transaction data: 4 weight units per byte. Signature data: 1."
+const { scene, camera, composer, spot } = yard({ fov: 30, lift: 60 });
+spot.position.set(6, 21, 17); spot.target.position.set(0, 4, 0); spot.angle = 0.5;
+const rim = new THREE.PointLight(0x7fe3a0, 26, 40, 1.1); rim.position.set(-12, 7, -6); scene.add(rim);
+
+const st = steel(0x3a4043, 0.42), PY = 7.7, HL = 4.6, ROD = 3.2, CS = 2.4, TILT = 0.19;
+box(scene, st, 3.6, 0.35, 2.6, 0, 0.175, -0.2); box(scene, st, 0.42, PY, 0.42, 0, PY / 2, -0.35);
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.9, 20), st); cap.rotation.x = Math.PI / 2; cap.position.set(0, PY, -0.1); cap.castShadow = true; scene.add(cap);
+const beam = new THREE.Group(); beam.position.set(0, PY, 0); scene.add(beam);
+box(beam, st, HL * 2 + 0.5, 0.3, 0.26);
+const plateM = new THREE.MeshStandardMaterial({ color: 0x141413, roughness: 0.8 });
+const pans = [-1, 1].map((s, i) => {
+  const g = new THREE.Group(); scene.add(g);
+  box(g, st, 3.3, 0.14, 3.1, 0, -ROD, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube(g, st, [sx * 1.55, -ROD, sz * 1.45], [0, 0, 0], 0.024);
+  const c = crate(CS, CS, CS, { seed: 3, base: [150, 110, 68] }); c.position.y = -ROD + 0.07; g.add(c);
+  const num = textPlane(i ? "1." : "4", { px: 320, color: "#ff8408", height: 2.2 }); num.position.set(0, CS / 2, CS / 2 + 0.13); c.add(num);
+  box(c, plateM, 1.85, 1.85, 0.03, 0, CS / 2, CS / 2 + 0.085, false);
+  return { g, num, s };
+});
+// more cargo waiting in the dark behind
+for (let i = 0; i < 6; i++) { const s = 1.8 + 1.6 * rnd(i, 1), side = i < 3 ? -1 : 1; const c = crate(s * 1.2, s, s, { seed: 20 + i, base: [96, 70, 44] }); c.position.set(side * (10.5 + (i % 3) * 3.4 + rnd(i, 2)), 0, -10 - 4 * rnd(i, 3)); c.rotation.y = (rnd(i, 4) - 0.5) * 0.6; scene.add(c); }
+
+const kicker = el("The witness discount", "kick", "left:120px; top:70px");
+const labL = el("Transaction data:", "t12 lab c"), labR = el("Signature data:", "t12 lab c"), unit = el("weight units per byte.", "t12 unit c");
+const dustAt = motes(scene, 300, [24, 11, 10], [0, 5, 3]);
+
+function renderAt(t) {
+  const q = t / 8.5, a = (-7 + 14 * q) * Math.PI / 180, R = 26 - 1.6 * q;
+  look(camera, R * Math.sin(a), 5.0 + 0.7 * q, R * Math.cos(a), 0, 4.6, 0);
+  const tau = Math.max(t - 0.45, 0);
+  const th = TILT * (1 - Math.exp(-2.0 * tau) * Math.cos(4.4 * tau)) + 0.007 * Math.sin(t * 1.15);
+  beam.rotation.z = th;
+  pans.forEach((p) => {
+    p.g.position.set(p.s * HL * Math.cos(th), PY + p.s * HL * Math.sin(th), 0);
+    p.g.rotation.z = 0.05 * Math.exp(-1.1 * tau) * Math.sin(5 * tau + p.s) + 0.006 * Math.sin(t * 1.4 + p.s);
+    p.g.rotation.x = 0.008 * Math.sin(t * 0.9 + p.s * 2);
+  });
+  pans[0].num.material.opacity = ease((t - 0.5) / 0.45); pans[1].num.material.opacity = ease((t - 1.25) / 0.45);
+  dustAt(t);
+  composer.render();
+
+  kicker.style.opacity = ease(t / 0.4);
+  const L = pans[0].g.position, Rr = pans[1].g.position;
+  at(labL, camera, L.x, L.y, 0, 0, -52); at(unit, camera, L.x, L.y - ROD, 1.5, 0, 46); at(labR, camera, Rr.x, Rr.y, 0, 0, -52);
+  labL.style.opacity = ease((t - 0.3) / 0.4); unit.style.opacity = ease((t - 0.85) / 0.4); labR.style.opacity = ease((t - 1.1) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

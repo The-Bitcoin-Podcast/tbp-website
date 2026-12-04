@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>abla</title>
+<!-- The music box handed down: its pinned brass drum turns and turns, plucking the steel comb, and each pluck sets a
+     word down. The camera arcs down from above to the level of the comb. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(10,8,7,.85) 0%, rgba(10,8,7,.6) 40%, rgba(10,8,7,0) 62%); }
+  #kick { position: absolute; left: 120px; top: 140px; opacity: 0; font: 500 27px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase; color: #6f8cff; }
+  #q { position: absolute; left: 120px; top: 200px; width: 1000px; font: 800 68px/1.12 InterTight; letter-spacing: -.015em; color: #f5f3ee; text-shadow: 0 2px 20px rgba(0,0,0,.9); }
+  #q span { display: inline-block; opacity: 0; transform-origin: 50% 100%; }
+  #q span.hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div id="kick"></div>
+<div id="q"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready, study, lamps, M, motes, lerp, hotSpans, $ } from "./_D-kit.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const S = params({ kicker: "May 15, 2024 and May 15, 2026", text: "A block limit with a 32 MB floor that rises by itself. Then loops and functions for its scripts.", hot: ["floor", "loops", "functions"] });
+$("kick").textContent = S.kicker;
+const spans = hotSpans($("q"), S.text, S.hot);
+
+const { scene, camera, composer } = study({ fov: 30, glow: [0.8, 0.15], cobalt: [0.1, 0.9] });
+const BX = 4.4;
+const L = lamps(scene, { key: [BX - 3, 9, 6], at: [BX, 0, 0], power: 380, angle: 0.5, rim: [BX + 7, 3, -6], rimI: 70 });
+
+const desk = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), M.wood(61, "#1b100a", [4, 3])); desk.rotation.x = -Math.PI / 2; desk.position.y = -1.2; desk.receiveShadow = true; scene.add(desk);
+// the box: walnut walls, a velvet floor
+const box = new THREE.Group(); box.position.set(BX, -1.2, 0); box.rotation.y = -0.18; scene.add(box);
+const wood = M.wood(62, "#4a2a14", [1, 0.5]);
+const BW = 5.6, BD = 3.4, BH = 1.4;
+const wall = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.05), wood); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; box.add(m); };
+wall(BW, 0.2, BD, 0, 0.1, 0); wall(BW, BH, 0.22, 0, BH / 2, BD / 2 - 0.11); wall(BW, BH, 0.22, 0, BH / 2, -BD / 2 + 0.11); wall(0.22, BH, BD, -BW / 2 + 0.11, BH / 2, 0); wall(0.22, BH, BD, BW / 2 - 0.11, BH / 2, 0);
+const vel = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.5, BD - 0.5), M.velvet("#2a0f12")); vel.rotation.x = -Math.PI / 2; vel.position.y = 0.21; box.add(vel);
+const inlay = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.6, 0.04), new THREE.MeshBasicMaterial({ color: "#6f8cff", transparent: true, opacity: 0.7 })); inlay.position.set(0, BH - 0.18, BD / 2 + 0.002); box.add(inlay);
+// the bedplate, drum and comb
+const bed = new THREE.Mesh(new RoundedBoxGeometry(3.9, 0.12, 2.3, 2, 0.04), M.darkBrass()); bed.position.set(-0.2, 0.3, 0); bed.castShadow = true; bed.receiveShadow = true; box.add(bed);
+const drum = new THREE.Group(); drum.position.set(-0.4, 0.95, -0.25); box.add(drum);
+const DR = 0.5, DL = 2.9;
+const cyl = new THREE.Mesh(new THREE.CylinderGeometry(DR, DR, DL, 48), M.brass(0.25)); cyl.rotation.z = Math.PI / 2; cyl.castShadow = true; drum.add(cyl);
+const NP = 180, pins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.1, 5), M.steel(0.3), NP);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3();
+for (let i = 0; i < NP; i++) {
+  const a = rnd(i, 1) * Math.PI * 2, x = (Math.floor(rnd(i, 2) * 24) / 23 - 0.5) * (DL - 0.2);
+  const dir = new THREE.Vector3(0, Math.cos(a), Math.sin(a));
+  q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  m4.compose(new THREE.Vector3(x, 0, 0).addScaledVector(dir, DR + 0.04), q, new THREE.Vector3(1, 1, 1)); pins.setMatrixAt(i, m4);
+}
+drum.add(pins);
+for (const s of [-1, 1]) { const st = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.8, 0.5, 2, 0.04), M.brass(0.35)); st.position.set(-0.4 + s * (DL / 2 + 0.12), 0.7, -0.25); box.add(st); }
+// comb: 24 teeth, graduated
+const teeth = [];
+for (let i = 0; i < 24; i++) {
+  const len = lerp(1.1, 0.65, i / 23), tth = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.04, len), M.steel(0.12));
+  const x = -0.4 + (i / 23 - 0.5) * (DL - 0.2);
+  const pivotG = new THREE.Group(); pivotG.position.set(x, 1.02, 0.85); tth.position.z = -len / 2 + 0.08; pivotG.add(tth); box.add(pivotG); teeth.push(pivotG);
+}
+const combBase = new THREE.Mesh(new RoundedBoxGeometry(DL, 0.2, 0.5, 2, 0.05), M.steel(0.25)); combBase.position.set(-0.4, 0.95, 1.0); combBase.castShadow = true; box.add(combBase);
+// the spring barrel and the winding key outside the wall
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.6, 40), M.brass(0.3)); barrel.rotation.z = Math.PI / 2; barrel.position.set(1.9, 0.75, 0.3); box.add(barrel);
+const keyG = new THREE.Group(); keyG.position.set(BW / 2 + 0.05, 0.75, 0.3); box.add(keyG);
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 12), M.brass(0.3)); shaft.rotation.z = Math.PI / 2; shaft.position.x = 0.2; keyG.add(shaft);
+const wing = new THREE.Shape(); wing.moveTo(0, -0.08); wing.bezierCurveTo(0.5, -0.5, 0.75, -0.2, 0.75, 0); wing.bezierCurveTo(0.75, 0.2, 0.5, 0.5, 0, 0.08);
+for (const s of [1, -1]) { const w = new THREE.Mesh(new THREE.ExtrudeGeometry(wing, { depth: 0.05, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 }), M.brass(0.3)); w.rotation.y = Math.PI / 2; w.rotation.x = s > 0 ? 0 : Math.PI; w.position.x = 0.42; w.scale.set(1, 0.8, 0.8); w.castShadow = true; const h = new THREE.Group(); h.add(w); h.rotation.x = s > 0 ? Math.PI / 2 : -Math.PI / 2; keyG.add(h); }
+const dustP = motes(scene, 180, [12, 6, 8], [BX, 1, 0], "#d9b98a", 0.03);
+
+const T0 = 0.3, PER = 2.05 / Math.max(spans.length - 1, 1);
+function renderAt(t) {
+  drum.rotation.x = -t * 0.9;
+  keyG.rotation.x = t * 0.5;
+  teeth.forEach((g, i) => {
+    // each tooth is lifted by a pin and let go: a little decaying flutter
+    const ph = (t * 1.7 + rnd(i, 7) * 3) % 1.0;
+    g.rotation.x = -0.05 * Math.exp(-ph * 9) * Math.cos(ph * 60) - (ph > 0.93 ? (ph - 0.93) * 0.6 : 0);
+  });
+  // descending arc
+  const a = ease(t / 8.5);
+  const r = 13, el = lerp(0.95, 0.5, a), az = lerp(-0.15, 0.2, a);
+  camera.position.set(BX - 1.6 + r * Math.cos(el) * Math.sin(az), -1.2 + r * Math.sin(el), r * Math.cos(el) * Math.cos(az));
+  camera.lookAt(BX - 2.1, lerp(-0.35, 0.0, a), 0);
+  dustP.userData.at(t);
+  composer.render();
+  show($("kick"), ease((t - 0.05) / 0.4), 0);
+  spans.forEach((s, i) => {
+    const a = t - T0 - i * PER, p = clamp(a / 0.22);
+    s.style.opacity = p > 0 ? 1 : 0;
+    const b = a < 0 ? 0 : Math.exp(-a * 9) * Math.cos(a * 34);
+    s.style.transform = `translateY(${-10 * b}px) scaleY(${1 + 0.18 * b})`;
+    s.style.color = s.classList.contains("hot") ? "" : (a > 0 && a < 0.25 ? "#c9d4ff" : "");
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

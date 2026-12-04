@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 el-salvador: the sign outside the shop</title>
+<!-- A shop sign on a street at night, seen from below. The top board swings down: "Legal tender."
+     A second board unfolds from under it: "Then voluntary." A third strip drops with the vote. All three
+     hang on chains and keep swaying; street lights drift out of focus behind. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, canvasTex, rr, fitSize, bokeh, swing } from "./_E-kit.js";
+
+const spec = { kicker: "El Salvador", date: "Sept 7, 2021 → Jan 29, 2025", a: "Legal tender.", b: "Then voluntary.",
+  sub: "A 55–2 vote, part of a $1.4 billion IMF deal." };
+
+const { scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.2, 0.6, 0.85] });
+backdrop(scene, (g) => { glow(g, 960, 1250, 1200, RGB.orange, 0.16); glow(g, 200, 100, 800, RGB.volt, 0.07); }, "#090a0c");
+const live = bokeh(scene, 46, { x: [-40, 40], y: [-24, 14], z: [-60, -30] }, [HEX.orange, "#ffc98a", HEX.orange, HEX.volt], 7.5, 5, 0.12);
+scene.add(new THREE.AmbientLight("#ffffff", 0.55));
+const lamp = new THREE.PointLight("#ffd9a8", 2.2, 0, 0); lamp.position.set(-3, 9, 7); scene.add(lamp);
+const cool = new THREE.PointLight(HEX.volt, 1.3, 0, 0); cool.position.set(9, -6, 6); scene.add(cool);
+
+const iron = new THREE.MeshStandardMaterial({ color: "#3a3835", roughness: 0.45, metalness: 0.7 });
+const BAR_Y = 5.15;
+// the bracket: a bar out from the wall on the right, with a scroll brace
+const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 30, 12), iron); bar.rotation.z = Math.PI / 2; bar.position.set(8.8, BAR_Y, 0); scene.add(bar);
+const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), iron); cap.position.set(-6.2, BAR_Y, 0); scene.add(cap);
+const brace = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.07, 8, 40, Math.PI / 2), iron); brace.position.set(12.6, BAR_Y + 0.05, 0); brace.rotation.z = Math.PI; scene.add(brace);
+
+function board(w, h, cw, ch, paint) {
+  const t = canvasTex(cw, ch);
+  const side = new THREE.MeshStandardMaterial({ color: "#1b1a18", roughness: 0.6, metalness: 0.3 });
+  const front = new THREE.MeshStandardMaterial({ map: t.tex, emissive: "#ffffff", emissiveMap: t.tex, emissiveIntensity: 0.62, roughness: 0.55 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), [side, side, side, side, front, side]);
+  mesh.position.y = -h / 2;
+  return { mesh, t, w, h, paint };
+}
+function hang(parent, y, b, chain, xs) {     // a pivot `chain` below y on the parent, with the board under it
+  const pivot = new THREE.Group(); pivot.position.y = y; parent.add(pivot);
+  for (const x of xs) {
+    for (let k = 0; k < Math.round(chain / 0.2); k++) {
+      const l = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 6, 12), iron);
+      l.position.set(x, -0.1 - k * 0.2, 0); l.rotation.y = k % 2 ? Math.PI / 2 : 0; l.scale.y = 1.35; pivot.add(l);
+    }
+  }
+  const holder = new THREE.Group(); holder.position.y = -chain; pivot.add(holder); holder.add(b.mesh);
+  return { pivot, holder };
+}
+
+const b1 = board(11.6, 2.75, 2048, 486, (g, Wc, Hc) => {
+  g.fillStyle = HEX.orange; g.fillRect(0, 0, Wc, Hc);
+  const gr = g.createLinearGradient(0, 0, 0, Hc); gr.addColorStop(0, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(0,0,0,.14)"); g.fillStyle = gr; g.fillRect(0, 0, Wc, Hc);
+  g.strokeStyle = "#0f0f0f"; g.lineWidth = 7; rr(g, 26, 26, Wc - 52, Hc - 52, 18); g.stroke();
+  g.fillStyle = "#0f0f0f"; g.textBaseline = "middle";
+  g.font = "700 56px JetBrainsMono"; g.textAlign = "left"; g.fillText(spec.kicker.toUpperCase(), 78, 96);
+  g.textAlign = "right"; g.fillText(spec.date, Wc - 78, 96);
+  const s = fitSize(g, [spec.a], (x) => `${x}px TBPTwelve`, Wc - 170, 300);
+  g.font = `${s}px TBPTwelve`; g.textAlign = "center"; g.fillText(spec.a, Wc / 2, 300);
+});
+const b2 = board(11.6, 2.2, 2048, 388, (g, Wc, Hc) => {
+  g.fillStyle = "#16181c"; g.fillRect(0, 0, Wc, Hc);
+  g.strokeStyle = HEX.volt; g.lineWidth = 6; rr(g, 24, 24, Wc - 48, Hc - 48, 18); g.stroke();
+  const s = fitSize(g, [spec.b], (x) => `${x}px TBPTwelve`, Wc - 170, 290);
+  g.fillStyle = HEX.paper; g.textBaseline = "middle"; g.textAlign = "center"; g.font = `${s}px TBPTwelve`; g.fillText(spec.b, Wc / 2, Hc / 2 + 6);
+});
+const b3 = board(10.2, 0.98, 2048, 197, (g, Wc, Hc) => {
+  g.fillStyle = "#16181c"; g.fillRect(0, 0, Wc, Hc);
+  g.strokeStyle = "#4a4740"; g.lineWidth = 4; rr(g, 14, 14, Wc - 28, Hc - 28, 12); g.stroke();
+  const s = fitSize(g, [spec.sub], (x) => `600 ${x}px InterTight`, Wc - 130, 92);
+  g.fillStyle = "#e4e0d7"; g.textBaseline = "middle"; g.textAlign = "center"; g.font = `600 ${s}px InterTight`; g.fillText(spec.sub, Wc / 2, Hc / 2 + 3);
+});
+const root = new THREE.Group(); root.position.set(0.1, BAR_Y, 0); scene.add(root);
+const h1 = hang(root, 0, b1, 0.45, [-4.9, 4.9]);
+const h2 = hang(h1.holder, -2.75, b2, 0.3, [-4.9, 4.9]);
+const h3 = hang(h2.holder, -2.2, b3, 0.3, [-4.2, 4.2]);
+
+let built = false;
+function renderAt(t) {
+  if (!built) { for (const b of [b1, b2, b3]) { b.paint(b.t.g, b.t.c.width, b.t.c.height); b.t.tex.needsUpdate = true; } built = true; }
+  // each board swings down on its chains, one after the other, then keeps moving in the night air
+  h1.pivot.rotation.x = swing(t, -1.5, 2.3, 4.2, 0.2) + 0.022 * Math.sin(1.25 * t);
+  h2.pivot.rotation.x = swing(t, 3.0, 2.1, 3.9, 0.75) + 0.03 * Math.sin(1.25 * t - 0.8);
+  h3.pivot.rotation.x = swing(t, 2.8, 2.3, 4.6, 1.25) + 0.04 * Math.sin(1.25 * t - 1.6);
+  root.rotation.y = 0.05 * Math.sin(0.55 * t) + swing(t, 0.25, 1.4, 2.2, 0.2);
+  b2.mesh.visible = t > 0.6; b3.mesh.visible = t > 1.1;
+  h2.pivot.visible = t > 0.6; h3.pivot.visible = t > 1.1;
+  live(t);
+  camera.position.set(-1.6 + 0.16 * t, -3.6 + 0.14 * t, 21.6 - 0.06 * t);
+  camera.lookAt(0, 0.12 - 0.012 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

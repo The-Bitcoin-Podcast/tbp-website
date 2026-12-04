@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mev-explore</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kk { position: absolute; left: 120px; top: 84px; font: 500 25px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kk"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, fonts, table, tex, redraw, makeCard, cardGeo, faceMat, pose, rich, rr, backArt, faceBase, diamond, feltPrint, motes, deckBlock, mono } from "./_A-kit.js";
+await fonts();
+const KK = document.getElementById("kk");
+// A deck seen edge-on: cards drop onto the pile and the figure, printed on the fore-edge, builds from the bottom up;
+// then the block is squared and cards keep landing above it.
+const spec = { kicker: "Section 4 · The rate · Flashbots MEV-Explore (retired)", figure: "$675M",
+  label: "taken on Ethereum, January 2020 – September 2022", note: "Described by Flashbots as a lower bound" };
+KK.textContent = spec.kicker; KK.style.top = "56px";
+const { scene, camera, composer, lampAt, spot } = table({ lamp: [0, 14, 13], angle: 0.8, penumbra: 0.8, intensity: 2.4, ambient: 0.4 });
+const drift = motes(scene, 200, [20, 9, 8], [0, 4.5, 6]);
+const NP = 50, NX = 6, N = NP + NX, TH = 0.1, BW = 11, BD = 4, T = 200, HT = N * TH;
+const edge = tex(BW * T, HT * T, (g, W, H) => {
+  g.fillStyle = "#1c1716"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(255,235,215,.07)"; for (let y = 0; y < H; y += TH * T) g.fillRect(0, y, W, 2);
+  const Y = (wy) => (HT - wy) * T;
+  g.textBaseline = "alphabetic"; g.fillStyle = P.orange;
+  const size = 500; g.font = `${size}px TBPTwelve`; const bw = g.measureText(spec.figure).width;
+  g.font = `800 ${size * 0.8}px InterTight`; const tw = g.measureText("~").width, x0 = (W - bw - tw) / 2;
+  g.fillText("~", x0, Y(2.75) - size * 0.1); g.font = `${size}px TBPTwelve`; g.fillText(spec.figure, x0 + tw, Y(2.75));
+  rich(g, spec.label, W / 2, Y(2.13), { size: 74, family: "InterTight", weight: 700, color: P.paper, align: "center" });
+  g.font = "500 52px JetBrainsMono"; g.fillStyle = P.lime; g.textAlign = "center"; g.letterSpacing = "3px";
+  g.fillText(spec.note.toUpperCase(), W / 2, Y(1.6)); g.textAlign = "left"; g.letterSpacing = "0px";
+  g.fillRect(0.3 * T, Y(1.42), W - 0.6 * T, 6);
+});
+const front = faceMat(edge, 0.5), side = new THREE.MeshStandardMaterial({ color: "#241d1b", roughness: 0.8 }),
+  topM = new THREE.MeshStandardMaterial({ color: "#3a302c", roughness: 0.7 });
+const slabs = [];
+for (let i = 0; i < N; i++) {
+  const geo = new THREE.BoxGeometry(BW, TH * 0.93, BD), uv = geo.attributes.uv;
+  for (let k = 16; k < 20; k++) uv.setY(k, (i + uv.getY(k)) / N);
+  const m = new THREE.Mesh(geo, [side, side, topM, side, front, side]); m.castShadow = m.receiveShadow = true;
+  scene.add(m); slabs.push(m);
+}
+function renderAt(t) {
+  const a = (-6 + 1.4 * t) * Math.PI / 180;
+  camera.position.set(17 * Math.sin(a), 3.3 + 0.04 * t, 17 * Math.cos(a)); camera.lookAt(0, 2.75, 0);
+  lampAt(1.5 * Math.sin(t * 0.4), 13, 0, 1);
+  slabs.forEach((m, i) => {
+    const L = i < NP ? 0.2 + i * 0.042 : 3.0 + (i - NP) * 0.9;
+    const p = clamp((t - (L - 0.38)) / 0.38);
+    const sq = i < NP ? 1 - ease((t - 2.2) / 0.45) : 1 - ease((t - L - 0.15) / 0.45);
+    m.visible = p > 0;
+    m.position.set((rnd(i, 3) - 0.5) * 0.55 * sq, (i + 0.5) * TH + 7.5 * (1 - p * p), (rnd(i, 4) - 0.5) * 0.3 * sq);
+    m.rotation.y = (rnd(i, 5) - 0.5) * 0.05 * sq;
+  });
+  KK.style.opacity = ease((t - 0.2) / 0.6);
+  drift(t); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

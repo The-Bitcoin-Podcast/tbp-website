@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Withdrawals paused, twice: the pavement board</title>
+<!-- The A-frame board on the pavement outside. Over tonight's bill a black strip with the news is smoothed
+     on from the left, then a second, orange one across its corner. The camera tracks along the kerb. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, glide, mix, flicker, sheet, tex, leaf, put, para, rule, star, widthOf, plaster, planks, slab, spot, glow, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "May 7, 2023", date: "Block 788,695 · fees 6.70 BTC · subsidy 6.25 BTC",
+  headline: "Binance pauses bitcoin withdrawals. Twice.", sub: "It blamed congestion. That night a block's fees beat its new coins." });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, shadows: true, rose: 0.12 });
+
+// pavement and the dark house front behind
+const GY = -4.25;
+const pave = slab(plaster(1024, 1024, { seed: 17, ghosts: 0, base: "#4b4744" }), 70, 50, { repeat: [5, 4], shadow: true });
+{ // flagstone joints
+  const g = pave.material.map.image.getContext("2d"); g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 5;
+  for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(0, i * 512); g.lineTo(1024, i * 512); g.stroke(); }
+  for (let i = 0; i < 4; i++) { const x = (i % 2 ? 300 : 760); g.beginPath(); g.moveTo(x, (i % 2) * 512); g.lineTo(x, (i % 2) * 512 + 512); g.stroke(); }
+  pave.material.map.needsUpdate = true; }
+pave.rotation.x = -Math.PI / 2; pave.position.set(0, GY, 4); scene.add(pave);
+const front = slab(plaster(1024, 640, { seed: 19, ghosts: 0, base: "#3a3634" }), 80, 40); front.position.set(0, 6, -13); scene.add(front);
+const doors = [];
+for (let i = 0; i < 3; i++) { const d = glow(i === 1 ? K.orange : K.rose, 9, 0.2); d.position.set(-13 + i * 13, -1.5, -12.5); d.scale.set(6, 11, 1); scene.add(d); doors.push(d); }
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.5));
+const key = spot(scene, { at: [-5, 11, 10], to: [0, 0, 0], color: "#ffd9ae", power: 3.6, angle: 0.55, soft: 0.85, shadow: true });
+const foot = spot(scene, { at: [8, -2, 8], to: [0, -3, 0], color: K.rose, power: 1.2, angle: 0.8, soft: 1 });
+const dustAt = motes(scene, 150, [0, 0, 5, 20, 9, 8]);
+
+// the A-frame
+const woodM = new THREE.MeshStandardMaterial({ map: tex(planks(1024, 256, { rows: 2, base: "#4e3b29", seed: 8 })), roughness: 0.75 });
+const PWd = 7.5, PHt = 4.9, LEAN = 0.2;
+const frame = new THREE.Group(); frame.position.set(0, 0.1, 0); frame.rotation.x = -LEAN; scene.add(frame);
+const panel = new THREE.Mesh(new THREE.BoxGeometry(PWd + 0.36, PHt + 0.36, 0.14), woodM); panel.position.z = -0.09; panel.castShadow = true; frame.add(panel);
+for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 0.14), woodM); leg.position.set(sx * (PWd / 2 + 0.07), -PHt / 2 - 1.1, -0.09); leg.castShadow = true; frame.add(leg); }
+const rear = new THREE.Mesh(new THREE.BoxGeometry(PWd + 0.36, 7.3, 0.12), woodM); rear.position.set(0, -0.95, -1.95); rear.rotation.x = 0.31; rear.castShadow = true; scene.add(rear);
+
+const CW = 2160, CH = 1410, SW = 7.2;
+const bill = sheet(CW, CH, (g, w, h) => {
+  g.strokeStyle = K.ink; g.lineWidth = 8; g.strokeRect(36, 36, w - 72, h - 72);
+  g.fillStyle = K.ink; g.fillRect(70, 70, w - 140, 150);
+  put(g, spec.kicker, w / 2, 190, { px: 128, color: K.paper, align: "center", track: 12 });
+  star(g, 170, 145, 42, K.orange); star(g, w - 170, 145, 42, K.orange);
+  put(g, spec.date.toUpperCase(), w / 2, 304, { fam: F.m, px: 60, align: "center", maxW: w - 190, track: 2, color: K.ink });
+  rule(g, 100, 335, w - 200, K.ink, 7);
+  // what the strips are pasted over: tonight's bill, only its ornament left showing
+  g.save(); g.beginPath(); g.rect(100, 372, w - 200, 640); g.clip();
+  g.strokeStyle = "rgba(15,15,15,0.16)"; g.lineWidth = 16;
+  for (let x = -700; x < w + 700; x += 62) { g.beginPath(); g.moveTo(x, 372); g.lineTo(x + 640, 1012); g.stroke(); }
+  g.restore();
+  for (let i = 0; i < 5; i++) star(g, 300 + i * 390, 990, 30, "rgba(255,122,168,0.9)");
+  rule(g, 100, 1052, w - 200, K.ink, 7);
+  para(g, spec.sub, w / 2, 1172, w - 420, { px: 66, wt: 700, align: "center", color: "#1b1814", lh: 1.2 });
+}, { seed: 37 });
+const billM = leaf(bill, SW); billM.position.z = 0.0; billM.receiveShadow = true; frame.add(billM);
+
+// the two strips
+const sents = spec.headline.match(/[^.]+\./g).map((s) => s.trim());
+const hw = sents[0].split(" "), cut = hw.length - 1;
+function strip(lines, width, height, stock, ink, px) {
+  const c = sheet(Math.round(width * 300), Math.round(height * 300), (g, w, h) => {
+    const widest = Math.max(...lines.map((ln) => widthOf(g, ln, F.d, px))), k = Math.min(1, (w - 130) / widest), one = lines.length === 1;
+    lines.forEach((ln, i) => put(g, ln, one ? w / 2 : 66, h * ((i + 0.5) / lines.length) + px * k * 0.06 + (one ? 0 : i ? -12 : 16), { px: px * k, align: one ? "center" : "left", base: "middle", color: ink }));
+  }, { stock, seed: Math.round(width * 11), wear: 0.7 });
+  const t = tex(c), geo = new THREE.PlaneGeometry(width, height); geo.translate(width / 2, 0, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.castShadow = true;
+  const grp = new THREE.Group(); grp.add(m);
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, height * 1.02, 12), new THREE.MeshStandardMaterial({ color: stock, roughness: 0.8 })); grp.add(lip);
+  frame.add(grp);
+  return { grp, m, t, lip, width };
+}
+const s1 = strip([hw.slice(0, cut).join(" "), hw.slice(cut).join(" ")], 7.0, 2.06, "#161413", K.paper, 250);
+s1.grp.position.set(-3.5, 0.06, 0.03); s1.grp.rotation.z = -0.028;
+const s2 = strip([sents[1] || ""], 2.9, 1.05, K.orange, K.ink, 262);
+s2.grp.position.set(0.72, -0.6, 0.06); s2.grp.rotation.z = 0.07;
+function wipe(s, a) {
+  const k = Math.max(a, 0.001);
+  s.grp.visible = a > 0; s.m.scale.x = k; s.t.repeat.set(k, 1);
+  s.lip.visible = a < 0.999; s.lip.position.set(k * s.width, 0, 0.07);
+}
+
+function renderAt(t) {
+  const p = glide(t, 0.35);
+  camera.position.set(mix(-4.6, 2.6, p), mix(-1.5, -0.7, p), mix(14.6, 13.6, p));
+  camera.lookAt(mix(-1.0, 0.45, p), 0.08, 0);
+  wipe(s1, ease((t - 0.45) / 1.05));
+  wipe(s2, ease((t - 1.65) / 0.5));
+  key.intensity = 3.6 * flicker(t, 17); foot.intensity = 1.2 * flicker(t, 4);
+  doors.forEach((d, i) => { d.material.opacity = 0.2 * flicker(t * 0.8, i * 5); });
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

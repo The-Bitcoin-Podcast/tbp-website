@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-8yrs</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// n-8yrs: a doorway being boarded up. Eight planks slam across it one at a time, and the sentence is painted across the boards.
+import { THREE, P, clamp, ease, easeOut, easeIn, rnd, ready, fonts, stage, lights, tex, fitPx, line, grime, plywood, signMat, panel, box, tubes, ground, weeds, motes, pavingTex, look, TW, MONO, INT, lerp } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "Centra Tech · March 2021", fig: "8", unit: "years", label: ["in prison for", "co-founder", "Sohrab Sharma"], note: "After a guilty plea to fraud" };
+const { scene, camera, composer } = stage({ fov: 35, bloom: [0.2, 0.5, 0.88], shadows: true });
+scene.background = new THREE.Color("#0b0b0c");
+const key = lights(scene, { amb: 0.85, sky: "#a9a3c2", gnd: "#4a3c30", key: [-9, 13, 12], keyI: 2.0, keyColor: "#ffe2c4", shadow: 13 });
+key.target.position.set(0, 3, 0);
+const car = new THREE.SpotLight("#dfe6ff", 0, 0, 0.42, 0.8, 0); car.position.set(0, 1.2, 15); scene.add(car, car.target);
+ground(scene, { map: pavingTex(5, "#44444a", 6), rep: 26 });
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(50, 24), new THREE.MeshStandardMaterial({ map: tex(2048, 1024, (g, w, h) => {
+  g.fillStyle = "#77757a"; g.fillRect(0, 0, w, h); grime(g, w, h, 3000, 0.1, 3);
+  for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,0,0,${0.06 + 0.1 * rnd(i, 4)})`; g.fillRect(rnd(i, 5) * w, h * 0.3, 8 + rnd(i, 6) * 40, h * (0.2 + 0.5 * rnd(i, 7))); }
+  // what's left of old fly-posters
+  for (let i = 0; i < 7; i++) { g.save(); g.translate(180 + rnd(i, 8) * (w - 360), 420 + rnd(i, 9) * 240); g.rotate((rnd(i, 10) - 0.5) * 0.2); g.fillStyle = i % 2 ? "rgba(255,111,181,.3)" : "rgba(245,243,238,.2)"; g.fillRect(0, 0, 60 + rnd(i, 11) * 80, 80 + rnd(i, 12) * 90); g.restore(); }
+  g.fillStyle = "rgba(20,18,16,.55)"; g.fillRect(0, h * 0.93, w, h * 0.07);
+}), roughness: 1 }));
+wall.position.set(0, 9, 0); wall.receiveShadow = true; scene.add(wall);
+// the doorway
+const DX = -3.45, DW = 7.4, DH = 6.3;
+const hole = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), new THREE.MeshBasicMaterial({ color: "#050505" })); hole.position.set(DX, DH / 2, 0.02); scene.add(hole);
+for (const [x, y, w, h] of [[DX - DW / 2 - 0.25, DH / 2 + 0.15, 0.5, DH + 0.3], [DX + DW / 2 + 0.25, DH / 2 + 0.15, 0.5, DH + 0.3], [DX, DH + 0.3, DW + 1.3, 0.55]]) { const m = box(w, h, 0.5, "#5d554e"); m.position.set(x, y, 0.2); m.castShadow = m.receiveShadow = true; scene.add(m); }
+const step = box(DW + 1.6, 0.3, 1.3, "#5a5551"); step.position.set(DX, 0.15, 0.6); step.receiveShadow = true; scene.add(step);
+
+// eight planks carrying the figure between them
+const N = 8, PW = 8.5, PH = 0.63, PITCH = 0.69, TOP = 5.9, TWD = 1700, THT = Math.round(N * PITCH * 200);
+const pTex = tex(TWD, THT, (g, w, h) => {
+  for (let i = 0; i < N; i++) { g.save(); g.beginPath(); g.rect(0, i * h / N, w, h / N); g.clip(); g.translate(0, i * h / N); plywood(g, w, h / N + 2, ["#4a3f35", "#54463a", "#43392f", "#4e4338"][i % 4], i * 31, 1); g.restore(); }
+  const p1 = 760, p2 = fitPx(g, S.unit, TW, w - 260, 560);
+  line(g, S.fig, w / 2, 590, TW, p1, { color: P.orange, align: "center" });
+  line(g, S.unit, w / 2, 1010, TW, p2, { color: P.paper, align: "center" });
+});
+const order = [3, 6, 0, 5, 2, 7, 1, 4], planks = [];
+for (let i = 0; i < N; i++) {
+  const t = pTex.clone(); t.repeat.set(1, 1 / N); t.offset.set(0, 1 - (i + 1) / N); t.needsUpdate = true;
+  const m = panel(PW, PH, t, { d: 0.16, glow: 0.42, edge: "#3a3027" }); m.castShadow = m.receiveShadow = true; scene.add(m);
+  for (const sx of [-1, 1]) for (const dy of [-0.14, 0.14]) { const n = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 8), new THREE.MeshStandardMaterial({ color: "#b9b4aa", metalness: 0.8, roughness: 0.4 })); n.rotation.x = Math.PI / 2; n.position.set(sx * (PW / 2 - 0.35), dy, 0.09); m.add(n); }
+  planks.push({ m, t0: 0.3 + order[i] * 0.215, y: TOP - i * PITCH, dx: (rnd(i, 3) - 0.5) * 0.22, rz: (rnd(i, 4) - 0.5) * 0.035, side: i % 2 ? 1 : -1 });
+}
+// the notice pasted beside the door
+const NW = 5.7, NH = 4.3, note = panel(NW, NH, tex(1140, 860, (g, w, h) => {
+  g.fillStyle = "#e9e5da"; g.fillRect(0, 0, w, h); grime(g, w, h, 300, 0.05, 6);
+  g.fillStyle = "#141414"; g.fillRect(0, 0, w, 124);
+  const pk = fitPx(g, S.kicker.toUpperCase(), (p) => MONO(p, 700), w - 100, 62); line(g, S.kicker.toUpperCase(), 50, 84, (p) => MONO(p, 700), pk, { color: P.orange, ls: 2 });
+  const pl = Math.min(...S.label.map((l) => fitPx(g, l, (p) => INT(p, 800), w - 110, 150)));
+  S.label.forEach((l, i) => line(g, l, 50, 290 + i * pl * 1.08, (p) => INT(p, 800), pl, { color: P.ink }));
+  g.fillStyle = "#141414"; g.fillRect(50, 690, w - 100, 5);
+  const pn = fitPx(g, S.note.toUpperCase(), (p) => MONO(p, 700), w - 100, 62); line(g, S.note.toUpperCase(), 50, 790, (p) => MONO(p, 700), pn, { color: P.ink, ls: 1 });
+}), { d: 0.02, glow: 0.3, edge: "#cfc9bb" });
+note.receiveShadow = true; scene.add(note);
+// a length of barrier tape left tied to the frame
+const tapeG = new THREE.PlaneGeometry(3.4, 0.2, 24, 1); tapeG.translate(1.7, 0, 0);
+const tape = new THREE.Mesh(tapeG, new THREE.MeshBasicMaterial({ color: P.magenta, side: THREE.DoubleSide })); tape.position.set(DX + DW / 2 + 0.3, 2.2, 0.5); tape.rotation.z = -0.5; scene.add(tape);
+const weed = weeds(scene, [[DX - 3.2, 1.5, 12, 0.9, 0.6], [DX + 2.5, 1.4, 9, 0.6, 0.5], [3.5, 0.3, 14, 0.9, 0.9], [7.4, 0.3, 9, 0.7, 0.6], [-9.5, 0.4, 12, 1.0, 0.8], [0.9, 0.25, 6, 0.5, 0.3]]);
+const mote = motes(scene, { n: 200, box: [26, 10, 8], at: [0, 4, 4], opacity: 0.4 });
+
+function renderAt(t) {
+  const p = t / 8.5; let shake = 0;
+  planks.forEach(({ m, t0, y, dx, rz, side }) => {
+    const a = easeIn((t - t0) / 0.3), away = 1 - a;
+    m.position.set(DX + dx + side * 7 * away, y - 2.5 * away, 0.56 + 11 * away); m.rotation.set(0.9 * away, side * 0.8 * away, rz + side * 0.6 * away);
+    const since = t - t0 - 0.3; if (since > 0) { shake += Math.exp(-since * 9) * Math.sin(since * 60); m.rotation.z = rz + 0.004 * Math.sin(t * 1.1 + y); }
+  });
+  const na = easeOut((t - 1.55) / 0.4); note.position.set(5.75, 3.95 + 0.6 * (1 - na), 0.06 + 6 * (1 - na)); note.rotation.set(0.5 * (1 - na), 0, -0.03 + 0.3 * (1 - na)); note.visible = t > 1.5;
+  { const pa = tape.geometry.attributes.position; for (let v = 0; v < pa.count; v++) { const x = pa.getX(v); pa.setZ(v, 0.1 * x * Math.sin(x * 3 - t * 4)); pa.setY(v, (v < pa.count / 2 ? 0.1 : -0.1) + 0.05 * x * Math.sin(x * 2 - t * 3)); } pa.needsUpdate = true; }
+  const c = clamp((t - 3.0) / 4.6); car.intensity = 2.4 * Math.sin(Math.PI * c) ** 2; car.position.x = -16 + 32 * c; car.target.position.set(-8 + 16 * c, 3, 0);
+  key.intensity = 2.0 * (rnd(Math.floor(t * 15), 7) > 0.96 ? 0.6 : 1) * (0.97 + 0.03 * Math.sin(t * 9));
+  weed(t); mote(t);
+  look(camera, [lerp(-0.2, 0.75, p) + 0.05 * shake, lerp(1.55, 2.1, p) + 0.07 * shake, lerp(18.6, 17.0, ease(p) * 0.5 + p * 0.5)], [lerp(0.7, 0.62, p), 2.0, 0], lerp(-0.01, 0.008, p) + 0.003 * shake);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

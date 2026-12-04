@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>svb</title>
+<!-- Ep 5 / C: a two-pen recorder scratching into smoked paper. Both traces leave their par lines, one after the other; each phrase rides in on the paper feed. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  #row { left: 120px; top: 96px; display: flex; gap: 40px; opacity: 0; }
+  .ph { font-size: 78px; line-height: 1; white-space: nowrap; transform-origin: 50% 50%; opacity: 0; }
+  #sub { left: 120px; top: 142px; font: 600 39px Inter; color: #f5f3ee; white-space: nowrap; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="abs" id="row"><span class="mono" id="kick"></span><span class="mono or" id="date"></span></div>
+<div class="abs t12 sh ph" id="pa">USDC: about 87 cents.</div>
+<div class="abs t12 sh ph" id="pb">Dai: about 88.</div>
+<div class="abs sh" id="sub"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, bench, brass, steel, glowMat, mesh, tex, plate, $, clamp, ease, BRASS } from "./_C-kit.js";
+
+const spec = { kicker: "The cost", date: "March 11, 2023", headline: "USDC: about 87 cents. Dai: about 88.",
+  sub: "$3.3 billion of USDC's reserves sat at Silicon Valley Bank." };
+const { scene, camera, composer, tick } = bench({ glow: [0.85, -0.08], lamp: [9, 14, 6], aim: [1, 0, -1], floorY: 0, power: 0.75, spotAngle: 0.7, bloom: [0.45, 0.5, 0.8], rim: 0.2 });
+
+const S = 6, XP = 7, ZA = -2.7, ZB = 0.8, GAIN = 1.55 / 0.13;
+// smoked paper with a faint ruled grid that travels with the feed
+const soot = tex(512, 512, (g) => {
+  g.fillStyle = "#1c1916"; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(255,240,200,${0.012 + 0.02 * ((i * 37) % 7) / 7})`; g.fillRect((i * 97) % 512, (i * 211) % 512, 30 + (i * 13) % 90, 1); }
+  g.fillStyle = "rgba(242,200,75,.16)"; g.fillRect(0, 0, 3, 512); g.fillRect(256, 0, 2, 512);
+  g.fillStyle = "rgba(242,200,75,.07)"; for (let k = 0; k < 8; k++) g.fillRect(0, k * 64, 512, 1.5);
+});
+soot.wrapS = soot.wrapT = THREE.RepeatWrapping; soot.repeat.set(7, 2);
+const paper = mesh(new THREE.PlaneGeometry(28, 8), new THREE.MeshStandardMaterial({ map: soot, roughness: 0.95 }), -5.6, 0.212, -0.9, false);
+paper.rotation.x = -Math.PI / 2; scene.add(paper);
+scene.add(mesh(new THREE.BoxGeometry(28, 0.2, 8.6), steel({ color: "#24221f" }), -5.6, 0.1, -0.9));
+const roller = mesh(new THREE.CylinderGeometry(0.45, 0.45, 9, 28), brass({ color: "#8f7226", roughness: 0.45 }), 8.6, 0.45, -0.9); roller.rotation.x = Math.PI / 2; scene.add(roller);
+scene.add(mesh(new THREE.BoxGeometry(0.9, 1.2, 9.6), steel({ color: "#2d2b28" }), 10.6, 1.5, -0.9));
+// par lines
+for (const z of [ZA, ZB]) scene.add(mesh(new THREE.BoxGeometry(28, 0.01, 0.035), glowMat(BRASS, 0.75), -5.6, 0.225, z, false));
+
+const N = 260;
+function ribbon() {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(N * 6), col = new Float32Array(N * 6), idx = [];
+  for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false })); m.frustumCulled = false;
+  scene.add(m); return { g, pos, col };
+}
+const fall = (p) => { p = clamp(p); return ease(p) + 0.09 * Math.sin(p * 19) * p * (1 - p) * 4 * 0.5; };
+const vA = (u) => 1 - 0.13 * fall((u - 0.8) / 0.8) + 0.0025 * Math.sin(u * 9.1) + 0.0015 * Math.sin(u * 23);
+const vB = (u) => 1 - 0.12 * fall((u - 1.15) / 0.8) + 0.0025 * Math.sin(u * 8.3 + 2) + 0.0015 * Math.sin(u * 21 + 1);
+const lanes = [[ribbon(), vA, ZA], [ribbon(), vB, ZB]];
+const pens = lanes.map(([, , z]) => {
+  const g = new THREE.Group();
+  const rod = mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.8, 8), brass({ color: "#f2c84b", roughness: 0.25 }), 1.9, 0.75, 0); rod.rotation.z = Math.PI / 2 - 0.2; g.add(rod);
+  g.add(mesh(new THREE.ConeGeometry(0.11, 0.5, 10), steel({ color: "#c8c2b4" }), 0.02, 0.23, 0).rotateX(Math.PI));
+  g.add(mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), brass(), 3.75, 1.2, 0));
+  g.position.set(XP, 0.2, z); scene.add(g); return g;
+});
+const cP = new THREE.Color("#f5f3ee"), cO = new THREE.Color("#f7931a").multiplyScalar(1.05), cc = new THREE.Color();
+
+$("kick").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const PX = 100;
+let wa = 0, wb = 0;
+function carry(el, w, z, t0, t) {
+  const xr = -6.0 + w / PX / 2, x0 = 10.5 + w / PX / 2, p = clamp((t - t0) / 2.3), x = x0 - (x0 - xr) * (1 - (1 - p) ** 2.6);
+  el.style.opacity = clamp((t - t0) / 0.15);
+  plate(el, camera, [x, 0.2, z], w / PX, w);
+}
+
+function renderAt(t) {
+  if (!wa) { wa = $("pa").offsetWidth; wb = $("pb").offsetWidth; }
+  soot.offset.x = (S * t) / 4;
+  roller.rotation.y = -S * t / 0.45;
+  lanes.forEach(([r, v, z0], li) => {
+    for (let i = 0; i < N; i++) {
+      const x = XP - (i / (N - 1)) * 23, u = t - (XP - x) / S, val = v(u), z = z0 + (1 - val) * GAIN;
+      r.pos.set([x, 0.24, z - 0.045, x, 0.24, z + 0.045], i * 6);
+      cc.copy(cP).lerp(cO, clamp((1 - val - 0.008) / 0.03));
+      r.col.set([cc.r, cc.g, cc.b, cc.r, cc.g, cc.b], i * 6);
+    }
+    r.g.attributes.position.needsUpdate = true; r.g.attributes.color.needsUpdate = true;
+    pens[li].position.z = z0 + (1 - v(t)) * GAIN;
+  });
+  camera.position.set(0.9 + 0.05 * t, 9.6 - 0.05 * t, 12.2 - 0.08 * t);
+  camera.lookAt(0.7 + 0.04 * t, 0, 0.1);
+  tick(t);
+  composer.render();
+
+  $("row").style.opacity = ease(t / 0.5);
+  carry($("pa"), wa, ZA - 0.95, 0.1, t);
+  carry($("pb"), wb, ZB - 0.95, 0.3, t);
+  $("sub").style.opacity = ease((t - 2.1) / 0.5);
+  $("sub").style.transform = `translateX(${(1 - ease((t - 2.1) / 0.5)) * 40}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

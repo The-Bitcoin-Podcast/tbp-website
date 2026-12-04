@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>china-ban</title>
+<!-- The booth's roller shutter comes down mid-sale with the order painted on it; a notice is slapped on; the bulbs round the window die one by one. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, K, TW, IT, MONO, clamp, ease, easeOut, rnd, start, fair, cam, board, tex, fit, bulbs, lit, chase, rectPts, box, cyl, mat, ground, pegs } from "./_B-kit.js";
+
+const spec = { kicker: "People's Bank of China + six agencies", date: "September 4, 2017", headline: "ICOs declared illegal fundraising.", sub: "Ordered to stop immediately." };
+
+start(() => {
+  const { scene, camera, composer } = fair({ fov: 30, up: 120, glows: [[0.5, 0.4, 1000, "255,111,181", 0.08]], seed: 91, far: 0, amb: 0.85 });
+  scene.background = new THREE.Color("#09080b");
+  ground(scene, -1.2, "#15110f");
+  const WW = 9.2, WH = 4.0, Y0 = 1.0, Y1 = 5.0;
+  // facade with a window opening
+  const boards = tex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#3a2030" : "#42263a"; g.fillRect(i * 32, 0, 32, h); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(i * 32, 0, 2, h); } });
+  boards.wrapS = boards.wrapT = THREE.RepeatWrapping;
+  const wallM = (rx) => { const t = boards.clone(); t.needsUpdate = true; t.repeat.set(rx, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
+  const addWall = (w, h, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.5), wallM(w / 2.2)); m.position.set(x, y, -0.3); scene.add(m); };
+  addWall(3.4, 8.4, -WW / 2 - 1.7, 3.0); addWall(3.4, 8.4, WW / 2 + 1.7, 3.0); addWall(WW, 2.2, 0, Y0 - 1.1); addWall(WW, 2.2, 0, Y1 + 1.1);
+  scene.add(box(WW + 0.6, 0.16, 0.9, "#8a6a3a", 0, Y0 - 0.02, 0.2, { metalness: 0.5, roughness: 0.5 }));
+  const awT = tex(512, 64, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "#b04a7c" : "#d8cdbb"; g.fillRect(i * 32, 0, 32, h); } });
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(WW + 1.4, 0.1, 1.9), new THREE.MeshStandardMaterial({ map: awT })); awn.position.set(0, Y1 + 0.75, 0.75); awn.rotation.x = 0.5; scene.add(awn);
+  scene.add(box(WW + 0.4, 0.44, 0.6, "#2a1c1a", 0, Y1 + 0.18, 0.1));  // shutter housing
+  // the lit inside: back wall, shelves of ticket rolls, the clerk
+  const inT = tex(256, 256, (g, w, h) => { const q = g.createRadialGradient(128, 90, 10, 128, 128, 200); q.addColorStop(0, "#ffcf8a"); q.addColorStop(1, "#8a4a22"); g.fillStyle = q; g.fillRect(0, 0, w, h); });
+  const inner = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: inT })); inner.position.set(0, (Y0 + Y1) / 2, -2.2); scene.add(inner);
+  for (const y of [2.5, 3.7]) { scene.add(box(WW, 0.1, 0.6, "#5a3a22", 0, y, -1.9)); for (let i = 0; i < 9; i++) { const r = cyl(0.3, 0.3, i % 3 ? "#d8cdbb" : "#e0679f", -4 + i + (y > 3 ? 0.4 : 0), y + 0.36, -1.9, 16); r.rotation.x = Math.PI / 2; scene.add(r); } }
+  const clerk = pegs(1, () => "#6f6a8a"); scene.add(clerk);
+  const lamp = new THREE.PointLight("#ffcf8a", 30, 12); lamp.position.set(0, 3.5, 2.5); scene.add(lamp);
+
+  // the shutter
+  const CW = 2300, CH = 1000;
+  const m0 = document.createElement("canvas").getContext("2d");
+  const hl = ["ICOs declared", "illegal fundraising."], hs = Math.min(...hl.map((l) => fit(m0, l, TW, CW - 280, 210)));
+  const shutter = board(CW, CH, WW, (g) => {
+    for (let y = 0; y < CH; y += 50) { const q = g.createLinearGradient(0, y, 0, y + 50); q.addColorStop(0, "#5b5b63"); q.addColorStop(0.55, "#45454c"); q.addColorStop(1, "#2c2c31"); g.fillStyle = q; g.fillRect(0, y, CW, 50); }
+    g.font = MONO(50, 700); g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 140, 150);
+    g.textAlign = "right"; g.fillStyle = P.paper; g.fillText(spec.date.toUpperCase(), CW - 140, 150); g.textAlign = "left";
+    g.fillStyle = "#f5f3ee"; hl.forEach((l, i) => { g.font = TW(hs); g.fillText(l, 140, 395 + i * hs * 1.06); });
+    for (let x = -100; x < CW; x += 120) { g.fillStyle = P.red; g.beginPath(); g.moveTo(x, CH); g.lineTo(x + 60, CH); g.lineTo(x + 130, CH - 70); g.lineTo(x + 70, CH - 70); g.fill(); }
+    g.globalCompositeOperation = "destination-over"; g.fillStyle = "#111"; g.fillRect(0, 0, CW, CH); g.globalCompositeOperation = "source-over";
+    for (let k = 0; k < 260; k++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd(k, 3) * 0.12})`; g.fillRect(rnd(k, 4) * CW, rnd(k, 5) * CH, 4 + rnd(k, 6) * 60, 2); }
+  });
+  shutter.material.transparent = false;
+  scene.add(shutter);
+  const lip = box(WW + 0.1, 0.16, 0.14, "#8f8a80", 0, 0, 0.12, { metalness: 0.6, roughness: 0.4 }); scene.add(lip);
+  // the notice
+  const nw = 1500, nh = 250, NW = 5.6;
+  const notice = board(nw, nh, NW, (g) => {
+    g.fillStyle = P.stock; g.fillRect(0, 0, nw, nh); g.strokeStyle = P.red; g.lineWidth = 12; g.strokeRect(16, 16, nw - 32, nh - 32);
+    const s = fit(g, spec.sub, (s) => IT(s, 800), nw - 130, 120);
+    g.font = IT(s, 800); g.fillStyle = "#c22e22"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(spec.sub, nw / 2, nh / 2 + 4);
+  });
+  scene.add(notice);
+  const frame = bulbs(rectPts(0, (Y0 + Y1) / 2, WW + 0.5, WH + 0.5, 0.31, 0.1), 0.07); scene.add(frame);
+  const crowd = pegs(9, (i) => ["#6f6a8a", "#c9bfa8", "#b04a7c", "#8f8a80", "#7a6a58"][i % 5]); scene.add(crowd);
+
+  const T0 = 0.25, T1 = 1.7;
+  function renderAt(t) {
+    cam(camera, [0.5 - 0.1 * t, 3.3 + 0.02 * t, 13.6 + 0.2 * t], [0, 3.0, 0]);
+    const b = t - T1;
+    let p = Math.pow(clamp((t - T0) / (T1 - T0)), 1.7);
+    if (b > 0) p -= 0.035 * Math.exp(-b * 7) * Math.abs(Math.sin(b * 17));
+    p = clamp(p, 0.0005, 1);
+    const { tex: tx } = shutter.userData;
+    shutter.scale.y = p; tx.repeat.y = p; tx.offset.y = 0;
+    shutter.position.set(0, Y1 - (WH * p) / 2, 0.06);
+    lip.position.y = Y1 - WH * p;
+    lamp.intensity = 30 * (1 - p * 0.9);
+    clerk.place(0, 0.6, 0.6, -1.2, 2.2, 0); clerk.done();
+    const q = clamp((t - 1.95) / 0.3);
+    notice.visible = q > 0;
+    const sc = 1 + 1.6 * Math.pow(1 - q, 2);
+    notice.scale.set(sc, sc, 1); notice.material.opacity = clamp(q * 3);
+    notice.position.set(0.3, 1.82, 0.1 + (1 - q) * 2); notice.rotation.z = -0.03 - 0.25 * (1 - q) + (q >= 1 ? 0.004 * Math.sin(t * 2.1) : 0);
+    // bulbs: full chase while it trades, then they stutter and die; a few never quite give up
+    lit(frame, (i) => {
+      const col = i % 2 ? K.warm : K.mag, death = T1 + 0.2 + rnd(i, 21) * 3.6, stub = rnd(i, 22) > 0.86;
+      if (t < death) return [col, t < T1 ? 0.5 + chase(i, t, 4, 9) : (rnd(Math.floor(t * 14), i) > 0.3 ? 2.2 : 0.2)];
+      return [stub ? col : K.muted, stub ? (rnd(Math.floor(t * 11), i + 7) > 0.55 ? 1.9 : 0.12) : 0.1];
+    });
+    // the queue gives up and drifts away
+    for (let i = 0; i < 9; i++) {
+      const go = Math.max(0, t - 2.0 - rnd(i, 31) * 2.2), dir = i % 2 ? 1 : -1;
+      crowd.place(i, -5.2 + i * 1.3 + dir * go * 0.75, -1.2 + 0.05 * Math.abs(Math.sin(t * 3 + i)) * (go > 0 ? 1 : 0.3), 2.6 + (i % 3) * 0.7, 1.9, go > 0 ? -dir * 0.08 : 0.03 * Math.sin(t * 1.4 + i));
+    }
+    crowd.done();
+    composer.render();
+  }
+  return renderAt;
+});
+</script>
+</body>
+</html>

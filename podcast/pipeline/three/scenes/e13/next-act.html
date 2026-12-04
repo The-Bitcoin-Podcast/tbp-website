@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>next-act</title>
+<!-- The house seen from the stage after the crowd has gone: the seats tip up row by row, the way out stands open
+     at the back, and the next bill turns over, word by word, on plates along the front of the circle.
+     The camera backs away upstage. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, lerp, clamp, backOut, rnd, ready, theatre, makeCanvas, litMat, setPool, boardsTex, floorMesh, motes, flat, glowDisc, centre,
+  panel, line, fade, ORANGE, ROSE, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Next on TBP's: Then to Now", date: "Episode 14", headline: "The Bitcoin Cash Split",
+  sub: ["The crowd that had already left the theatre.", "Sources are in the notes under this episode."] };
+
+const { scene, camera, composer } = theatre({ lift: 150, bg: "#060506" });
+const BZ = -15, BY = 3.0;                          // the front of the circle: where it hangs and how high its middle is
+
+// the stalls: raked rows with a centre aisle. backs stand, seat pans tip up as the wave passes.
+const ROWS = 9, PER = 9, seats = [];
+for (let r = 0; r < ROWS; r++) for (const sx of [-1, 1]) for (let k = 0; k < PER; k++) seats.push({ x: sx * (1.25 + k * 1.12), y: -3.6 + r * 0.28, z: -3.2 - r * 1.35, r, k });
+const seatM = litMat({ color: "#7a2038", amb: "#0c0709" });
+const backs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.96, 1.15, 0.14), seatM, seats.length);
+const pg = new THREE.BoxGeometry(0.92, 0.12, 0.8); pg.translate(0, 0, 0.4);
+const panM = litMat({ color: "#d05a7a", amb: "#12080b" });
+const pans = new THREE.InstancedMesh(pg, panM, seats.length);
+const caps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.98, 0.05, 0.16), flat(ROSE, 0.5), seats.length);
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+seats.forEach((s, i) => { M.makeTranslation(s.x, s.y + 0.9, s.z); backs.setMatrixAt(i, M); M.makeTranslation(s.x, s.y + 1.5, s.z); caps.setMatrixAt(i, M); });
+backs.frustumCulled = pans.frustumCulled = caps.frustumCulled = false; scene.add(backs, pans, caps);
+const carpet = litMat({ color: "#3a1420", amb: "#080506" });
+const rake = new THREE.Mesh(new THREE.PlaneGeometry(40, 22), carpet); rake.rotation.x = -Math.PI / 2 + Math.atan(0.28 / 1.35); rake.position.set(0, -2.31, -9.5); scene.add(rake);
+const aisle = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 20), litMat({ color: "#a03050", amb: "#0c0608" })); aisle.rotation.copy(rake.rotation); aisle.position.set(0, -2.29, -9.5); scene.add(aisle);
+
+// the back of the house: wall, the way out, and the circle above it
+const wallM = litMat({ color: "#2a1c22", amb: "#070506" });
+const bw = new THREE.Mesh(new THREE.PlaneGeometry(44, 16), wallM); bw.position.set(0, 2, -19.2); scene.add(bw);
+const door = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3.3), flat("#ffd3dc", 1.5)); door.position.set(0, 1.35, -19.15); scene.add(door);
+const doorGlow = glowDisc(5, ROSE, 0.5); doorGlow.position.set(0, 0.9, -19.0); scene.add(doorGlow);
+const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 3.3), flat("#1a0f14")); leaf.geometry.translate(0.5, 0, 0); leaf.position.set(-0.95, 1.35, -19.1); scene.add(leaf);
+const fasciaM = litMat({ color: "#4a3038", amb: "#0c0809" });
+const fascia = new THREE.Mesh(new THREE.BoxGeometry(40, 3.9, 0.5), fasciaM); fascia.position.set(0, BY - 0.1, BZ - 0.3); scene.add(fascia);
+for (const dy of [1.85, 1.7, -1.9, -2.05]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(40, 0.035), flat(ROSE, 0.8)); l.position.set(0, BY + dy, BZ - 0.03); scene.add(l); }
+const soffit = new THREE.Mesh(new THREE.PlaneGeometry(40, 6), flat("#050405")); soffit.rotation.x = Math.PI / 2; soffit.position.set(0, BY - 2.05, BZ - 3.3); scene.add(soffit);
+// the stage we are standing on: its front edge and the backs of the footlights
+const boards = litMat({ map: boardsTex(61), amb: "#0b0908" });
+const stage = floorMesh(40, 8, boards, [5, 2]); stage.position.set(0, -2.2, 4.2); scene.add(stage);
+for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), flat("#120c0e")); d.position.set((i - 4) * 2.2, -2.2, 0.55); scene.add(d);
+  const g = glowDisc(0.7, ROSE, 0.7); g.position.set((i - 4) * 2.2, -1.95, 0.75); scene.add(g); }
+const dustA = motes(260, [24, 9, 12], [0, 1.5, -7], { opacity: 0.3 }); scene.add(dustA);
+
+const kick = line(S.kicker, "sm k c", 960, 44);
+
+const plates = [];
+let subP = null, epP = null;
+function build() {
+  const words = S.headline.split(" "), font = "150px TBPTwelve", tmp = document.createElement("canvas").getContext("2d");
+  tmp.font = font; const ws = words.map((w) => tmp.measureText(w).width), gapW = 52, total = ws.reduce((a, b) => a + b, 0) + gapW * (words.length - 1);
+  const U = 16.4 / total;                           // canvas px to world units: the whole title is 16.4 wide
+  let x = -total / 2;
+  words.forEach((w, i) => {
+    const cw = Math.ceil(ws[i]) + 40, m = panel(cw, 200, cw * U, (g) => {
+      g.fillStyle = "#17100f"; g.fillRect(0, 0, cw, 200); g.strokeStyle = "rgba(255,122,168,.6)"; g.lineWidth = 3; g.strokeRect(2, 2, cw - 4, 196);
+      g.font = font; g.fillStyle = PAPER; g.fillText(w, 20, 152);
+    });
+    m.material.transparent = false; m.material.side = THREE.DoubleSide;
+    const piv = new THREE.Group(); piv.position.set((x + ws[i] / 2) * U, BY - 0.05, BZ + 0.12); piv.add(m); scene.add(piv);
+    plates.push({ piv, i }); x += ws[i] + gapW;
+  });
+  epP = panel(1024, 128, 6.4, (g) => { centre(g, S.date, 512, 96, "92px TBPTwelveCut", ORANGE); });
+  epP.position.set(0, BY + 1.18, BZ + 0.05); epP.material.color.setScalar(1.2); scene.add(epP);
+  subP = panel(2048, 150, 17.4, (g) => { centre(g, S.sub[0], 1024, 58, "600 44px InterTight", "#ebe6da"); centre(g, S.sub[1], 1024, 124, "600 40px InterTight", "#b9b4a8"); });
+  subP.position.set(0, BY - 1.36, BZ + 0.05); scene.add(subP);
+}
+
+function renderAt(t) {
+  if (!subP) build();
+  camera.position.set(0.5 * Math.sin(t * 0.3), 1.0 + 0.06 * t, 8.6 + 0.36 * t);
+  camera.lookAt(0, 1.55, BZ);
+  seats.forEach((s, i) => {                          // the wave of seats going up, front rows first
+    const p = backOut((t - 0.25 - s.r * 0.14 - s.k * 0.035) / 0.4);
+    E.set(-p * 1.35, 0, 0); Q.setFromEuler(E); P.set(s.x, s.y + 0.42, s.z + 0.07); M.compose(P, Q, ONE); pans.setMatrixAt(i, M);
+  });
+  pans.instanceMatrix.needsUpdate = true;
+  for (const pl of plates) { const p = backOut((t - 0.7 - pl.i * 0.22) / 0.55); pl.piv.rotation.x = (1 - p) * Math.PI * 0.5; pl.piv.scale.setScalar(p > 0.02 ? 1 : 0.0001); }
+  epP.material.opacity = ease((t - 0.5) / 0.5); subP.material.opacity = ease((t - 1.8) / 0.5);
+  const sway = 0.5 + 0.5 * Math.sin(t * 0.8), flick = 1 + 0.05 * Math.sin(t * 2.4);
+  leaf.rotation.y = -1.15 - 0.22 * sway;             // the door, not quite shut, moving in the draught
+  doorGlow.material.uniforms.uK.value = (0.42 + 0.14 * sway) * flick;
+  setPool([seatM, panM, carpet, aisle.material, wallM], 0, 0, 0.3, -17.5, 13 + 2 * sway, "#ff9fb8", 1.1 * flick, 0.12);
+  setPool([seatM, panM, carpet, aisle.material, boards], 1, 0, 3, 2, 13, "#ffd9b0", 0.55, 0.2);
+  setPool([fasciaM, wallM], 1, 0, BY, BZ + 6, 19, "#ffe2c8", 0.75 * flick, 0.25);
+  dustA.material.uniforms.uT.value = t;
+  composer.render();
+  fade(kick, ease((t - 0.3) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

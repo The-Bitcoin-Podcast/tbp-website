@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>v24</title>
+<!-- The flatbed proof press, seen down its length: the impression cylinder rolls along the rails toward us, and the
+     sheet behind it is printed line by line. The camera backs away ahead of the cylinder and lifts. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, shop, fonts, canvas, tex, paperBase, type, fit, salt, regMark, rollerTex, box, cyl, flat, mat, seg, mix, ease, rnd, ready } from "./_B-kit.js";
+await fonts();
+const { scene, camera, composer, renderer, key } = shop({ keyPos: [-5, 10, 4], keyI: 2.3 });
+renderer.localClippingEnabled = true;
+
+const PW = 9, PD = 6.4, TW = 2250, TH = 1600;
+const c = canvas(TW, TH), g = c.getContext("2d");
+paperBase(g, TW, TH);
+type(g, "Added · v2.4.0", 130, 190, 92, { font: "JetBrainsMono", weight: 600, color: "#45423b" });
+type(g, "June 25, 2026", TW - 130, 192, 110, { align: "right" });
+g.fillStyle = K.type; g.fillRect(130, 240, TW - 260, 6);
+const HL = ["Multisig setup.", "Passkey login."], S = Math.min(...HL.map((l) => fit(g, l, TW - 250, 360)));
+type(g, HL[0], 120, 640, S, { bite: true }); type(g, HL[1], 120, 640 + S * 1.12, S, { bite: true, hot: ["Passkey", "login."] });
+const sub = "Latest as we record: v2.4.7, October 29, 2026.", so = { font: "InterTight", weight: 700 };
+type(g, sub, 130, 1390, fit(g, sub, TW - 260, 92, so), so);
+salt(g, TW, TH, 6000);
+regMark(g, 60, 60, 24); regMark(g, TW - 60, TH - 60, 24);
+const cb = canvas(450, 320); paperBase(cb.getContext("2d"), 450, 320);
+const clipP = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0), clipB = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+
+box(scene, 50, 0.4, 60, mat.felt("#0b0b0b"), 0, -1.6, 0);
+box(scene, 12.4, 1.1, 26, mat.iron(), 0, -0.6, 0);                                  // the bed, long
+box(scene, 9.8, 0.05, 7.2, mat.felt("#23211d"), 0, -0.02, -0.4);
+flat(scene, PW, PD, mat.paper(tex(c), { clippingPlanes: [clipP] }), 0, 0.012, -0.4);
+flat(scene, PW, PD, mat.paper(tex(cb), { clippingPlanes: [clipB] }), 0, 0.012, -0.4);
+// rails with a scale
+const rc = canvas(64, 2048), rg = rc.getContext("2d");
+rg.fillStyle = "#8a9090"; rg.fillRect(0, 0, 64, 2048);
+for (let i = 0; i < 104; i++) { rg.fillStyle = i % 4 === 0 ? "#0f6b60" : "#2a2c2c"; rg.fillRect(i % 4 === 0 ? 8 : 26, i * 19.7, i % 4 === 0 ? 48 : 30, 3); }
+for (const sx of [-1, 1]) {
+  const m = flat(scene, 0.5, 26, new THREE.MeshStandardMaterial({ map: tex(rc), metalness: 0.35, roughness: 0.3 }), sx * 5.55, 0.262, 0);
+  box(scene, 0.5, 0.5, 26, mat.steel("#737979"), sx * 5.55, 0.01, 0);
+}
+// the cylinder and its carriage
+const R = 1.25, car = new THREE.Group(); scene.add(car);
+const drum = new THREE.Group(); drum.position.y = R + 0.03; car.add(drum);
+cyl(drum, R, 9.9, new THREE.MeshStandardMaterial({ map: rollerTex("#202222", 5), roughness: 0.3, metalness: 0.35 }), "x", 0, 0, 0, 72);
+for (const sx of [-1, 1]) cyl(drum, R + 0.06, 0.5, mat.steel("#9aa1a1"), "x", sx * 5.2, 0, 0, 72);
+box(drum, 9.7, 0.14, 0.34, mat.steel("#b3baba"), 0, R, 0);                           // gripper bar
+for (const x of [-3.6, -1.2, 1.2, 3.6]) box(drum, 0.5, 0.2, 0.42, mat.glow(K.teal, 0.7), x, R + 0.03, 0);
+for (const sx of [-1, 1]) {
+  box(car, 0.9, 1.9, 2.3, mat.iron("#2d3030"), sx * 5.95, 1.15, 0);
+  box(car, 0.94, 0.12, 0.6, mat.glow(K.orange, 0.7), sx * 5.95, 2.1, 0);
+}
+const crank = new THREE.Group(); crank.position.set(6.5, R + 0.03, 0); car.add(crank);
+box(crank, 0.16, 1.5, 0.3, mat.steel(), 0, 0.6, 0); cyl(crank, 0.17, 0.9, mat.wood(), "x", 0.5, 1.25, 0);
+
+function renderAt(t) {
+  let cz = mix(-8.4, 5.9, ease(seg(t, 0.15, 2.2)));
+  cz += 0.22 * Math.sin((t - 2.2) * 0.75) * seg(t, 2.2, 3.2);
+  car.position.z = cz; drum.rotation.x = cz / R; crank.rotation.x = cz / R;
+  clipP.constant = cz; clipB.constant = -cz;
+  const d = Math.max(0, t - 2.4), e = ease(seg(t, 0.35, 2.4));
+  camera.position.set(mix(3.4, 1.5, e) - 0.17 * d, mix(3.6, 10.0, e) - 0.16 * d, mix(1.5, 9.3, e) - 0.16 * d);
+  camera.lookAt(mix(0, 0.1, e), mix(0.9, 0, e), mix(-6, 1.55, e));
+  key.position.set(-5 + 0.4 * d, 10, 4);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

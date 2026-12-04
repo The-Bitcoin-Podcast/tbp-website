@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 12 · about 200 megawatts · a new transformer comes on</title>
+<!-- A big transformer on its plinth. Three new conductors are landed on its bushings, a charge runs down them,
+     and the stencil on the tank comes on from left to right as the cooling fins wake up. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, yard, fat, edges, block, sign, text, fit, lamp, pool, catenary, pylon, mesh, lerp } from "./_D-kit.js";
+await fonts();
+
+const spec = { kicker: "Core Scientific press release", date: "June 3, 2024",
+  headline: ["About 200 megawatts,", "12-year contracts"],
+  sub: ["High-performance computing hosted for CoreWeave", "not mining machines"] };
+const st = yard({ fov: 36, fog: [70, 320] });
+const { scene, camera, composer } = st;
+
+const TW = 14, TH = 6.4, TD = 5, Y0 = 1.2, ZF = TD / 2;
+const plinth = block(17, Y0, 8, { color: "#101312", ew: 1.4, eo: 0.7 }); scene.add(plinth);
+const tank = block(TW, TH, TD, { color: "#171c1a", ew: 2.2 }); tank.position.y = Y0; scene.add(tank);
+const lid = block(TW + 0.5, 0.3, TD + 0.5, { ew: 1.6 }); lid.position.y = Y0 + TH; scene.add(lid);
+{ // stiffening ribs at the ends of the face, rivets along the top
+  const P = [];
+  for (const x of [-6.82, 6.82]) P.push(x, Y0 + 0.2, ZF + 0.02, x, Y0 + TH - 0.2, ZF + 0.02);
+  for (let i = 0; i < 46; i++) { const x = -6.75 + i * 0.3; P.push(x, Y0 + TH - 0.14, ZF + 0.02, x + 0.07, Y0 + TH - 0.14, ZF + 0.02); }
+  scene.add(fat(P, K.verd, 1.5, { opacity: 0.7 }));
+}
+
+// the stencil on the tank
+const PW = 13.2, PH = 5.7, PPU = 100, PTOP = Y0 + TH - 0.32;
+const paint = sign(PW, PH, PPU, (g, w, h) => {
+  const Y = (y) => (PTOP - y) * PPU;
+  text(g, spec.kicker.toUpperCase(), 10, Y(6.72), { size: 37, font: "JetBrainsMono", weight: "500", color: K.verd, ls: 4 });
+  text(g, spec.date.toUpperCase(), w - 10, Y(6.72), { size: 37, font: "JetBrainsMono", weight: "600", color: K.orange, ls: 4, align: "right" });
+  g.fillStyle = K.verd; g.fillRect(10, Y(6.48), w - 20, 3);
+  const s = Math.min(fit(g, spec.headline[0], w - 20, 128), 128);
+  text(g, spec.headline[0], 6, Y(5.08), { size: s });
+  text(g, spec.headline[1], 6, Y(3.72), { size: s });
+  const s2 = fit(g, spec.sub[0], w - 20, 52, "InterTight", "700");
+  text(g, spec.sub[0], 10, Y(2.86), { size: s2, font: "InterTight", weight: "700" });
+  text(g, spec.sub[1], 10, Y(2.22), { size: s2, font: "InterTight", weight: "700", color: K.verd });
+});
+paint.material = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { map: { value: paint.userData.tex }, edge: { value: -0.1 }, hum: { value: 1 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+  fragmentShader: `uniform sampler2D map; uniform float edge; uniform float hum; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(map, vUv); float d = edge - vUv.x; float on = smoothstep(0.0, 0.012, d);
+      float hot = on * (1.0 - smoothstep(0.0, 0.11, d));
+      vec3 col = mix(c.rgb * hum, vec3(1.0, 0.42, 0.04) * 1.25, hot);
+      gl_FragColor = vec4(col, c.a * on); }`,
+});
+paint.position.set(0, PTOP - PH / 2, ZF + 0.04); scene.add(paint);
+
+// radiator banks either side
+const fins = [];
+for (const sx of [-1, 1]) for (let i = 0; i < 15; i++) {
+  const x = sx * (TW / 2 + 0.55 + i * 0.36), g = new THREE.BoxGeometry(0.1, 5.2, 3.2); g.translate(0, 2.6, 0);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: "#0f1312" })); m.position.set(x, Y0 + 0.5, 0.6); scene.add(m);
+  const e = edges(g, K.verd, 1.5, 20, { opacity: 0.35 }); e.position.copy(m.position); scene.add(e); fins.push({ e, k: sx < 0 ? 14 - i : 15 + i });
+}
+scene.add(fat([-12.9, Y0 + 5.9, 0.6, -7, Y0 + 5.9, 0.6, 7, Y0 + 5.9, 0.6, 12.9, Y0 + 5.9, 0.6, -12.9, Y0 + 0.4, 0.6, -7, Y0 + 0.4, 0.6, 7, Y0 + 0.4, 0.6, 12.9, Y0 + 0.4, 0.6], K.verd, 2.4));
+// conservator and bushings on the lid
+const cons = new THREE.CylinderGeometry(0.75, 0.75, 6.5, 18); cons.rotateZ(Math.PI / 2);
+const cm = new THREE.Mesh(cons, new THREE.MeshLambertMaterial({ color: "#1a1f1d" })); cm.position.set(2.6, Y0 + TH + 1.75, -1.3); scene.add(cm);
+const ce = edges(cons, K.verd, 1.4, 40); ce.position.copy(cm.position); scene.add(ce);
+scene.add(fat([0, Y0 + TH + 0.3, -1.3, 0, Y0 + TH + 1.0, -1.3, 5.2, Y0 + TH + 0.3, -1.3, 5.2, Y0 + TH + 1.0, -1.3], K.verd, 1.6));
+const terms = [];
+[-4.6, -2.3, 0].forEach((x, i) => {
+  const yb = Y0 + TH + 0.3, P = [];
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 2.9, 10), new THREE.MeshLambertMaterial({ color: "#232927" })); core.position.set(x, yb + 1.45, 0.9); scene.add(core);
+  for (let k = 0; k < 8; k++) { const y = yb + 0.3 + k * 0.32, r = 0.5 - k * 0.028; for (let j = 0; j < 12; j++) { const a = j / 12 * 6.2832, b = (j + 1) / 12 * 6.2832; P.push(x + r * Math.cos(a), y, 0.9 + r * Math.sin(a), x + r * Math.cos(b), y, 0.9 + r * Math.sin(b)); } }
+  P.push(x, yb + 2.9, 0.9, x, yb + 3.25, 0.9);
+  scene.add(fat(P, K.verd, 1.5)); terms.push([x, yb + 3.25, 0.9]);
+});
+// the new line coming in from a gantry up and to the left
+const lines = terms.map((tm, i) => { const A = []; catenary(A, [-34 + i * 2.2, 24, -16], tm, 2.2, 40); const l = fat(A, K.verd, 2); scene.add(l); return { l, A }; });
+const pulses = terms.map(() => { const s = lamp(K.orange, 2.6); scene.add(s); return s; });
+const caps = terms.map((tm) => { const s = lamp(K.orange, 1.5); s.position.set(...tm); scene.add(s); return s; });
+// what is around it
+const fence = mesh(140, 5, 0.4, 0.3); fence.position.set(0, 2.5, -22); scene.add(fence);
+const fp = []; for (let i = 0; i < 36; i++) fp.push(-70 + i * 4, 0, -22, -70 + i * 4, 5.4, -22); fp.push(-70, 5, -22, 70, 5, -22);
+scene.add(fat(fp, K.verd, 1.2, { opacity: 0.5 }));
+const far = [];
+[[-48, -80, 34], [10, -120, 36], [56, -90, 34]].forEach(([x, z, h], i) => { const l = fat(pylon(h).arr, K.verd, 1.1, { opacity: 0.4 }); l.position.set(x, 0, z); scene.add(l); const b = lamp(K.red, 3.4); b.position.set(x, h + 0.4, z); scene.add(b); far.push(b); });
+const under = pool(K.verd, 34, 0); under.position.set(0, 0.05, 6); scene.add(under);
+const cab = block(1.6, 2.4, 0.8, { ew: 1.4 }); cab.position.set(9.6, Y0, ZF + 0.9); scene.add(cab);
+const pilot = lamp(K.orange, 0.9); pilot.position.set(9.6, Y0 + 2.0, ZF + 1.75); scene.add(pilot);
+
+const ENERGISE = 1.2;
+function renderAt(t) {
+  lines.forEach(({ l, A }, i) => {
+    const n = A.length / 6, k = ease((t - 0.1 - i * 0.1) / 0.75);
+    l.geometry.instanceCount = Math.floor(n * k);
+    const q = clamp((t - 0.75 - i * 0.05) / 0.42), j = Math.min(n - 1, Math.floor(q * n)) * 6;
+    pulses[i].position.set(A[j + 3], A[j + 4], A[j + 5]); pulses[i].material.opacity = q > 0 && q < 1 ? 1 : 0;
+    // afterwards a small charge keeps travelling down each line
+    if (t > ENERGISE + 0.3) { const q2 = ((t - ENERGISE) * 0.45 + i * 0.33) % 1, j2 = Math.floor(q2 * (n - 1)) * 6; pulses[i].position.set(A[j2 + 3], A[j2 + 4], A[j2 + 5]); pulses[i].material.opacity = 0.55; pulses[i].scale.setScalar(1.5); }
+    else pulses[i].scale.setScalar(2.6);
+    caps[i].material.opacity = t > ENERGISE ? 0.6 + 0.4 * Math.sin(t * 6 + i * 2) : 0;
+  });
+  const on = clamp((t - ENERGISE) / 0.2);
+  const u = paint.material.uniforms;
+  u.edge.value = lerp(-0.12, 1.14, ease((t - ENERGISE) / 1.05));
+  u.hum.value = 0.93 + 0.07 * Math.sin(t * 3.1);
+  fins.forEach(({ e, k }) => {
+    const wake = clamp((t - ENERGISE - 0.03 * Math.abs(k - 14.5)) / 0.3);
+    e.material.opacity = 0.3 + wake * (0.38 + 0.32 * Math.sin(t * 2.4 - k * 0.45));
+  });
+  under.material.opacity = 0.13 * on * (0.9 + 0.1 * Math.sin(t * 6.3));
+  pilot.material.opacity = on * (0.6 + 0.4 * Math.sin(t * 4));
+  far.forEach((b, i) => { b.material.opacity = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * 2 + i * 1.4), 4); });
+
+  const p = t / 8.5, up = 0.5 * easeOut(t / 3.2) + 0.5 * p;
+  camera.position.set(lerp(-6.2, -1.2, up), lerp(1.7, 5.4, up), lerp(22.6, 24.6, up));
+  camera.lookAt(lerp(-0.5, 0.1, up), lerp(4.5, 4.3, up), ZF);
+  st.tick(); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

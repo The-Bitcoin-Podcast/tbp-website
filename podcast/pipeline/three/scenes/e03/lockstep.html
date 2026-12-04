@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8"><title>lockstep</title>
+<!-- Two lamp columns, one green and one orange, yoked by a crossbar: they climb and fall on the same beat.
+     The words stamp down one per beat. Camera orbits the pair. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, words, mono, lampField, col, sstep, mix, std, box, cyl, G, O, P, M } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "In Lee's telling", text: "Price moved in lockstep with the signaling percentage.", hot: ["lockstep"], who: "Charlie Lee", when: "May 2017" };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.5, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#08090a", glows: [[0.78, 0.45, 700, "127,227,160", 0.07], [0.9, 0.5, 600, "247,147,26", 0.06]] });
+scene.add(new THREE.AmbientLight("#aab8b2", 0.5));
+const key = new THREE.DirectionalLight("#ffffff", 1.6); key.position.set(-3, 4, 8); scene.add(key);
+
+const NL = 16, SP = 0.38, Y0 = -1.5, XA = 2.9, XB = 6.1;
+const tower = std("#1a1e1d", 0.6, 0.5);
+for (const x of [XA, XB]) {
+  const b = box(0.74, NL * SP + 0.5, 0.3, tower); b.position.set(x, Y0 + (NL - 1) * SP / 2, -0.22); scene.add(b);
+  const foot = box(1.3, 0.25, 1.0, tower); foot.position.set(x, Y0 - 0.5, -0.1); scene.add(foot);
+}
+for (let i = 0; i < NL; i++) { const l = box(5.4, 0.016, 0.016, new THREE.MeshBasicMaterial({ color: "#252b29" })); l.position.set((XA + XB) / 2, Y0 + i * SP, -0.36); scene.add(l); }
+const back = box(6.2, NL * SP + 1.6, 0.08, std("#0e1110", 0.9, 0.1)); back.position.set((XA + XB) / 2, Y0 + (NL - 1) * SP / 2, -0.5); scene.add(back);
+const L = lampField(NL * 2, { r: 0.15, seg: 16 }); scene.add(L.mesh);
+for (let i = 0; i < NL; i++) { L.put(i, XA, Y0 + i * SP, 0); L.put(NL + i, XB, Y0 + i * SP, 0); }
+// the yoke that ties the two levels together
+const yoke = new THREE.Group(); scene.add(yoke);
+const ym = std("#c9cdc9", 0.35, 0.8);
+const bar = box(XB - XA + 0.9, 0.09, 0.09, ym); bar.position.set((XA + XB) / 2, 0, 0.32); yoke.add(bar);
+for (const x of [XA, XB]) { const s = box(0.8, 0.2, 0.5, ym); s.position.set(x, 0, 0.12); yoke.add(s); }
+
+const X0 = -6.9;
+const kick = mono(spec.kicker); kick.group.position.set(X0, 4.7, 0); scene.add(kick.group);
+const q = words("Price moved in\nlockstep with\nthe signaling\npercentage.", { size: 1.0, hot: spec.hot, lineH: 1.02 }); q.group.position.set(X0, 3.72, 0); scene.add(q.group);
+const who = mono(`${spec.who} · ${spec.when}`, { color: M }); who.group.position.set(X0, 3.72 - 3 * q.step - 0.85, 0); scene.add(who.group);
+
+const LV = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 11, 10, 9, 10, 12, 13, 14, 13, 12, 11, 12, 13, 14, 15, 14, 13, 12, 13, 14, 15, 16, 15];
+const B = 0.28, T0 = 0.25, cg = col(G), co = col(O);
+function renderAt(t) {
+  const bt = Math.max(0, (t - T0) / B), n = Math.min(Math.floor(bt), LV.length - 1), f = bt - Math.floor(bt);
+  const prev = n ? LV[n - 1] : 0, lev = mix(prev, LV[n], easeOut(f / 0.35)), kickb = Math.exp(-f * 5);
+  for (let i = 0; i < NL; i++) {
+    const a = clamp(lev - i), top = clamp(1 - Math.abs(lev - 1 - i));
+    const b = a * (1.45 + 0.7 * kickb * top + 0.2 * kickb);
+    L.tint(i, cg, b, 0.06); L.tint(NL + i, co, b * 1.6, 0.07);
+  }
+  L.commit();
+  yoke.position.y = Y0 + (lev - 1) * SP + SP * 0.5;
+  q.parts.forEach((p, i) => {
+    const d = t - (T0 + i * B), s = 1 - easeOut(d / 0.13);
+    p.mesh.material.opacity = clamp(d / 0.04);
+    p.mesh.position.set(p.home.x, p.home.y + 0.4 * s - 0.035 * Math.exp(-Math.max(d - 0.13, 0) * 16) * (d > 0.13 ? 1 : 0), 0.9 * s);
+    p.mesh.scale.setScalar(1 + 0.25 * s);
+  });
+  kick.parts[0].mesh.material.opacity = sstep(0.1, 0.6, t);
+  who.parts[0].mesh.material.opacity = sstep(2.3, 2.8, t);
+
+  const p = t / 8.5, a = mix(-0.17, 0.13, p);
+  camera.position.set(14.2 * Math.sin(a) + 0.2, 1.7 - 0.3 * p, 14.2 * Math.cos(a));
+  camera.lookAt(0.2, 1.05, 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

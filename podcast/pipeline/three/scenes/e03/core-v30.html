@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>core-v30</title>
+<!-- A diff on a beige CRT: one changed line, 80 bytes struck red and the new value counting up in green; the camera tilts down onto it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, monitor, keyboard, layout, drawLayout, greek, T, blink } from "./_D-kit.js";
+
+const spec = { kicker: "Bitcoin Core v30 · October 2025", date: "OP_RETURN default: 80 bytes → 100,000", headline: "A new fight over block space.", sub: "Critics move to Bitcoin Knots. Supporters say the data was coming anyway." };
+const { scene, camera, composer } = room({ gx: 0.5, gy: 0.6, glow: "245,243,238" });
+const mon = monitor({ body: "#6b665b", glow: "#e6e2d6", baseK: 0.016 }); scene.add(mon.group);
+desk(scene, mon.deskY, "#1d1b18");
+const kb = keyboard({ slab: "#57534a", cap: "#75705f" }); kb.group.position.set(0, mon.deskY, 5.2); scene.add(kb.group);
+
+const MONO = "700 50px JetBrainsMono", X0 = 150;
+let L;
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+function draw(t) {
+  const g = mon.ctx; if (!L) L = layout(g, spec.headline, [], "82px TBPTwelve", 1300);
+  mon.clear("#050505");
+  T(g, spec.kicker, 70, 84, "36px TBPTwelve", COL.o);
+  g.fillStyle = COL.o; g.fillRect(70, 104, 1300, 3);
+  // a diff: context lines, and the one line that changed
+  const ctxRows = [156, 196, 316, 356];
+  ctxRows.forEach((y, i) => { g.fillStyle = COL.p; g.globalAlpha = 0.3; g.fillRect(84, y - 14, 10, 10); g.globalAlpha = 1; greek(g, X0, y, 15, i + 11, 980, COL.p, 0.22); });
+  const ch = ease((t - 0.8) / 0.35), add = ease((t - 1.05) / 0.3);
+  g.font = MONO; const cw = g.measureText("M").width;
+  const a = "OP_RETURN default: ", b = "80 bytes", c = " → ";
+  const up = clamp((t - 1.1) / 1.0), val = up >= 1 ? 100000 : 80 * Math.pow(100000 / 80, ease(up));
+  const d = up >= 1 ? "100,000" : fmt(val);
+  const y = 262;
+  g.fillStyle = `rgba(245,243,238,${0.06 + 0.03 * Math.sin(t * 2)})`; g.fillRect(70, y - 52, 1300, 72);
+  g.fillStyle = COL.o; g.fillRect(70, y - 52, 8, 72);
+  T(g, a, X0, y, MONO, COL.p);
+  let x = X0 + a.length * cw;
+  g.fillStyle = `rgba(255,90,74,${0.3 * ch})`; g.fillRect(x - 8, y - 46, b.length * cw + 16, 60);
+  T(g, b, x, y, MONO, ch > 0.5 ? COL.r : COL.p);
+  g.fillStyle = COL.r; g.fillRect(x - 8, y - 18, (b.length * cw + 16) * ch, 4);
+  x += b.length * cw;
+  T(g, c, x, y, MONO, COL.m, add);
+  x += c.length * cw;
+  g.fillStyle = `rgba(127,227,160,${0.26 * add})`; g.fillRect(x - 8, y - 46, 7 * cw + 16, 60);
+  T(g, d, x, y, MONO, COL.g, add);
+  if (up < 1 && add > 0) { g.fillStyle = COL.g; g.fillRect(x + d.length * cw + 4, y - 40, 22, 48); }
+  // headline lines blink on like a terminal alert, then hold
+  drawLayout(g, L, 70, 452, 88, COL.p, COL.o, (it) => { const a0 = t - 1.5 - 0.3 * it.line; return a0 < 0 ? 0 : a0 < 0.32 ? (Math.floor(a0 * 22) % 2 ? 0.25 : 1) : 1; });
+  const sy = 452 + (L.lines - 1) * 88 + 62;
+  T(g, spec.sub, 70, sy, "600 33px InterTight", COL.p, 0.82 * ease((t - 2.15) / 0.35));
+  if (t > 2.5 && blink(t)) { g.fillStyle = COL.o; g.fillRect(70, sy + 26, 26, 44); }
+  for (let i = 0; i < 6; i++) { greek(g, X0, sy + 150 + i * 46, 15, 30 + i, 980, COL.p, 0.14); }
+}
+function renderAt(t) {
+  draw(t); mon.update(t, 0.8);
+  mon.mat.uniforms.hl.value = 0.45 - 0.04 * t;
+  const k = ease(t / 1.5), s = Math.max(0, t - 1.0);
+  camera.position.set(-0.5 + 0.09 * t, 1.5 - 0.03 * s, 10.75 - 0.05 * s);
+  camera.lookAt(-0.3 + 0.07 * t, 3.3 - 2.66 * k - 0.012 * s, 0);
+  kb.press((i) => (t > 0.8 && t < 2.1 && i === 20 + (Math.floor(t * 9) * 7) % 40 ? 1 - ((t * 9) % 1) : 0));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

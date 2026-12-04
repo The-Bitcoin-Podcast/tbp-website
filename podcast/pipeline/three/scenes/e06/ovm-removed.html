@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ovm-removed</title>
+<!-- Ep 6 · D the corners. The towel is thrown in: it flies up out of the corner, catches on the top rope and
+     swings down, and the admission is printed on it. Seen from low, looking up; the camera arcs under it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, makeStage, ready } from "../stage.js";
+import { P, backdrop, tex, fit, printMat, mat, ringLight, beam, motes, rope, V, post, wob, RoundedBoxGeometry } from "./_D-kit.js";
+
+const spec = { kicker: "OVM 2.0 upgrade · the fraud-proof system is removed", date: "November 2021",
+  headline: "“We made a fatal error.”", sub: "Karl Floersch to CoinDesk, March 2024" };
+const hw = spec.headline.split(" "), lines = [hw.slice(0, 3).join(" "), hw.slice(3).join(" ")];
+
+const { scene, camera, composer } = makeStage({ fov: 32, shift: 0, bloom: [0.1, 0.4, 0.92] });
+backdrop(scene, { pool: [0.3, -0.35, 0.9, 0.26], glow: [1.0, 0.9, 0.6, 0.14] });
+ringLight(scene, { key: [-3, 12, 16], target: [0, 2, 0], k: 2.2, angle: 0.8, fill: 0.55, rim: [10, 1, -6], rimK: 3 });
+const bm = beam(scene, { top: [-5, 19, -6], r: 9, h: 30, a: 0.07 });
+const drift = motes(scene, 420, [26, 14, 8], [0, 2, 2]);
+
+const RY = 4.15, TW = 9.4, TL = 5.1, TX = -0.4, YAW = -0.1;
+const ropeAt = (x) => V(x, RY, (x - TX) * Math.tan(-YAW));
+const top = rope(scene, [ropeAt(-16), ropeAt(16)], { r: 0.13 });
+[2.25, 0.35, -1.55].forEach((y, i) => rope(scene, [ropeAt(-16).setY(y).add(V(0, 0, -0.7)), ropeAt(16).setY(y).add(V(0, 0, -0.7))], { r: 0.11, color: i === 0 ? P.crimson : "#bdb8ab", segs: 4 }));
+post(scene, 11.6, 1.2, -9, 4.9, 0.3);
+const pad = new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.3, 1.2, 4, 0.3), mat("#b3203a", { roughness: 0.5 })); pad.position.set(11.3, RY, 1.5); scene.add(pad);
+
+const towel = new THREE.Group(); towel.position.set(TX, RY, 0); towel.rotation.y = YAW; scene.add(towel);
+const NX = 40, NY = 26;
+const geo = new THREE.PlaneGeometry(TW, TL, NX, NY);
+const base = geo.attributes.position.array.slice();
+let cloth, backHalf, built = false;
+function build() {
+  const S = 190, t = tex(Math.round(TW * S), Math.round(TL * S), (g, cw, ch) => {
+    g.fillStyle = "#e9e5db"; g.fillRect(0, 0, cw, ch);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${0.02 + 0.03 * rnd(i, 1)})`; g.fillRect(rnd(i, 2) * cw, rnd(i, 3) * ch, 3, 3); }
+    const stripes = (y, d) => { g.fillStyle = "#d4213f"; g.fillRect(0, y, cw, 22); g.fillRect(0, y + d * 34, cw, 9); };
+    stripes(26, 1); stripes(ch - 48, -1);
+    g.textBaseline = "middle";
+    g.fillStyle = "#4f4b44"; g.font = "500 42px JetBrainsMono"; g.fillText(spec.kicker.toUpperCase(), 90, 122);
+    g.fillStyle = "#c81c3a"; g.font = "700 54px JetBrainsMono"; g.fillText(spec.date.toUpperCase(), 90, 196);
+    g.fillStyle = "#070708";
+    let px = 400; for (const l of lines) px = Math.min(px, fit(g, l, (p) => `${p}px TBPTwelve`, cw - 180, 240));
+    g.font = `${px}px TBPTwelve`;
+    lines.forEach((l, i) => g.fillText(l, 84, 368 + i * 236));
+    g.fillStyle = "#4f4b44"; g.font = "500 42px JetBrainsMono"; g.fillText(spec.sub.toUpperCase(), 90, 792);
+  });
+  cloth = new THREE.Mesh(geo, printMat(t, { em: 0.3, side: THREE.DoubleSide }));
+  towel.add(cloth);
+  backHalf = new THREE.Mesh(new THREE.PlaneGeometry(TW, 1.7), mat("#d9d5ca", { side: THREE.DoubleSide }));
+  backHalf.position.set(0, -0.85, -0.28); towel.add(backHalf);
+}
+
+const LAND = 0.85;
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const k = t / 8.5;
+  camera.position.set(-4.0 + 7.6 * k, -3.3 + 1.0 * k, 15.9 - 1.3 * k);
+  camera.lookAt(-0.5 + 0.3 * k, 0.8, 0);
+  drift(t);
+  bm.rotation.z = 0.035 * Math.sin(0.7 * t); bm.rotation.x = 0.03 * Math.cos(0.5 * t);
+  // rope takes the weight
+  const dip = t > LAND ? 0.2 + 0.3 * wob(t, LAND, 10, 2.2) : 0;
+  top.set([ropeAt(-16), ropeAt(TX - 5).setY(RY - dip * 0.8), ropeAt(TX).setY(RY - dip), ropeAt(TX + 5).setY(RY - dip * 0.8), ropeAt(16)]);
+  towel.position.y = RY - dip + 0.13;
+  // cloth
+  const pos = geo.attributes.position.array;
+  const blend = ease((t - (LAND - 0.2)) / 0.3), ft = clamp(t / LAND);
+  const fc = [7 * (1 - ft), -9 * (1 - ft) * (1 - ft) + 0.5 * Math.sin(ft * 3.1), 9 * (1 - ft)];   // flight path, towel-local
+  const spin = (1 - ft) * 5.2, cs = Math.cos(spin), sn = Math.sin(spin);
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+    const n = (j * (NX + 1) + i) * 3, u = i / NX - 0.5, v = j / NY;
+    const tau = Math.max(0, t - LAND - 0.1 * v);
+    const th = 1.25 * Math.exp(-1.5 * tau) * Math.cos(4.4 * tau) + 0.06 * Math.sin(1.1 * t + v) + 0.03 * Math.sin(0.6 * t + u * 2);
+    const rip = v * (0.07 + 0.25 * Math.exp(-1.2 * tau)) * Math.sin(u * 8 + t * 2.3 + v * 3) + 0.05 * v * Math.sin(u * 19 - t * 1.4)
+      + 0.1 * Math.sin(u * 11 + 0.6) * (0.35 + v) + 0.5 * u * u * v;
+    const hx = u * TW * (1 - 0.035 * v - 0.02 * v * Math.abs(Math.sin(th))) + 0.03 * Math.sin(v * 9 + t), hy = -TL * v * Math.cos(th) + 0.06 * v * Math.sin(u * 11 + 0.6) - 0.25 * u * u * (1 - v), hz = 0.16 + TL * v * Math.sin(th) + rip;
+    // flying: a crumpled, spinning bundle
+    const lx = u * TW * 0.55, ly = (0.5 - v) * TL * 0.55, lz = 0.7 * Math.sin(u * 7 + t * 9) * Math.cos(v * 6 - t * 7);
+    const fx = fc[0] + lx * cs - ly * sn, fy = fc[1] + lx * sn + ly * cs, fz = fc[2] + lz;
+    pos[n] = fx + (hx - fx) * blend; pos[n + 1] = fy + (hy - fy) * blend; pos[n + 2] = fz + (hz - fz) * blend;
+  }
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  cloth.visible = t > 0.12; backHalf.visible = t > LAND;
+  backHalf.rotation.x = 0.03 * Math.sin(1.3 * t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

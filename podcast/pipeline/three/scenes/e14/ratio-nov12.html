@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ratio-nov12</title>
+<!-- The family's brass scales, weighing the two shares. Seen from table height, looking up; the child's pan rises
+     as the figure counts, and the camera climbs slowly round the column. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .l { position: absolute; left: 120px; opacity: 0; text-shadow: 0 2px 20px rgba(0,0,0,.9); }
+  #kick { top: 140px; width: 760px; font: 500 27px/1.4 JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #6f8cff; }
+  #fig { top: 238px; font: 250px/1 TBPTwelve; color: #f7931a; letter-spacing: -.01em; }
+  #lab { top: 500px; width: 720px; font: 700 50px/1.12 InterTight; color: #f5f3ee; }
+  #note { top: 648px; font: 500 30px JetBrainsMono; letter-spacing: .03em; color: #c9c3b6; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="l" id="kick"></div>
+<div class="l" id="fig"></div>
+<div class="l" id="lab"></div>
+<div class="l" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, show, ready, study, lamps, M, motes, lerp, $ } from "./_D-kit.js";
+
+const S = params({ kicker: "Sunday, November 12, 2017 · CoinMarketCap snapshot", value: 23, prefix: "", suffix: "%", decimals: 0,
+  label: "Bitcoin Cash's market value as a share of Bitcoin's", note: "$23.3 billion against $99.2 billion" });
+$("kick").textContent = S.kicker; $("lab").textContent = S.label; $("note").textContent = S.note;
+
+const { scene, camera, composer } = study({ fov: 30, glow: [0.75, 0.1], cobalt: [0.1, 0.95] });
+const L = lamps(scene, { key: [-4, 12, 8], at: [4.5, 1, 0], power: 900, angle: 0.5, rim: [10, 3, -5], rimI: 90 });
+
+const X = 4.6;
+const brass = M.brass(0.28), dark = M.darkBrass();
+const desk = new THREE.Mesh(new THREE.BoxGeometry(40, 0.6, 20), M.wood(21, "#1a0f08", [3, 2])); desk.position.set(X, -3.3, 0); desk.receiveShadow = true; scene.add(desk);
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.55, 2.2), M.wood(22, "#3a2312", [1, 0.3])); plinth.position.set(X, -2.72, 0); plinth.castShadow = plinth.receiveShadow = true; scene.add(plinth);
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.35, 48), brass); foot.position.set(X, -2.27, 0); foot.castShadow = true; scene.add(foot);
+const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 5.9, 32), brass); col.position.set(X, 0.6, 0); col.castShadow = true; scene.add(col);
+for (const y of [-1.4, 1.2]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 10, 32), dark); r.rotation.x = Math.PI / 2; r.position.set(X, y, 0); scene.add(r); }
+const fin = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), brass); fin.position.set(X, 4.05, 0); scene.add(fin);
+
+const PIV = new THREE.Vector3(X, 3.65, 0), ARM = 3.2, HANG = 3.3;
+const beam = new THREE.Group(); beam.position.copy(PIV); scene.add(beam);
+const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, ARM * 2, 20), brass); bar.rotation.z = Math.PI / 2; bar.castShadow = true; beam.add(bar);
+const hub = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), brass); hub.scale.set(1, 1.3, 0.5); beam.add(hub);
+for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10), brass); k.position.set(s * ARM, 0, 0); beam.add(k); }
+
+const pts = [];
+for (let i = 0; i <= 16; i++) { const a = i / 16; pts.push(new THREE.Vector2(0.02 + 1.25 * Math.sin(a * Math.PI / 2), -0.32 * Math.cos(a * Math.PI / 2))); }
+const panGeo = new THREE.LatheGeometry(pts, 64);
+function pan(side, weights) {
+  const g = new THREE.Group(); scene.add(g);
+  const dish = new THREE.Mesh(panGeo, M.brass(0.22)); dish.material.side = THREE.DoubleSide; dish.castShadow = dish.receiveShadow = true; g.add(dish);
+  for (let i = 0; i < 3; i++) {
+    const a = i / 3 * Math.PI * 2 + 0.5, rim = new THREE.Vector3(1.2 * Math.cos(a), 0, 1.2 * Math.sin(a)), top = new THREE.Vector3(0, HANG, 0);
+    const len = rim.distanceTo(top), m = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 6), dark);
+    m.position.copy(rim).add(top).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(rim).normalize()); g.add(m);
+  }
+  let y = -0.05;
+  for (const [r, h] of weights) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.04, h, 40), M.brass(0.4)); w.position.y = y + h / 2; w.castShadow = true; g.add(w);
+    const n = new THREE.Mesh(new THREE.SphereGeometry(r * 0.35, 16, 10), M.brass(0.35)); n.position.y = y + h + r * 0.15; g.add(n);
+    y += h + 0.02;
+  }
+  return g;
+}
+// the parent's pan heavy with weights, the child's with one small one
+const big = pan(-1, [[0.85, 0.85], [0.66, 0.66], [0.5, 0.5]]), small = pan(1, [[0.42, 0.4]]);
+const dustP = motes(scene, 220, [16, 10, 8], [X, 1, 2], "#d9b98a", 0.03);
+const tip = new THREE.Vector3();
+
+function renderAt(t) {
+  const p = easeOut((t - 0.3) / 2.0);
+  // the beam swings from level toward the parent's side, overshoots, settles, keeps breathing
+  const target = -0.2;
+  const ang = target * p + 0.06 * Math.exp(-(t - 1.8) * 1.4) * Math.sin((t - 0.3) * 4.2) * clamp(t - 0.3, 0, 1) + 0.008 * Math.sin(t * 1.3);
+  beam.rotation.z = -ang;
+  for (const [g, s] of [[big, -1], [small, 1]]) {
+    tip.set(s * ARM, 0, 0).applyEuler(beam.rotation).add(PIV);
+    g.position.set(tip.x, tip.y - HANG, tip.z);
+    g.rotation.z = 0.01 * Math.sin(t * 1.7 + s);
+  }
+  const a = lerp(-0.27, 0.03, ease(t / 8.5));
+  camera.position.set(X - 2.2 + 18 * Math.sin(a), lerp(-1.6, -0.2, ease(t / 8.5)), 18 * Math.cos(a));
+  camera.lookAt(X - 3.4, 1.25, 0);
+  dustP.userData.at(t);
+  composer.render();
+  const v = S.value * easeOut((t - 0.3) / 2.0);
+  $("fig").textContent = S.prefix + v.toFixed(S.decimals) + S.suffix;
+  show($("kick"), ease((t - 0.1) / 0.5), 0);
+  show($("fig"), ease((t - 0.2) / 0.4), 0);
+  show($("lab"), ease((t - 1.0) / 0.6), 18);
+  show($("note"), ease((t - 1.6) / 0.6), 12);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

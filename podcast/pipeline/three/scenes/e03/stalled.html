@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><title>stalled</title>
+<!-- Down the aisle of a mining hall: two walls of machines, only about three in ten showing a green status LED.
+     A board hangs over the aisle; its letters stutter on like indicator lamps. Camera dollies forward. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, words, mono, lampField, cv, ctex, col, sstep, mix, box, cyl, G, O, P } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "BIP 9 · the 95% threshold", date: "May 2017", headline: "About 30% of miners signal." };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.6, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#050606", glows: [[0.5, 0.62, 520, "127,227,160", 0.05]] });
+scene.fog = new THREE.Fog("#050606", 16, 52);
+
+// machine fronts: one tiled texture per wall
+const MZ = 1.25, MY = 0.52, NZ = 40, NY = 16, Z0 = 9, HALF = 6.4;
+const fc = cv(256, 128), g = fc.getContext("2d");
+g.fillStyle = "#0b0d0c"; g.fillRect(0, 0, 256, 128);
+g.fillStyle = "#1a1e1c"; g.fillRect(6, 8, 244, 112);
+g.fillStyle = "#0e1110"; g.fillRect(12, 14, 232, 100);
+for (const x of [62, 150]) { g.strokeStyle = "#252b28"; g.lineWidth = 5; g.beginPath(); g.arc(x, 64, 36, 0, 7); g.stroke(); g.lineWidth = 2; for (let a = 0; a < 6; a++) { g.beginPath(); g.moveTo(x, 64); g.lineTo(x + 34 * Math.cos(a * 1.047), 64 + 34 * Math.sin(a * 1.047)); g.stroke(); } }
+g.fillStyle = "#1f2422"; g.fillRect(200, 26, 34, 76);
+const ft = ctex(fc); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(NZ, NY);
+const fm = new THREE.MeshBasicMaterial({ map: ft, color: "#cfd8d3" });
+for (const s of [-1, 1]) {
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(NZ * MZ, NY * MY), fm);
+  w.rotation.y = -s * Math.PI / 2; w.position.set(s * HALF, NY * MY / 2, Z0 - NZ * MZ / 2); scene.add(w);
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF, NZ * MZ), new THREE.MeshBasicMaterial({ color: "#070909" }));
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, Z0 - NZ * MZ / 2); scene.add(floor);
+for (const x of [-2.2, 2.2]) { const st = new THREE.Mesh(new THREE.PlaneGeometry(0.08, NZ * MZ), new THREE.MeshBasicMaterial({ color: "#1d2421" })); st.rotation.x = -Math.PI / 2; st.position.set(x, 0.01, Z0 - NZ * MZ / 2); scene.add(st); }
+for (let i = 0; i < 12; i++) { const tr = box(2 * HALF, 0.12, 0.12, new THREE.MeshBasicMaterial({ color: "#151918" })); tr.position.set(0, NY * MY + 0.3, Z0 - 2 - i * 4.2); scene.add(tr); }
+for (const x of [-3.6, 3.6]) { const tray = box(0.5, 0.08, NZ * MZ, new THREE.MeshBasicMaterial({ color: "#111413" })); tray.position.set(x, NY * MY + 0.1, Z0 - NZ * MZ / 2); scene.add(tray); }
+
+// status LEDs (and their reflection in the floor)
+const N = 2 * NZ * NY, L = lampField(N, { r: 0.05, seg: 6 }), R = lampField(N, { r: 0.05, seg: 6 });
+scene.add(L.mesh, R.mesh);
+const on = [];
+for (let s = 0, i = 0; s < 2; s++) for (let z = 0; z < NZ; z++) for (let y = 0; y < NY; y++, i++) {
+  const x = (s ? 1 : -1) * (HALF - 0.04), zz = Z0 - (z + 0.5) * MZ + (s ? -1 : 1) * 0.38 * MZ, yy = (y + 0.5) * MY;
+  L.put(i, x, yy, zz); R.put(i, x, -yy, zz);
+  on.push(rnd(i, 5) < 0.3);
+}
+
+// the board over the aisle
+const board = new THREE.Group(); board.position.set(0, 4.45, -8); scene.add(board);
+const noFog = (w) => w.parts.forEach((p) => { p.mesh.material.fog = false; });
+const head = words("About 30% of\nminers signal.", { size: 1.0, align: "center", split: "char", lineH: 1.08 }); head.group.position.set(0, 0.2, 0.05); board.add(head.group); noFog(head);
+const kick = mono(spec.kicker, { align: "center", split: "char" }); kick.group.position.set(0, 1.2, 0.05); board.add(kick.group); noFog(kick);
+const date = mono(spec.date, { align: "center", color: P, split: "char", size: 0.3 }); date.group.position.set(0, 0.2 - head.step - 0.95, 0.05); board.add(date.group); noFog(date);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 4.0), new THREE.MeshBasicMaterial({ color: "#060807", transparent: true, opacity: 0.86, fog: false })); back.position.set(0, -0.32, 0); board.add(back);
+const fr = new THREE.MeshBasicMaterial({ color: "#2f3a35", fog: false });
+for (const y of [1.68, -2.32]) { const b = box(9.4, 0.05, 0.05, fr); b.position.set(0, y, 0.02); board.add(b); }
+for (const x of [-4.2, 4.2]) { const c = cyl(0.02, 8, fr, 6); c.position.set(x, 5.68, 0); board.add(c); }
+const chars = [...kick.parts, ...head.parts, ...date.parts];
+
+const cg = col(G), dim = col("#333b37");
+function renderAt(t) {
+  for (let i = 0; i < N; i++) {
+    if (on[i]) {
+      const up = sstep(0, 0.25, t - 0.15 - rnd(i, 7) * 1.5);
+      const blink = (rnd(i, 9) < 0.35 && Math.sin(t * (3 + 5 * rnd(i, 11)) + i) > 0.55) ? 0.35 : 1;
+      const b = up * blink * (1.5 + 0.4 * Math.sin(t * 1.7 + i * 0.7));
+      L.tint(i, cg, b, 0.06); R.tint(i, cg, b * 0.16, 0.0);
+    } else { L.tint(i, dim, 1); R.tint(i, dim, 0); }
+  }
+  L.commit(); R.commit();
+  chars.forEach((p, i) => {
+    const t0 = 0.35 + rnd(i, 21) * 1.35, d = t - t0;
+    let a = d < 0 ? 0 : d < 0.3 ? (rnd(Math.floor(t * 30), i) > 0.45 ? 1 : 0.12) : 1;
+    if (d > 0.3 && rnd(Math.floor(t * 12), i + 40) > 0.992) a = 0.55;   // an occasional dropout keeps it electric
+    p.mesh.material.opacity = a;
+  });
+  const q = t / 8.5;
+  camera.position.set(0.5 * Math.sin(q * 2.2 - 0.6), 3.05 - 0.15 * q, mix(6.4, 4.2, q));
+  camera.lookAt(0.15 * Math.sin(q * 2.2 - 0.6), 3.45, -8);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

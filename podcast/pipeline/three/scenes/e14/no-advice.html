@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>no-advice</title>
+<!-- A silver dressing-table mirror on its turning stand swings round to face us; its misted glass clears from the
+     middle outward and the words etched into it come up. The light slides slowly over the glass. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready, study, lamps, M, canvasTex, fitFont, motes, lerp, ORANGE, PAPER, COBALT } from "./_D-kit.js";
+
+const S = params({ kicker: "What a family tree records", text: "Who descended from whom. Not what any branch will be worth.", hot: ["descended", "Not"] });
+
+const { scene, camera, composer } = study({ fov: 30, glow: [0.2, 0.1], cobalt: [0.85, 0.3], env: 0.32 });
+const L = lamps(scene, { key: [-7, 8, 9], at: [0, 1, 0], power: 200, angle: 0.5, rim: [8, 4, -4], rimI: 60 });
+
+const GW = 7.6, GH = 4.0, CY = 1.15;
+const desk = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), M.wood(81, "#1a0f08", [4, 3])); desk.material.color.set("#3a2e26"); desk.rotation.x = -Math.PI / 2; desk.position.y = -3.6; desk.receiveShadow = true; scene.add(desk);
+const silver = M.silver(0.3); silver.color.set("#b9b6ae");
+// the stand: a foot, a stem, a yoke whose arms hold the mirror at its sides
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.4, 0.3, 48), silver); foot.position.set(0, -3.45, 0); foot.castShadow = true; scene.add(foot);
+const swivel = new THREE.Group(); swivel.position.set(0, -3.3, 0); scene.add(swivel);
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.6, 24), silver); stem.position.y = 0.8; swivel.add(stem);
+const yokeC = new THREE.CatmullRomCurve3([new THREE.Vector3(-GW / 2 - 0.35, CY + 3.3, 0), new THREE.Vector3(-GW / 2 - 0.3, 1.7, 0), new THREE.Vector3(0, 1.45, 0), new THREE.Vector3(GW / 2 + 0.3, 1.7, 0), new THREE.Vector3(GW / 2 + 0.35, CY + 3.3, 0)]);
+const yoke = new THREE.Mesh(new THREE.TubeGeometry(yokeC, 60, 0.09, 12), silver); yoke.castShadow = true; swivel.add(yoke);
+const mirror = new THREE.Group(); mirror.position.set(0, CY + 3.3, 0); swivel.add(mirror);
+for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 12), silver); k.position.set(s * (GW / 2 + 0.35), 0, 0); mirror.add(k); }
+// frame: an oval beaded rim
+const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 16, 120), silver); rim.scale.set(GW / 2 + 0.1, GH / 2 + 0.1, 1); mirror.add(rim);
+const NB = 90, beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 10, 8), silver, NB), m4 = new THREE.Matrix4();
+for (let i = 0; i < NB; i++) { const a = i / NB * Math.PI * 2; m4.makeTranslation((GW / 2 + 0.26) * Math.cos(a), (GH / 2 + 0.26) * Math.sin(a), 0.02); beads.setMatrixAt(i, m4); }
+mirror.add(beads);
+const back = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshStandardMaterial({ color: "#8f8a80", metalness: 1, roughness: 0.35 })); back.scale.set(GW / 2 + 0.2, GH / 2 + 0.2, 1); back.position.z = -0.08; back.rotation.y = Math.PI; mirror.add(back);
+const backPlate = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 96), silver); backPlate.rotation.x = Math.PI / 2; backPlate.scale.set(GW / 2 + 0.18, 1, GH / 2 + 0.18); backPlate.position.z = -0.06; backPlate.castShadow = true; mirror.add(backPlate);
+// glass: dark, glossy, and the etching
+const glass = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshStandardMaterial({ color: "#11131a", metalness: 1, roughness: 0.06 })); glass.scale.set(GW / 2, GH / 2, 1); glass.position.z = 0.005; mirror.add(glass);
+let etch, fog, fogA;
+function build() {
+  const W = 2048, H = Math.round(2048 * GH / GW);
+  const tex = canvasTex(W, H, (g) => {
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.fillStyle = COBALT; g.letterSpacing = "8px"; g.font = "500 50px JetBrainsMono"; g.fillText(S.kicker.toUpperCase(), W / 2, 250);
+    g.letterSpacing = "-2px";
+    const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, ""), hot = new Set(S.hot.map(norm));
+    const sents = S.text.match(/[^.]+\.\s*/g).map((s) => s.trim());
+    const lines = [sents[0]];
+    // the second sentence over two lines, split near the middle
+    const w2 = sents.slice(1).join(" ").split(" "), half = Math.ceil(w2.length / 2);
+    lines.push(w2.slice(0, half).join(" "), w2.slice(half).join(" "));
+    const size = 150, lh = 172;
+    lines.forEach((ln, i) => {
+      const y = 470 + i * lh, maxW = 2 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 50 - H / 2) / (H / 2), 2))) * W / 2 - 220;
+      const s = fitFont(g, ln, maxW, size, "InterTight", "800");
+      const words = ln.split(" "), sp = g.measureText(" ").width, tot = g.measureText(ln).width;
+      let x = W / 2 - tot / 2; g.textAlign = "left";
+      for (const wd of words) { g.fillStyle = hot.has(norm(wd)) ? ORANGE : PAPER; g.fillText(wd, x, y); x += g.measureText(wd).width + sp; }
+      g.textAlign = "center";
+    });
+  });
+  etch = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.75, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.18, depthWrite: false }));
+  etch.position.z = 0.012; mirror.add(etch);
+  // the mist: pale noise, held back by a radial ramp that opens from the middle
+  const mist = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = "#7d8089"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(255,255,255,${0.06 + 0.12 * rnd(i, 3)})`; g.beginPath(); g.arc(rnd(i, 1) * w, rnd(i, 2) * h, 1 + 5 * rnd(i, 4), 0, 7); g.fill(); }
+  });
+  fogA = canvasTex(512, 512, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, "#000"); r.addColorStop(0.62, "#000"); r.addColorStop(0.9, "#fff"); r.addColorStop(1, "#fff");
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  }, { srgb: false });
+  fogA.wrapS = fogA.wrapT = THREE.ClampToEdgeWrapping;
+  fog = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshStandardMaterial({ map: mist, alphaMap: fogA, transparent: true, opacity: 0.85, roughness: 1, depthWrite: false }));
+  fog.scale.set(GW / 2, GH / 2, 1); fog.position.z = 0.02; mirror.add(fog);
+}
+const dustP = motes(scene, 220, [16, 9, 8], [0, 1, 3], "#d9b98a", 0.03);
+
+function renderAt(t) {
+  if (!etch) build();
+  // the stand swings the mirror round to face us, overshoots a touch, and keeps a slow drift
+  const turn = easeOut((t - 0.1) / 2.0);
+  swivel.rotation.y = lerp(1.25, 0, turn) + 0.05 * Math.exp(-(t - 2.0) * 1.6) * Math.sin((t - 2.0) * 4) * clamp(t - 2.0, 0, 1) + 0.03 * Math.sin(t * 0.45);
+  mirror.rotation.x = -0.05 + 0.015 * Math.sin(t * 0.6);
+  // mist clears from the middle out
+  const c = ease((t - 0.5) / 1.6), s = lerp(3.0, 0.32, c);
+  fogA.repeat.set(s, s); fogA.offset.set((1 - s) / 2, (1 - s) / 2);
+  fog.material.opacity = 0.85 * (1 - 0.6 * c);
+  L.spot.position.set(-7 + 3 * Math.sin(t * 0.35), 8, 9);
+  camera.position.set(0.5 * Math.sin(t * 0.3) - 0.3, 1.6 + 0.15 * Math.sin(t * 0.5), 14.2 - 0.12 * t);
+  camera.lookAt(0, 0.95, 0);
+  dustP.userData.at(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

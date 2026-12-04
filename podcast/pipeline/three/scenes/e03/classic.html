@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>classic</title>
+<!-- Seen from above: two bays painted on a dock floor, each stencilled with half the deal, lit by two work lamps; both stay empty. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  #sub { left: 960px; top: 672px; font: 700 46px InterTight; letter-spacing: -.01em; }
+  #sub i { font-style: normal; display: inline-block; width: .5em; height: .8em; background: #f7931a; margin-left: .12em; vertical-align: baseline; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, crate, box, tex, speckle, motes, el, rnd, woodTex } from "./_B-kit.js";
+await fonts();
+
+const spec = { kicker: "February 2016", date: "Bitcoin Classic · the Hong Kong roundtable", headline: "SegWit first, then ~2 MB.", sub: "Neither timeline was met." };
+const { scene, camera, composer, spot, hemi } = yard({ fov: 34, lift: 120, hemi: 0.35, glowA: 0.03 });
+
+// the dock floor, with the two bays and their stencils painted on it
+const FW = 26, FH = 13, PX = 2048 / FW;
+const halves = ["SegWit first,", "then ~2 MB."], bays = [{ x: -5.7, c: "#7fe3a0" }, { x: 5.7, c: "#f7931a" }], BWd = 9.8, BHt = 5.4, BZ = -0.4;
+const floorT = tex(2048, 1024, (g, w, h) => {
+  g.fillStyle = "#5b5953"; g.fillRect(0, 0, w, h);
+  speckle(g, w, h, 30000, 3, 0.09);
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(0,0,0,${0.04 + 0.07 * rnd(i, 20)})`; g.beginPath(); g.ellipse(rnd(i, 21) * w, rnd(i, 22) * h, 40 + 160 * rnd(i, 23), 30 + 80 * rnd(i, 24), rnd(i, 25) * 3, 0, 7); g.fill(); }
+  g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 3;
+  for (const x of [w * 0.25, w * 0.5, w * 0.75]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  g.beginPath(); g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5); g.stroke();
+  bays.forEach((b, i) => {
+    const cx = w / 2 + b.x * PX, cy = h / 2 + BZ * PX, bw = BWd * PX, bh = BHt * PX;
+    g.strokeStyle = b.c; g.lineWidth = 16; g.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
+    g.lineWidth = 8;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { g.beginPath(); g.moveTo(cx + sx * (bw / 2 - 70), cy + sy * (bh / 2 - 26)); g.lineTo(cx + sx * (bw / 2 - 26), cy + sy * (bh / 2 - 26)); g.lineTo(cx + sx * (bw / 2 - 26), cy + sy * (bh / 2 - 70)); g.stroke(); }
+    let px = 200; g.font = `${px}px TBPTwelve`;
+    px = Math.min(px, (px * bw * 0.84) / g.measureText(halves[i]).width); g.font = `${px}px TBPTwelve`;
+    g.fillStyle = "#f5f3ee"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(halves[i], cx, cy + px * 0.04);
+    // wear: scuffs of bare concrete over the paint
+    for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(91,89,83,${0.25 + 0.5 * rnd(k, 40 + i)})`; g.fillRect(cx - bw / 2 - 10 + rnd(k, 41 + i) * (bw + 20), cy - bh / 2 - 10 + rnd(k, 42 + i) * (bh + 20), 2 + 16 * rnd(k, 43), 1 + 2.5 * rnd(k, 44)); }
+  });
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.94 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
+
+// cargo standing around the bays, none of it in them
+const props = [[-11, -5.2, 1.8, 1], [-8.6, -5.4, 1.2, 2], [-2.2, -5.3, 1.5, 3], [0.2, -5.6, 2.1, 4], [3.1, -5.2, 1.1, 5], [9.6, -5.4, 1.9, 6], [11.6, -5.0, 1.3, 7], [-12.3, 0.6, 1.4, 8], [12.4, -0.8, 1.6, 9], [-0.05, 4.9, 1.0, 10], [-11.5, 5.0, 1.2, 11], [11.2, 4.9, 1.5, 12]];
+for (const [x, z, s, seed] of props) { const c = crate(s * 1.2, s, s, { seed, base: [140 + 8 * (seed % 3), 104, 64] }); c.position.set(x, 0, z); c.rotation.y = (rnd(seed, 2) - 0.5) * 0.5; scene.add(c); }
+const pal = new THREE.MeshStandardMaterial({ map: woodTex(31, [150, 118, 78], 1), roughness: 0.9 });
+for (const [x, z, r] of [[-5.2, 4.9, 0.1], [5.6, 5.1, -0.15]]) { const g = new THREE.Group(); for (let i = 0; i < 6; i++) box(g, pal, 0.22, 0.05, 1.6, -0.85 + i * 0.34, 0.2, 0); for (const zz of [-0.7, 0, 0.7]) box(g, pal, 2.0, 0.14, 0.14, 0, 0.08, zz); g.position.set(x, 0, z); g.rotation.y = r; scene.add(g); }
+
+// two work lamps, one over each bay
+spot.shadow.mapSize.set(1024, 1024);
+const lamp2 = new THREE.SpotLight(0xffdfb0, 0, 0, 0.5, 0.6, 0); lamp2.castShadow = true; lamp2.shadow.mapSize.set(1024, 1024); lamp2.shadow.bias = -0.0005; scene.add(lamp2, lamp2.target);
+const lamps = [spot, lamp2];
+lamps.forEach((l, i) => { l.angle = 0.5; l.penumbra = 0.6; l.position.set(bays[i].x * 0.9, 13, 2.5); });
+const strike = (t, t0) => (t < t0 ? 0 : t < t0 + 0.4 ? (Math.sin((t - t0) * 70) > -0.2 ? 0.9 : 0.12) : 1);
+
+const kicker = el(spec.kicker, "kick", "left:120px; top:66px"), date = el(spec.date, "small", "left:120px; top:108px");
+const sub = el("", "c"); sub.id = "sub";
+const dustAt = motes(scene, 260, [26, 6, 13], [0, 6, 0]);
+
+function renderAt(t) {
+  const q = t / 8.5, yaw = (-3.5 + 7 * q) * Math.PI / 180, R = 7.8;
+  look(camera, R * Math.sin(yaw), 22 - 2.4 * q, R * Math.cos(yaw), 0, 0, -0.5);
+  const dim = 1 - 0.22 * ease((t - 3.2) / 1.2);
+  lamps.forEach((l, i) => {
+    l.intensity = 10.5 * strike(t, 0.35 + i * 0.75) * dim * (1 + 0.03 * Math.sin(t * 9 + i * 2));
+    l.target.position.set(bays[i].x + 0.55 * Math.sin(t * 0.8 + i * 1.9), 0, BZ + 0.4 * Math.cos(t * 0.63 + i));
+  });
+  hemi.intensity = 0.3 + 0.25 * ease((t - 0.4) / 1.2);
+  dustAt(t);
+  composer.render();
+
+  kicker.style.opacity = ease(t / 0.4); date.style.opacity = ease((t - 0.3) / 0.5);
+  const n = Math.floor(clamp((t - 1.75) / 0.72) * spec.sub.length);
+  sub.style.opacity = t > 1.7 ? 1 : 0;
+  sub.innerHTML = spec.sub.slice(0, n) + (n < spec.sub.length || Math.sin(t * 7) > 0 ? "<i></i>" : '<i style="background:transparent"></i>');
+}
+ready(renderAt);
+</script>
+</body>
+</html>

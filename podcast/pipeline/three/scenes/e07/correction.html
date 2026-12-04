@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A correction to the record</title>
+<!-- Driving a road at night: headlights come up out of the mist ahead, and the correction resolves out of the fog above them, blurred then sharp, as the distance closes. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .ln { position: absolute; left: 120px; opacity: 0; white-space: nowrap; transform-origin: 0% 60%; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #date { top: 150px; font: 500 34px JetBrainsMono; letter-spacing: .04em; color: #f7931a; text-transform: uppercase; }
+  #h1 { top: 206px; font: 112px/1 TBPTwelve; color: #f5f3ee; }
+  #h2 { top: 330px; font: 74px/1 TBPTwelve; color: #f5f3ee; }
+  #h3 { top: 416px; font: 74px/1 TBPTwelve; color: #f5f3ee; }
+  #sub { top: 524px; font: 600 34px InterTight; color: #cfcbe0; }
+  #h2 u { text-decoration: none; border-bottom: 5px solid #a78bfa; padding-bottom: 2px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">A correction to the record</div>
+<div class="ln" id="date">August 10, 2022 → April 26, 2023</div>
+<div class="ln" id="h1">Alexey Pertsev:</div>
+<div class="ln" id="h2">about <u>eight and a half months</u></div>
+<div class="ln" id="h3">in pre-trial detention.</div>
+<div class="ln" id="sub">Arrested in Amsterdam. Released to electronic monitoring.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, beam, aim, glow, glowTex, dark, box } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.9, 0.8, 0.45] });
+night(scene, { top: "#04040a", mid: "#0b0a13", low: "#0c0b12", glows: [[0.45, 0.6, 0.5, "rgba(190,180,240,0.16)"]] });
+const ct = cloudTex(11, { a: 0.26 });
+const flat = (w, l, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat); m.rotation.x = -Math.PI / 2; return m; };
+const road = flat(8.4, 500, dark("#0d0d13")); road.position.set(0, 0, -240); scene.add(road);
+const verge = flat(400, 500, dark("#060609")); verge.position.set(0, -0.02, -240); scene.add(verge);
+for (const s of [-1, 1]) { const e = flat(0.14, 500, dark("#4a4756")); e.position.set(s * 3.9, 0.01, -240); scene.add(e); }
+const ND = 45, dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 3).rotateX(-Math.PI / 2), dark("#8e8a9c"), ND); scene.add(dashes);
+const NP = 36, poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 8, 0.2), dark("#020203"), NP); scene.add(poles);
+const arms = new THREE.InstancedMesh(new THREE.BoxGeometry(1.9, 0.14, 0.14), dark("#020203"), NP); scene.add(arms);
+const NR = 40, rpos = new Float32Array(NR * 3), rgeo = new THREE.BufferGeometry(); rgeo.setAttribute("position", new THREE.BufferAttribute(rpos, 3));
+const refl = new THREE.Points(rgeo, new THREE.PointsMaterial({ color: "#a78bfa", size: 0.28, map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(refl);
+const banks = [0, 1, 2, 3, 4].map((i) => fog(scene, ct, { w: 260, h: 16, y: 3, z: -10, rep: 3, color: "#48435f", opacity: 0.3, speed: 0.01 * (i % 2 ? 1 : -1), off: i * 0.23, add: true }));
+
+// the car ahead
+const car = new THREE.Group(); scene.add(car);
+const bodyM = box(1.9, 1.15, 3.6, dark("#020203")); bodyM.position.set(0, 0.78, -1.9); car.add(bodyM);
+const lamps = [-0.72, 0.72].map((x) => {
+  const g = glow("#fff6e4", 1.5, 1); g.position.set(x, 0.72, 0.05); car.add(g);
+  const h = glow("#d8ceff", 7, 0.4); h.position.set(x, 0.72, 0); car.add(h);
+  const b = beam({ len: 30, r0: 0.12, r1: 2.7, color: "#efe9ff", k: 0.45, edge: 1.2, fall: 1.1 }); b.position.set(x, 0.72, 0); aim(b, x * 0.06, -0.035, 1); car.add(b);
+  return { g, h, b };
+});
+const pool = flat(6, 26, new THREE.MeshBasicMaterial({ map: glowTex(), color: "#cfc6f0", transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(0, 0.03, 11); car.add(pool);
+const fogHalo = glow("#8f84c8", 26, 0.22); fogHalo.position.set(0, 1.2, -1); car.add(fogHalo);
+
+const $ = (id) => document.getElementById(id), lines = ["date", "h1", "h2", "h3", "sub"].map($);
+const M = new THREE.Matrix4(), mod = (a, n) => ((a % n) + n) % n;
+function renderAt(t) {
+  const s = 6 * t;                                            // metres driven
+  camera.position.set(0.08 * Math.sin(t * 1.1), 1.3 + 0.025 * Math.sin(t * 2.3), 0);
+  camera.lookAt(0.3 * Math.sin(t * 0.25), 3.33, -40);
+  for (let i = 0; i < ND; i++) { M.makeTranslation(0, 0.012, -mod(i * 8 - s, 360)); dashes.setMatrixAt(i, M); }
+  dashes.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < NP; i++) {
+    const side = i % 2 ? 1 : -1, z = -mod((i >> 1) * 20 - s, 360) + 2;
+    M.makeTranslation(side * 6.6, 4, z); poles.setMatrixAt(i, M);
+    M.makeTranslation(side * 6.6, 7.2, z); arms.setMatrixAt(i, M);
+  }
+  poles.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < NR; i++) rpos.set([(i % 2 ? 1 : -1) * 4.5, 0.45, -mod((i >> 1) * 10 - s, 200) + 1], i * 3);
+  rgeo.attributes.position.needsUpdate = true;
+  banks.forEach((m, i) => {
+    const d = mod(i * 24 - s * 0.8, 120) + 2;
+    m.position.z = -d; m.material.opacity = 0.34 * clamp((d - 3) / 14) * clamp((122 - d) / 30);
+    m.material.map.offset.x = m.userData.off + t * m.userData.speed;
+  });
+  const dist = 150 - 118 * easeOut(t / 6.5) - 0.7 * t;
+  car.position.set(-1.9, 0, -dist);
+  const hum = 0.96 + 0.04 * Math.sin(t * 17) * Math.sin(t * 3.7);
+  lamps.forEach(({ g, b }) => { g.scale.setScalar(1.5 * hum); b.userData.u.t.value = t; b.userData.u.k.value = 0.45 * hum; });
+  composer.render();
+
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+  lines.forEach((el, i) => {
+    const p = ease((t - 0.3 - i * 0.26) / 0.95);
+    el.style.opacity = p;
+    el.style.filter = p < 1 ? `blur(${(1 - p) * 22}px)` : "none";
+    el.style.transform = `scale(${0.86 + 0.14 * p + 0.0022 * t})`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

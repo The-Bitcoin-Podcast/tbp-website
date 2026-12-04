@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>dao-call</title>
+<!--
+  Designer G. Two lasers in deep space: a jagged white-hot line that crashes down, and a dead-level orange
+  line (the fixed rate) laid out above it, the gap between them filled with a faint orange sheet. The camera
+  flies forward along them. Text: each sentence is uncovered by a vertical scan bar sweeping left to right.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .s { position: absolute; left: 120px; width: 880px; font: 700 70px/1.1 InterTight; letter-spacing: -.015em; color: #f5f3ee; clip-path: inset(0 100% 0 0); }
+  .s .hot { color: #f7931a; }
+  #s1 { top: 230px; color: #c9c5bb; }
+  .bar { position: absolute; width: 5px; background: #f7931a; box-shadow: 0 0 20px 3px rgba(247,147,26,.75); opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="s" id="s1"></div>
+<div class="s" id="s2"></div>
+<div class="bar" id="b1"></div>
+<div class="bar" id="b2"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "A host's call on DAO tokens", text: "Bought cheap after the crash? A fixed-rate refund puts you ahead.", hot: ["ahead."], who: "", when: "" });
+const { scene, camera, composer } = makeStage({ fov: 44, shift: 0.2, bloom: [0.9, 0.5, 0.12] });
+const stars = dust(scene, 2600, 20, 90);
+
+const LX = 3.0, LEVEL = 0.9;
+// the crash: jagged path descending then scraping along the bottom
+const crash = [];
+for (let i = 0; i <= 90; i++) {
+  const z = 14 - i * 1.6;
+  let y = 3.6 - 6.0 * ease((14 - z - 10) / 16);
+  y += (rnd(i, 4) - 0.5) * (i % 2 ? 0.9 : 0.5) + 0.3 * Math.sin(i * 0.7);
+  crash.push(new THREE.Vector3(LX + 0.25 * Math.sin(i * 0.3), y, z));
+}
+const path = new THREE.CurvePath();
+for (let i = 1; i < crash.length; i++) path.add(new THREE.LineCurve3(crash[i - 1], crash[i]));
+const crashTube = new THREE.Mesh(new THREE.TubeGeometry(path, 900, 0.045, 6, false), new THREE.MeshBasicMaterial({ color: C.paper.clone().multiplyScalar(1.3) }));
+scene.add(crashTube);
+// the fixed-rate line
+const Z0 = 2, Z1 = -140;
+const level = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(LX, LEVEL, Z0), new THREE.Vector3(LX, LEVEL, Z1)), 200, 0.06, 8, false),
+  new THREE.MeshBasicMaterial({ color: C.orange.clone().multiplyScalar(1.9) }));
+scene.add(level);
+const levelIdx = level.geometry.index.count;
+// the sheet between them where the level line sits above the crash
+const sp = [], sIdx = [];
+const crashY = (z) => { const f = (14 - z) / 1.6, i = Math.floor(f), u = f - i; const a = crash[clamp(i, 0, 90)], b = crash[clamp(i + 1, 0, 90)]; return a.y + (b.y - a.y) * u; };
+const NSEG = 240;
+for (let k = 0; k <= NSEG; k++) {
+  const z = Z0 + (Z1 - Z0) * k / NSEG, cy = Math.min(crashY(z), LEVEL);
+  sp.push(LX, LEVEL, z, LX, cy, z);
+  if (k) { const a = (k - 1) * 2; sIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+}
+const sheetGeo = new THREE.BufferGeometry(); sheetGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); sheetGeo.setIndex(sIdx);
+const sheet = new THREE.Mesh(sheetGeo, new THREE.MeshBasicMaterial({ color: C.orange, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(sheet);
+// vertical ticks across the gap
+const tp = [];
+for (let k = 0; k < 60; k++) { const z = Z0 - 2 - k * 2.3, cy = crashY(z); if (cy < LEVEL - 0.3) tp.push(LX, LEVEL, z, LX, cy, z); }
+const ticks = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(tp, 3)), new THREE.LineBasicMaterial({ color: C.orange, transparent: true, opacity: 0.5 }));
+scene.add(ticks);
+// a horizon glow far down the line
+const hc = document.createElement("canvas"); hc.width = hc.height = 64; const hg = hc.getContext("2d");
+const rg = hg.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(1, "rgba(255,255,255,0)"); hg.fillStyle = rg; hg.fillRect(0, 0, 64, 64);
+const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), color: C.orange.clone().multiplyScalar(1.2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(head);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set((spec.hot || []).map(norm));
+const sents = spec.text.match(/[^?.!]+[?.!]+/g).map((s) => s.trim());
+const html = (s) => s.split(/\s+/).map((w) => hot.has(norm(w)) ? `<span class="hot">${w}</span>` : w).join(" ");
+$("s1").innerHTML = html(sents[0]); $("s2").innerHTML = html(sents.slice(1).join(" "));
+
+function wipe(el, bar, p) {
+  const r = el.getBoundingClientRect(), w = Math.max(...[...el.getClientRects()].map((x) => x.width), 1);
+  const textW = Math.min(r.width, w);
+  el.style.clipPath = `inset(-20px ${100 - 100 * p}% -20px 0)`;
+  bar.style.left = `${r.left + p * r.width}px`; bar.style.top = `${r.top - 6}px`; bar.style.height = `${r.height + 12}px`;
+  bar.style.opacity = p > 0 && p < 1 ? 1 : (p >= 1 ? 0 : 0);
+}
+
+function renderAt(t) {
+  // fly forward along the lines
+  const z = 16 - 4.2 * t - 0.6 * ease(t / 3);
+  camera.position.set(-1.2 + 0.3 * Math.sin(t * 0.5), 2.4 + 0.25 * Math.sin(t * 0.37), z);
+  camera.lookAt(LX - 0.5, 0.2, z - 22);
+  camera.rotateZ(0.04 * Math.sin(t * 0.3));
+  const grow = easeOut((t - 0.3) / 2.6);
+  level.geometry.setDrawRange(0, Math.floor(levelIdx / 6 * grow) * 6);
+  sheet.geometry.setDrawRange(0, Math.floor(NSEG * clamp((t - 1.0) / 2.6)) * 6);
+  sheet.material.opacity = 0.14 + 0.05 * Math.sin(t * 2.0);
+  ticks.material.opacity = 0.45 * ease((t - 1.6) / 1.0);
+  head.position.set(LX, LEVEL, Z0 + (Z1 - Z0) * grow);
+  head.scale.setScalar(3 + 0.4 * Math.sin(t * 5));
+  stars.rotation.z = 0.01 * t;
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const $s1 = $("s1"), $s2 = $("s2");
+  $s2.style.top = `${$s1.getBoundingClientRect().bottom + 22}px`;
+  wipe($s1, $("b1"), easeOut((t - 0.3) / 0.9));
+  wipe($s2, $("b2"), easeOut((t - 1.15) / 1.1));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

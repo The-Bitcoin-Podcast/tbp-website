@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>repo-created</title>
+<!-- The hand press: the platen comes down on the sheet, holds, and lifts; its shadow slides off the impression.
+     The camera cranes from beside the bed to over it as the platen rises. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, shop, fonts, canvas, tex, paperBase, type, fit, salt, regMark, box, cyl, flat, mat, seg, mix, ease, easeIn, ready } from "./_B-kit.js";
+await fonts();
+const { scene, camera, composer, key } = shop({ fov: 30, keyPos: [3, 9, 11], keyI: 2.6 });
+
+// the sheet
+const TW = 2304, TH = 1331, c = canvas(TW, TH), g = c.getContext("2d");
+paperBase(g, TW, TH);
+type(g, "github.com/btcpayserver · created August 18, 2017, 12:57 UTC", 130, 170, 47, { font: "JetBrainsMono", weight: 600, color: "#4a463e" });
+g.fillStyle = K.type; g.fillRect(130, 215, TW - 260, 5);
+const fs = fit(g, "10 hours", TW - 300, 600);
+type(g, "10 hours", 120, 770, fs, { hot: ["10"], bite: true });
+type(g, "from the reply to a new repository", 130, 950, 92, { font: "InterTight", weight: 700, bite: true });
+type(g, "The reply: 02:58 UTC. The repository: 12:57 UTC.", 130, 1090, 50, { font: "JetBrainsMono", weight: 600, color: "#4a463e" });
+salt(g, TW, TH, 5000);
+regMark(g, 60, 60, 26); regMark(g, TW - 60, 60, 26); regMark(g, 60, TH - 60, 26); regMark(g, TW - 60, TH - 60, 26);
+const PW = 9.4, PD = PW * TH / TW;
+
+const press = new THREE.Group(); scene.add(press);
+box(press, 30, 0.4, 24, mat.felt("#0d0d0d"), 0, -1.4, 0);                 // floor
+box(press, 13.2, 1.0, 8.4, mat.iron(), 0, -0.56, 0);                       // bed
+box(press, 10.6, 0.06, 6.4, mat.felt("#22201c"), 0, -0.03, 0);             // packing
+const blankC = canvas(512, 296); paperBase(blankC.getContext("2d"), 512, 296);
+const printed = flat(press, PW, PD, mat.paper(tex(c)), 0, 0.012, 0);
+const blank = flat(press, PW, PD, mat.paper(tex(blankC)), 0, 0.012, 0);
+for (const sx of [-1, 1]) {                                                // guide rods
+  cyl(press, 0.3, 22, mat.steel(), "y", sx * 6.1, 9, -3.5);
+  box(press, 1.3, 1.5, 1.3, mat.iron("#1b1c1c"), sx * 6.1, 0.2, -3.5);
+}
+const platen = new THREE.Group(); press.add(platen);
+box(platen, 10.8, 1.1, 6.6, mat.iron("#1c1d1d"), 0, 0.6, 0);
+box(platen, 10.4, 0.08, 6.2, mat.steel("#70777a"), 0, 0.02, 0);
+for (const x of [-3.4, 0, 3.4]) box(platen, 0.5, 0.9, 6.2, mat.iron("#161717"), x, 1.5, 0);
+box(platen, 13.4, 0.7, 1.1, mat.iron("#1c1d1d"), 0, 0.9, -3.5);            // crosshead on the rods
+cyl(platen, 0.95, 14, mat.steel("#5d6364"), "y", 0, 8.6, 0);                // piston
+box(platen, 10.8, 0.035, 0.03, mat.glow(K.teal, 0.7), 0, 0.3, 3.31);         // sight line on the platen's lip
+
+function renderAt(t) {
+  // platen: down, hold, up
+  let y = t < 0.55 ? mix(3.4, 0.03, easeIn(seg(t, 0.08, 0.55))) : t < 0.95 ? 0.03 : mix(0.03, 7.4, ease(seg(t, 0.95, 2.15)));
+  y += 0.07 * Math.sin(t * 0.8) * seg(t, 2.1, 3.2);
+  platen.position.y = y;
+  printed.visible = t >= 0.6; blank.visible = !printed.visible;
+  const thump = Math.exp(-Math.max(0, t - 0.55) * 9) * (t > 0.55 ? 1 : 0);
+  const d = Math.max(0, t - 2.3), e = ease(seg(t, 0.75, 2.3));
+  camera.position.set(mix(-5.6, -0.3, e) + 0.1 * d, mix(2.0, 14.8, e) - 0.3 * d + 0.07 * thump * Math.sin(t * 90), mix(13, 10.2, e) - 0.175 * d);
+  camera.lookAt(mix(0, -0.3, e) + 0.1 * d, mix(1.3, 0, e), mix(0, 1.65, e));
+  key.position.set(3 - 0.35 * d, 9, 11);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

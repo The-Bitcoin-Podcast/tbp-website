@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tvl-tornado</title>
+<!-- Two releases of paper lanterns rising in the dark: one lantern per million. The figures count up as they lift. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { position: absolute; left: 120px; top: 96px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+  #note { position: absolute; right: 120px; top: 96px; font: 500 24px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; opacity: 0; }
+  .col { position: absolute; top: 168px; width: 800px; text-align: center; opacity: 0; }
+  #then { left: 160px; } #now { left: 960px; }
+  .fig { font: 190px/1 TBPTwelve; color: #f5f3ee; text-shadow: 0 4px 40px rgba(0,0,0,.95), 0 0 90px rgba(11,11,14,.9); font-variant-numeric: tabular-nums; }
+  #now .fig { color: #f7931a; }
+  #then .fig { color: #d9d0fb; }
+  .lab { margin-top: 18px; font: 500 28px JetBrainsMono; letter-spacing: .05em; color: #f5f3ee; text-transform: uppercase; text-shadow: 0 2px 14px #000, 0 0 30px #000; }
+  .bar { width: 0; height: 3px; margin: 16px auto 0; background: #a78bfa; }
+  #now .bar { background: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kicker"></div><div id="note"></div>
+<div class="col" id="then"><div class="fig"></div><div class="bar"></div><div class="lab"></div></div>
+<div class="col" id="now"><div class="fig"></div><div class="bar"></div><div class="lab"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { night, haze, glowTex } from "./_E-kit.js";
+
+const spec = params({ kicker: "Value held in Tornado Cash",
+  then: { value: 358, prefix: "$", suffix: "M", decimals: 0, label: "March 21, 2025 · delisting day" },
+  now: { value: 562, prefix: "$", suffix: "M", decimals: 0, label: "November 29, 2026" }, note: "DefiLlama" });
+const { scene, camera, composer } = night({ fov: 38, shift: 0, bloom: [0.5, 0.45, 0.45] }, (g) => {
+  haze(g, 560, 1250, 800, "167,139,250", 0.10);
+  haze(g, 1360, 1250, 800, "247,147,26", 0.09);
+});
+
+const A = Math.round(spec.then.value), B = Math.round(spec.now.value), N = A + B;
+const box = new THREE.CylinderGeometry(0.115, 0.075, 0.25, 8);
+{ const p = box.attributes.position, c = new Float32Array(p.count * 3);        // flame at the open end, paper dimmer above
+  for (let i = 0; i < p.count; i++) { const v = p.getY(i) < 0 ? 1 : 0.5; c.set([v, v, v], i * 3); }
+  box.setAttribute("color", new THREE.BufferAttribute(c, 3)); }
+const lan = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true }), N);
+lan.frustumCulled = false; scene.add(lan);
+const gp = new Float32Array(N * 3), gc = new Float32Array(N * 3);
+const ggeo = new THREE.BufferGeometry();
+ggeo.setAttribute("position", new THREE.BufferAttribute(gp, 3)); ggeo.setAttribute("color", new THREE.BufferAttribute(gc, 3));
+const glows = new THREE.Points(ggeo, new THREE.PointsMaterial({ map: glowTex(64), size: 1.0, vertexColors: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+glows.frustumCulled = false; scene.add(glows);
+
+const warm = new THREE.Color("#fff3da"), cThen = new THREE.Color("#a78bfa"), cNow = new THREE.Color("#f7931a"), col = new THREE.Color(), d = new THREE.Object3D();
+const SPAN = 21;                                           // height of the loop each lantern travels
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("note").textContent = spec.note;
+for (const k of ["then", "now"]) $(k).querySelector(".lab").textContent = spec[k].label;
+const fmt = (s, v) => `${s.prefix || ""}${v.toFixed(s.decimals || 0)}${s.suffix || ""}`;
+
+function renderAt(t) {
+  const camY = 0.22 * t;
+  camera.position.set(0, camY, 20); camera.lookAt(0, camY + 0.2, 0);
+  for (let i = 0; i < N; i++) {
+    const right = i >= A, j = right ? i - A : i;
+    const cx = right ? 5.1 : -5.1;
+    // the right-hand release: the first 358 are already aloft, the rest lift off as the count climbs
+    const late = right && j >= A ? (j - A) / (B - A) : -1;
+    const born = late < 0 ? 1 : easeOut((t - 1.25 - late * 1.0) / 0.9);
+    const v = 0.55 + rnd(i, 2) * 0.5;
+    const y0 = rnd(i, 1) * SPAN + v * t;
+    let y = -10 + (y0 % SPAN) + camY;
+    if (late >= 0) y -= (1 - born) * 6;
+    const sway = Math.sin(t * (0.5 + rnd(i, 4) * 0.5) + i) * 0.28;
+    const x = cx + (rnd(i, 3) - 0.5) * 8.4 + sway, z = (rnd(i, 5) - 0.5) * 7;
+    // fade in at the bottom of the loop, out at the top, and stand back where the figures sit
+    const rel = y - camY, edge = clamp((rel + 10) / 1.5) * clamp((11 - rel) / 2.5);
+    const hush = 1 - 0.9 * clamp(1.35 - Math.abs(rel - 3.1) / 2.3) * clamp((t - 0.2) / 0.8);
+    const a = edge * hush * (late < 0 ? 1 : born) * (0.75 + 0.25 * Math.sin(t * 3 + i * 1.7));
+    d.position.set(x, y, z); d.rotation.set(0.12 * Math.cos(t * 0.5 + i), i + t * 0.2, Math.sin(t * 0.6 + i) * 0.12);
+    d.scale.setScalar(a > 0.01 ? 0.75 + rnd(i, 6) * 0.6 : 0.0001); d.updateMatrix(); lan.setMatrixAt(i, d.matrix);
+    col.copy(right ? cNow : cThen).lerp(warm, 0.2).multiplyScalar(a * 0.8);
+    lan.setColorAt(i, col);
+    gp[i * 3] = x; gp[i * 3 + 1] = y; gp[i * 3 + 2] = z;
+    col.copy(right ? cNow : cThen).multiplyScalar(a * 0.9); gc[i * 3] = col.r; gc[i * 3 + 1] = col.g; gc[i * 3 + 2] = col.b;
+  }
+  lan.instanceMatrix.needsUpdate = true; lan.instanceColor.needsUpdate = true;
+  ggeo.attributes.position.needsUpdate = true; ggeo.attributes.color.needsUpdate = true;
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5); $("note").style.opacity = ease((t - 0.3) / 0.5);
+  const a1 = ease((t - 0.3) / 0.4), a2 = ease((t - 1.15) / 0.4);
+  $("then").style.opacity = a1; $("now").style.opacity = a2;
+  $("then").querySelector(".fig").textContent = fmt(spec.then, spec.then.value * easeOut((t - 0.3) / 1.0));
+  $("now").querySelector(".fig").textContent = fmt(spec.now, spec.then.value + (spec.now.value - spec.then.value) * easeOut((t - 1.25) / 1.1));
+  $("then").querySelector(".bar").style.width = `${easeOut((t - 0.6) / 0.9) * 520 * spec.then.value / spec.now.value}px`;
+  $("now").querySelector(".bar").style.width = `${(spec.then.value + (spec.now.value - spec.then.value) * easeOut((t - 1.25) / 1.1)) / spec.now.value * 520 * ease((t - 1.15) / 0.3)}px`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

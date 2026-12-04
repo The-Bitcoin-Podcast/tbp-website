@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>estate</title>
+<!-- Ep 14 · C · the register: a sheet of carbon paper peels back off the entry, then the carbon copy slides out
+     from underneath — the same entry, twice. Camera trucks sideways across the desk. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+
+const spec = params({ kicker: "The estate", text: "Every coin on the books before block 478,559 now existed twice. Nobody had to file a claim.", hot: ["twice."] });
+await K.fonts();
+const S = K.study({ fov: 30, lamp: [-9, 17, 8], target: [1, 0, 0], lampI: 2.1 });
+const { scene, camera, composer } = S;
+
+const SW = 9.4, SD = 6.3, CW = 2048, CH = Math.round(CW * SD / SW);
+function leaf(seed, ink, hot, edge, blur) {
+  const [c, g] = K.canvas(CW, CH);
+  K.paper(g, CW, CH, seed, "#efe8d8", 0.2);
+  K.rules(g, 110, CW - 110, 210, 216, 6, 0.6, 3);
+  K.rules(g, 110, CW - 110, 400, CH - 140, 150, 0.22);
+  K.label(g, spec.kicker.toUpperCase(), 130, 175, "500 46px JetBrainsMono", ink === K.WINK ? "#2b3566" : ink, "left", 6);
+  const L = K.layout(g, spec.text, "700 112px InterTight", CW - 300, 150, spec.hot);
+  K.drawLayout(g, L, 140, 375, { ink, hot, edge, blur });
+  return K.tex(c);
+}
+const orig = K.sheet(SW, SD, leaf(11, K.WINK, K.ORANGE, "rgba(20,14,8,0.9)", 0));
+const copy = K.sheet(SW, SD, leaf(23, "#3d55c9", "#3d55c9", "rgba(0,0,0,0)", 2));
+
+scene.add(orig, copy);
+
+// carbon sheet: a curl around a moving fold line, peeled from the near-left corner toward the far-right
+const cg = new THREE.PlaneGeometry(SW, SD, 60, 40); cg.rotateX(-Math.PI / 2);
+const base = cg.attributes.position.array.slice();
+const [cc, gc] = K.canvas(512, 512);
+gc.fillStyle = "#141a30"; gc.fillRect(0, 0, 512, 512);
+for (let i = 0; i < 1400; i++) { gc.fillStyle = `rgba(111,140,255,${0.03 + 0.05 * rnd(i, 4)})`; gc.fillRect(rnd(i, 5) * 512, rnd(i, 6) * 512, 2, 1); }
+const carbon = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ map: K.tex(cc), roughness: 0.35, metalness: 0.25, side: THREE.DoubleSide }));
+carbon.castShadow = true; carbon.receiveShadow = true; 
+scene.add(carbon);
+const n = new THREE.Vector2(0.78, -0.62).normalize(); // toward far-right (x+, z-)
+const corner = new THREE.Vector2(-SW / 2, SD / 2);   // near-left corner
+const span = Math.abs(n.x) * SW + Math.abs(n.y) * SD;
+function curl(t) {
+  const p = ease((t - 0.25) / 2.0), r = 0.55;
+  const f = -0.4 + p * (span + Math.PI * r + 0.8);        // fold distance from the corner
+  const pos = cg.attributes.position.array;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = base[i], z = base[i + 2];
+    const s = (x - corner.x) * n.x + (z - corner.y) * n.y - f;   // <0: peeled
+    let along = 0, h = 0;
+    if (s < 0) {
+      const a = -s;
+      if (a < Math.PI * r) { along = -r * Math.sin(a / r) - s; h = r * (1 - Math.cos(a / r)); }
+      else { along = (a - Math.PI * r) - s; h = 2 * r; }
+      // along is measured from the vertex's own spot: final offset along n
+    }
+    pos[i] = x + n.x * along; pos[i + 1] = h; pos[i + 2] = z + n.y * along;
+  }
+  cg.attributes.position.needsUpdate = true; cg.computeVertexNormals();
+  return p;
+}
+
+
+function renderAt(t) {
+  S.tick(t);
+  const p = curl(t);
+  // the peeled carbon is drawn away off the top-right
+  const off = ease((t - 2.2) / 1.6);
+  carbon.position.set(off * 9, 0.11 + off * 0.2, -off * 6);
+  carbon.visible = off < 0.999;
+  // the copy slides out from under the original
+  const c = ease((t - 2.4) / 1.8);
+  copy.position.set(-0.6 + c * 4.0, 0.025, 0.0 - c * 2.0);
+  copy.rotation.y = -0.02 - c * 0.07;
+  orig.position.set(-1.2, 0.07, 0.2); orig.rotation.y = 0.025;
+  carbon.rotation.y = 0.025; carbon.position.x += -1.2; carbon.position.z += 0.2;
+  // camera: a steady truck from left to right, high over the desk
+  const k = t / 8.5;
+  const x = -1.1 + 1.9 * ease(k);
+  camera.position.set(x, 17.6 - 0.6 * k, 7.4);
+  camera.lookAt(x + 0.3, 0, -0.5);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -30,6 +30,7 @@ from audio import duration  # noqa: E402
 from clips import cut_clip, episode_meta  # noqa: E402
 from narration import process  # noqa: E402
 from script_parse import parse_script  # noqa: E402
+from broll import build as build_broll  # noqa: E402
 from video import chapters, render  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -62,7 +63,8 @@ def main() -> int:
             blocks.append(list(range(len(sentences), len(sentences) + len(it["sentences"]))))
             sentences += it["sentences"]
     print(f"Narration: aligning {len(sentences)} sentences with your recording…", flush=True)
-    narr, notes, spans = process([p.expanduser().resolve() for p in args.narration], sentences, blocks, work / "narration")
+    narr, notes, spans = process([p.expanduser().resolve() for p in args.narration], sentences, blocks, work / "narration",
+                                pacing=cfg.get("pacing"))
     for b, blk in zip(blocks, narr):
         if blk:
             blk["first"] = b[0]
@@ -93,13 +95,16 @@ def main() -> int:
     timeline = assemble(items, narr, clip_wavs, args.assets, work / "assemble", mp3)
     total = duration(mp3)
     (out / "timeline.json").write_text(json.dumps(timeline, indent=1, ensure_ascii=False))
-    (out / "chapters.txt").write_text(chapters(timeline) + "\n")
+    (out / "chapters.txt").write_text(chapters(timeline, cfg) + "\n")
     m, s = divmod(int(total), 60)
-    report += [f"RUNTIME {m}:{s:02d}", "", "CHAPTERS", chapters(timeline), ""]
+    report += [f"RUNTIME {m}:{s:02d}", "", "CHAPTERS", chapters(timeline, cfg), ""]
 
     if not args.no_video:
+        if cfg.get("broll"):
+            print("B-roll: building clips…", flush=True)
+            build_broll(ep, skip_existing=True)
         print("Rendering video…", flush=True)
-        render(timeline, sentences, cfg, mp3, work / "video", out / "episode.mp4", out / "captions.srt", total)
+        render(timeline, sentences, cfg, out / "episode-video-audio.wav", work / "video", out / "episode.mp4", out / "captions.srt", total)
 
     missing = [n for n in notes if n.startswith("MISSING")]
     if missing or any(c.startswith("ERROR") for c in clip_log):

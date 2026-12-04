@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Three forecasts, three bills: the covers come off</title>
+<!-- Three bills side by side under one streamer, each papered over. The cover sheets let go one after another
+     and slide off, leaving the forecast and its verdict. The camera backs away under a swinging work light. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeIn, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, glide, mix, flicker, sheet, leaf, put, rule, star, widthOf, plaster, slab, spot, glow, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "Three forecasts from the archive", date: "2020 and 2021, checked in 2026",
+  headline: "Right. Late and in costume. Early.", sub: "Over a year to switch on · a boom of development · contracts in five to seven years" });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, shadows: true, rose: 0.12 });
+
+const wall = slab(plaster(2048, 1280, { seed: 29, ghosts: 2, base: "#45413f" }), 46, 28.75, { shadow: true }); wall.position.z = -0.12; scene.add(wall);
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.5));
+const work = spot(scene, { at: [0, 9, 11], to: [0, 0, 0], color: "#ffe0bc", power: 3.7, angle: 0.5, soft: 0.9, shadow: true });
+const foot = spot(scene, { at: [-9, -9, 5], to: [-3, -2, 0], color: K.rose, power: 1.5, angle: 0.8, soft: 1 });
+const dustAt = motes(scene, 150, [0, 0, 5, 20, 9, 7]);
+
+const BW = 3.75, BH = 4.12, GAP = 0.35, PX = 300, CW = BW * PX, CH = Math.round(BH * PX), BY = -0.5;
+const verdicts = spec.headline.match(/[^.]+\./g).map((s) => s.trim()), claims = spec.sub.split(" · ");
+const two = (s) => { const w = s.split(" "); if (w.length < 3) return [s]; const c = Math.ceil(w.length / 2); return [w.slice(0, c).join(" "), w.slice(c).join(" ")]; };
+// one line if it fits, otherwise the most even two
+function bal(g, text, maxW, px) {
+  if (widthOf(g, text, F.s, px, 800) <= maxW) return [text];
+  const w = text.split(" "); let best = [text], score = 1e9;
+  for (let c = 1; c < w.length; c++) { const a = w.slice(0, c).join(" "), b = w.slice(c).join(" "), sc = Math.max(widthOf(g, a, F.s, px, 800), widthOf(g, b, F.s, px, 800)); if (sc < score) { score = sc; best = [a, b]; } }
+  return best;
+}
+function billC(i) {
+  const dark = i === 1, ink = dark ? K.paper : K.ink;
+  return sheet(CW, CH, (g, w, h) => {
+    g.strokeStyle = dark ? K.rose : K.ink; g.lineWidth = 7; g.strokeRect(34, 34, w - 68, h - 68);
+    bal(g, claims[i] || "", w - 200, 72).forEach((ln, k, all) => put(g, ln, w / 2, (all.length > 1 ? 170 : 212) + k * 84, { fam: F.s, wt: 800, px: 72, align: "center", color: ink }));
+    rule(g, 120, 370, w - 240, ink, 8);
+    const lines = two(verdicts[i] || ""), big = lines.length === 1;
+    if (big) {
+      g.fillStyle = dark ? K.paper : K.ink; g.fillRect(70, 520, w - 140, 400);
+      put(g, lines[0], w / 2, 742, { px: 330, align: "center", base: "middle", color: K.orange, maxW: w - 250 });
+    } else {
+      lines.forEach((ln, k) => put(g, ln, w / 2, 640 + k * 215, { px: 215, align: "center", color: K.rose, maxW: w - 150 }));
+    }
+    rule(g, 120, 1010, w - 240, ink, 8);
+    star(g, w / 2, 1120, 34, dark ? K.rose : K.orange); star(g, w / 2 - 120, 1120, 20, ink); star(g, w / 2 + 120, 1120, 20, ink);
+  }, { stock: dark ? "#151312" : K.paper, seed: 80 + i });
+}
+const covers = [];
+for (let i = 0; i < 3; i++) {
+  const x = (i - 1) * (BW + GAP);
+  const b = leaf(billC(i), BW, { shadow: true }); b.position.set(x, BY, 0.01); b.rotation.z = (rnd(i, 1) - 0.5) * 0.012; scene.add(b);
+  const c = leaf(sheet(CW / 2, CH / 2, (g, w, h) => {   // the cover sheet: plain, hatched, no words
+    g.strokeStyle = "rgba(15,15,15,0.2)"; g.lineWidth = 7;
+    for (let k = -h; k < w; k += 34) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + h, h); g.stroke(); }
+    g.fillStyle = "#d9d2c2"; g.fillRect(w * 0.2, h * 0.36, w * 0.6, h * 0.28); star(g, w / 2, h / 2, 46, K.ink);
+  }, { stock: "#cfc8b8", seed: 95 + i }), BW + 0.08, { shadow: true, side: THREE.DoubleSide });
+  scene.add(c); covers.push({ m: c, x, at: 0.45 + i * 0.5, dir: i - 1 || 0.4 });
+}
+// the streamer along the top
+const SWd = 3 * BW + 2 * GAP;
+const stream = leaf(sheet(Math.round(SWd * 240), 150, (g, w, h) => {
+  put(g, spec.kicker.toUpperCase(), 50, h / 2 + 3, { fam: F.m, px: 62, track: 4, color: K.orange, base: "middle" });
+  put(g, spec.date.toUpperCase(), w - 50, h / 2 + 3, { fam: F.m, px: 62, track: 4, color: K.paper, base: "middle", align: "right" });
+}, { stock: "#161413", seed: 99 }), SWd, { shadow: true });
+stream.position.set(0, BY + BH / 2 + 0.2 + stream.userData.h / 2, 0.02); stream.rotation.z = -0.003; scene.add(stream);
+
+function renderAt(t) {
+  const p = glide(t, 0.7);
+  camera.position.set(mix(-0.9, 0.5, p), mix(-0.9, -0.1, p), mix(12.9, 14.95, p));
+  camera.lookAt(mix(-0.25, 0.1, p), -0.02, 0);
+  for (const c of covers) {
+    const q = clamp((t - c.at) / 0.95), slide = easeIn(q), let_go = ease(q / 0.35);
+    c.m.visible = q < 1;
+    c.m.position.set(c.x + c.dir * 0.9 * slide, BY - 10 * slide - 0.05 * let_go, 0.06 + 1.6 * slide);
+    c.m.rotation.set(-0.5 * slide, 0.3 * c.dir * slide, c.dir * (0.05 * let_go + 0.5 * slide));
+  }
+  work.position.x = 1.6 * Math.sin(t * 0.75); work.target.position.x = 0.5 * Math.sin(t * 0.75);
+  work.intensity = 3.7 * flicker(t, 29); foot.intensity = 1.5 * flicker(t, 3);
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

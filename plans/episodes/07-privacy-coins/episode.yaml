@@ -1,0 +1,888 @@
+# Production data for Episode 7, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker draws, and what each [BROLL] cue shows.
+
+title: "Privacy Coins Under Pressure"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 7
+
+# This episode's b-roll goes in its own folder, so ids shared with other episodes never overwrite their clips.
+broll_dir: podcast/build/broll/ep07
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "S02E08": tbp/1011-the-bitcoin-podcast-s02e08-hacks-zcash-and-air
+  "MM267": tbp/267-monero-monitor-mimblewimble-with-andrew-poelstra
+  "HIO42": hio/042-monero-research-lab-brandon
+  "HIO153": hio/153-panel-ameen-soleimani-of-privacy-pools-unpacking
+  "HIO166": hio/166-kieran-mesquita-railgun-transactional-privacy
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Numbers marked live: true are [DATA] values or legal statuses: refresh them on recording day.
+# (No `bars` chart: video.py prints bar values as "$X.XB", which would show Privacy Pools as $0.0B.)
+charts:
+  - type: steps
+    title: "The counter closes on Monero"
+    steps:
+      - "Jun 2018 · Coincheck (Japan) drops Monero, Zcash, Dash"
+      - "Jan 2021 · Bittrex (US) closes all three markets"
+      - "Feb 20, 2024 · Binance delists Monero"
+      - "Oct 31, 2024 · Kraken halts Monero in the EEA"
+      - "Nov 30, 2026 · KuCoin ends Monero trading"
+    footnote: "EU Regulation 2024/1624, Article 79, applies from July 10, 2027."
+
+  - type: tiles
+    title: "The docket"
+    asof: "Status as of November 29, 2026 · recheck before publishing"
+    live: true
+    tiles:
+      - { value: "Pertsev", label: "convicted May 14, 2024 · 5 years 4 months", note: "on appeal; no appeal judgment found" }
+      - { value: "Storm", label: "convicted on 1 count, Aug 6, 2025 · jury deadlocked on 2", note: "not sentenced; retrial set for Apr 26, 2027" }
+      - { value: "Samourai", label: "two guilty pleas, Jul 30, 2025", note: "Rodriguez 5 years · Hill 4 years" }
+
+  - type: compare
+    title: "Share of all Zcash held in shielded pools"
+    asof: "ZecHub · Dec 31, 2017 vs Nov 28, 2026"
+    live: true
+    left: { name: "DEC 2017", value: "4.1%", note: "about 120,000 ZEC" }
+    right: { name: "NOV 2026", value: "28.6%", note: "4.88 million ZEC" }
+    callout: "~7×"
+
+  - type: tiles
+    title: "Value held in three Ethereum privacy tools"
+    asof: "DefiLlama · November 29, 2026"
+    live: true
+    tiles:
+      - { value: "$562M", label: "Tornado Cash", note: "no screening of deposits" }
+      - { value: "$98M", label: "Railgun", note: "Private Proofs of Innocence" }
+      - { value: "$9.1M", label: "Privacy Pools", note: "association sets, live since Mar 31, 2025" }
+
+# Section names as the audience sees them (cards and YouTube chapters). The headings in
+# script.md are mixed case, so they pass through as written; only the first gets the title card.
+sections:
+  "The Corridor": { title: "The Corridor", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order.
+# Kinds: page (screenshot of a real page), code, video (film), three (graphic scene).
+# The `three` entries are stock-scene specs (quote | headline | stat | thennow): they are the
+# copy brief for the designers, who replace every one with a bespoke scene.
+broll:
+  # ---------------- The Corridor
+  nov-2025:
+    kind: three
+    scene: e07/nov-2025
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: "Zcash, autumn 2025"   # Kraken daily: ~$40.5 on Sept 1; intraday high $750 on Nov 7, 2025
+    # then: { value: 40, prefix: "$", suffix: "", decimals: 0, label: "September 1, 2025" }
+    # now: { value: 750, prefix: "$", suffix: "", decimals: 0, label: "November 7, 2025" }
+    # scale: linear
+    # note: "Ten weeks"
+  tbp-s02e08:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/1011-the-bitcoin-podcast-s02e08-hacks-zcash-and-air"
+    url: "thebitcoinpodcast.com · S02E08 · Hacks, ZCash, and Air Fryers"
+    tag: "The Bitcoin Podcast · November 12, 2025"
+    start_y: 0
+    leap: ["ZCash", "Hacks"]
+  still-find-out:
+    kind: three
+    scene: e07/still-find-out
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "A prediction · November 2025"
+    # text: "I think people are still gonna find out."
+    # hot: ["find", "out."]
+    # who: "TBP host"
+    # when: "S02E08 · November 12, 2025"
+    # mark: true
+  corridor:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/7/71/Doors_at_Wilson_House%2C_London.webm"
+    start: 4
+    hold: 16   # through "…And a workshop, where the builders answered back." and the method line
+    url: "Doors at Wilson House, London · Mike Peel · Wikimedia Commons"
+    tag: "CC BY-SA 4.0"
+  caution:
+    kind: three
+    scene: e07/caution
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Before we walk"
+    # text: "Every legal status is exact, dated, and as of November 29, 2026."
+    # hot: ["exact,", "dated,"]
+    # mark: false
+
+  # ---------------- Door One: The Exchange Counter
+  counter:
+    kind: three
+    scene: e07/counter
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Door one"
+    # text: "Getting a privacy coin starts at an exchange. An exchange answers to a regulator."
+    # hot: ["exchange.", "regulator."]
+    # mark: false
+  easy-narrative:
+    kind: three
+    scene: e07/easy-narrative
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "A host's theory · S02E08, November 2025"
+    # text: "A small market, and an easy story to sell."   # paraphrase of the transcript @ 34:23, not a quotation
+    # hot: ["small", "easy"]
+    # mark: false
+  coincheck-2018:
+    kind: three
+    scene: e07/coincheck-2018
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The counter closes"
+    # date: "June 2018 · January 2021"
+    # headline: "Coincheck drops Monero, Zcash and Dash. Bittrex follows."
+    # sub: "Japan, after a regulator's order. Then the United States."
+  binance-2024:
+    kind: three
+    scene: e07/binance-2024
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "The largest exchange in the world"
+    # date: "February 20, 2024"
+    # headline: "Binance delists Monero."
+    # sub: "Announced February 6, 2024"
+  kraken-eea:
+    kind: page
+    capture: "https://support.kraken.com/articles/support-for-monero-xmr-in-europe"
+    url: "support.kraken.com · Support for Monero (XMR) in Europe"
+    tag: "Kraken · trading halted October 31, 2024"
+    start_y: 0
+    leap: ["Monero", "no choice", "EEA"]
+  amlr-79:
+    kind: page
+    capture: "https://eur-lex.europa.eu/eli/reg/2024/1624/oj/eng"
+    url: "eur-lex.europa.eu · Regulation (EU) 2024/1624 · Article 79"
+    tag: "Official Journal of the EU · June 19, 2024 · applies July 10, 2027"
+    start_y: 0
+    hold: 10
+    leap: ["2024/1624", "laundering"]
+  kucoin-delist:
+    kind: page
+    capture: "https://www.kucoin.com/announcement/en-kucoin-will-delist-xmr-on-2026-11-30"
+    url: "kucoin.com · KuCoin Will Delist Monero (XMR) on 2026-11-30"
+    tag: "KuCoin · November 26, 2026"   # As we record: re-capture on recording day
+    start_y: 0
+    hold: 12
+    leap: ["Delist", "Monero", "policies"]
+  xmr-ath:
+    kind: three
+    scene: e07/xmr-ath
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Monero · all-time high"   # [DATA] CoinGecko: ATH $797.73 on 2026-01-14; $417.43 on 2026-11-29
+    # value: 797.73
+    # prefix: "$"
+    # suffix: ""
+    # decimals: 2
+    # label: "January 14, 2026"
+    # note: "As we record: about $417"
+    # seed: 1
+  zec-other-way:
+    kind: three
+    scene: e07/zec-other-way
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "Zcash · the same door, the other way"
+    # date: "July 2025 · November 24, 2025"
+    # headline: "Binance lifts its delisting watch. OKX relists."
+    # sub: "OKX had dropped Zcash in January 2024."
+  zcsh:
+    kind: three
+    scene: e07/zcsh
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "NYSE Arca"
+    # date: "August 25, 2026"
+    # headline: "A Grayscale Zcash fund begins trading: ZCSH."
+    # sub: ""
+  door1-verdict:
+    kind: three
+    scene: e07/door1-verdict
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: "Door one · for the record"   # a two-state verdict card, not a numeric comparison
+    # then: { value: 0, label: "Monero: closing, one counter at a time" }
+    # now: { value: 1, label: "Zcash: open, wider than ever" }
+    # scale: linear
+    # note: "The exchange counter"
+
+  # ---------------- Door Two: The Sanctions List
+  ofac-2022:
+    kind: page
+    capture: "https://home.treasury.gov/news/press-releases/jy0916"
+    url: "home.treasury.gov · U.S. Treasury Sanctions Notorious Virtual Currency Mixer Tornado Cash"
+    tag: "U.S. Treasury · August 8, 2022"
+    start_y: 0
+    hold: 16   # through the $7 billion / $455 million line
+    leap: ["Tornado", "$7 billion", "Lazarus"]
+  tornado-sol:
+    kind: code
+    hold: 12
+    download: "https://raw.githubusercontent.com/tornadocash/tornado-core/master/contracts/Tornado.sol"
+    lines: [52, 80]
+    notes: { 55: "① deposit: anyone can pay in", 76: "② withdraw: with a proof, to any address", 62: "③ no owner, no off switch" }
+    url: "github.com/tornadocash/tornado-core · contracts/Tornado.sol"
+    tag: "The contract code · 2019"
+  hio153-title:
+    kind: three
+    scene: e07/hio153-title
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "From the archive · Hashing It Out #153"
+    # date: "Recorded autumn 2023 · published November 29, 2023"
+    # headline: "Ameen Soleimani of Privacy Pools"
+    # sub: "Motivations, mechanics and tradeoffs"
+  van-loon:
+    kind: three
+    scene: e07/van-loon
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Van Loon v. Department of the Treasury"
+    # date: "November 26, 2024 · U.S. Court of Appeals, Fifth Circuit"
+    # headline: "Six users sued the Treasury. The court ruled for them."
+    # sub: "No. 23-50669"
+  not-property:
+    kind: three
+    scene: e07/not-property
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "The Fifth Circuit · November 26, 2024"
+    # text: "Tornado Cash's immutable smart contracts … are not the 'property' of a foreign national or entity … OFAC overstepped its congressionally defined authority."
+    # hot: ["not", "'property'", "overstepped"]
+    # who: "Van Loon v. Department of the Treasury"
+    # when: "November 26, 2024"
+    # mark: true
+  treasury-delist:
+    kind: page
+    capture: "https://home.treasury.gov/news/press-releases/sb0057"
+    url: "home.treasury.gov · Tornado Cash Delisting"
+    tag: "U.S. Treasury · March 21, 2025"
+    start_y: 0
+    hold: 10
+    leap: ["Delisting", "discretion", "novel"]
+  semenov-sdn:
+    kind: page
+    capture: "https://ofac.treasury.gov/recent-actions/20250321"
+    url: "ofac.treasury.gov · Recent Actions · Cyber-related Designation Removal; North Korea Designation Update and Removal"
+    tag: "OFAC · March 21, 2025"
+    start_y: 0
+    hold: 14
+    leap: ["Removal", "Update", "TORNADO"]
+  tvl-tornado:
+    kind: three
+    scene: e07/tvl-tornado
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Value held in Tornado Cash"   # [DATA] DefiLlama: $358M on 2025-03-21; $562.1M on 2026-11-29
+    # then: { value: 358, prefix: "$", suffix: "M", decimals: 0, label: "March 21, 2025 · delisting day" }
+    # now: { value: 562, prefix: "$", suffix: "M", decimals: 0, label: "November 29, 2026" }
+    # scale: linear
+    # note: "DefiLlama"
+  door2-verdict:
+    kind: three
+    scene: e07/door2-verdict
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Door two · for the record"
+    # text: "Shut in 2022. Reopened by a court, then by the Treasury itself. One name is still on the list."
+    # hot: ["Reopened", "One", "name"]
+    # mark: false
+
+  # ---------------- Door Three: The Courtroom
+  correction:
+    kind: three
+    scene: e07/correction
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "A correction to the record"
+    # date: "August 10, 2022 → April 26, 2023"
+    # headline: "Alexey Pertsev: about eight and a half months in pre-trial detention."
+    # sub: "Arrested in Amsterdam. Released to electronic monitoring."
+  pertsev:
+    scroll: 620
+    kind: page
+    capture: "https://uitspraken.rechtspraak.nl/details?id=ECLI:NL:RBOBR:2024:2069"
+    url: "uitspraken.rechtspraak.nl · ECLI:NL:RBOBR:2024:2069 · Rechtbank Oost-Brabant"
+    tag: "Judgment of May 14, 2024 · under appeal"
+    start_y: 0
+    hold: 18   # through "The conviction is not final."
+    # leap: ["ECLI:NL:RBOBR:2024:2069", "Oost-Brabant", "Tornado"]   (off: a leap clip stops moving at ~8.5 s; this cue is held longer)
+  storm-indictment:
+    kind: page
+    capture: "https://www.justice.gov/usao-sdny/pr/tornado-cash-founders-charged-money-laundering-and-sanctions-violations"
+    url: "justice.gov · Tornado Cash Founders Charged With Money Laundering And Sanctions Violations"
+    tag: "U.S. Attorney, S.D.N.Y. · August 23, 2023 · charges, not findings"
+    start_y: 0
+    leap: ["Charged", "Storm"]
+  storm-verdict:
+    kind: three
+    scene: e07/storm-verdict
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 16
+    # kicker: "United States v. Storm · the verdict"
+    # date: "August 6, 2025"
+    # headline: "Guilty on one count. No verdict on two."
+    # sub: "Convicted: conspiracy to operate an unlicensed money transmitting business. Deadlocked: money laundering conspiracy; sanctions conspiracy."
+  storm-status:
+    kind: three
+    scene: e07/storm-status
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 16
+    # kicker: "Roman Storm · status as of November 29, 2026"   # recheck before publishing
+    # date: "Acquittal motion argued April 9, 2026 · retrial set for April 26, 2027"
+    # headline: "Not acquitted. Not sentenced. Motion undecided."
+    # sub: "The retrial covers the two deadlocked counts."
+  samourai-irs:
+    scroll: 620
+    kind: page
+    capture: "https://www.irs.gov/compliance/criminal-investigation/founders-of-samourai-wallet-cryptocurrency-mixing-service-sentenced-to-five-and-four-years-in-prison"
+    url: "irs.gov · Founders of Samourai Wallet … sentenced to five and four years in prison"
+    tag: "IRS Criminal Investigation · November 2025"
+    start_y: 0
+    hold: 20   # through the plea and the sentences
+    # leap: ["Samourai", "five", "four"]   (off: a leap clip stops moving at ~8.5 s; this cue is held longer)
+  pardon:
+    kind: three
+    scene: e07/pardon
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Asked about a pardon for Keonne Rodriguez"
+    # text: "I've heard about it. I'll look at it."
+    # hot: ["look"]
+    # who: "President Donald Trump"
+    # when: "December 15, 2025 · no pardon or commutation found since"
+    # mark: true
+  blanche:
+    kind: three
+    scene: e07/blanche
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 16
+    # kicker: "Justice Department memo · April 7, 2025 · “Ending Regulation By Prosecution”"
+    # text: "The Department will no longer target virtual currency exchanges, mixing and tumbling services, and offline wallets for the acts of their end users…"
+    # hot: ["no", "longer", "target"]
+    # who: "Deputy Attorney General Todd Blanche"
+    # when: "April 7, 2025 · and, on August 21, 2025, Acting AAG Matthew Galeotti: “merely writing code, without ill-intent, is not a crime.”"
+    # mark: true
+  door3-verdict:
+    kind: three
+    scene: e07/door3-verdict
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 14
+    # kicker: "Door three · for the record · November 29, 2026"
+    # text: "Two convictions. Two guilty pleas. One appeal. One motion pending. One retrial on the calendar."
+    # hot: ["convictions.", "pleas.", "retrial"]
+    # mark: false
+
+  # ---------------- Door Four: The Tracing Lab
+  moser:
+    kind: three
+    scene: e07/moser
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 12
+    # kicker: "Möser et al. · “An Empirical Analysis of Traceability in the Monero Blockchain”"
+    # value: 62
+    # prefix: "about "
+    # suffix: "%"
+    # decimals: 0
+    # label: "of early Monero inputs with decoys could be deduced"
+    # note: "Posted 2017, published 2018 · data from before hidden amounts and mandatory decoys"
+    # seed: 2
+  irs-625:
+    kind: three
+    scene: e07/irs-625
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "IRS Criminal Investigation · September 30, 2020"
+    # value: 625000
+    # prefix: "up to $"
+    # suffix: ""
+    # decimals: 0
+    # label: "each, to Chainalysis and to Integra FEC, to trace Monero"
+    # note: "No public result has followed"
+    # seed: 3
+  chainalysis-zec:
+    kind: three
+    scene: e07/chainalysis-zec
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "Chainalysis on Zcash · June 8, 2020"
+    # text: "The transaction value and at least one address for over 99% of ZEC activity."
+    # hot: ["99%"]
+    # who: "Chainalysis"
+    # when: "June 2020 · when under 1% of Zcash transactions were fully shielded"
+    # mark: true
+  leak-2024:
+    kind: three
+    scene: e07/leak-2024
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 14
+    # kicker: "Reported by Cointelegraph · contents not verified · Chainalysis: no comment"
+    # date: "September 2024"
+    # headline: "A leaked Chainalysis video on tracing Monero."
+    # sub: "As described: its own network nodes, logging IP addresses and timing."
+  japan-2024:
+    kind: three
+    scene: e07/japan-2024
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Reports citing Nikkei"
+    # date: "October 2024"
+    # headline: "Japan's first arrest to follow an analysis of Monero transactions."
+    # sub: "Method not disclosed."
+  ring-16:
+    kind: three
+    scene: e07/ring-16
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: "Possible senders shown for each Monero payment"
+    # then: { value: 11, suffix: "", decimals: 0, label: "April 2019" }
+    # now: { value: 16, suffix: "", decimals: 0, label: "since August 13, 2022" }
+    # scale: linear
+    # note: "Ring size"
+  fcmp:
+    kind: three
+    scene: e07/fcmp
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Monero · full-chain membership proofs"   # status as of 2026-11-29: beta stressnet v0.19.0.0-beta.3.0; recheck
+    # date: "As we record"
+    # headline: "FCMP++: on a test network. Not live. No date fixed."
+    # sub: "It would hide each payment among every output on the chain."
+  door4-verdict:
+    kind: three
+    scene: e07/door4-verdict
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "Door four · for the record"
+    # text: "Ajar. Nobody has published a break of the mathematics. The claims on file concern everything around it."
+    # hot: ["Ajar.", "around"]
+    # mark: false
+
+  # ---------------- Door Five: The Workshop
+  mm267-title:
+    kind: three
+    scene: e07/mm267-title
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "From the archive · The Bitcoin Podcast Network"
+    # date: "December 11, 2017"
+    # headline: "Monero Monitor: Mimblewimble with Andrew Poelstra"
+    # sub: "Poelstra: mathematician, Blockstream"
+  empty-field:
+    kind: three
+    scene: e07/empty-field
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Zcash in shielded pools · December 31, 2017"   # ZecHub: ~120,000 ZEC
+    # value: 4.1
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 1
+    # label: "of all Zcash"
+    # note: "“You can't be the only person wearing a mask in the middle of a field.”"
+    # seed: 4
+  sapling:
+    kind: three
+    scene: e07/sapling
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 16
+    # kicker: "Zcash · the workshop goes after the cost"
+    # date: "October 28, 2018 · May 31, 2022"
+    # headline: "Sapling: 80% less time, 98% less memory."
+    # sub: "Developers' rough estimate. Then, in 2022: no more trusted setup."
+  zechub-dash:
+    kind: page
+    capture: "https://zechub.wiki/dashboard"
+    url: "zechub.wiki/dashboard · Zcash metrics · shielded supply"
+    tag: "As we record · November 2026"   # [DATA] re-capture on recording day
+    start_y: 0
+    leap: ["Shielded", "Supply"]
+  ecc-walkout:
+    kind: three
+    scene: e07/ecc-walkout
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Zcash · 2026"
+    # date: "January 7–8, 2026"
+    # headline: "The entire Electric Coin Company team resigns."
+    # sub: "A dispute with its board. A new company follows."
+  orchard-bug:
+    kind: three
+    scene: e07/orchard-bug
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Zcash · 2026"
+    # date: "Late May – early June 2026"
+    # headline: "A critical counterfeiting bug, found and patched within days."
+    # sub: "No evidence of an exploit has been reported."
+  zec-1695:
+    kind: three
+    scene: e07/zec-1695
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: "Zcash price"   # [DATA] Kraken intraday high $1,695 on 2026-09-26; CoinGecko $747.12 on 2026-11-29
+    # then: { value: 1695, prefix: "$", suffix: "", decimals: 0, label: "September 26, 2026 · highest since launch week" }
+    # now: { value: 747, prefix: "$", suffix: "", decimals: 0, label: "November 29, 2026" }
+    # scale: linear
+    # note: "Not a forecast. A record of where it has been."
+  monero-013:
+    kind: page
+    capture: "https://www.getmonero.org/2018/10/11/monero-0.13.0-released.html"
+    url: "getmonero.org · Monero 0.13.0 “Beryllium Bullet” released"
+    tag: "The Monero Project · October 2018"
+    start_y: 0
+    hold: 14
+    leap: ["Bulletproofs", "0.13.0", "80%"]
+
+  # ---------------- The Second Bench
+  pp-paper:
+    kind: page
+    capture: "https://cif.unibas.ch/en/news/details/blockchain-privacy-and-regulatory-compliance-towards-a-practical-equilibrium/"
+    url: "cif.unibas.ch · Blockchain Privacy and Regulatory Compliance: Towards a Practical Equilibrium"
+    tag: "Buterin, Illum, Nadler, Schär, Soleimani · September 2023"
+    start_y: 0
+    hold: 12
+    leap: ["Privacy", "Compliance", "Equilibrium"]
+  pp-how:
+    kind: three
+    scene: e07/pp-how
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "How Privacy Pools works"
+    # text: "Prove your withdrawal comes from a set that excludes the stolen deposits, without revealing which deposit is yours."
+    # hot: ["excludes", "without", "revealing"]
+    # mark: false
+  pp-launch:
+    kind: three
+    scene: e07/pp-launch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "Privacy Pools · operated by 0xbow"
+    # date: "March 31, 2025"
+    # headline: "Live on Ethereum."
+    # sub: "Vitalik Buterin makes one of the first deposits."
+  fbi-harmony:
+    kind: page
+    capture: "https://www.fbi.gov/news/press-releases/fbi-confirms-lazarus-group-cyber-actors-responsible-for-harmonys-horizon-bridge-currency-theft"
+    url: "fbi.gov · FBI Confirms Lazarus Group Cyber Actors Responsible for Harmony's Horizon Bridge Currency Theft"
+    tag: "FBI · January 23, 2023 · Railgun disputes the claim"
+    start_y: 0
+    hold: 12
+    leap: ["Lazarus", "Harmony", "RAILGUN"]
+  zklend:
+    kind: three
+    scene: e07/zklend
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "By press accounts"
+    # date: "February 2025"
+    # headline: "The zkLend thief fails Railgun's check."
+    # sub: "$9.5 million hack. The funds could only go back where they came from."
+  three-tools:
+    kind: three
+    scene: e07/three-tools
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "As we record · DefiLlama"   # [DATA]
+    # text: "No screening: $562 million. With screening: $98 million and $9 million."
+    # hot: ["$562", "$98", "$9"]
+    # mark: false
+  hope-callback:
+    kind: three
+    scene: e07/hope-callback
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "Read back · autumn 2023"
+    # text: "we might be able to not get sanctioned."
+    # hot: ["not", "sanctioned."]
+    # who: "Ameen Soleimani"
+    # when: "Hashing It Out #153"
+    # mark: true
+
+  # ---------------- The Back Room: Mimblewimble
+  mw-txt:
+    kind: code
+    hold: 14
+    download: "https://scalingbitcoin.org/papers/mimblewimble.txt"
+    lines: [1, 22]
+    notes: { 2: "① the name is a spell", 3: "② the author: Voldemort's name in the French editions", 4: "③ July 2016" }
+    url: "scalingbitcoin.org/papers/mimblewimble.txt"
+    tag: "“Tom Elvis Jedusor” · July 19, 2016"
+  mw-txt-2:
+    kind: page
+    capture: "https://scalingbitcoin.org/papers/mimblewimble.txt"
+    url: "scalingbitcoin.org/papers/mimblewimble.txt"
+    tag: "“Tom Elvis Jedusor” · July 19, 2016"
+    start_y: 260
+    scroll: 640
+    hold: 13
+  taproot-2021:
+    kind: three
+    scene: e07/taproot-2021
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Schnorr signatures on Bitcoin"
+    # then: { value: 12, suffix: " months", decimals: 0, label: "Poelstra's hope, December 2017" }
+    # now: { value: 47, suffix: " months", decimals: 0, label: "Taproot, November 14, 2021" }
+    # scale: linear
+    # note: "“Everything's slow on Bitcoin.”"
+  beam-first:
+    kind: three
+    scene: e07/beam-first
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The first Mimblewimble coins"
+    # date: "January 3, 2019 · January 15, 2019"
+    # headline: "Beam went live twelve days before Grin."
+    # sub: ""
+  grin-now:
+    kind: three
+    scene: e07/grin-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 12
+    # kicker: "One grin · as we record"   # [DATA] CoinGecko 2026-11-29: $0.0136
+    # value: 0.014
+    # prefix: "$"
+    # suffix: ""
+    # decimals: 3
+    # label: "about a cent and a half"
+    # note: "Founder left June 2019 · still maintained by volunteers"
+    # seed: 5
+  mweb:
+    kind: three
+    scene: e07/mweb
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 14
+    # kicker: "Litecoin · Mimblewimble Extension Blocks"
+    # date: "May 19, 2022 · block 2,257,920"
+    # headline: "An optional Mimblewimble layer. Then the delistings."
+    # sub: "Upbit and Bithumb, among others, dropped Litecoin within three weeks."
+  ltc-postmortem:
+    kind: three
+    scene: e07/ltc-postmortem
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "According to the developers' postmortem · April 28, 2026"
+    # date: "March 2026"
+    # headline: "A bug let an attacker fake a withdrawal of about 85,000 litecoin."
+    # sub: "The developers say the coins were frozen before they could be spent."
+
+  # ---------------- The Floor Plan Tonight
+  walk-back:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/19/The_Coal_Minig_Museum_of_Slovenia%2C_opening_and_closing_of_wooden_doors.webm"
+    start: 2
+    hold: 4
+    url: "Opening and closing of wooden doors, Coal Mining Museum of Slovenia · Sounds of Changes · Wikimedia Commons"
+    tag: "CC BY 3.0"
+  floor-plan:
+    kind: three
+    scene: e07/floor-plan
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 18
+    # kicker: "The floor plan · November 29, 2026"
+    # date: "Five doors"
+    # headline: "Counter: closing / open. List: reopened. Court: in session. Lab: ajar. Workshop: lit."
+    # sub: "Monero and Zcash at the counter · two convictions, two pleas, one retrial date in court"
+  who-was-right:
+    kind: three
+    scene: e07/who-was-right
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Read back"
+    # text: "Privacy needs a crowd. The crowd took eight years to arrive."
+    # hot: ["crowd.", "eight", "years"]
+    # mark: false
+  callback:
+    kind: three
+    scene: e07/callback
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 14
+    # kicker: "And our host · November 2025"
+    # text: "I think people are still gonna find out."
+    # hot: ["still"]
+    # who: "TBP host"
+    # when: "The ones found so far wrote the tools: by name, in open court."
+    # mark: true
+  sources:
+    kind: three
+    scene: e07/sources
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Then / Now"
+    # date: "In the description"
+    # headline: "Each date, docket entry and figure, with its source."
+    # sub: "Not legal or investment advice."
+  next-time:
+    kind: three
+    scene: e07/next-time
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "Next"
+    # date: "Episode 8"
+    # headline: "MEV: The Invisible Tax"
+    # sub: ""

@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>v-climb</title>
+<!-- A shelf in the bindery: one thin stitched booklet per release drops into the row while the shelf label counts. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, std, face, box, faced, wall, motes,
+  clamp, ease, easeOut, rnd, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "The version string in 2019", date: "January → November", from: "1.0.3.38", stem: "1.0.3.", a: 38, b: 138,
+  sub: "A year of small numbers." };   // headline: "1.0.3.38 → 1.0.3.138"
+
+const { scene, camera, composer } = stage({ up: 140 });
+lights(scene, { key: [-6, 10, 14], keyI: 2.5, amb: 0.85 });
+wall(scene, -1.6, "#131210");
+const [wc] = surface(1024, 256, "#2a2118", { seed: 4, streaks: 300, n: 3000 });
+const wood = std("#ffffff", { map: tx(wc) });
+box(scene, 26, 0.3, 3.1, wood, 0, -1.2, 0);                        // the shelf
+for (const x of [-9.4, 9.4]) box(scene, 0.25, 1.9, 2.6, std("#1b1a18", { metalness: 0.5, roughness: 0.5 }), x, -2.2, -0.2);
+
+// 101 booklets, .38 to .138
+const N = S.b - S.a + 1, PITCH = 0.14, X0 = -(N - 1) * PITCH / 2;
+const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.118, 1, 1.9), std("#ffffff", { roughness: 0.9 }), N);
+inst.castShadow = true; inst.receiveShadow = true; scene.add(inst);
+const tones = ["#e7e0d0", "#d6cebb", "#c6bda8", "#b3aa95", "#8f8a7e", "#ddd5c2"], col = new THREE.Color();
+for (let i = 0; i < N; i++) inst.setColorAt(i, col.set(i === 0 ? P.teal : i === N - 1 ? P.orange : tones[Math.floor(rnd(i, 3) * tones.length)]));
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
+const T0 = 0.3, STEP = 0.02;
+
+// shelf label strip: the headline, counting
+const TW = 2920, TH = 300, [base, bg] = surface(TW, TH, "#141412", { seed: 7, n: 2500 });
+bg.strokeStyle = P.teal; bg.lineWidth = 3; bg.strokeRect(14, 14, TW - 28, TH - 28);
+bg.font = "600 54px InterTight"; bg.fillStyle = "#b9b3a5"; bg.textAlign = "center"; bg.fillText(S.sub, TW / 2, 262);
+const [c, g] = cv(TW, TH), T = tx(c);
+let px = 184; const full = `${S.from} → ${S.stem}${S.b}`;
+for (; px > 60; px -= 2) { g.font = `${px}px TBPTwelve`; if (g.measureText(full).width <= 2600) break; }
+g.font = `${px}px TBPTwelve`;
+const wA = g.measureText(S.from).width, wArrow = g.measureText(" → ").width, x0 = (TW - g.measureText(full).width) / 2;
+faced(scene, 14.6, 1.5, 0.1, std("#0c0c0b"), face(T, { emissiveIntensity: 0.32 }), 0, -2.12, 1.6);
+let last = -1;
+function label(n) {
+  if (n === last) return; last = n;
+  g.drawImage(base, 0, 0); g.font = `${px}px TBPTwelve`; g.textAlign = "left";
+  g.fillStyle = "#f2ecdc"; g.fillText(S.from, x0, 172);
+  if (n > 0) {
+    g.fillStyle = P.teal; g.fillText(" → ", x0 + wA, 172);
+    g.fillStyle = P.orange; g.fillText(S.stem + (S.a + n - 1), x0 + wA + wArrow, 172);
+  }
+  T.needsUpdate = true;
+}
+
+// kicker and date on a small plate on the wall
+{
+  const [kc, kg] = surface(1960, 128, "#161513", { seed: 11, n: 1500 });
+  kg.font = "500 54px JetBrainsMono"; kg.fillStyle = P.orange; kg.fillText(S.kicker, 40, 84);
+  const w = kg.measureText(S.kicker + "  ").width;
+  kg.fillStyle = P.teal; kg.fillText("·  " + S.date, 40 + w, 84);
+  faced(scene, 9.8, 0.64, 0.08, std("#0c0c0b"), face(tx(kc), { emissiveIntensity: 0.3 }), -2.2, 2.75, -1.5);
+}
+const sweep = new THREE.PointLight("#ffd9a0", 50, 0, 2); scene.add(sweep);
+const dustAt = motes(scene, 150);
+
+function renderAt(t) {
+  let n = 0;
+  for (let i = 0; i < N; i++) {
+    const p = easeOut((t - T0 - i * STEP) / 0.32), h = 2.25 + 0.55 * rnd(i, 1);
+    if (t >= T0 + i * STEP) n = i + 1;
+    const settle = i === N - 1 ? 0.05 * Math.exp(-2 * Math.max(0, t - 2.6)) * Math.sin(t * 9) : 0;
+    E.set(0, 0, (rnd(i, 2) - 0.5) * 0.05 + settle); Q.setFromEuler(E);
+    pos.set(X0 + i * PITCH, -1.05 + h / 2 + (1 - p) * 8, 0.35 + (rnd(i, 5) - 0.5) * 0.12); scl.set(1, h, 1);
+    inst.setMatrixAt(i, M.compose(pos, Q, scl));
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  label(n);
+  sweep.position.set(-9 + t * 2.1, 1.2, 3.2);
+  dustAt(t);
+  const x = -1.4 + 0.33 * t;
+  camera.position.set(x, 0.9 + 0.03 * t, 20);
+  camera.lookAt(x * 0.55, 0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

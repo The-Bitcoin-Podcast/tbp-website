@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ltc-postmortem</title>
+<!-- Frost races across a night window from the lower left and stops short; the report crystallises in the ice as it passes. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { stageA, cv, wrap, fsQuad, cityPair, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer } = stageA({ bloom: [0.3, 0.5, 0.82] });
+let U = null;
+
+const FRAG = `
+uniform sampler2D bg, txt; uniform float t;
+float ridged(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { float n = 1.0 - abs(2.0 * noise(p) - 1.0); s += a * n * n; p = p * 2.1 + vec2(3.1, 7.7); a *= 0.5; } return s; }
+void main(){
+  vec2 p = vec2(vUv.x * 1920.0, (1.0 - vUv.y) * 1080.0);
+  float edge = min(min(p.x, 1920.0 - p.x), min(p.y, 1080.0 - p.y));
+  float G = dot(p - vec2(0.0, 900.0), vec2(0.922, -0.387)) + (fbm(p * 0.004) - 0.5) * 300.0 + (noise(p * 0.03) - 0.5) * 50.0;
+  float s = clamp((t - 0.15) / 2.1, 0.0, 1.0); s = 1.0 - pow(1.0 - s, 2.4);
+  float T = -260.0 + 1790.0 * s + 13.0 * max(t - 2.25, 0.0);
+  float f = smoothstep(0.0, 150.0, T - G);
+  f = max(f, 0.9 * smoothstep(110.0 + 7.0 * t, 0.0, edge + (fbm(p * 0.01) - 0.5) * 150.0) * smoothstep(0.0, 1.0, t));
+  vec2 w = p + 46.0 * vec2(fbm(p * 0.006), fbm(p * 0.006 + 9.0));
+  float c = ridged(vec2(w.x * 0.012 + w.y * 0.03, w.y * 0.005 - w.x * 0.002));
+  float c2 = ridged(w * 0.021 + 4.0);
+  float cr = clamp(0.95 * c + 0.3 * c2 * c2, 0.0, 1.0);
+  vec2 uv = vUv * 0.94 + 0.03 + vec2(t * 0.002, 0.0);
+  vec3 clear = texture2D(bg, uv).rgb * 0.85;
+  vec3 ice = mix(clear * 0.42 + vec3(0.02, 0.02, 0.035), vec3(0.6, 0.63, 0.82), 0.05 + 0.42 * cr * cr * cr);
+  vec3 col = mix(clear, ice, f);
+  float rim = smoothstep(0.0, 30.0, T - G) * smoothstep(170.0, 30.0, T - G);
+  col += rim * (0.25 + cr) * vec3(0.2, 0.19, 0.36);
+  vec2 cell = floor(p / 3.0); float hh = hash(cell);
+  col += step(0.9972, hh) * f * (0.5 + 0.5 * sin(t * 3.5 + hh * 900.0)) * 0.75;
+  vec4 tx = texture2D(txt, vUv);
+  float rv = smoothstep(30.0, 190.0, T - G), gr = noise(p * 0.3);
+  float a = tx.a * smoothstep(gr * 0.8, gr * 0.8 + 0.2, rv * 1.25);
+  col = mix(col, tx.rgb, a);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function build() {
+  const [bg] = cityPair(14, 30, 80);
+  const txt = cv(1920, 1080, (g) => {
+    g.shadowColor = "rgba(4,4,10,.95)"; g.shadowBlur = 26;
+    for (let pass = 0; pass < 2; pass++) {
+      g.fillStyle = UVC; g.font = "500 26px JetBrainsMono"; g.letterSpacing = "1.5px";
+      g.fillText("ACCORDING TO THE DEVELOPERS’ POSTMORTEM · APRIL 28, 2026", 150, 128);
+      g.letterSpacing = "0px"; g.fillStyle = OR; g.font = "50px TBPTwelve"; g.fillText("March 2026", 150, 220);
+      const h = wrap(g, "A bug let an attacker fake a withdrawal of about 85,000 litecoin.", { x: 150, y: 326, maxW: 1160, size: 72, lh: 1.16 });
+      wrap(g, "The developers say the coins were frozen before they could be spent.", { x: 150, y: h.bottom + 86, maxW: 830, size: 40, lh: 1.25, font: "InterTight", weight: "600", color: "#dcd9ef" });
+    }
+  });
+  U = { bg: { value: bg }, txt: { value: txt }, t: { value: 0 } };
+  fsQuad(scene, FRAG, U);
+}
+function renderAt(t) {
+  if (!U) build();
+  U.t.value = t;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

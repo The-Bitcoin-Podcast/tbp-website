@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mica</title>
+<!-- From the typist's chair: the banks of round keys in front, the sheet beyond. Each letter of the headline
+     drops its own key; M, I, C and A stay lit. The camera slides along the keys. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, sheet, place, flow, type, label, fit, edges, aim, canvas, tex } from "./_B-kit.js";
+
+const spec = { kicker: "European Union · Regulation (EU) 2023/1114", date: "In force for stablecoin issuers since June 30, 2024",
+  headline: "MiCA: the Markets in Crypto-Assets Regulation", sub: "A year ahead of the United States" };
+await fonts();
+const { scene, camera, composer } = room({ key: [-3, 10, 15], target: [0, -0.4, 5], keyI: 2.4, keyAngle: 0.8, glow: [0.5, 0.02], warm: [0.95, 0.9], rim: [8, 6, -2], rimI: 1.6 });
+const drift = motes(scene, 140, [26, 10, 8], [0, 1.5, 4]);
+
+const X0 = 210, Y0 = 62, SW = 1500, SH = 426;
+const sh = sheet(SW, SH, { s: 1.4 });
+place(sh.mesh, X0, Y0, SW, SH); scene.add(sh.mesh);
+const g = sh.g, HF = "%px TBPTwelve";
+const S = fit(g, "Crypto-Assets Regulation", HF, 104, 1290);
+const head = flow(g, spec.headline, { font: HF, size: S, x: 104, y: 174, maxW: 1320, lh: 1.1, breaks: [4, 2], hot: ["MiCA:"] });
+const sub = flow(g, spec.sub, { font: "600 %px InterTight", size: 38, x: 106, y: head.bottom + 110, maxW: 1300 });
+const T0 = 0.4, T1 = 2.3, chars = spec.headline.replace(/\s+/g, " ").split("");
+
+// the keys
+const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], RK = 0.31, P = 0.92, TILT = 0.9;
+const keys = {}, nrm = new THREE.Vector3(0, Math.cos(TILT), Math.sin(TILT));
+const face = (ch, hot) => { const c = canvas(128, 128), q = c.getContext("2d");
+  q.fillStyle = hot ? K.orange : "#151615"; q.beginPath(); q.arc(64, 64, 63, 0, 7); q.fill();
+  q.strokeStyle = hot ? "#0f0f0f" : "rgba(245,243,238,0.55)"; q.lineWidth = 5; q.beginPath(); q.arc(64, 64, 55, 0, 7); q.stroke();
+  q.font = "70px TBPTwelve"; q.textAlign = "center"; q.textBaseline = "alphabetic"; q.fillStyle = hot ? "#0f0f0f" : K.paper; q.fillText(ch, 64, 89);
+  return new THREE.MeshBasicMaterial({ map: tex(c) }); };
+const ringM = mat.steel("#9fa4a2"), stemM = mat.iron("#232524");
+rows.forEach((row, r) => {
+  const z = 5 + r * 1.2, sy = 536 + r * 72, y = (540 - sy) * U * (D0 - z) / D0, off = [0, 0.25, 0.75][r];
+  row.split("").forEach((ch, i) => {
+    const k = new THREE.Group(); k.position.set((i - 4.5 + off) * P, y, z); k.rotation.x = TILT;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(RK, RK * 0.9, 0.12, 30), stemM); cap.castShadow = true;
+    const top = new THREE.Mesh(new THREE.CircleGeometry(RK * 0.93, 30), face(ch, false)); top.rotation.x = -Math.PI / 2; top.position.y = 0.062;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(RK, 0.028, 8, 36), ringM); ring.rotation.x = Math.PI / 2; ring.position.y = 0.05;
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.2, 0.05), stemM); stem.position.y = -1.15;
+    k.add(cap, top, ring, stem); scene.add(k);
+    keys[ch] = { k, top, home: k.position.clone(), cold: top.material, hot: "MICA".includes(ch) ? face(ch, true) : null };
+  });
+});
+const bar = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 0.5), mat.iron("#2a2c2b")); bar.position.set(0, -1.52, 9.0); bar.rotation.x = TILT; edges(bar, K.green, 0.6); scene.add(bar);
+const deck = new THREE.Mesh(new THREE.BoxGeometry(40, 0.3, 12), mat.iron("#161817")); deck.position.set(0, -2.6, 6); deck.receiveShadow = true; scene.add(deck);
+const lip = new THREE.Mesh(new THREE.BoxGeometry(17, 0.16, 0.4), mat.iron("#222423")); lip.position.set(0, (540 - (Y0 + SH + 12)) * U, 0.3); edges(lip, K.green, 0.5); scene.add(lip);
+
+function renderAt(t) {
+  const n = Math.floor(seg(t, T0, T1) * head.n + 0.001), dt = (T1 - T0) / chars.length;
+  for (const ch in keys) { keys[ch].press = 0; }
+  chars.forEach((c, i) => { const q = keys[c.toUpperCase()]; if (!q) return; const tc = T0 + i * dt;
+    q.press = Math.max(q.press, t < tc ? easeIn(seg(t, tc - 0.05, tc)) : 1 - easeOut(seg(t, tc, tc + 0.16)));
+    if (q.hot && i < 4) q.lit = t >= tc; });
+  for (const ch in keys) { const q = keys[ch];
+    q.k.position.copy(q.home).addScaledVector(nrm, -0.2 * q.press);
+    q.top.material = q.hot && q.lit ? q.hot : q.cold;
+    if (q.hot) q.hot.color.setScalar(0.86 + 0.14 * Math.sin(t * 2.2 + q.home.x)); }
+  const ns = Math.floor(seg(t, 2.6, 3.2) * sub.n);
+  sh.paint((g) => {
+    label(g, spec.kicker, 104, 58, { size: 27, color: K.green });
+    g.fillStyle = "rgba(245,243,238,0.22)"; g.fillRect(104, 78, SW - 208, 2);
+    type(g, head, { n });
+    if (t > 2.35) { g.globalAlpha = ease(seg(t, 2.35, 2.7)); label(g, spec.date, 104, head.bottom + 58, { size: 27 }); g.globalAlpha = 1; }
+    type(g, sub, { n: ns, color: "#d8d5cc" });
+  }, t < 3.3 ? t : 9);
+  const e = t / 8.5;
+  aim(camera, [mix(-1.7, 1.7, ease(e)), 0.05 + 0.12 * Math.sin(t * 0.4), D0 * mix(1.02, 0.99, e)], [0, 0, 0], 0);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

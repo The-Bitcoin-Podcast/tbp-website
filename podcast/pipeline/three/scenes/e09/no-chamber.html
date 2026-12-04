@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>no-chamber</title>
+<!-- A drawing hung from a plan-hanger rail: the floor plan of a chamber that was never built (dashed, the chair a
+     void), and survey marks across the sheet that fill in one by one. The lettering is traced in outline first and
+     then inked. Camera cranes down the sheet from the rail, seen from one side. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, P, DISPLAY, fonts, stageE, sheet, crate, table, boom, motes, toks, wrap, grid, drawingFrame, lerp, seg, ease, easeOut, clamp, rnd } from "./_E-kit.js";
+
+const spec = { kicker: "The vote", text: "Bitcoin has no council chamber and no chair. A change is real only when the people running the software adopt it.", hot: ["no chair.", "adopt"] };
+await fonts();
+const { scene, camera, render } = stageE({ fov: 35, fog: [22, 60], wash: [0.35, 0.3, 0.07] });
+const wall = table(scene, 0, 200, 2.5, 0.09); wall.rotation.x = 0; wall.position.set(0, 0, -20);
+const dustP = motes(scene, 400, [50, 30, 30]);
+
+const SW = 20, SH = 8.6;
+function hanger(z, x, w, h, main) {
+  const grp = new THREE.Group(); grp.position.set(x, 6.4, z); scene.add(grp);
+  const rail = crate(w + 1, 0.42, 0.34, { fill: main ? "#dcd9d2" : "#3a4144", edge: main ? P.cyan : null }); grp.add(rail);
+  for (const k of [-0.36, 0.36]) {
+    const rod = crate(0.07, 5, 0.07, { fill: "#596266", edge: null }); rod.position.set(k * w, 2.7, 0); grp.add(rod);
+    const knob = crate(0.5, 0.28, 0.5, { fill: main ? P.orange : "#596266", edge: null, lit: !main }); knob.position.set(k * w, 0.34, 0); grp.add(knob);
+  }
+  const S = sheet(w, h, Math.round(w * 100)); S.mesh.position.set(0, -0.2 - h / 2, 0); grp.add(S.mesh);
+  return { grp, S };
+}
+const backs = [[-4.5, 5, 17, 9.5], [-9, -7, 19, 8], [-13.5, 9, 16, 10]].map(([z, x, w, h], i) => {
+  const hgr = hanger(z, x, w, h, false), g = hgr.S.g, cw = hgr.S.cw, ch = hgr.S.ch;
+  g.fillStyle = "#0d1315"; g.fillRect(0, 0, cw, ch); grid(g, cw, ch, 50, 0.05); drawingFrame(g, cw, ch, 30, P.cyan, 0.3);
+  g.strokeStyle = P.cyan; g.lineWidth = 3; g.globalAlpha = 0.22;
+  for (let k = 0; k < 7; k++) g.strokeRect(120 + rnd(k, i) * (cw - 600), 120 + rnd(k, i + 5) * (ch - 500), 160 + rnd(k, i + 9) * 380, 120 + rnd(k, i + 2) * 260);
+  hgr.S.touch(); return hgr;
+});
+const main = hanger(0, 0, SW, SH, true);
+
+// ---- the drawing
+const S = main.S, g = S.g, cw = S.cw, ch = S.ch;
+const base = document.createElement("canvas"); base.width = cw; base.height = ch;
+{
+  const b = base.getContext("2d");
+  b.fillStyle = P.sheet; b.fillRect(0, 0, cw, ch); grid(b, cw, ch, 50, 0.06); drawingFrame(b, cw, ch, 30);
+  b.font = `76px ${DISPLAY}`; b.fillStyle = P.cyan; b.textBaseline = "alphabetic"; b.fillText(spec.kicker, 84, 138);
+  b.fillRect(84, 160, 110, 6);
+}
+const ws = toks(spec.text, spec.hot);
+let fs = 92, lines;
+for (;;) { lines = wrap(g, ws, 1190, `800 ${fs}px InterTight`); if (lines.length <= 5 || fs < 70) break; fs -= 2; }
+const marks = [];
+for (let i = 0; i < 150; i++) { const x = 100 + Math.round(rnd(i, 1) * 36) * 50, y = 100 + Math.round(rnd(i, 2) * 14) * 50;
+  if (x > 1290 && y < 720) continue; marks.push({ x, y, t: 2.0 + rnd(i, 3) * 6.2 }); }
+
+function drawPlan(t) {
+  const A = (a, b) => seg(t, a, b);
+  g.save(); g.strokeStyle = P.cyan; g.lineCap = "butt";
+  // walls: drawn round, dashed because never built
+  const x0 = 1350, y0 = 130, w = 540, h = 560, per = 2 * (w + h), p = ease(A(0.3, 1.8));
+  g.lineWidth = 6; g.setLineDash([26, 14]); g.globalAlpha = 0.95;
+  g.beginPath();
+  const pts = [[x0 + w * 0.62, y0 + h], [x0 + w, y0 + h], [x0 + w, y0], [x0, y0], [x0, y0 + h], [x0 + w * 0.38, y0 + h]];
+  let left = per * p * 0.92; g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length && left > 0; i++) { const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], d = Math.hypot(dx, dy), f = Math.min(1, left / d);
+    g.lineTo(pts[i - 1][0] + dx * f, pts[i - 1][1] + dy * f); left -= d; }
+  g.stroke();
+  // rows of benches that are not there
+  g.lineWidth = 3; g.setLineDash([10, 12]);
+  for (let r = 0; r < 3; r++) { g.globalAlpha = 0.6 * A(1.0 + r * 0.2, 1.5 + r * 0.2); g.beginPath(); g.arc(x0 + w / 2, y0 + 190, 120 + r * 62, Math.PI * 0.12, Math.PI * 0.88); g.stroke(); }
+  // the dais and the chair: a void
+  const a = A(1.5, 2.1); g.globalAlpha = a; g.setLineDash([14, 10]); g.lineWidth = 4; g.strokeStyle = P.orange;
+  g.strokeRect(x0 + w / 2 - 70, y0 + 46, 140, 110);
+  g.setLineDash([]); g.lineWidth = 3; g.globalAlpha = a * 0.9;
+  g.beginPath(); g.moveTo(x0 + w / 2 - 70, y0 + 46); g.lineTo(x0 + w / 2 + 70, y0 + 156); g.moveTo(x0 + w / 2 + 70, y0 + 46); g.lineTo(x0 + w / 2 - 70, y0 + 156); g.stroke();
+  // dimension line under the room
+  g.strokeStyle = P.cyan; g.globalAlpha = 0.6 * A(1.2, 1.8); g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x0, y0 + h + 44); g.lineTo(x0 + w, y0 + h + 44); g.moveTo(x0, y0 + h + 30); g.lineTo(x0, y0 + h + 58); g.moveTo(x0 + w, y0 + h + 30); g.lineTo(x0 + w, y0 + h + 58); g.stroke();
+  g.restore();
+}
+
+function draw(t) {
+  g.setLineDash([]); g.globalAlpha = 1; g.drawImage(base, 0, 0);
+  // survey marks that fill in as the change is taken up
+  for (const m of marks) {
+    const a = seg(t, m.t, m.t + 0.5);
+    g.globalAlpha = 0.35 + 0.65 * a; g.strokeStyle = a > 0 ? P.orange : P.cyan; g.lineWidth = 2;
+    g.beginPath(); g.arc(m.x, m.y, 7 + 5 * Math.sin(Math.PI * a), 0, 7); g.stroke();
+    if (a > 0) { g.globalAlpha = a * 0.9; g.fillStyle = P.orange; g.beginPath(); g.arc(m.x, m.y, 5, 0, 7); g.fill(); }
+  }
+  drawPlan(t);
+  g.font = `800 ${fs}px InterTight`; g.textBaseline = "alphabetic"; g.lineJoin = "round";
+  const pitch = fs * 1.19, top = 262;
+  lines.forEach((ln, li) => ln.words.forEach((w) => {
+    const sa = seg(t, 0.3 + w.i * 0.045, 0.55 + w.i * 0.045), fa = ease(seg(t, 0.95 + w.i * 0.06, 1.25 + w.i * 0.06));
+    const x = 84 + w.x, y = top + li * pitch;
+    g.fillStyle = P.sheet; g.globalAlpha = sa * 0.92; g.fillRect(x - 6, y - fs * 0.8, w.w + 12, fs * 1.02);   // clear the marks behind the lettering
+    if (sa > 0 && fa < 1) { g.globalAlpha = sa * (1 - fa); g.strokeStyle = P.cyan; g.lineWidth = 2.5; g.strokeText(w.t, x, y); }
+    if (fa > 0) { g.globalAlpha = fa; g.fillStyle = w.hot ? P.orange : P.paper; g.fillText(w.t, x, y); }
+  }));
+  g.globalAlpha = 1; S.touch();
+}
+
+function renderAt(t) {
+  draw(t);
+  main.grp.rotation.x = 0.014 * Math.sin(t * 0.8);
+  backs.forEach((b, i) => { b.grp.rotation.x = 0.03 * Math.sin(t * 0.6 + i * 2.1); });
+  const e = ease(seg(t, 0, 2.0)), late = Math.max(0, t - 2.0);
+  boom(camera, { x: -0.3, y: lerp(6.6, 1.25, e) - 0.035 * late, z: 0 }, lerp(19, 21.2, e) - 0.06 * late, 0.02, -0.24 + 0.006 * t);
+  dustP.position.set(0.15 * t, -0.1 * t, 0);
+  render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>method</title>
+<!-- Three service tags drop from a hook bar on the pegboard, each tied to a part; one question per tag. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, DIST, stage, workLamp, pegWall, plate, font, fit, drawLines, grain, rr, mats, gearGeo, hexGeo, springGeo, rod, shadowAll } from "./_E-kit.js";
+
+const spec = { kicker: "The method", hot: ["describe", "broke?", "today?"],
+  parts: ["How did its builder describe it?", "What broke?", "What is bolted in there today?"] };
+
+const { scene, camera, composer } = stage({ bloom: [0.25, 0.6, 0.85] });
+const lamp = workLamp(scene, { pos: [-5, 9, 13], target: [0, 1, 0], intensity: 3.3, angle: 0.72 });
+const M = mats();
+let built = false; const tags = [];
+
+function build() {
+  pegWall(scene, { z: -0.7 });
+  // the hook bar, with the kicker stamped into it
+  const BAR_Y = 4.25;
+  const bar = plate(17.6, 0.62, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#4a4843"); gr.addColorStop(0.5, "#2b2a27"); gr.addColorStop(1, "#191816");
+    g.fillStyle = gr; g.fillRect(0, 0, w, h); grain(g, w, h, 500, 7, "255,255,255", 0.05);
+    font(g, 28, "JetBrainsMono", "600"); g.letterSpacing = "3px"; g.fillStyle = P.orange; g.textBaseline = "middle";
+    g.fillText(spec.kicker.toUpperCase(), 36, h / 2 + 2);
+    g.fillStyle = "#0b0a09"; for (const x of [14, w - 14]) { g.beginPath(); g.arc(x, h / 2, 6, 0, 6.3); g.fill(); }
+  }, { glow: 0.5, metal: 0.3, rough: 0.6 });
+  bar.position.set(0, BAR_Y, -0.25); bar.castShadow = true; scene.add(bar);
+  const barBack = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.62, 0.12), M.iron); barBack.position.set(0, BAR_Y, -0.32); barBack.castShadow = true; scene.add(barBack);
+
+  const TW = 5.1, TH = 4.9, xs = [-5.55, 0, 5.55];
+  const partMakers = [
+    () => new THREE.Mesh(gearGeo(0.78, 14, 0.16, 0.22), M.brass),
+    () => { const s = new THREE.Mesh(springGeo(0.3, 1.5, 8, 0.045), M.steel); s.position.y = 0.75; return s; },
+    () => { const g = new THREE.Group(); const head = new THREE.Mesh(hexGeo(0.42, 0.3, 0), M.steel); head.rotation.x = Math.PI / 2; head.position.y = 0.6;
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.4, 16), M.steel); sh.position.y = -0.2;
+      for (let i = 0; i < 9; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.028, 5, 16), M.iron); r.rotation.x = Math.PI / 2; r.position.y = -0.82 + i * 0.1; g.add(r); }
+      g.add(head, sh); return g; },
+  ];
+  xs.forEach((x, i) => {
+    const pivot = new THREE.Group(); pivot.position.set(x, BAR_Y - 0.1, 0.15); scene.add(pivot);
+    // hook on the bar
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20, Math.PI * 1.4), M.steel); hook.position.set(x, BAR_Y - 0.12, 0.1); hook.rotation.z = Math.PI * 0.8; hook.castShadow = true; scene.add(hook);
+    // strings from the hook to the eyelet
+    pivot.add(rod(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(-0.07, -0.95, 0), 0.014, M.string));
+    pivot.add(rod(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0.07, -0.95, 0), 0.014, M.string));
+    const tag = plate(TW, TH, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.beginPath(); g.moveTo(70, 0); g.lineTo(w - 70, 0); g.lineTo(w, 70); g.lineTo(w, h - 14); g.quadraticCurveTo(w, h, w - 14, h);
+      g.lineTo(14, h); g.quadraticCurveTo(0, h, 0, h - 14); g.lineTo(0, 70); g.closePath();
+      g.save(); g.clip();
+      g.fillStyle = "#191816"; g.fillRect(0, 0, w, h); grain(g, w, h, 1400, 11 + i, "255,235,200", 0.06);
+      // eyelet
+      g.fillStyle = P.brass; g.beginPath(); g.arc(w / 2, 44, 21, 0, 6.3); g.fill();
+      g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(w / 2, 44, 10, 0, 6.3); g.fill(); g.globalCompositeOperation = "source-over";
+      // printed frame
+      g.strokeStyle = "rgba(242,200,75,.75)"; g.lineWidth = 2.5; g.strokeRect(22, 92, w - 44, h - 114);
+      g.strokeStyle = "rgba(242,200,75,.3)"; g.lineWidth = 1.5; g.strokeRect(30, 100, w - 60, h - 130);
+      const f = fit(g, spec.parts[i], w - 100, 4, 78, 54, "TBPTwelve", spec.hot);
+      const lh = f.size * 1.08, th = (f.lines.length - 1) * lh;
+      drawLines(g, f.lines, 52, 100 + (h - 130) / 2 - th / 2 + f.size * 0.36, lh);
+      g.restore();
+    }, { alpha: true, glow: 0.42 });
+    tag.position.set(0, -0.8 - TH / 2 + 0.44, 0); tag.castShadow = true; pivot.add(tag);
+    // the part this tag is tied to, hanging below on its own string
+    const pp = new THREE.Group(); pp.position.set(0, -0.8 - TH + 0.5, 0); pivot.add(pp);
+    pp.add(rod(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.95, 0), 0.012, M.string));
+    const part = partMakers[i](); const holder = new THREE.Group(); holder.position.y = -1.75; holder.add(part); pp.add(holder);
+    shadowAll(pp);
+    tags.push({ pivot, tag, pp, holder, t0: 0.25 + i * 0.5 });
+  });
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  for (const [i, o] of tags.entries()) {
+    const tau = t - o.t0, drop = easeOut(tau / 0.55);
+    o.pivot.position.y = 4.15 + (1 - drop) * 9.5;
+    const sw = tau > 0 ? 0.42 * Math.exp(-1.5 * tau) * Math.cos(5.2 * tau + 0.6) * (i % 2 ? -1 : 1) : 0;
+    o.pivot.rotation.z = sw + 0.014 * Math.sin(t * 0.8 + i * 2.1);
+    o.pivot.rotation.y = (tau > 0 ? 0.5 * Math.exp(-1.3 * tau) * Math.cos(3.6 * tau) : 0) + 0.05 * Math.sin(t * 0.55 + i * 1.7);
+    o.pp.rotation.z = (tau > 0 ? -0.5 * Math.exp(-0.8 * tau) * Math.cos(4.1 * tau) : 0) + 0.06 * Math.sin(t * 1.25 + i * 2.6);
+    o.holder.rotation.y = t * (0.5 + i * 0.13) + i;
+  }
+  const k = t / 8.5;
+  camera.position.set(-1.5 + 3.0 * ease(k), 0.25 + 0.15 * Math.sin(t * 0.4), DIST + 0.6 - 0.9 * k);
+  camera.lookAt(-0.35 + 0.7 * ease(k), 0.12, 0);
+  lamp.spot.target.position.set(-2 + 4 * k, 1 + 0.3 * Math.sin(t * 0.5), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

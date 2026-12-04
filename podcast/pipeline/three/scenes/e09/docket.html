@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>docket</title>
+<!-- Ep 9 · A · the title block of the application drawing is ruled and lettered by a pencil; camera pushes in and squares up. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { HEX, COL, loadFonts, drafting, cam, Ink, text, pencil } from "./_A-kit.js";
+
+const spec = params({ kicker: "Notice of hearing", date: "Site: Bitcoin · Applicant: Paul Sztorc",
+  headline: "Application 300: Drivechain", sub: "First submitted November 24, 2015" });
+await loadFonts();
+const { scene, camera, composer } = drafting({ sheet: [30, 20], at: [0, -1.5], glow: [0, 3] });
+
+// title block geometry
+const L = -7.9, R = 7.9, T = 4.75, y1 = 3.95, y2 = 0.85, y3 = -0.25, B = -1.35, mid = -1.6;
+const ink = new Ink(scene);
+ink.rect(L, B, R - L, T - B, { t0: 0.05, dur: 1.0, w: 0.06 });
+ink.rect(L - 0.16, B - 0.16, R - L + 0.32, T - B + 0.32, { t0: 0.25, dur: 1.1, w: 0.02, alpha: 0.6 });
+ink.line(L, y1, R, y1, { t0: 0.45, dur: 0.45 });
+ink.line(L, y2, R, y2, { t0: 0.6, dur: 0.45 });
+ink.line(L, y3, R, y3, { t0: 0.75, dur: 0.45 });
+ink.line(mid, y2, mid, y3, { t0: 1.0, dur: 0.25 });
+// lettering guide lines in the big cell
+for (const gy of [3.55, 2.62, 2.12, 1.2]) ink.line(L + 0.4, gy, R - 0.4, gy, { t0: 0.5 + rnd(gy, 1) * 0.2, dur: 0.5, w: 0.012, alpha: 0.35, dash: 0.16 });
+// the drawing the block belongs to keeps being set out below: an empty lot, plot by plot
+for (let i = 0; i < 7; i++) {
+  const x = -13 + i * 3.9, t0 = 2.2 + i * 0.85;
+  ink.rect(x, -8.6, 3.5, 5.2, { t0, dur: 1.6, w: 0.03, alpha: 0.75, dash: 0.3, march: 0.12 });
+  ink.cross(x + 1.75, -6, 0.3, { t0: t0 + 1.2, dur: 0.3, w: 0.02, alpha: 0.7 });
+}
+ink.line(-14, -2.9, 14, -2.9, { t0: 1.6, dur: 6.5, w: 0.03, alpha: 0.7 });
+ink.line(-14, -2.6, 14, -2.6, { t0: 2.0, dur: 6.5, w: 0.015, alpha: 0.5 });
+for (let i = 0; i < 9; i++) ink.line(L + 1 + i * 1.9, 5.4, L + 1 + i * 1.9, 9, { t0: 3 + i * 0.6, dur: 1.2, w: 0.015, alpha: 0.4, dash: 0.2 });
+ink.build();
+
+const [l1, l2] = (() => { const i = spec.headline.indexOf(":"); return i > 0 ? [spec.headline.slice(0, i + 1), spec.headline.slice(i + 1).trim()] : [spec.headline, ""]; })();
+const kick = text(scene, { t: spec.kicker, font: "JetBrainsMono", weight: 500, size: 0.34, track: 0.08, color: HEX.cy, x: L + 0.45, y: T - 0.2, upper: true });
+const h1 = text(scene, { t: l1, size: 1.3, x: L + 0.45, y: 3.72 });
+const h2 = text(scene, { t: l2, size: 1.3, x: L + 0.45, y: 2.3, color: HEX.or });
+const [dA, dB] = spec.date.split(" · ");
+const c1 = text(scene, { t: dA, size: 0.5, x: L + 0.45, y: y2 - 0.26 });
+const c2 = text(scene, { t: dB || "", size: 0.5, x: mid + 0.4, y: y2 - 0.26 });
+const sub = text(scene, { t: spec.sub, size: 0.5, x: L + 0.45, y: y3 - 0.26, color: HEX.cy });
+const pen = pencil(scene);
+
+const wipe = (o, x) => o.u.uLin.value.set(1, 0, x);
+function renderAt(t) {
+  // camera: push in and square up, never quite stopping
+  const k = easeOut(t / 3.2);
+  cam(camera, { tx: 0.3 - 0.3 * k + 0.02 * t, ty: 0.82 - 0.15 * k, d: 25.5 - 5.0 * k - 0.11 * t, pitch: 20 - 12 * k - 0.25 * t, yaw: 13 - 10 * k - 0.3 * t });
+  ink.set(t);
+  kick.u.uAlpha.value = ease((t - 0.7) / 0.4);
+  // pencil letters line 1, then line 2
+  const a = clamp((t - 0.55) / 0.8), b = clamp((t - 1.45) / 0.7);
+  const x1 = h1.left - 0.1 + (h1.w + 0.3) * a, x2 = h2.left - 0.1 + (h2.w + 0.3) * b;
+  wipe(h1, x1); wipe(h2, x2);
+  wipe(c1, L + (mid - L + 0.2) * clamp((t - 1.7) / 0.35) * 1.0);
+  wipe(c2, mid + (R - mid + 0.2) * clamp((t - 1.95) / 0.4));
+  wipe(sub, L + (R - L) * clamp((t - 2.0) / 0.5));
+  // pencil path
+  let px, py, lift = 0;
+  if (t < 0.55) { const q = ease(t / 0.55); px = 9 + (x1 - 9) * q; py = 6 + (3.0 - 6) * q; lift = 1 - q; }
+  else if (t < 1.35) { px = x1; py = 3.0 + 0.32 * Math.sin(t * 46); }
+  else if (t < 1.45) { const q = (t - 1.35) / 0.1; px = x1 + (h2.left - 0.1 - x1) * q; py = 3.0 - 1.4 * q; lift = Math.sin(q * Math.PI); }
+  else if (t < 2.15) { px = x2; py = 1.6 + 0.32 * Math.sin(t * 46); }
+  else { const q = ease((t - 2.15) / 1.2); px = x2 + (6.3 - x2) * q + 0.03 * (t - 2.15); py = 1.6 + 0.5 * q - 0.02 * (t - 2.15); lift = q; }
+  pen.position.set(px, py, 0.5 * lift);
+  pen.rotation.z = -0.1 + 0.05 * Math.sin(t * 0.7);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

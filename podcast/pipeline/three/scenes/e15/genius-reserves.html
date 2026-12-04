@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>genius-reserves</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// Looked down on from above: six lots, and behind each one its match, tied to it by a green cord. A paper band is drawn across the table with the clause.
+import { THREE, K, D0, clamp, ease, easeOut, rnd, loadFonts, stage, orbit, lot, lamp, flick, motes, card, cord, span, fit, label, ready, bx, flat, wood } from "./_D-kit.js";
+const spec = { kicker: "GENIUS Act, section 4(a)(1)(A)", text: "maintain identifiable reserves backing the outstanding payment stablecoins ... on an at least 1 to 1 basis", hot: ["1 to 1"] };
+await loadFonts();
+const { scene, camera, composer } = stage({ lift: 150, glow: [0.5, 0.0], glowA: 0.08, fill: 0.5, hemi: 0.3 });
+const top = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), wood(4, "#2a1c11", [5, 3])); top.rotation.x = -Math.PI / 2; top.receiveShadow = true; scene.add(top);
+const lamps = [-2.8, 2.8].map((x) => lamp(scene, { x, y: 2.7, z: -0.75, r: 0.62, power: 4.2, angle: 0.95, cone: 0.035, pool: 0.12 }));
+const dustAt = motes(scene, { n: 70, box: [-4, 0.2, -2, 4, 2.2, 0.5] });
+
+// six lots in front, six matching boxes behind, one for one
+const N = 6, zF = -0.24, zB = -1.28, ties = [];
+for (let i = 0; i < N; i++) {
+  const x = -4.05 + i * 1.62, o = { w: 0.95, h: 0.5, d: 0.62, lid: 0.1 };
+  const a = lot({ ...o, color: "#82664a" }), b = lot({ ...o, color: "#82664a" });
+  a.position.set(x, 0, zF); b.position.set(x, 0, zB); scene.add(a, b);
+  const c = cord(K.green, 0.02); c.material.emissiveIntensity = 0.9; scene.add(c);
+  ties.push({ c, a: new THREE.Vector3(x - 0.2, 0.56, zF), b: new THREE.Vector3(x - 0.2, 0.56, zB), m: new THREE.Vector3() });
+}
+
+// the band of paper with the clause on it (lettered tall, since it is read from an angle)
+const BW = 1640, BH = 330, SY = 1.2;
+const band = card({ w: BW, h: BH, glow: 0.5, seed: 4, draw: (g, w, h) => {
+  g.save(); g.scale(1, SY);
+  label(g, spec.kicker, 150, 46, { size: 30, color: "#6a4a12", weight: 700 });
+  g.font = "800 170px InterTight"; g.fillStyle = K.orange; g.fillText("“", 40, 200);
+  fit(g, spec.text, { x: 150, y: 62, maxW: w - 220, size: 62, family: "InterTight", weight: 800, lh: 1.1, hot: spec.hot, block: true }, 206);
+  g.restore(); } });
+band.rotation.x = -Math.PI / 2; band.position.set(0, 0.012, 1.22); band.receiveShadow = true; scene.add(band);
+
+function renderAt(t) {
+  const u = t / 8.5;
+  orbit(camera, [0, 0, 0.2], D0, 1.03 - 0.13 * u, -0.06 + 0.13 * u);
+  lamps.forEach((l, i) => l.level(flick(t, 0.1 + i * 0.15)));
+  band.position.x = -13 * (1 - easeOut((t - 0.35) / 1.15));
+  ties.forEach(({ c, a, b, m }, i) => { const p = ease((t - 1.0 - i * 0.16) / 0.45); c.visible = p > 0.01; if (c.visible) span(c, a, m.lerpVectors(a, b, p)); });
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

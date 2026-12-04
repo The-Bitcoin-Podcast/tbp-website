@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ceiling-100m</title>
+<!-- A steelyard: one block of fuel on the short arm, a poise run out along the graduated beam to the 80 mark,
+     and a hard stop at the end of the scale. The headline is uncovered behind the travelling poise. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #hl { left: 120px; top: 150px; font-size: 84px; line-height: 1.1; }
+  #sub { left: 120px; top: 362px; font: 600 36px InterTight; color: #dcd8cd; }
+  #hair { position: absolute; width: 2px; background: linear-gradient(#f2c84b00, #f2c84b); opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t" id="kd" style="left:120px;top:96px"><span class="k">The 2019 machine</span><span class="m" style="margin-left:30px;color:#f2c84b">May 2019</span></div>
+<div class="t d" id="hl">One fuel: ether.<br>Ceiling: 100 million Dai.</div>
+<div class="t" id="sub">About 80 million Dai in existence, by Kunkel's count.</div>
+<div id="hair"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, land, workbench, mats, motes, ingot, knobWeight, rod, shadows, proj, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer } = workbench({ lamp: [3, 13, 8], aim: [1, 2, 0], power: 1.3, angle: 0.7 });
+const M = mats(), dustAt = motes(scene, 240, [22, 8, 10], [1, 4, 0]);
+const FX = -4.8, FY = 3.2, X0 = 0.8, X100 = 10.8;           // fulcrum; local x of the 0 and 100 marks
+const yard = new THREE.Group(); yard.position.set(FX, FY, 0); scene.add(yard);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// suspension
+scene.add(shadows(rod(V(FX, 0, -0.5), V(FX, FY + 1.0, -0.5), 0.09, M.iron, 16)), shadows(rod(V(FX, FY + 0.95, -0.55), V(FX, FY + 0.95, 0.1), 0.05, M.iron, 12)), shadows(rod(V(FX, FY + 0.95, 0), V(FX, FY + 0.5, 0), 0.025, M.steel)));
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 0.2, 32), M.iron); foot.position.set(FX, 0.1, -0.5); foot.castShadow = true; scene.add(foot);
+const sh = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 10, 24), M.steel); sh.position.set(0, 0.3, 0); yard.add(sh);
+// beam and graduations
+const beam = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.2, 0.09), M.brass); beam.position.x = 4.75; yard.add(beam);
+const tk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 1, 0.1), new THREE.MeshBasicMaterial({ color: "#f2c84b" }), 101);
+const o = new THREE.Object3D();
+for (let i = 0; i <= 100; i++) {
+  const h = i % 10 === 0 ? 0.2 : i % 5 === 0 ? 0.13 : 0.07;
+  o.position.set(X0 + i * 0.1, 0.1 + h / 2, 0); o.scale.set(1, h, 1); o.updateMatrix(); tk.setMatrixAt(i, o.matrix);
+}
+yard.add(tk);
+const stop = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.26), M.orange); stop.position.set(X100 + 0.14, 0.12, 0); yard.add(stop);
+// the load: one block on the short arm
+const load = new THREE.Group(); load.position.set(-1.25, 0, 0); yard.add(load);
+load.add(rod(V(0, -0.1, 0), V(0, -0.45, 0), 0.03, M.steel));
+load.add(rod(V(0, -0.45, 0), V(-0.5, -0.85, 0), 0.016, M.cord), rod(V(0, -0.45, 0), V(0.5, -0.85, 0), 0.016, M.cord));
+const blk = new THREE.Mesh(ingot(1.3, 0.5, 0.7), M.steel); blk.position.y = -1.36; load.add(blk);
+// the poise
+const poise = new THREE.Group(); yard.add(poise);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 24), M.steel); ring.rotation.y = Math.PI / 2; poise.add(ring);
+poise.add(rod(V(0, -0.2, 0), V(0, -0.6, 0), 0.025, M.steel));
+const pear = new THREE.Mesh(knobWeight(0.3, 0.75), M.brass); pear.rotation.x = Math.PI; pear.position.y = -0.55; poise.add(pear);
+shadows(yard); tk.castShadow = false;
+
+function renderAt(t) {
+  const s = ease((t - 0.5) / 1.8), px = lerp(X0, X0 + 8.0, s);          // the poise comes to rest on 80
+  poise.position.x = px;
+  const tilt = 0.07 * (1 - s) * Math.cos(t * 2.2) + 0.03 * Math.exp(-1.5 * Math.max(0, t - 2.3)) * Math.sin(6 * Math.max(0, t - 2.3)) + 0.0045 * Math.sin(t * 1.4);
+  yard.rotation.z = tilt;
+  load.rotation.z = -tilt + 0.03 * Math.sin(t * 1.9) * Math.exp(-0.25 * t);
+  poise.rotation.z = -tilt;
+  stop.material.emissiveIntensity = 0.5 + 0.2 * Math.sin(t * 2.1);
+  dustAt(t);
+  const k = ease((t - 0.3) / 2.2), u = t / 8.5;
+  const cx = lerp(-3.4, 0.5, k) + 0.5 * u, d = lerp(8.5, 16.0, k) - 0.5 * u;
+  camera.position.set(cx + 0.4, 4.3 + 0.3 * u, d); camera.lookAt(cx, lerp(3.4, 3.65, k), 0);
+  composer.render();
+
+  const P = proj(camera, FX + px * Math.cos(tilt), FY + px * Math.sin(tilt), 0);
+  const open = ease((t - 2.2) / 0.5), edge = lerp(P[0] + 26, 1920, open);
+  for (const id of ["hl", "sub"]) { const el = $(id); el.style.opacity = 1; el.style.clipPath = `inset(-20px ${Math.max(0, 1920 - edge - 120)}px -20px -20px)`; }
+  $("hl").style.clipPath = `inset(-20px ${Math.max(0, $("hl").offsetWidth + 120 - edge)}px -20px -20px)`;
+  $("sub").style.clipPath = `inset(-20px ${Math.max(0, $("sub").offsetWidth + 120 - edge)}px -20px -20px)`;
+  $("kd").style.opacity = ease(t / 0.5);
+  const hr = $("hair"); hr.style.left = `${P[0] - 1}px`; hr.style.top = `${P[1] - 170}px`; hr.style.height = "150px";
+  hr.style.opacity = 0.75 * ease((t - 0.4) / 0.4) * (1 - 0.6 * open);
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

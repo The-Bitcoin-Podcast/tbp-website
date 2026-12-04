@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>half-done</title>
+<!-- A station departure board hung from the ceiling: one row has arrived (green lamp), the other is still scheduled (amber lamp, blinking). Flaps rattle through letters and settle. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, stageE, lights, canvasTex, panel, motes, std } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ bloom: [0.5, 0.5, 0.55], pools: [[0.5, 0.1, 900, "rgba(127,227,160,.08)"], [0.85, 0.95, 700, "rgba(247,147,26,.08)"]] });
+lights(scene, { key: [3, 6, 10], keyI: 1.6, rimI: 0.7 });
+
+// the board: 2 rows x 25 flaps, drawn fresh every frame
+const CW = 2048, CH = 720, COLS = 25, PW = 78, X0 = 49, FW = 72, FH = 168;
+const ROWS = [
+  { y: 150, text: "HALF DONE.", hot: [-1, -1] },
+  { y: 400, text: "THE OTHER HALF: NOVEMBER.", hot: [16, 25] },
+];
+const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.: ";
+const tex = canvasTex(CW, CH);
+const g = tex.userData.g;
+const board = panel(12.6, 12.6 * CH / CW, tex, { basic: true });
+const rig = new THREE.Group(); scene.add(rig); rig.position.set(0, 2.6, 0);
+rig.add(board); board.position.z = 0.11;
+const frame = new THREE.Mesh(new THREE.BoxGeometry(14.0, 5.0, 0.2), std({ color: "#1b1c1b", roughness: 0.55, metalness: 0.6 })); rig.add(frame);
+for (const x of [-5.6, 5.6]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 10), std({ color: "#3a3a38", roughness: 0.4, metalness: 0.8 })); rod.position.set(x, 5.4, 0); rig.add(rod); }
+const lampG = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshBasicMaterial({ color: K.green }));
+const lampO = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshBasicMaterial({ color: K.orange }));
+const rowY = (r) => (0.5 - (ROWS[r].y + FH / 2) / CH) * 12.6 * CH / CW;
+lampG.position.set(-6.62, rowY(0), 0.16); lampO.position.set(-6.62, rowY(1), 0.16); rig.add(lampG, lampO);
+const drift = motes(scene, 200, [18, 9, 6], [0, 2.5, 3]);
+
+function flap(x, y, ch, col, phase) {
+  g.fillStyle = "#1d1e1d"; g.beginPath(); g.roundRect(x, y, FW, FH, 7); g.fill();
+  if (ch !== " ") {
+    g.fillStyle = col; g.font = "132px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const w = g.measureText(ch).width, sx = Math.min(1, (FW - 10) / w);
+    g.save(); g.translate(x + FW / 2, y + FH / 2 + 46); g.scale(sx, 1); g.fillText(ch, 0, 0); g.restore();
+  }
+  if (phase >= 0) {                                   // a flap in mid-fall: half of the card in shadow
+    g.fillStyle = "rgba(0,0,0,.55)";
+    if (phase < 0.5) g.fillRect(x, y, FW, FH / 2 * (1 - phase * 1.2)); else g.fillRect(x, y + FH / 2, FW, FH / 2 * (phase - 0.3));
+  }
+  g.fillStyle = "#0a0a0a"; g.fillRect(x, y + FH / 2 - 2, FW, 4);
+  g.fillStyle = "#2c2d2c"; g.fillRect(x - 2, y + FH / 2 - 9, 5, 18); g.fillRect(x + FW - 3, y + FH / 2 - 9, 5, 18);
+}
+
+function renderAt(t) {
+  g.fillStyle = "#101110"; g.fillRect(0, 0, CW, CH);
+  g.font = "500 40px JetBrainsMono"; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.letterSpacing = "3px";
+  g.fillStyle = K.orange; g.globalAlpha = ease(t / 0.5); g.fillText("THE NEW YORK AGREEMENT", X0, 96); g.globalAlpha = 1; g.letterSpacing = "0px";
+  g.fillStyle = "#2a2b2a"; g.fillRect(X0, 120, CW - 2 * X0, 3);
+  ROWS.forEach((row, r) => {
+    for (let j = 0; j < COLS; j++) {
+      const want = row.text[j] || " ";
+      const ts = 0.55 + r * 0.5 + j * 0.05 + 0.25 * rnd(j, r + 3);       // when this flap lands
+      let ch = want, phase = -1;
+      if (t < ts) {
+        const k = Math.floor(t * 15 + j * 3.7 + r * 11);
+        ch = want === " " && t < ts - 0.5 ? ABC[(k * 7) % ABC.length] : ABC[(k * 7 + j) % ABC.length];
+        if (want === " " && t > ts - 0.25) ch = " ";
+        phase = (t * 15 + j * 3.7) % 1;
+      } else if (t < ts + 0.07) phase = 0.5 + (t - ts) / 0.14;
+      const hot = j >= row.hot[0] && j < row.hot[1];
+      flap(X0 + j * PW, row.y, ch, t >= ts ? (hot ? K.orange : K.paper) : "#b9b6ad", phase);
+    }
+  });
+  // a slow band of light crossing the glass
+  const bx = ((t * 0.11 + 0.1) % 1.3 - 0.15) * CW;
+  const gr = g.createLinearGradient(bx - 260, 0, bx + 260, 0);
+  gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, "rgba(255,255,255,.055)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.save(); g.transform(1, 0, -0.35, 1, 0, 0); g.fillStyle = gr; g.fillRect(-400, 0, CW + 800, CH); g.restore();
+  tex.needsUpdate = true;
+
+  lampG.material.color.set(t > 1.2 ? K.green : "#1c3526");
+  const blink = t > 2.3 ? 0.5 + 0.5 * Math.sin((t - 2.3) * 5.2) : 0;
+  lampO.material.color.set(K.orange).multiplyScalar(0.18 + 0.82 * blink);
+  lampO.scale.setScalar(1 + 0.25 * blink);
+  rig.rotation.z = 0.006 * Math.sin(t * 0.9); rig.rotation.x = 0.012 * Math.sin(t * 0.7 + 1);
+  const p = ease(t / 8.5);
+  camera.position.set(-1.6 + 2.6 * p, -1.6 + 3.4 * easeOut(t / 7), 13.9 - 0.9 * p);
+  camera.lookAt(0, 1.5, 0);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

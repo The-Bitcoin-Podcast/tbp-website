@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e15 novi-pilot</title>
+<!-- The coat rail by the door. The coats are shouldered apart along the rail, swinging, and the notice on the wall behind them is uncovered; one hanger in the row is bare and keeps swinging. The camera tracks sideways along the rail the whole time. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import * as Wk from "./_C-kit.js";
+const { THREE, K, rnd, clamp, ease, easeOut, V, mix } = Wk;
+await Wk.fonts();
+const spec = { kicker: "The Novi wallet opens", date: "October 19, 2021", lines: ["A pilot in the", "United States", "and Guatemala.", "Without Diem."], hot: ["Without", "Diem."],
+  sub: "The coin inside was the Pax Dollar, issued by Paxos." };
+const st = Wk.hall({ fov: 30, lift: 150, amb: 0.9, key: 2.0, keyPos: [-3, 5, 9], rim: 0.5, fog: [14, 34] });
+const { scene, camera, composer } = st;
+Wk.floor(scene, { rep: [10, 10] });
+Wk.wall(scene, { z: -0.62, h: 5.2, w: 40, rep: [9, 1] });
+const RY = 2.06;
+const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 16, 12), Wk.brass()); rail.rotation.z = Math.PI / 2; rail.position.set(0, RY, 0); scene.add(rail);
+for (const x of [-6, -2, 2, 6]) scene.add(Wk.rod(V(x, RY, 0), V(x, RY + 0.12, -0.62), 0.02, Wk.brass()));
+// the notice on the wall
+const CW = 2.9, CH = 1.45, S = 700, Wc = CW * S, Hc = CH * S;
+const [c, g] = Wk.paper(Wc, Hc, { tone: "#ebe5d6", seed: 4, border: 10 });
+Wk.label(g, spec.kicker, 96, 138, { size: 52, color: K.ink, weight: 700 });
+Wk.label(g, spec.date, Wc - 96, 138, { size: 52, color: "#3a3833", align: "right" });
+g.fillStyle = K.green; g.fillRect(96, 168, Wc - 192, 6);
+const hs = Math.min(Wk.fit(g, spec.lines, "TBPTwelve", 1240, 176), 176);
+Wk.type(g, spec.lines, { x: 96, y: 206 + hs * 0.86, size: hs, lh: 1.07, color: K.ink, hot: spec.hot, hotBar: K.ink });
+const sl = Wk.wrap(g, spec.sub, "600 58px InterTight", 560);
+g.font = "600 58px InterTight"; g.fillStyle = "#1c1b19"; g.textAlign = "right";
+sl.forEach((l, i) => g.fillText(l, Wc - 96, Hc - 84 - (sl.length - 1 - i) * 70)); g.textAlign = "left";
+const note = Wk.card(CW, CH, c, { glow: 0.2 }); note.userData.front.material.color.set("#6f6f6f"); note.position.set(0, 1.17, -0.56); scene.add(note);
+for (const x of [-1.2, 1.2]) scene.add(Wk.box(0.05, 0.05, 0.03, Wk.brass(), x, 1.17 + CH / 2 - 0.07, -0.54));
+// coats
+const shp = new THREE.Shape();
+[[-0.07, 0], [-0.35, -0.1], [-0.47, -0.3], [-0.51, -1.0], [-0.41, -1.02], [-0.44, -1.58], [0.44, -1.58], [0.41, -1.02], [0.51, -1.0], [0.47, -0.3], [0.35, -0.1], [0.07, 0]].forEach(([x, y], i) => (i ? shp.lineTo(x, y) : shp.moveTo(x, y)));
+const coatGeo = new THREE.ExtrudeGeometry(shp, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 4 });
+coatGeo.translate(0, 0, -0.06);
+const cloth = ["#4a4f5c", "#5a4d3f", "#34513f", "#6a5440", "#3d3d42", "#55525f", "#4e3f38", "#3a4a46", "#5e5148", "#434757"];
+const hookGeo = new THREE.TorusGeometry(0.055, 0.008, 6, 18, Math.PI * 1.5);
+function hanger(mat) { const h = new THREE.Group(), hk = new THREE.Mesh(hookGeo, mat); hk.rotation.z = -Math.PI * 0.25; hk.position.y = -0.055; h.add(hk);
+  h.add(Wk.rod(V(0, -0.11, 0), V(0, -0.2, 0), 0.008, mat), Wk.rod(V(0, -0.2, 0), V(-0.4, -0.34, 0), 0.009, mat), Wk.rod(V(0, -0.2, 0), V(0.4, -0.34, 0), 0.009, mat), Wk.rod(V(-0.4, -0.34, 0), V(0.4, -0.34, 0), 0.008, mat)); return h; }
+const X1 = [-4.75, -4.2, -3.65, -3.1, -2.55, -2.0, 2.62, 3.15, 3.7, 4.25, 4.8], X0 = [-3.6, -2.95, -2.3, -1.65, -1.0, -0.35, 0.35, 1.0, 1.65, 2.3, 2.95];
+const coats = X1.map((x1, i) => {
+  const grp = new THREE.Group(); grp.add(hanger(Wk.brass()));
+  const m = new THREE.Mesh(coatGeo, Wk.std(cloth[i % cloth.length], 0.95)); m.position.y = -0.2; m.scale.set(0.95 + 0.14 * rnd(i, 1), 0.92 + 0.14 * rnd(i, 2), 1); grp.add(m);
+  const fr = Wk.box(0.014, 1.36, 0.02, Wk.std("#141414", 0.9), 0, -0.9, 0.105); grp.add(fr);
+  for (const sx of [-1, 1]) { const lp = Wk.box(0.11, 0.34, 0.02, Wk.std(cloth[(i + 3) % cloth.length], 0.9), sx * 0.075, -0.36, 0.112); lp.rotation.z = sx * 0.32; grp.add(lp); }
+  for (let b = 0; b < 3; b++) { const bt = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), Wk.std("#57503f", 0.4, 0.6)); bt.position.set(0.05, -0.62 - b * 0.22, 0.115); grp.add(bt); }
+  grp.rotation.y = (rnd(i, 3) - 0.5) * 0.35; grp.position.set(X0[i], RY, (rnd(i, 4) - 0.5) * 0.06); scene.add(grp);
+  const rank = i < 6 ? i : 10 - i;
+  return { grp, x0: X0[i], x1, s: i < 6 ? -1 : 1, d: 0.3 + rank * 0.13, yaw: grp.rotation.y };
+});
+// the bare hanger
+const bare = hanger(Wk.std("#1d4a31", 0.4, 0.2, { emissive: K.green, emissiveIntensity: 1.1 })); bare.position.set(1.97, RY, 0.02); bare.visible = true; scene.add(bare);
+const warm = new THREE.PointLight(0xffb060, 8, 14, 1.5); warm.position.set(-4.5, 2.4, 3.2); scene.add(warm);
+const mote = Wk.motes(scene, 150, [12, 4, 5], "#8f8a7c", 0.025, [0, 1.6, 2]);
+
+function renderAt(t) {
+  const v = t / 8.5, cx = 1.25 - 2.5 * v;
+  camera.position.set(cx, 1.32, 5.2 - 0.2 * v); camera.up.set(0, 1, 0); camera.lookAt(cx * 0.3, 1.17, -0.56);
+  coats.forEach((cc, i) => {
+    const pp = clamp((t - cc.d) / 1.15), e = ease(pp), after = Math.max(0, t - cc.d - 1.15);
+    cc.grp.position.x = mix(cc.x0, cc.x1, e);
+    cc.grp.rotation.z = -cc.s * 0.2 * Math.sin(Math.PI * pp) * (pp < 1 ? 1 : 0) + cc.s * 0.07 * Math.exp(-1.3 * after) * Math.sin(after * 5.2) * (pp >= 1 ? 1 : 0) + 0.012 * Math.sin(t * 1.1 + i * 1.7);
+    cc.grp.rotation.y = cc.yaw + 0.03 * Math.sin(t * 0.8 + i);
+  });
+  const bs = ease((t - 1.3) / 0.5);
+  bare.rotation.z = (0.22 * Math.exp(-0.28 * Math.max(0, t - 1.5)) + 0.05) * Math.sin(t * 3.3);
+  bare.scale.setScalar(0.001 + bs);
+  const f = 0.88 + 0.07 * Math.sin(t * 9.7) + 0.05 * Math.sin(t * 21.3);
+  warm.intensity = 9 * f; note.userData.front.material.emissiveIntensity = 0.22 + 0.12 * ease((t - 0.9) / 1.2) + 0.02 * f;
+  mote(t);
+  composer.render();
+  Wk.fadeIn(t, 0.3);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

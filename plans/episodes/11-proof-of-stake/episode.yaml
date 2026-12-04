@@ -1,0 +1,922 @@
+# Production data for Episode 11, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker draws, and what each [BROLL] cue shows.
+
+title: "The Long Road to Proof of Stake"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 11
+
+# This episode's b-roll goes in its own folder, so ids shared with other episodes never overwrite their clips.
+broll_dir: podcast/build/broll/ep11
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "HIO12": hio/012-full-casper-chain-v2-casper-plus-sharding
+  "HIO22": hio/022-caspersharding-danny-ryan
+  "HIO93": hio/093-sigma-prime-mehdi-zerouali
+  "HIO98": hio/098-eth-20-panel-after-the-launch
+  "HIO157": hio/157-danny-ryan-permissionless-coordination
+  "TBP350": tbp/850-the-bitcoin-podcast-350-paul-hauner-sigma-prime
+  "TBP399": tbp/944-the-bitcoin-podcast-399-sir-you-cannot-do-that
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: steps
+    title: "The lateness log: six postponements of the Ice Age"
+    steps:
+      - "Byzantium · October 16, 2017 · EIP-649"
+      - "Constantinople · February 28, 2019 · EIP-1234"
+      - "Muir Glacier · January 2, 2020 · EIP-2384"
+      - "London · August 5, 2021 · EIP-3554"
+      - "Arrow Glacier · December 9, 2021 · EIP-4345"
+      - "Gray Glacier · June 30, 2022 · EIP-5133, “to mid-September 2022”"
+    footnote: "First printed: “a hard-fork point in the next 16 months” (August 4, 2015)."
+
+  - type: compare
+    title: "The cancelled contract and the chain that replaced it"
+    asof: "EIP-1011, April 20, 2018 · eth2 v1.0 spec, November 4, 2020"
+    left: { name: "CASPER FFG CONTRACT", value: "1,500 ETH", note: "minimum deposit · about 900 validators expected · never activated" }
+    right: { name: "BEACON CHAIN", value: "32 ETH", note: "per validator · 16,384 deposits to start · live December 1, 2020" }
+    callout: "about 47× lower"
+
+  - type: tiles
+    title: "The service tonight"
+    asof: "validatorqueue.com · Nov 30, 2026, 03:35 UTC"
+    live: true
+    tiles:
+      - { value: "44.7M", label: "ETH staked", note: "36.55% of supply" }
+      - { value: "756,511", label: "active validators", note: "up to 2,048 ETH each since May 2025" }
+      - { value: "2.43%", label: "staking rate a year", note: "sketched in 2018: 2.5% at 40M ETH" }
+      - { value: "9 d 15 h", label: "queue to board", note: "554,973 ETH waiting · queue to leave: 1 day" }
+
+# Section names as the audience sees them (cards and YouTube chapters).
+# Only the first one gets the episode title card.
+sections:
+  "Announcement: The Service to Proof of Stake": { title: "Announcement: The Service to Proof of Stake", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order.
+# Kinds: page (screenshot of a real page), code (a source file), video (CC film), three (graphic).
+# Graphic cues are written as stock-scene specs (quote, headline, stat, thennow):
+# they are the copy brief for the designers, who replace each with a bespoke scene.
+# No page or code capture has been run for this episode yet: see the capture notes in the fact-check file.
+broll:
+  # ---- Announcement: The Service to Proof of Stake ----
+  solari:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/6/64/Split-flap_display_at_German_train_station.webm"
+    start: 1
+    hold: 14
+    url: "Split-flap display at German train station · Runner1928 · Wikimedia Commons"
+    tag: "CC0 · filmed April 19, 2005"
+  update-1:
+    kind: page
+    capture: "https://blog.ethereum.org/2015/08/04/ethereum-protocol-update-1"
+    url: "blog.ethereum.org · Ethereum Protocol Update 1 · “Difficulty adjustment scheme”"
+    tag: "Ethereum Foundation · August 4, 2015"
+    hold: 14
+    start_y: 500      # the paragraph sits near the foot of a short post; adjust after the first capture
+    scroll: 520
+  sixteen-months:
+    kind: three
+    scene: e11/sixteen-months
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The first timetable · August 4, 2015"
+    # text: "elegantly guarantees a hard-fork point in the next 16 months"
+    # hot: ["16", "months"]
+    # who: "Ethereum Foundation blog"
+    # when: "Ethereum Protocol Update 1"
+    # mark: true
+  casper-intro:
+    kind: page
+    capture: "https://blog.ethereum.org/2015/08/01/introducing-casper-friendly-ghost"
+    url: "blog.ethereum.org · Introducing Casper “the Friendly Ghost”"
+    tag: "Vlad Zamfir · August 1, 2015"
+    hold: 8
+    leap: ["Casper", "Friendly", "Ghost"]
+  ryan-2017:
+    kind: three
+    scene: e11/ryan-2017
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Platform, 2017"
+    # date: "Danny Ryan, as he told Hashing It Out in March 2024"
+    # headline: "He gave himself one year."
+    # sub: "Dropped his clients at the start of 2017 to make Ethereum his job."
+  not-that-year:
+    kind: three
+    scene: e11/not-that-year
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Lateness log · entry one"
+    # date: "Proof of stake, expected 2017"
+    # headline: "Did not depart."
+    # sub: "Not that year, and not the next."
+  brand-line:
+    kind: three
+    scene: e11/brand-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "TBP's: Then to Now"
+    # date: "From The Bitcoin Podcast archive"
+    # headline: "Departures: Proof of Stake"
+    # sub: "Scheduled · Expected · Status"
+
+  # ---- Scheduled 2016 · Serenity · Delayed ----
+  launch-process:
+    kind: three
+    scene: e11/launch-process
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Frontier · Homestead · Metropolis · Serenity"
+    # text: "Proof of Work is a brutal waste of computing power"
+    # hot: ["brutal", "waste"]
+    # who: "Ethereum Foundation blog, “The Ethereum Launch Process”"
+    # when: "March 3, 2015"
+    # mark: true
+  pow-pos:
+    kind: three
+    scene: e11/pow-pos
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Two ways to earn the next block"
+    # text: "Proof of work: burn electricity. Proof of stake: lock up a deposit, and lose part of it if you sign two histories."
+    # hot: ["electricity.", "deposit,"]
+    # mark: false
+  ice-age:
+    kind: three
+    scene: e11/ice-age
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The difficulty bomb"
+    # date: "Armed at block 200,000 · September 2015"
+    # headline: "An Ice Age, set as a deadline."
+    # sub: "Mining gets harder until the chain freezes, unless someone moves the date."
+  byzantium:
+    kind: three
+    scene: e11/byzantium
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Lateness log"
+    # date: "October 16, 2017 · Byzantium · block 4,370,000"
+    # headline: "Postponed. The first of six."
+    # sub: "Feb 2019 · Jan 2020 · Aug 2021 · Dec 2021 · June 2022"
+  gray-glacier:
+    kind: page
+    capture: "https://eips.ethereum.org/EIPS/eip-5133"
+    url: "eips.ethereum.org · EIP-5133 · Delaying Difficulty Bomb to mid-September 2022"
+    tag: "Created June 1, 2022 · activated June 30, 2022"
+    hold: 8
+    leap: ["Delaying", "Bomb", "mid-September"]
+  one-year-six:
+    kind: three
+    scene: e11/one-year-six
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Looking back · May 2021"
+    # text: "We thought it would take one year to do the proof-of-stake, but it actually takes six years."
+    # hot: ["one", "six"]
+    # who: "Vitalik Buterin, as reported by Cointelegraph"
+    # when: "StartmeupHK Festival, May 2021"
+    # mark: true
+
+  # ---- Scheduled 2018 · Casper FFG · Cancelled ----
+  ffg-paper:
+    kind: page
+    capture: "https://arxiv.org/abs/1710.09437"
+    url: "arxiv.org/abs/1710.09437 · Casper the Friendly Finality Gadget"
+    tag: "Vitalik Buterin, Virgil Griffith · October 25, 2017"
+    hold: 9
+    leap: ["Casper", "Finality", "Gadget"]
+  hybrid:
+    kind: three
+    scene: e11/hybrid
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Casper FFG · how it was meant to run"
+    # date: "A hybrid: proof of work plus a vote"
+    # headline: "Miners build. Validators finalize."
+    # sub: "A checkpoint every 50 blocks, made final with two-thirds of the stake."
+  eip-1011-code:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/ethereum/EIPs/master/EIPS/eip-1011.md"
+    lines: [60, 68]
+    notes: { 62: "① one epoch: 50 blocks", 64: "② about four months locked after logging out", 68: "③ minimum deposit: 1,500 ETH" }
+    url: "github.com/ethereum/EIPs · EIP-1011 · Hybrid Casper FFG · Casper Contract Parameters"
+    tag: "Danny Ryan, Chih-Cheng Liang · April 20, 2018"
+  n-900:
+    kind: three
+    scene: e11/n-900
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "EIP-1011 · the authors' estimate"
+    # value: 900
+    # prefix: "~"
+    # suffix: ""
+    # decimals: 0
+    # label: "validators at any one time"
+    # note: "At a 1,500 ETH minimum and about 10 million ETH deposited"
+    # seed: 1
+  hio12-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/hio/012-full-casper-chain-v2-casper-plus-sharding"
+    url: "thebitcoinpodcast.com · Hashing It Out #12 · Full Casper Chain v2 - Casper + Sharding"
+    tag: "From the archive · June 19, 2018"
+    hold: 13
+    scroll: 320
+  ffg-cancelled:
+    kind: page
+    capture: "https://eips.ethereum.org/EIPS/eip-1011"
+    url: "eips.ethereum.org · EIP-1011 · Hybrid Casper FFG"
+    tag: "Status as we record: Stagnant"
+    hold: 9
+    leap: ["Stagnant", "Hybrid", "Casper"]
+  cbc:
+    kind: three
+    scene: e11/cbc
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Departures · Casper CBC"
+    # date: "“Correct by construction” · Vlad Zamfir's research"
+    # headline: "No platform assigned."
+    # sub: "No Ethereum upgrade has carried it."
+  gasper:
+    kind: three
+    scene: e11/gasper
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "What runs today"
+    # text: "Gasper is a combination of Casper the Friendly Finality Gadget (Casper-FFG) and the LMD-GHOST fork choice algorithm."
+    # hot: ["Casper-FFG"]
+    # who: "ethereum.org developer docs"
+    # when: "read November 29, 2026"
+    # mark: true
+
+  # ---- Platform Change · The Beacon Chain ----
+  platform-change:
+    kind: three
+    scene: e11/platform-change
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Platform change"
+    # date: "June 15, 2018 · Ethereum Core Devs Meeting 40"
+    # headline: "This service will now depart from a new chain."
+    # sub: ""
+  pm40:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/ethereum/pm/master/AllCoreDevs-EL-Meetings/Meeting%2040.md"
+    lines: [124, 132]
+    notes: { 126: "① “It's a beacon chain that's a PoS chain”", 131: "② no Casper FFG contract on the main chain", 132: "③ “we can just run the beacon chain”" }
+    url: "github.com/ethereum/pm · Ethereum Core Devs Meeting 40 Notes · Research updates"
+    tag: "Meeting of June 15, 2018 · notes, not a transcript"
+  deprecating:
+    kind: three
+    scene: e11/deprecating
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Meeting 40 notes · June 15, 2018"
+    # text: "Danny: we're deprecating EIP-1011 in favor of new design"
+    # hot: ["deprecating", "EIP-1011"]
+    # who: "Ethereum Core Devs Meeting 40, public notes"
+    # when: "56 days after EIP-1011 was filed"
+    # mark: true
+  hio22:
+    kind: three
+    scene: e11/hio22
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "From the archive · Hashing It Out #22"
+    # date: "September 13, 2018"
+    # headline: "Danny Ryan explains the change."
+    # sub: "Three reasons for leaving the old design behind."
+  reason-signatures:
+    kind: three
+    scene: e11/reason-signatures
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Reason one"
+    # date: "Signatures inside the virtual machine"
+    # headline: "Too slow to check."
+    # sub: "That is what forced a 1,500 ETH minimum."
+  reason-flaw:
+    kind: three
+    scene: e11/reason-flaw
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Reasons two and three"
+    # date: "Two separate games · and a flaw in the vote handling"
+    # headline: "A rewrite either way."
+    # sub: "“at least four months”, in his telling"
+  phases:
+    kind: three
+    scene: e11/phases
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The new timetable · 2018"
+    # date: "32 ETH per validator"
+    # headline: "Phase 0 · Phase 1 · Phase 2"
+    # sub: "Beacon chain · shard chains that carry data · shards that run programs"
+  one-way:
+    kind: three
+    scene: e11/one-way
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The fare · September 2018"
+    # text: "the ether can go from system one to system two and not necessarily back, at least on the short to medium term."
+    # hot: ["not", "necessarily", "back,"]
+    # who: "Danny Ryan"
+    # when: "Hashing It Out #22 · September 13, 2018"
+    # mark: true
+
+  # ---- Scheduled Jan 3, 2020 · Phase 0 · Arrived Dec 1 ----
+  jan-3:
+    kind: three
+    scene: e11/jan-3
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Phase 0 · first printed time"
+    # date: "Proposed by Justin Drake on a developers' call, June 13, 2019"
+    # headline: "Scheduled: January 3, 2020"
+    # sub: "Bitcoin's 11th anniversary. Reported as a target, not a decision."
+  zerouali:
+    kind: three
+    scene: e11/zerouali
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "From the archive · Hashing It Out #93"
+    # date: "October 2, 2020"
+    # headline: "Mehdi Zerouali, Sigma Prime"
+    # sub: "Co-founder of the firm behind the Lighthouse client"
+  deposit-post:
+    kind: page
+    capture: "https://blog.ethereum.org/2020/11/04/eth2-quick-update-no-19"
+    url: "blog.ethereum.org · eth2 quick update no. 19 · v1.0 spec release"
+    tag: "Danny Ryan · November 4, 2020"
+    hold: 9
+    leap: ["deposit", "December", "16384"]
+  n-16384:
+    kind: three
+    scene: e11/n-16384
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Threshold to start · eth2 v1.0 spec"
+    # value: 16384
+    # prefix: ""
+    # suffix: ""
+    # decimals: 0
+    # label: "deposits of 32 ETH each"
+    # note: "524,288 ETH, in the contract seven days ahead"
+    # seed: 2
+  genesis:
+    kind: three
+    scene: e11/genesis
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Beacon chain · slot 0"
+    # date: "December 1, 2020 · 12:00:23 UTC"
+    # headline: "Departed."
+    # sub: "Genesis time 1606824023"
+  phase0-status:
+    kind: three
+    scene: e11/phase0-status
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Phase 0 · status: arrived"
+    # then: { value: 333, prefix: "", suffix: " days", label: "late on the January 3, 2020 target" }
+    # now: { value: 30, prefix: "", suffix: " days", label: "early on “certainly this year”" }
+    # note: "Same train, measured against two different announcements"
+  empty-train:
+    kind: three
+    scene: e11/empty-train
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Phase 0 · what it carried"
+    # text: "No transactions. No way off."
+    # hot: ["No", "off."]
+    # mark: false
+
+  # ---- Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022 ----
+  reorder:
+    kind: three
+    scene: e11/reorder
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Timetable revision · late 2020"
+    # date: "The junction with the old chain"
+    # headline: "Moved up the line, ahead of sharding."
+    # sub: "New name: the Merge"
+  tbp350:
+    kind: three
+    scene: e11/tbp350
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "From the archive · The Bitcoin Podcast #350"
+    # date: "May 3, 2021"
+    # headline: "Paul Hauner, Sigma Prime"
+    # sub: "A time for the Merge, and a warning about times"
+  renaming:
+    kind: three
+    scene: e11/renaming
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Lateness log"
+    # date: "December 9, 2021 · fifth postponement · January 24, 2022"
+    # headline: "“Eth2” is retired."
+    # sub: "Now: the execution layer and the consensus layer"
+  beiko:
+    kind: three
+    scene: e11/beiko
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Lateness log · April 2022"
+    # text: "It won't be June, but likely in the few months after."
+    # hot: ["won't", "June,"]
+    # who: "Tim Beiko"
+    # when: "April 2022 · sixth postponement followed on June 30"
+    # mark: true
+  merge-post:
+    kind: page
+    capture: "https://blog.ethereum.org/2022/08/24/mainnet-merge-announcement"
+    url: "blog.ethereum.org · Mainnet Merge Announcement"
+    tag: "Ethereum Foundation · August 24, 2022"
+    hold: 14
+    start_y: 0
+    scroll: 420
+  ttd-code:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/ethereum/go-ethereum/v1.10.23/params/config.go"
+    lines: [56, 62]
+    notes: { 58: "① 58,750 followed by 18 zeros: the terminal total difficulty" }
+    url: "github.com/ethereum/go-ethereum · v1.10.23 · params/config.go"
+    tag: "Go Ethereum · release of August 24, 2022"
+  last-block:
+    kind: three
+    scene: e11/last-block
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "September 15, 2022 · 06:42:42 UTC"
+    # date: "Block 15,537,393 · the last one mined"
+    # headline: "17 seconds later: block 15,537,394"
+    # sub: "Proposed by a validator. The chain did not stop."
+  merge-status:
+    kind: three
+    scene: e11/merge-status
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "The Merge · status: arrived"
+    # then: { value: 258, prefix: "", suffix: " days", label: "late on Hauner's “end of this year”" }
+    # now: { value: 2111, prefix: "", suffix: " days", label: "late on the August 2015 timetable: 5 years and 9 months" }
+    # note: "On the December 2020 panel's range of one to two years: 21 months"
+  energy:
+    kind: three
+    scene: e11/energy
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Electricity, whole network · ethereum.org, citing CCRI"
+    # value: 0.0026
+    # prefix: "~"
+    # suffix: " TWh"
+    # decimals: 4
+    # label: "a year"
+    # note: "2,601 MWh. Mining ended September 15, 2022."
+    # seed: 3
+
+  # ---- Doors Locked · Withdrawals · Arrived April 12, 2023 ----
+  doors:
+    kind: three
+    scene: e11/doors
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Arrived. Doors locked."
+    # text: "Validators can't even withdraw yet. So you have to really be like an early adopter"
+    # hot: ["can't", "withdraw"]
+    # who: "Danny Ryan"
+    # when: "Hashing It Out #22 · September 13, 2018"
+    # mark: true
+  roundtable:
+    kind: three
+    scene: e11/roundtable
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "From the archive · The Bitcoin Podcast #399"
+    # date: "August 15, 2022 · one month before the Merge"
+    # headline: "“Is that going to happen?”"
+    # sub: "A roundtable guest on getting staked ether back out"
+  buterin-soon:
+    kind: three
+    scene: e11/buterin-soon
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "One month after the Merge"
+    # text: "That's like the last very simple and dumb thing that's not yet enabled ... it's going to be enabled soon."
+    # hot: ["enabled", "soon."]
+    # who: "Vitalik Buterin"
+    # when: "Hashing It Out #121 · October 16, 2022"
+    # mark: true
+  shapella-post:
+    kind: page
+    capture: "https://blog.ethereum.org/2023/03/28/shapella-mainnet-announcement"
+    url: "blog.ethereum.org · Shapella Mainnet Announcement"
+    tag: "Ethereum Foundation · March 28, 2023"
+    hold: 8
+    leap: ["Withdrawals", "194048", "Shapella"]
+  withdraw-status:
+    kind: three
+    scene: e11/withdraw-status
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Withdrawals · status: arrived April 12, 2023"
+    # value: 209
+    # prefix: ""
+    # suffix: " days"
+    # decimals: 0
+    # label: "after the Merge"
+    # note: "Heard on the roundtable: six to twelve months. First deposits, November 2020: 29 months one way."
+    # seed: 4
+  finality-2023:
+    kind: three
+    scene: e11/finality-2023
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Service disruption"
+    # date: "May 11 and 12, 2023"
+    # headline: "Finality lost, twice."
+    # sub: "Around 25 minutes, then more than an hour, per Cointelegraph. Blocks kept coming."
+
+  # ---- Scheduled 2022–23 · 64 Shards · Cancelled ----
+  one-more:
+    kind: three
+    scene: e11/one-more
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Departures · called in May 2021"
+    # date: "After the Merge"
+    # headline: "Sharding"
+    # sub: "Scheduled: “late next year ... maybe the year after”"
+  n-64:
+    kind: three
+    scene: e11/n-64
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "“we expect there to be 64 shards to start” · The State of Eth2, June 2, 2020"
+    # value: 64
+    # prefix: ""
+    # suffix: ""
+    # decimals: 0
+    # label: "shard chains, side by side"
+    # note: "Danny Ryan, Ethereum Foundation blog"
+    # seed: 5
+  rollup-roadmap:
+    kind: three
+    scene: e11/rollup-roadmap
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Re-routing · October 2, 2020"
+    # date: "Vitalik Buterin, Fellowship of Ethereum Magicians"
+    # headline: "A rollup-centric ethereum roadmap"
+    # sub: "Others compute. Ethereum holds the data."
+  no-shards:
+    kind: three
+    scene: e11/no-shards
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "64 shard chains · status: cancelled"
+    # text: "Shard chains are no longer part of the roadmap."
+    # hot: ["no", "longer"]
+    # who: "ethereum.org · Danksharding"
+    # when: "read November 29, 2026"
+    # mark: true
+  blobs:
+    kind: three
+    scene: e11/blobs
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Replacement service"
+    # date: "March 13, 2024 · Dencun · EIP-4844"
+    # headline: "Blobs"
+    # sub: "The proposal's title: “Shard Blob Transactions”"
+  peerdas:
+    kind: three
+    scene: e11/peerdas
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Replacement service, extended"
+    # date: "December 3, 2025 · Fusaka · EIP-7594"
+    # headline: "PeerDAS: check the data by sampling it."
+    # sub: "Blob limit per block: 6 at launch · 9 · 15 · 21 today"
+  prysm:
+    kind: three
+    scene: e11/prysm
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Service disruption · December 4, 2025 · hours after Fusaka"
+    # value: 75
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "participation at the low point"
+    # note: "A bug in the Prysm client. Finality needs two-thirds. It held."
+    # seed: 6
+  n-2048:
+    kind: three
+    scene: e11/n-2048
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "One validator · 2018 design and today"
+    # then: { value: 1500, prefix: "", suffix: " ETH", label: "the minimum, in the cancelled EIP-1011" }
+    # now: { value: 2048, prefix: "", suffix: " ETH", label: "the maximum, since Pectra, May 7, 2025" }
+    # note: "The minimum to board is still 32 ETH"
+
+  # ---- The Board Tonight ----
+  platform:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/f/f1/Matangi_train_departing_Paremata_railway_station.webm"
+    start: 2
+    hold: 8
+    url: "Matangi train departing Paremata railway station · Panamitsu · Wikimedia Commons"
+    tag: "CC BY-SA 4.0"
+  slot-now:
+    kind: three
+    scene: e11/slot-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Beacon chain · as we record"   # [DATA] public beacon node, 2026-11-30 03:35 UTC
+    # value: 15765472
+    # prefix: "slot "
+    # suffix: ""
+    # decimals: 0
+    # label: "2,189 days of service"
+    # note: "Six years old on December 1, 2026"
+    # seed: 7
+  queue-page:
+    kind: page
+    capture: "https://www.validatorqueue.com/"
+    url: "validatorqueue.com · Ethereum Validator Queue"
+    tag: "As we record · November 2026"   # [DATA] re-capture on recording day
+    hold: 8
+    leap: ["Entry", "Exit", "Staked"]
+  ryan-yield:
+    kind: three
+    scene: e11/ryan-yield
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The pay scale, sketched in 2018"
+    # text: "If 40 million ETH is validating, validators make two and a half percent."
+    # hot: ["40", "two", "half"]
+    # who: "Danny Ryan"
+    # when: "Hashing It Out #22 · September 13, 2018"
+    # mark: true
+  yield-now:
+    kind: three
+    scene: e11/yield-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Staking rate · sketched and paid"   # [DATA] validatorqueue.com, 2026-11-30
+    # then: { value: 2.5, prefix: "", suffix: "%", label: "2018 sketch, at 40 million ETH staked" }
+    # now: { value: 2.43, prefix: "", suffix: "%", label: "tonight, at 44.7 million ETH staked" }
+    # note: "“these are numbers are very much up in the air”, he said at the time"
+  rows:
+    kind: three
+    scene: e11/rows
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The board tonight · November 29, 2026"
+    # date: "Serenity: arrived Sept 2022 · FFG contract: cancelled · CBC: no platform"
+    # headline: "Phase 0, the Merge, withdrawals: arrived."
+    # sub: "64 shard chains: cancelled, replacement running"
+  ssf:
+    kind: three
+    scene: e11/ssf
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Single slot finality · no time shown"
+    # value: 15
+    # prefix: "~"
+    # suffix: " min"
+    # decimals: 0
+    # label: "for a block to become final today"
+    # note: "ethereum.org roadmap: listed, without a date"
+    # seed: 8
+  hoodi-post:
+    kind: page
+    capture: "https://blog.ethereum.org/2026/10/22/glamsterdam-hoodi-delay"
+    url: "blog.ethereum.org · Glamsterdam on Hoodi Postponed"
+    tag: "Ethereum Foundation · October 22, 2026"
+    hold: 8
+    leap: ["Postponed", "Hoodi", "October"]
+  glam-status:
+    kind: page
+    capture: "https://ethereum.org/roadmap/glamsterdam/"
+    url: "ethereum.org · Roadmap · Glamsterdam"
+    tag: "As we record · page last updated October 16, 2026"   # [DATA] re-capture on recording day
+    hold: 8
+    leap: ["Mainnet", "not", "set"]
+  pattern:
+    kind: three
+    scene: e11/pattern
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "What the log shows"
+    # text: "Printed years ahead: almost always missed. Printed weeks ahead: almost always kept."
+    # hot: ["years", "weeks"]
+    # mark: false
+  ryan-close:
+    kind: three
+    scene: e11/ryan-close
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Signing off · September 2018"
+    # text: "This stuff takes time, but we're doing it right. It's coming."
+    # hot: ["takes", "time,", "coming."]
+    # who: "Danny Ryan"
+    # when: "Hashing It Out #22 · the Merge arrived September 15, 2022"
+    # mark: true
+  sources:
+    kind: three
+    scene: e11/sources
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Sources"
+    # date: "Every time on the board, with links"
+    # headline: "In the show notes."
+    # sub: "With links to the archive episodes. Not investment advice."
+  next-time:
+    kind: three
+    scene: e11/next-time
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Next departure · TBP's: Then to Now"
+    # date: "Episode 12"
+    # headline: "Mining: From Garages to Gigawatts"
+    # sub: "Please mind the gap."

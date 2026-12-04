@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A choice</title>
+<!-- Designer C. A split-flap departures board: every tile riffles through letters and lands on the sentence, left to
+     right, row by row. Later the "choice" tiles flip again and land where they were. The camera does a slow dolly
+     zoom (pulling back while narrowing), so the board holds its size while the floor and depth behind it stretch. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">What the fork showed</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+import { lightRig, norm } from "./_c_kit.js";
+
+await document.fonts.load("120px TBPTwelve");
+const { scene, camera, composer } = makeStage({ fov: 40, shift: 0, bloom: [0.25, 0.35, 0.92] });
+lightRig(scene, { key: [3, 6, 12] });
+const motes = dust(scene, 1400, 32, 80);
+
+const ROWS = ["“Code is law” is a", "choice a community makes."];
+const HOT = new Set(["choice"]);
+const TW = 0.56, TH = 0.98, GX = 0.045, GY = 0.16;
+const POOL = [..."ACDEHIKLMNOSTUWY?:-"];
+
+// atlas: each glyph cell in paper and in orange, on the tile face
+const glyphs = [" ", ...new Set([...ROWS.join(""), ...POOL].filter((c) => c !== " "))];
+const CW = 96, CH = 164, COLS = 16;
+const cells = glyphs.length * 2, rowsA = Math.ceil(cells / COLS);
+const cv = document.createElement("canvas"); cv.width = CW * COLS; cv.height = CH * rowsA;
+const g = cv.getContext("2d");
+const cellOf = new Map();
+glyphs.forEach((ch, gi) => ["#dedad2", "#f7931a"].forEach((col, ci) => {
+  const idx = gi * 2 + ci, cx = (idx % COLS) * CW, cy = Math.floor(idx / COLS) * CH;
+  const gr = g.createLinearGradient(0, cy, 0, cy + CH);
+  gr.addColorStop(0, "#272624"); gr.addColorStop(0.5, "#1f1e1c"); gr.addColorStop(0.5, "#191817"); gr.addColorStop(1, "#141412");
+  g.fillStyle = gr; g.fillRect(cx + 1, cy + 1, CW - 2, CH - 2);
+  g.fillStyle = col; g.font = "112px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  g.fillText(ch, cx + CW / 2, cy + CH / 2 + 40);
+  cellOf.set(ch + ci, idx);
+}));
+const atlas = new THREE.CanvasTexture(cv); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 8;
+
+// half-tile geometries per cell: top half spans y 0..TH/2, bottom half y -TH/2..0
+const halfCache = new Map();
+function half(idx, top) {
+  const k = idx * 2 + (top ? 1 : 0);
+  if (halfCache.has(k)) return halfCache.get(k);
+  const geo = new THREE.PlaneGeometry(TW, TH / 2);
+  geo.translate(0, top ? TH / 4 : -TH / 4, 0);
+  const u0 = (idx % COLS) * CW / cv.width, u1 = u0 + CW / cv.width;
+  const vTop = 1 - Math.floor(idx / COLS) * CH / cv.height, vBot = vTop - CH / cv.height, vMid = (vTop + vBot) / 2;
+  const [va, vb] = top ? [vMid, vTop] : [vBot, vMid];
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? vb : va);
+  halfCache.set(k, geo); return geo;
+}
+
+const board = new THREE.Group(); scene.add(board);
+const housingMat = new THREE.MeshStandardMaterial({ color: "#121211", roughness: 0.7 });
+const tiles = [];
+ROWS.forEach((row, r) => {
+  const n = [...row].length, y = (ROWS.length - 1) / 2 * (TH + GY) - r * (TH + GY);
+  const mask = []; row.split(" ").forEach((w) => { const h = HOT.has(norm(w)); for (const _ of w) mask.push(h); mask.push(false); });
+  [...row].forEach((ch, c) => {
+    const x = (c - (n - 1) / 2) * (TW + GX);
+    const tile = new THREE.Group(); tile.position.set(x, y, 0); board.add(tile);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.03, TH + 0.03, 0.25), housingMat); box.position.z = -0.14; tile.add(box);
+    const mk = (geo) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: atlas, color: 0xffffff }));
+    const topS = mk(half(0, true)), botS = mk(half(0, false));
+    const flap = new THREE.Group(); flap.position.z = 0.012;
+    const flapF = mk(half(0, true)), flapB = mk(half(0, false));
+    flapB.rotation.x = Math.PI; flap.add(flapF, flapB);
+    tile.add(topS, botS, flap);
+    // flip schedule: riffle through random letters, land on the target; "choice" flips again later
+    const id = r * 40 + c, hot = mask[c];
+    const seq = [" "];
+    const nf = ch === " " ? 2 + Math.floor(rnd(id, 1) * 3) : 5 + Math.floor(rnd(id, 2) * 7);
+    for (let k = 0; k < nf; k++) seq.push(POOL[Math.floor(rnd(id, 10 + k) * POOL.length)]);
+    seq.push(ch);
+    const t0 = 0.2 + c * 0.03 + r * 0.32, dt = 0.075;
+    const flips = seq.slice(1).map((to, k) => ({ at: t0 + k * dt, from: seq[k], to }));
+    if (hot) for (let k = 0; k < 3; k++) flips.push({ at: 5.0 + c * 0.0 + (c - 0) * 0.02 + k * 0.11, from: ch, to: ch });
+    flips.forEach((f, k) => { f.cf = k < seq.length - 2 ? 0 : (hot ? 1 : 0); f.ct = k < seq.length - 2 ? 0 : (hot ? 1 : 0); });
+    // colour while riffling stays paper; the landing flip and later flips take the word's colour
+    flips.forEach((f, k) => { if (k === seq.length - 2) f.cf = 0; });
+    tiles.push({ topS, botS, flap, flapF, flapB, flips, ch, hot });
+  });
+});
+const cell = (ch, col) => cellOf.get(ch + col) ?? 0;
+
+// a floor of faint lines running away behind the board, so the dolly zoom shows
+const floor = new THREE.GridHelper(80, 80, "#2a2a28", "#1e1d1b");
+floor.position.set(0, -2.1, -30); scene.add(floor);
+// a far wall of blank flap housings: it is what visibly stretches as the lens narrows
+const wallN = 46 * 8;
+const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(TW, TH, 0.2), new THREE.MeshStandardMaterial({ color: "#0d0d0c", roughness: 0.95 }), wallN);
+{ const o = new THREE.Object3D(); let i = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 46; c++, i++) {
+    o.position.set((c - 22.5) * (TW + GX) * 1.6, -2.0 + r * (TH + GY) * 1.6, -30); o.scale.setScalar(1.6); o.updateMatrix(); wall.setMatrixAt(i, o.matrix);
+  } }
+scene.add(wall);
+
+const DUR = 0.075;
+function renderAt(t) {
+  for (const tl of tiles) {
+    // find the flip in progress (or the last one finished)
+    let cur = null, done = null;
+    for (const f of tl.flips) { if (t >= f.at && t < f.at + DUR) cur = f; if (t >= f.at + DUR) done = f; }
+    if (cur) {
+      const p = (t - cur.at) / DUR;
+      tl.topS.geometry = half(cell(cur.to, cur.ct), true);
+      tl.botS.geometry = half(cell(cur.from, cur.cf), false);
+      tl.flapF.geometry = half(cell(cur.from, cur.cf), true);
+      tl.flapB.geometry = half(cell(cur.to, cur.ct), false);
+      tl.flap.visible = true;
+      tl.flap.rotation.x = p * Math.PI;
+      const shade = 0.55 + 0.45 * Math.abs(Math.cos(p * Math.PI));
+      tl.flapF.material.color.setScalar(shade); tl.flapB.material.color.setScalar(shade);
+    } else {
+      const c = done ? done.to : " ", col = done ? done.ct : 0;
+      tl.topS.geometry = half(cell(c, col), true);
+      tl.botS.geometry = half(cell(c, col), false);
+      tl.flap.visible = false;
+    }
+  }
+  // dolly zoom: pull back while narrowing the lens; the board keeps its size
+  const K = 5.15, d = 12 + 15 * ease(t / 8.5) + 0.3 * t;
+  camera.fov = 2 * Math.atan(K / d) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+  const yaw = -0.1 + 0.06 * Math.sin(t * 0.3);
+  camera.position.set(Math.sin(yaw) * d, 1.2 + 0.08 * d * 0.1, Math.cos(yaw) * d);
+  camera.lookAt(0, -0.95, 0);
+  board.rotation.y = 0.02 * Math.sin(t * 0.5);
+  motes.rotation.y = t * 0.02;
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

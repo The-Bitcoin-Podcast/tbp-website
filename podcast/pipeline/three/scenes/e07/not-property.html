@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>not-property</title>
+<!-- A blank sheet on the bench. An ultraviolet tube is drawn across it and the court's words fluoresce where the light has been. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, C, UV, clamp, ease, easeOut, rnd, lerp, labStage, canvasTex, dotTex, isHot, ready, NOISE, VUV } from "./_D-kit.js";
+
+const spec = { kicker: "The Fifth Circuit · November 26, 2024",
+  text: "Tornado Cash's immutable smart contracts … are not the 'property' of a foreign national or entity … OFAC overstepped its congressionally defined authority.",
+  hot: ["not", "'property'", "overstepped"], who: "Van Loon v. Department of the Treasury", when: "November 26, 2024" };
+const { scene, camera, composer } = labStage({ fov: 38, bloom: [0.32, 0.5, 0.45], glows: [[0.9, 0.2, 900, "167,139,250", 0.12]] });
+
+const PW = 16.4, PH = 10.25, TW = 2400, TH = 1500;
+let paper, lamp, tube, motes, mgeo, mp;
+const NM = 260;
+
+function build() {
+  // invisible ink: R = the quote, G = the hot words and the mark, B = small print
+  const ink = canvasTex(TW, TH, (g) => {
+    g.fillStyle = "#000"; g.fillRect(0, 0, TW, TH);
+    g.textBaseline = "alphabetic";
+    g.font = "800 300px InterTight"; g.fillStyle = "#00ff00"; g.fillText("“", 122, 392);
+    g.font = "500 38px JetBrainsMono"; g.fillStyle = "#0000ff";
+    try { g.letterSpacing = "3px"; } catch (e) {}
+    g.fillText(spec.kicker.toUpperCase(), 318, 196);
+    try { g.letterSpacing = "-1px"; } catch (e) {}
+    g.font = "700 90px InterTight";
+    const sp = g.measureText(" ").width; let x = 140, y = 372; const maxX = TW - 150;
+    for (const w of spec.text.split(/\s+/)) {
+      const wd = g.measureText(w).width;
+      if (x + wd > maxX) { x = 140; y += 106; }
+      g.fillStyle = isHot(w, spec.hot) ? "#00ff00" : "#ff0000";
+      g.fillText(w, x, y); x += wd + sp;
+    }
+    try { g.letterSpacing = "3px"; } catch (e) {}
+    g.font = "500 38px JetBrainsMono"; g.fillStyle = "#0000ff";
+    g.fillText(`${spec.who} · ${spec.when}`.toUpperCase(), 140, y + 88);
+  }, false);
+  const grain = canvasTex(1024, 640, (g) => {
+    g.fillStyle = "#808080"; g.fillRect(0, 0, 1024, 640);
+    for (let i = 0; i < 9000; i++) { const v = 90 + Math.floor(rnd(i, 1) * 90); g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(rnd(i, 2) * 1024, rnd(i, 3) * 640, 1 + rnd(i, 4) * 5, 1); }
+  }, false);
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  paper = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.ShaderMaterial({
+    uniforms: { ink: { value: ink }, grain: { value: grain }, sweep: { value: -1 }, lampX: { value: -1 }, t: { value: 0 },
+      cUV: { value: UV.clone() }, cOR: { value: C.orange.clone() }, cTx: { value: new THREE.Color("#ece6ff") } },
+    vertexShader: VUV,
+    fragmentShader: `uniform sampler2D ink, grain; uniform float sweep, lampX, t; uniform vec3 cUV, cOR, cTx; varying vec2 vUv;
+      void main(){
+        float gr = texture2D(grain, vUv * vec2(2.0, 2.0)).r;
+        vec3 k = texture2D(ink, vUv).rgb;
+        float band = exp(-pow((vUv.x - lampX) * 16.4 / 1.5, 2.0));
+        float wide = exp(-pow((vUv.x - lampX) * 16.4 / 5.0, 2.0));
+        float rev = smoothstep(sweep + 0.01, sweep - 0.05, vUv.x);
+        float fl = 0.86 + 0.14 * sin(t * 2.1 + vUv.x * 11.0 + vUv.y * 5.0);
+        vec3 col = vec3(0.036, 0.035, 0.034) * (0.55 + 0.9 * gr);
+        col += cUV * (band * 0.30 + wide * 0.07) * (0.6 + 0.8 * gr);
+        float boost = 1.0 + band * 1.2;
+        col += rev * fl * boost * (k.r * cTx * 0.8 + k.g * cOR * 1.25 + k.b * cUV * 0.9);
+        // paper edge falls away into the dark
+        float e = smoothstep(0.0, 0.012, vUv.x) * smoothstep(1.0, 0.988, vUv.x) * smoothstep(1.0, 0.985, vUv.y);
+        gl_FragColor = vec4(col * (0.75 + 0.25 * e), 1.0);
+      }`,
+  }));
+  paper.rotation.x = -0.13;
+  scene.add(paper);
+
+  // the lamp: a dark housing with a bright tube under it, held over the sheet
+  lamp = new THREE.Group();
+  const house = new THREE.Mesh(new THREE.BoxGeometry(0.46, 13.5, 0.4), new THREE.MeshBasicMaterial({ color: "#17161b" }));
+  house.position.z = -0.3;
+  tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 13, 12), new THREE.MeshBasicMaterial({ color: "#c4b2ff" }));
+  const rim = new THREE.LineSegments(new THREE.EdgesGeometry(house.geometry), new THREE.LineBasicMaterial({ color: "#5d5870" }));
+  rim.position.z = -0.3;
+  lamp.add(house, tube, rim);
+  paper.add(lamp); lamp.position.z = 1.5;
+
+  mp = new Float32Array(NM * 3); mgeo = new THREE.BufferGeometry(); mgeo.setAttribute("position", new THREE.BufferAttribute(mp, 3));
+  motes = new THREE.Points(mgeo, new THREE.PointsMaterial({ map: dotTex(), size: 0.08, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, color: "#b9a6ff" }));
+  scene.add(motes);
+}
+
+function renderAt(t) {
+  if (!paper) build();
+  // the tube crosses once, then rests at the right edge and keeps breathing
+  const s = ease((t - 0.3) / 1.95);
+  const lx = lerp(-9.6, 7.0, s) + (s >= 1 ? 0.22 * Math.sin((t - 2.25) * 0.7) : 0);
+  lamp.position.x = lx; lamp.rotation.z = 0.02 * Math.sin(t * 0.6);
+  const u = paper.material.uniforms;
+  u.t.value = t; u.lampX.value = lx / PW + 0.5; u.sweep.value = Math.max(lerp(-9.6, 7.0, s) / PW + 0.5 + 0.02, s >= 0.97 ? 1.2 : -1);
+  tube.material.color.set("#c4b2ff").multiplyScalar(0.9 + 0.1 * Math.sin(t * 9));
+  camera.position.set(-0.35 + 0.08 * t, 0.2, 16.3 - 0.13 * t);
+  camera.up.set(Math.sin(0.008 - 0.002 * t), 1, 0);
+  camera.lookAt(0.02 * t, -0.25, 0);
+  for (let i = 0; i < NM; i++) {
+    mp.set([(rnd(i, 1) - 0.5) * 15 + 0.3 * Math.sin(t * 0.3 + i), ((rnd(i, 2) * 12 + t * (0.08 + 0.1 * rnd(i, 4))) % 9) - 4.5, 1.5 + rnd(i, 3) * 5], i * 3);
+  }
+  mgeo.attributes.position.needsUpdate = true;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

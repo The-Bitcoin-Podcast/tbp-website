@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>case-telegram</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// case-telegram: an archive box is turned on the desk until its labelled front faces us: the verdict stencilled on it.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, desk, lamp, motes, canvasTex, paper, box,
+  fitWrap, drawFit, cam, TW, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "Case file · Telegram", date: "Raised 2018: ~$1.7B", headline: "Refunded." };
+const { scene, camera, composer } = stage({ fov: 30 });
+desk(scene); lamp(scene, { pos: [6, 14, 17], target: [0, 2.6, 0], angle: 0.62, ambient: 1.0, intensity: 4.2 });
+const mote = motes(scene, { c: [0, 0, 5], box: [26, 9, 10] });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), new THREE.MeshLambertMaterial({ color: "#2e2822" }));
+wall.position.set(0, 10, -9); wall.receiveShadow = true; scene.add(wall);
+
+const BW = 10, BH = 5, BD = 6.5;
+const card = (k) => (g, w, h) => { paper(g, w, h, "#37342f", k, 900); };
+const frontTex = canvasTex(2048, 1024, (g, w, h) => {
+  card(3)(g, w, h);
+  // the label in its holder
+  g.fillStyle = "#3a3936"; g.fillRect(96, 158, 1120, 260);
+  g.fillStyle = P.paper; g.fillRect(112, 172, 1088, 232);
+  g.fillStyle = P.ink; g.font = MONO(60, 700); g.textBaseline = "alphabetic"; g.textAlign = "left";
+  g.fillText(S.kicker.toUpperCase(), 146, 266);
+  g.fillStyle = P.magenta; g.fillRect(146, 290, 1020, 6);
+  g.fillStyle = P.ink; g.fillText(S.date.toUpperCase(), 146, 372);
+  // the stencil
+  const F = fitWrap(g, S.headline.toUpperCase(), TW, w - 230, 400, 1, 600);
+  drawFit(g, F, 115, 480 + (410 - F.cap) / 2, { color: P.orange, align: "center", boxW: w - 230 });
+  g.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${0.2 + rnd(i, 41) * 0.5})`; g.fillRect(rnd(i, 42) * w, 470 + rnd(i, 43) * 440, 2 + rnd(i, 44) * 6, 1 + rnd(i, 45) * 3); }
+  g.globalCompositeOperation = "destination-over"; g.fillStyle = "#37342f"; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over";
+});
+const endTex = canvasTex(832, 640, (g, w, h) => { card(5)(g, w, h); g.fillStyle = "#050505"; g.beginPath(); g.roundRect(w / 2 - 150, 190, 300, 100, 50); g.fill();
+  g.strokeStyle = "#35332f"; g.lineWidth = 8; g.beginPath(); g.roundRect(w / 2 - 150, 190, 300, 100, 50); g.stroke(); });
+const plain = new THREE.MeshLambertMaterial({ color: "#37342f" });
+const L = (t) => new THREE.MeshLambertMaterial({ map: t });
+const crate = new THREE.Group(); scene.add(crate);
+const body = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, BD), [L(endTex), L(endTex), plain, plain, L(frontTex), plain]);
+body.position.y = BH / 2; body.castShadow = body.receiveShadow = true; crate.add(body);
+const lid = box(BW + 0.35, 1.0, BD + 0.35, "#4a4640", { y: BH + 0.08 }); crate.add(lid);
+// two more boxes on the shelf behind
+[[-13, -5, 0.2], [12.5, -5.5, -0.15]].forEach(([x, z, r]) => { const b = box(9, 5, 6, "#2b2925", { x, y: 2.5, z }); b.rotation.y = r; scene.add(b);
+  const l = box(9.3, 0.9, 6.3, "#3a3732", { x, y: 5.05, z }); l.rotation.y = r; scene.add(l);
+  const s = box(3, 1.1, 0.05, "#bdb7a6", { x: x + Math.sin(r) * 3.05, y: 3.2, z: z + 3.05 }); s.rotation.y = r; scene.add(s); });
+
+function renderAt(t) {
+  const p = t / 8.5, r = easeOut((t - 0.25) / 1.6);
+  crate.rotation.y = (Math.PI / 2) * (1 - r) + 0.035 - 0.07 * p + (t > 1.85 ? 0 : 0);
+  crate.position.x = 2.2 * (1 - r);
+  cam(camera, [1.0 - 1.6 * p, 4.3 + 0.6 * p, 20.5 - 3 * p], [0, 3.0, 0]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

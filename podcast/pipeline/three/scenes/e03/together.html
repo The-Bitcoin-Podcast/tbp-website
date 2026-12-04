@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>together</title>
+<!-- An all-in-one terminal running a mail reader: the message unfolds out of the selected row of the thread while the camera comes down from above. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, std, monitor, keyboard, layout, drawLayout, greek, T, blink } from "./_D-kit.js";
+
+const spec = { kicker: "SegWit2x is called off", text: "We have not built sufficient consensus for a clean blocksize upgrade at this time.", hot: ["consensus"], who: "Mike Belshe et al.", when: "November 8, 2017" };
+const { scene, camera, composer } = room({ gx: 0.55, gy: 0.45, glow: "245,243,238" });
+// an all-in-one terminal: wide tube, keyboard built into the wedge below it
+const mon = monitor({ w: 8.6, h: 5.4, cw: 1440, ch: 904, m: 0.5, stand: false, body: "#5a554b", glow: "#e6e2d6", baseK: 0.016, lines: 226, depth: 5 });
+scene.add(mon.group);
+const wedge = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.0, 4.4), std("#5a554b", 0.7)); wedge.position.set(0, mon.deskY - 0.5, 1.9); scene.add(wedge);
+const kb = keyboard({ cols: 15, rows: 4, slab: "#3a372f", cap: "#2a2824" }); kb.group.position.set(0, mon.deskY - 0.1, 2.6); scene.add(kb.group);
+desk(scene, mon.deskY - 1.0);
+
+let L;
+function draw(t) {
+  const g = mon.ctx; if (!L) L = layout(g, spec.text, spec.hot, "700 60px InterTight", 900);
+  mon.clear("#050505");
+  // thread list down the left: greeked rows, one selected
+  for (let i = 0; i < 15; i++) {
+    const y = 96 + i * 56, sel = i === 2, depth = [0, 1, 1, 2, 2, 1, 0, 1, 2, 3, 1, 0, 1, 1, 2][i];
+    if (sel) { g.fillStyle = COL.o; g.globalAlpha = 0.85; g.fillRect(36, y - 30, 262, 42); g.globalAlpha = 1; }
+    g.strokeStyle = COL.p; g.globalAlpha = 0.28; g.lineWidth = 2;
+    if (depth) { g.beginPath(); g.moveTo(52 + depth * 22 - 14, y - 34); g.lineTo(52 + depth * 22 - 14, y - 10); g.lineTo(52 + depth * 22 - 2, y - 10); g.stroke(); }
+    g.globalAlpha = 1;
+    greek(g, 52 + depth * 22, y, 14, i + 40, 230 - depth * 22, sel ? "#0f0f0f" : COL.p, sel ? 0.8 : 0.3);
+  }
+  if (blink(t, 1.1)) { g.fillStyle = COL.o; g.fillRect(16, 96 + 2 * 56 - 24, 10, 28); }
+  // the message unfolds out of the selected row
+  const p = ease((t - 0.35) / 1.45), x0 = 330, y0 = 178 - 142 * ease((t - 0.35) / 0.5), w = 1074 * Math.min(1, p * 1.5 + 0.02), h = 44 + (832 - 44) * p;
+  if (t > 0.3) {
+    g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+    g.fillStyle = "#0a0a0a"; g.fillRect(x0, y0, w, h);
+    g.fillStyle = "#1d1c1a"; g.fillRect(x0, 36, 1074, 66); g.fillStyle = COL.o; g.fillRect(x0, 100, 1074, 3);
+    T(g, spec.kicker, x0 + 28, 84, "38px TBPTwelve", COL.o);
+    T(g, `${spec.who} · ${spec.when}`, x0 + 28, 152, "500 30px JetBrainsMono", COL.m);
+    g.fillStyle = COL.p; g.globalAlpha = 0.35; g.fillRect(x0 + 28, 176, 1018, 2); g.globalAlpha = 1;
+    T(g, "“", x0 + 20, 336, "800 170px InterTight", COL.o);
+    drawLayout(g, L, x0 + 130, 268, 78, COL.p, COL.o);
+    for (let i = 0; i < 4; i++) greek(g, x0 + 130, 268 + L.lines * 78 + 150 + i * 46, 14, 70 + i, 880, COL.p, 0.2);
+    g.restore();
+    g.strokeStyle = COL.p; g.lineWidth = 4; g.strokeRect(x0, y0, w, h);
+  }
+}
+function renderAt(t) {
+  draw(t); mon.update(t, 0.8);
+  mon.mat.uniforms.hl.value = 0.15 + 0.05 * t;
+  const k = ease(t / 2.7), s = Math.max(0, t - 2.0);
+  camera.position.set(3.2 - 2.6 * k - 0.16 * s, 7.0 - 5.9 * k - 0.07 * s, 11.0 - 0.3 * k - 0.06 * s);
+  camera.lookAt(0.25, 0.42, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

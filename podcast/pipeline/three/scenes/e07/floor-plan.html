@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The floor plan tonight</title>
+<!-- A foggy yard with five lamp posts, one per door. Each lamp comes on in its own way: one half-dying, one relit, one steady, one a thin ultraviolet sliver, one burning orange. Each verdict is typed into its cone of light. The camera arcs slowly round the yard. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #date { position: absolute; left: 120px; top: 122px; font: 44px/1 TBPTwelve; color: #f7931a; opacity: 0; text-shadow: 0 2px 14px #000; }
+  .lab { position: absolute; transform: translate(-50%, 0); text-align: center; white-space: nowrap; text-shadow: 0 2px 12px #000, 0 0 4px #000; }
+  .lab b { display: block; font: 62px/1 TBPTwelve; font-weight: normal; color: #f5f3ee; }
+  .lab i { display: block; margin-top: 8px; font: 800 44px/1.1 InterTight; font-style: normal; min-height: 48px; color: #f5f3ee; }
+  .lab .dimw { color: #9b978d; }
+  #sub { position: absolute; left: 0; width: 1920px; text-align: center; top: 684px; font: 500 26px JetBrainsMono; letter-spacing: .03em; text-transform: uppercase; color: #b9b5c8; opacity: 0; text-shadow: 0 2px 12px #000, 0 0 4px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">The floor plan · November 29, 2026</div>
+<div id="date">Five doors</div>
+<div class="lab"><b>Counter:</b><i></i></div>
+<div class="lab"><b>List:</b><i></i></div>
+<div class="lab"><b>Court:</b><i></i></div>
+<div class="lab"><b>Lab:</b><i></i></div>
+<div class="lab"><b>Workshop:</b><i></i></div>
+<div id="sub">Monero and Zcash at the counter · two convictions, two pleas, one retrial date in court</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, drift, beam, aim, glow, glowTex, px, dark, box, flick } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.7, 0.7, 0.5] });
+night(scene, { top: "#04040a", mid: "#0a0913", low: "#0b0a12", glows: [[0.5, 0.5, 0.7, "rgba(110,98,170,0.12)"]] });
+const ct = cloudTex(31, { a: 0.24 });
+const fogs = [
+  fog(scene, ct, { w: 300, h: 26, y: 5, z: -40, rep: 3, color: "#2f2b45", opacity: 0.8, speed: 0.004 }),
+  fog(scene, ct, { w: 120, h: 8, y: 1.5, z: -12, rep: 2, color: "#4a4563", opacity: 0.22, speed: -0.012, off: 0.3, add: true }),
+  fog(scene, ct, { w: 90, h: 5, y: 0.6, z: 6, color: "#4a4563", opacity: 0.22, speed: 0.025, off: 0.7, add: true }),
+];
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 200), dark("#08080c")); ground.rotation.x = -Math.PI / 2; ground.position.z = -40; scene.add(ground);
+
+// name, verdict (| splits a dim half from a bright half), x, z, head height, colour, cone radius
+const DOORS = [
+  { n: 0, say: "closing / open.", x: -10.2, z: -7, h: 9.6, col: "#f5f3ee", r: 3.6 },
+  { n: 1, say: "reopened.", x: 0, z: -7, h: 9.6, col: "#f5f3ee", r: 3.6 },
+  { n: 2, say: "in session.", x: 10.2, z: -7, h: 9.6, col: "#f5f3ee", r: 3.6 },
+  { n: 3, say: "ajar.", x: -5.3, z: 3, h: 6.1, col: "#a78bfa", r: 1.5 },
+  { n: 4, say: "lit.", x: 5.3, z: 3, h: 6.1, col: "#f7931a", r: 3.4 },
+];
+const K = dark("#020203"), labs = [...document.querySelectorAll(".lab")];
+DOORS.forEach((d, i) => {
+  const pole = box(0.18, d.h + 0.5, 0.18, K); pole.position.set(d.x + 1.5, (d.h + 0.5) / 2, d.z); scene.add(pole);
+  const arm = box(1.7, 0.12, 0.12, K); arm.position.set(d.x + 0.7, d.h + 0.42, d.z); scene.add(arm);
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.45, 16, 1, true), K); hood.position.set(d.x, d.h + 0.2, d.z); scene.add(hood);
+  const base = box(0.5, 0.3, 0.5, K); base.position.set(d.x + 1.5, 0.15, d.z); scene.add(base);
+  d.b = beam({ len: d.h, r0: 0.25, r1: d.r, color: d.col, k: 0.4, edge: 1.3, fall: 0.5 }); d.b.position.set(d.x, d.h, d.z); scene.add(d.b);
+  d.g = glow(d.col, 1.5, 1); d.g.position.set(d.x, d.h - 0.05, d.z + 0.2); scene.add(d.g);
+  d.p = new THREE.Mesh(new THREE.PlaneGeometry(d.r * 3, d.r * 3), new THREE.MeshBasicMaterial({ map: glowTex(), color: d.col, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  d.p.rotation.x = -Math.PI / 2; d.p.position.set(d.x, 0.03, d.z); scene.add(d.p);
+  d.t0 = 0.3 + i * 0.36; d.el = labs[i]; d.say0 = d.el.querySelector("i");
+});
+// how each lamp burns once it is on
+const burn = [
+  (t) => (Math.sin(t * 2.9) > 0.55 || rnd(Math.floor(t * 14), 4) > 0.86 ? 0.28 : 1),   // half closing, half open
+  (t) => 1,
+  (t) => 0.96 + 0.04 * Math.sin(t * 3),
+  (t) => 0.55 + 0.12 * Math.sin(t * 1.3),
+  (t) => 1.25 + 0.12 * Math.sin(t * 9) * Math.sin(t * 2.3),
+];
+const $ = (id) => document.getElementById(id);
+function renderAt(t) {
+  const a = -0.085 + 0.02 * t;                                // a slow arc round the yard
+  camera.position.set(Math.sin(a) * 25, 5.2 + 0.06 * t, Math.cos(a) * 25 - 2);
+  camera.lookAt(0, 4.75, -3); camera.updateMatrixWorld();
+  DOORS.forEach((d, i) => {
+    const on = flick(t, d.t0, i + 5) * (t > d.t0 + 0.42 ? burn[i](t) : 1);
+    d.b.userData.u.k.value = 0.4 * on; d.b.userData.u.t.value = t;
+    d.g.scale.setScalar(on > 0 ? 1.1 + 0.5 * on : 0.001); d.p.material.opacity = 0.45 * on;
+  });
+  drift(fogs, t);
+  composer.render();
+
+  DOORS.forEach((d, i) => {
+    const s = px(camera, d.x, d.h, d.z);
+    d.el.style.left = `${s.x}px`; d.el.style.top = `${s.y + 52}px`;
+    d.el.style.opacity = flick(t, d.t0, i + 5) ? 1 : 0;
+    const n = Math.round(clamp((t - d.t0 - 0.3) / 0.5) * d.say.length), txt = d.say.slice(0, n);
+    const html = i === 0 ? `<span class="dimw">${txt.slice(0, 9)}</span>${txt.slice(9)}` : i === 3 ? `<span class="uv">${txt}</span>` : i === 4 ? `<span class="hot">${txt}</span>` : txt;
+    if (d.say0.dataset.h !== html) { d.say0.innerHTML = html; d.say0.dataset.h = html; }
+  });
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+  $("date").style.opacity = ease((t - 0.2) / 0.5);
+  $("sub").style.opacity = ease((t - 2.3) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

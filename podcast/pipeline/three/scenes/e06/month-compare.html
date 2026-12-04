@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>month-compare</title>
+<!-- Ep 6 / C: three judges' score paddles come up from behind the table and turn to face us: the month blobs arrived, the last thirty days, and Base alone. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { top: 64px; left: 120px; }
+  .tag { font: 500 27px/1.35 JetBrainsMono; letter-spacing: .05em; text-align: center; white-space: normal; }
+  #note { width: 470px; color: #f5f3ee; }
+  #note b { color: #ff3b5c; font-weight: 500; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Fees paid on Ethereum's main chain · DefiLlama</div>
+<div class="tag" id="note">Base alone, same 30 days: <b>$2.9M</b> from its own users</div>
+<script type="module">
+import { THREE, P, $, W, H, clamp, ease, easeOut, lerp, seg, rnd, back, show, pin, ready, fonts, stage, glow, shaft, motes, crowd, canvasTex } from "./_C-kit.js";
+await fonts();
+const { scene, camera, composer } = stage({ fov: 30, bloom: [0.3, 0.5, 0.8], env: 0.5,
+  glows: [[0.5, -0.35, 1200, "255,255,255", 0.26], [0.02, 1.0, 700, "255,59,92", 0.05], [0.98, 1.0, 700, "247,147,26", 0.05]] });
+scene.add(new THREE.AmbientLight("#ffffff", 0.25));
+const top = new THREE.DirectionalLight("#ffffff", 2.6); top.position.set(1, 10, 6); scene.add(top);
+const rimL = new THREE.DirectionalLight(P.crimson, 1.6); rimL.position.set(-8, 1, -5); scene.add(rimL);
+for (const [x, o] of [[-5, 0.2], [1, 0.16], [6, 0.14]]) shaft(scene, { top: [x, 9, -6], rBot: 3.6, height: 15, opacity: o });
+const moteUp = motes(scene, { n: 240, box: [22, 11, 6], center: [0, 0.5, -2], size: 0.07, opacity: 0.5 });
+const crowdUp = crowd(scene, { z: -30, y0: -9, width: 120, rows: 13, rise: 1.5, flashes: 36 });
+
+// table edge along the bottom, well under the captions
+const edge = new THREE.Mesh(new THREE.BoxGeometry(40, 0.35, 3), new THREE.MeshStandardMaterial({ color: "#2b1b10", roughness: 0.5 })); edge.position.set(0, -5.05, 0.6); scene.add(edge);
+const skirt = new THREE.Mesh(new THREE.PlaneGeometry(40, 4), new THREE.MeshStandardMaterial({ color: "#121110", roughness: 0.9 })); skirt.position.set(0, -7.2, 2.1); scene.add(skirt);
+
+const wood = new THREE.MeshStandardMaterial({ color: "#3a2416", roughness: 0.5 });
+function paddle({ r, fig, figPx, figCol, rimCol, lines, x, y, t0 }) {
+  const g = new THREE.Group(); scene.add(g);
+  const tex = canvasTex(1024, 1024, (c) => {
+    c.fillStyle = "#161513"; c.beginPath(); c.arc(512, 512, 512, 0, 7); c.fill();
+    c.strokeStyle = rimCol; c.lineWidth = 26; c.beginPath(); c.arc(512, 512, 486, 0, 7); c.stroke();
+    c.strokeStyle = "rgba(245,243,238,.22)"; c.lineWidth = 4; c.beginPath(); c.arc(512, 512, 452, 0, 7); c.stroke();
+    c.textAlign = "center"; c.fillStyle = figCol; c.font = `${figPx}px TBPTwelve`; c.fillText(fig, 512, lines.length ? 540 : 512 + figPx * 0.36);
+    c.fillStyle = P.paper; c.font = `500 ${lines.px}px JetBrainsMono`; c.letterSpacing = `${lines.px * 0.05}px`;
+    lines.forEach((s, i) => c.fillText(s, 512, 540 + lines.gap + i * lines.px * 1.4));
+  });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.16, 96), new THREE.MeshStandardMaterial({ color: "#211f1c", roughness: 0.6 })); disc.rotation.x = Math.PI / 2; g.add(disc);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(r - 0.01, 96), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = 0.085; g.add(face);
+  const stick = new THREE.Mesh(new THREE.BoxGeometry(0.34, 12, 0.14), wood); stick.position.set(0, -r - 5.9, -0.02); g.add(stick);
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.6, 0.2), wood); neck.position.set(0, -r + 0.1, -0.02); g.add(neck);
+  return { g, x, y, r, t0 };
+}
+const lines = (arr, px, gap) => Object.assign(arr, { px, gap });
+const pads = [
+  paddle({ r: 2.5, fig: "$605M", figPx: 250, figCol: P.paper, rimCol: P.paper, lines: lines(["MARCH 2024,", "THE MONTH BLOBS ARRIVED"], 50, 118), x: -5.0, y: 0.75, t0: 0.25 }),
+  paddle({ r: 1.72, fig: "$13.6M", figPx: 226, figCol: P.orange, rimCol: P.orange, lines: lines(["THE LAST 30 DAYS"], 74, 150), x: 0.35, y: -0.15, t0: 0.8 }),
+  paddle({ r: 1.02, fig: "$2.9M", figPx: 250, figCol: P.paper, rimCol: P.crimson, lines: lines([], 0, 0), x: 5.2, y: -1.15, t0: 1.4 }),
+];
+const anchor = new THREE.Vector3();
+
+function renderAt(t) {
+  const p = t / 8.5;
+  camera.position.set(lerp(-1.5, 1.5, p), lerp(0.5, 0.1, p), lerp(19.2, 18.2, ease(p)));
+  camera.lookAt(0.1 + camera.position.x * 0.15, 0, 0);
+  pads.forEach((q, i) => {
+    const u = seg(t, q.t0, q.t0 + 0.95), k = back(u), live = seg(t, q.t0 + 0.9, q.t0 + 1.6);
+    q.g.position.set(q.x + 0.08 * Math.sin(t * 0.7 + i * 2) * live, lerp(-11, q.y, k) + 0.1 * Math.sin(t * 1.1 + i * 1.7) * live, i * 0.4 - 0.4);
+    q.g.rotation.set(0.02 * Math.sin(t * 0.9 + i) * live, lerp(Math.PI * 1.5, 0, easeOut(u)) + 0.11 * Math.sin(t * 0.8 + i * 2.2) * live, 0.03 * Math.sin(t * 0.6 + i * 1.3) * live);
+  });
+  moteUp(t); crowdUp(t);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.4), 0);
+  const q = pads[2]; anchor.copy(q.g.position).add(new THREE.Vector3(0, q.r, 0));
+  pin($("note"), camera, anchor, 0, -104);
+  $("note").style.opacity = ease(seg(t, 2.0, 2.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

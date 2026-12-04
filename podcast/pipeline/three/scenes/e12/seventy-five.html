@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>seventy-five</title>
+<!-- A top copy and its carbon duplicate: the two are drawn apart and the copy underneath carries almost the same figure at a new address. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, seg, lerp, ring, ready, fonts, office, aim, sheet, leaf, overlay, bendable, deform, curlFn, std, INK, OR, PRINT } from "./_B-kit.js";
+
+const spec = { kicker: "The largest share of Bitcoin mining · Cambridge",
+  then: { value: 75.5, suffix: "%", label: "China · September 2019 (mining map)" },
+  now: { value: 75.4, suffix: "%", label: "United States · 2025 survey of reported activity" },
+  note: "Different methods: the 2025 survey covered 49 firms, about half the network" };
+await fonts();
+const { scene, camera, composer, spot, key } = office({ lightAt: [-6, 10, 24] });
+
+const SW = 8.3, SH = 7.1, M = 0.46, FS = 2.15, FY = 3.95;
+const inner = SW - M - 0.75;
+
+// top copy
+const A = sheet(SW, SH);
+const kk = spec.kicker.split(" · ");
+A.bars(M, 0, SW - M, 1.72, 4);
+A.band(kk[0], M + 0.3, 0.36, { size: 0.27, h: 0.5, maxW: inner });
+A.band(kk[1], M + 0.3, 0.96, { size: 0.27, h: 0.5, color: "#7fd1ae" });
+A.line(M + 0.3, 1.72, SW - 0.4, 1.72, PRINT, 0.02);
+A.text(spec.then.label, M + 0.3, 4.72, { weight: 600, size: 0.42, maxW: inner });
+A.line(M + 0.3, 5.1, SW - 0.4, 5.1, "rgba(26,25,23,.5)", 0.012);
+A.bars(M, 5.3, SW - M, 1.5, 4).greek(M + 0.3, 5.44, inner, 4, 0.375, 3);
+A.feedV(0);
+const aM = bendable(leaf(A, { cut: true, segs: [28, 24], back: sheet(SW, SH, { base: "#dedacd" }) })); scene.add(aM);
+const figA = overlay(inner, 2.4); figA.mesh.position.set((M + 0.3 + inner / 2) - SW / 2, SH / 2 - FY + 0.35, 0.004); aM.add(figA.mesh);
+
+// the sheet of carbon between them
+const carbon = new THREE.Mesh(new THREE.PlaneGeometry(SW - 0.5, SH - 0.1), std("#0e0e10", { roughness: 0.35, metalness: 0.2 }));
+carbon.castShadow = carbon.receiveShadow = true; scene.add(carbon);
+
+// the duplicate: tinted stock, softer impression
+const CINK = "#2c4038";
+const B = sheet(SW, SH, { base: "#cfe5d9" });
+const nn = spec.note.split(" covered ");
+B.text(nn[0], 0.4, 0.66, { font: "JetBrainsMono", weight: 500, size: 0.265, color: CINK, maxW: inner });
+B.text("covered " + nn[1], 0.4, 1.06, { font: "JetBrainsMono", weight: 500, size: 0.265, color: CINK, maxW: inner });
+B.line(0.4, 1.72, SW - M - 0.3, 1.72, CINK, 0.02);
+const fb = B.text(spec.now.value.toFixed(1), 0.36, FY, { font: "TBPTwelve", weight: 400, size: FS, color: CINK });
+B.text(spec.now.suffix, 0.36 + fb.w + 0.12, FY, { font: "TBPTwelve", weight: 400, size: FS * 0.6, color: CINK });
+const nl = spec.now.label.split(" survey ");
+B.text(nl[0] + " survey", 0.4, 4.72, { weight: 600, size: 0.42, color: CINK, maxW: inner });
+B.text(nl[1], 0.4, 5.24, { weight: 600, size: 0.42, color: CINK, maxW: inner });
+B.greek(0.4, 5.75, inner, 3, 0.375, 3, { color: "rgba(44,64,56,.22)" });
+B.feedV(SW - M, 0, SH, { inner: "left" });
+const bM = leaf(B, { cut: true }); scene.add(bM);
+
+let shown = "";
+function renderAt(t) {
+  const v = (spec.then.value * easeOut(seg(t, 0.25, 1.15))).toFixed(1);
+  if (v !== shown) {
+    shown = v; figA.P.clear();
+    const r = figA.P.text(v, 0.06, 2.4 - 0.85, { font: "TBPTwelve", weight: 400, size: FS });
+    figA.P.text(spec.then.suffix, 0.06 + r.w + 0.12, 2.4 - 0.85, { font: "TBPTwelve", weight: 400, size: FS * 0.6, color: "#3a3833" });
+    figA.refresh();
+  }
+  // drawn apart: the top copy goes left with the carbon clinging to it, the duplicate is left behind on the right
+  const pull = ease(seg(t, 1.1, 2.15)), d = Math.max(t - 2.15, 0);
+  aM.position.set(lerp(0.35, -4.28, pull) - 0.006 * d, 1.0, 0.09);
+  aM.rotation.z = lerp(0.012, 0.022, pull);
+  carbon.position.set(lerp(0.6, -3.86, pull) - 0.006 * d, 0.74, 0.05); carbon.rotation.z = 0.035;
+  bM.position.set(lerp(0.75, 4.32, pull) + 0.008 * d, lerp(0.86, 0.9, pull), 0.02);
+  bM.rotation.z = lerp(-0.012, -0.03, pull) - 0.0012 * d;
+  // the corner you take it by stays lifted
+  const lift = 0.55 * Math.sin(Math.PI * Math.min(pull, 0.5)) + 0.25 * pull + 0.1 * Math.sin(t * 0.8);
+  deform(aM, curlFn(0.78, -0.62, 5.0 - 1.15 * lift, 0.9));
+  const p = ease(seg(t, 0.2, 2.1)), q = ease(seg(t, 2.0, 8.5));
+  aim(camera, lerp(-0.8, 0, p) + 1.3 * q, lerp(1.6, 0, p) - 2.6 * q, lerp(14.6, 20.6, p) - 0.5 * q, lerp(-0.8, 0, p), lerp(1.7, 0.05, p) + 0.12 * q, 0, lerp(-0.03, 0, p));
+  spot.intensity = key * (0.6 + 0.4 * easeOut(seg(t, 0, 1.2)));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>aptos</title>
+<!-- The emptied house: a door where the old nameplate has been taken off, leaving its outline and four
+     holes. A new plate is slid over the mark and screwed down; a second is hung by one screw and swung level. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<style>
+  .info { white-space: nowrap; }
+  .info b { font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #57d98a; margin-right: 22px; }
+  .info span { font: 600 30px InterTight; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="k" id="kicker"></div>
+<div class="p info" id="i1"></div>
+<div class="p info" id="i2"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import * as K from "./_E-kit.js";
+const { THREE, ease, easeOut } = K;
+const S = { kicker: "Two chains built by former Libra staff", date: "October 17, 2022 · May 3, 2023", headline: "Aptos. Then Sui.",
+  sub: "Aptos: Mo Shaikh and Avery Ching. Sui: Mysten Labs, with Move's creator, Sam Blackshear." };
+const { scene, camera, composer } = K.stage({ voff: 150, fog: [26, 80] });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = S.kicker;
+const dates = S.date.split(" · "), cut = S.sub.indexOf(". ") + 1, subs = [S.sub.slice(0, cut), S.sub.slice(cut + 1)];
+const names = [S.headline.slice(0, S.headline.indexOf(". ") + 1), S.headline.slice(S.headline.indexOf(". ") + 2)];
+$("i1").innerHTML = `<b>${dates[0]}</b><span>${subs[0]}</span>`; $("i2").innerHTML = `<b>${dates[1]}</b><span>${subs[1]}</span>`;
+let B = null;
+const DW = 7.6, HX = -DW / 2, PW = 5.3, PH = 1.04, Y1 = 1.1, Y2 = -0.72, PL = -PW / 2;
+
+function plate(text, bg, fg) {
+  const g = new THREE.Group();
+  const map = K.ctex(1600, 314, (c, w, h) => {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    c.strokeStyle = fg; c.lineWidth = 6; c.strokeRect(20, 20, w - 40, h - 40);
+    c.textBaseline = "middle"; c.textAlign = "center"; c.fillStyle = fg;
+    K.fit(c, text, "% TBPTwelve", 232, w - 330); c.fillText(text, w / 2, h / 2 + 10);
+  });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.07), [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ color: bg })).concat([new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false }), new THREE.MeshLambertMaterial({ color: bg })]));
+  g.add(m);
+  const screws = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => {
+    const s = new THREE.Group(); s.position.set(sx * (PW / 2 - 0.26), sy * (PH / 2 - 0.24), 0.05);
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 18), new THREE.MeshLambertMaterial({ color: "#3d3f3b" })); hd.rotation.x = Math.PI / 2; s.add(hd);
+    const sl = K.box(0.15, 0.025, 0.02, "#0c0c0b"); sl.position.z = 0.03; s.add(sl);
+    g.add(s); return s;
+  });
+  return { g, screws };
+}
+
+function build() {
+  K.lamps(scene, { amb: 1.5, key: 2.6, pos: [-6, 6, 10] });
+  const w = K.wall(scene, { z: -0.7, skirting: false }); w.position.y = 0;
+  const door = new THREE.Group(); door.position.set(HX, 0, 0); scene.add(door);
+  const paint = K.boardsTex({ rows: 7, base: [38, 58, 50], vary: 4, seed: 9 }); paint.rotation = Math.PI / 2; paint.repeat.set(2, 1);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(DW, 16, 0.3), new THREE.MeshLambertMaterial({ map: paint })); slab.position.set(DW / 2, 0, 0); door.add(slab);
+  // the rail the plates sit on, and the mouldings above and below it
+  [[2.35, 0.14], [-1.95, 0.14]].forEach(([y, h]) => { const r = K.box(DW - 1.3, h, 0.1, "#31493f"); r.position.set(DW / 2, y, 0.18); door.add(r); });
+  [0.65, DW - 0.65].forEach((x) => { const r = K.box(0.14, 16, 0.1, "#31493f"); r.position.set(x, 0, 0.18); door.add(r); });
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), new THREE.MeshLambertMaterial({ color: "#b98a3a" })); knob.position.set(DW - 0.36, -2.75, 0.5); door.add(knob);
+  [[-0.5, 0.46, 7.5, 16], [DW + 0.5 + 0.9, 0.46, 0.9, 16]].forEach(([x, , ww]) => { const j = K.box(ww > 5 ? 0.9 : 0.9, 16, 0.5, "#56615a"); j.position.set(x > 0 ? HX + DW + 0.62 : HX - 0.5, 0, 0.05); scene.add(j); });
+  // where the old plate was
+  const mark = K.textPlane(PW + 0.3, 800, 180, (g, cw, ch) => {
+    g.fillStyle = "rgba(210,235,220,0.13)"; g.fillRect(0, 0, cw, ch); g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 5; g.strokeRect(2, 2, cw - 4, ch - 4);
+    g.fillStyle = "#050505"; [[40, 36], [cw - 40, 36], [40, ch - 36], [cw - 40, ch - 36]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); });
+  }, { fog: true });
+  mark.position.set(DW / 2, Y1, 0.16); door.add(mark);
+  const p1 = plate(names[0], "#efece3", "#141513"), p2 = plate(names[1], "#f08c12", "#141513");
+  door.add(p1.g);
+  const hang = new THREE.Group(); hang.position.set(DW / 2 + PL + 0.26, Y2 + PH / 2 - 0.24, 0.2); door.add(hang);
+  p2.g.position.set(PW / 2 - 0.26, -(PH / 2 - 0.24), 0); hang.add(p2.g);
+  // the lamp light coming round the door's edge
+  const edge = K.glow(3.4, 22, K.GREEN, 0.5); edge.position.set(HX + DW + 0.2, 0, -0.35); scene.add(edge);
+  const slat = K.slatLight(9, 8, { n: 8, shear: 0.45, opacity: 0.1 }); slat.position.set(0, 0, 0.42); scene.add(slat);
+  const mote = K.motes(scene, 200, [0, 0, 4], [16, 8, 5], "#bfeed2", 0.026);
+  return { door, p1, p2, hang, mark, edge, slat, mote };
+}
+const _p = new THREE.Vector3();
+function renderAt(t) {
+  if (!B) B = build();
+  const p = t / 8.5;
+  K.aim(camera, [1.7 - 2.5 * p, 0.2, 9.1], [0, 0, 0]);
+  B.door.rotation.y = 0.014 + 0.03 * ease(p) + 0.004 * Math.sin(t * 0.8);
+  const s1 = easeOut((t - 0.35) / 0.75);
+  B.p1.g.position.set(DW / 2 - 9.5 * (1 - s1), Y1, 0.2);
+  B.p1.screws.forEach((s, i) => { const q = ease((t - 1.1 - i * 0.07) / 0.3); s.scale.setScalar(Math.max(q, 0.001)); s.rotation.z = (1 - q) * 9 + 0.6 + i; });
+  const dt = Math.max(0, t - 1.25), s2 = ease(dt / 0.8);
+  B.hang.visible = t > 1.05; B.hang.position.y = Y2 + PH / 2 - 0.24 + 7 * (1 - easeOut((t - 1.05) / 0.3));
+  B.hang.rotation.z = -1.45 * (1 - s2) + 0.16 * Math.exp(-3.2 * Math.max(0, dt - 0.7)) * Math.sin(11 * Math.max(0, dt - 0.7));
+  B.p2.screws.forEach((s, i) => { const q = i === 0 ? 1 : ease((t - 2.1 - i * 0.07) / 0.3); s.scale.setScalar(Math.max(q, 0.001)); s.rotation.z = (1 - q) * 9 + 0.3 + i * 1.3; });
+  B.edge.material.opacity = 0.42 + 0.1 * Math.sin(t * 1.2) + 0.05 * Math.sin(t * 3.1);
+  B.slat.position.x = 3.5 - 0.75 * t; B.slat.position.y = 0.5;
+  B.mote(t);
+  B.door.updateMatrixWorld();
+  composer.render();
+  $("kicker").style.opacity = ease(t / 0.5);
+  _p.set(DW / 2 + PL, Y1 - PH / 2 - 0.09, 0.2); B.door.localToWorld(_p); K.place($("i1"), camera, [_p.x, _p.y, _p.z], ease((t - 1.3) / 0.5));
+  _p.set(DW / 2 + PL, Y2 - PH / 2 - 0.09, 0.2); B.door.localToWorld(_p); K.place($("i2"), camera, [_p.x, _p.y, _p.z], ease((t - 2.05) / 0.45));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

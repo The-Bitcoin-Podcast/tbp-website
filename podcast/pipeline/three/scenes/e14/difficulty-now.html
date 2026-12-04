@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>difficulty-now</title>
+<!-- The album stands open and upright. Two prints are hinged at their feet with linen tape; they start
+     folded out towards us and swing up flat onto the page, the older one first. Their heights are the two
+     difficulties, standing on one baseline, and each is captioned on its own wide bottom border.
+     The camera cranes up from below the page's edge to eye level. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, printMesh,
+  wrap, drawLines, put, fitPx, V, lerp, ORANGE, COBALT, INKW, MUTED, DARKINK } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "Bitcoin Cash mining difficulty", then: { value: 860, suffix: " billion", label: "August 1, 2017 · inherited" },
+  now: { value: 520, suffix: " billion", label: "as we record" }, note: "Bitcoin's over the same years: about 169 times higher" };
+
+const st = study({ fov: 30, key: [-9, 15, 16], keyI: 2.4, pool: [0.5, 0.4] });
+const { scene, camera, composer, lamp } = st;
+const TILT = 80 * Math.PI / 180, C0 = V(0, 5.6, 0);
+const NRM = V(0, Math.cos(TILT), Math.sin(TILT)), UPV = V(0, Math.sin(TILT), -Math.cos(TILT));
+lamp.target.position.copy(C0);
+const drift = motes(scene, { centre: [0, 5, 5], box: [24, 10, 8] });
+
+const PW = 18, PH = 11, pg = sheet(PW, PH, 120);
+const pgG = new THREE.Group(); pgG.position.copy(C0); pgG.rotation.x = TILT; scene.add(pgG);
+pgG.add(flat(PW, PH, pageMat(pg.tex, { glow: 0.3 })));
+const back = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.7, 0.5, PH + 0.6), new THREE.MeshStandardMaterial({ color: "#151824", roughness: 0.9 }));
+back.position.y = -0.26; back.castShadow = true; pgG.add(back);
+
+// two hinged prints, captioned on their bottom borders
+const BASE = 2.2, HMAX = 5.0, WP = 4.8, FOOT = 1.25, PPU = 150;
+const flaps = [
+  { s: S.then, x: -3.0, n: 6, seed: 12, tone: 2, t0: 0.3 },
+  { s: S.now, x: 2.8, n: 4, seed: 26, tone: 0, t0: 0.75 },
+].map((o) => {
+  const h = HMAX * o.s.value / S.then.value, pw = Math.round(WP * PPU), ph = Math.round(h * PPU), fp = Math.round(FOOT * PPU);
+  const c = portrait(pw, ph, { n: o.n, seed: o.seed, tone: o.tone, border: 0.035, foot: FOOT / h });
+  const g = c.getContext("2d"), NUM = { fam: "TBPTwelve", px: 104, ls: 2 }, txt = o.s.value + o.s.suffix;
+  NUM.px = fitPx(g, txt, NUM, pw - 70);
+  put(g, txt, pw / 2, ph - fp + 112, { ...NUM, align: "center", color: DARKINK });
+  const LB = { fam: "JetBrainsMono", w: "500", px: 40, ls: 2 }; LB.px = fitPx(g, o.s.label.toUpperCase(), LB, pw - 60);
+  put(g, o.s.label.toUpperCase(), pw / 2, ph - fp + 168, { ...LB, align: "center", color: "#3e5bd6" });
+  const hinge = new THREE.Group(); hinge.position.set(o.x, 0.03, BASE); pgG.add(hinge);
+  const pr = printMesh(c, WP, h, { th: 0.04, glow: 0.14 }); pr.position.set(0, 0.02, -h / 2); hinge.add(pr);
+  const tape = new THREE.Mesh(new THREE.BoxGeometry(WP + 0.3, 0.03, 0.34), new THREE.MeshStandardMaterial({ color: "#2b2a33", roughness: 0.95 }));
+  tape.position.set(o.x, 0.02, BASE + 0.12); pgG.add(tape);
+  return { ...o, h, hinge };
+});
+
+const g = pg.g, L = pg.X(-8.1);
+put(g, S.kicker.toUpperCase(), L, pg.Z(-4.05), { fam: "JetBrainsMono", w: "500", px: 36, ls: 4, color: ORANGE });
+g.fillStyle = COBALT; g.fillRect(L, pg.Z(-4.05) + 22, pg.U(1.4), 4);
+put(g, S.note, L, pg.Z(-3.45), { fam: "InterTight", w: "600", px: 42, color: MUTED });
+pg.up();
+
+function renderAt(t) {
+  drift(t);
+  for (const o of flaps) {
+    const p = clamp((t - o.t0) / 0.95), x = Math.max(0, t - o.t0 - 0.95);
+    o.hinge.rotation.x = 1.5 * (1 - easeOut(p) * (p < 1 ? 1 : 1)) * (p < 1 ? 1 : 0) + 0.07 * Math.exp(-5 * x) * Math.abs(Math.sin(11 * x));
+  }
+  const k = 0.82 * ease(t / 3.0) + 0.18 * (t / 8.5);
+  const tg = C0.clone().addScaledVector(UPV, lerp(-1.5, -0.6, k)).add(V(0.25 * Math.sin(t * 0.3), 0, 0));
+  camera.position.copy(tg).addScaledVector(NRM, lerp(19.5, 21.2, k)).add(V(lerp(1.2, 0.3, k), lerp(-4.2, 0.8, k), 0));
+  camera.lookAt(tg);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>march-check</title>
+<!-- A proof on the stone, read from straight above, and a corrector's pencil checking the claim against the date. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, orbit, cv, tex, paper, fit, type, label, salt, greek, crop, stoneTex, slab, blob, fadeIn } from "./_C-kit.js";
+
+const spec = { kicker: "Claim checked against the repository", l1: "“Around March 2018.”", l2: "The commit: February 25, 2018.",
+  hot: ["March", "February", "25,"], who: "Holds up. “First” could not be established." };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.3, key: 2.3, keyPos: [-7, 16, 5] });
+scene.add(slab(stoneTex(3), 90, 90));
+const W = 1550, H = 730, w = W / 100, h = H / 100;
+let marks, mg, mtex, strokes = [], pencil;
+const toWorld = (p, y = 0.05) => new THREE.Vector3(p[0] / 100 - w / 2, y, p[1] / 100 - h / 2);
+
+function build() {
+  const [c, g] = paper(W, H, { seed: 8 });
+  crop(g, W, H);
+  g.fillStyle = K.orange; g.fillRect(110, 84, 54, 6);
+  label(g, spec.kicker, 182, 97, { size: 30 });
+  const s1 = fit(g, [spec.l1], "TBPTwelve", W - 300, 150), b1 = type(g, [spec.l1], { x: 130, y: 268, size: s1, hot: spec.hot });
+  const s2 = fit(g, [spec.l2], "TBPTwelve", W - 260, 104), b2 = type(g, [spec.l2], { x: 130, y: 455, size: s2, hot: spec.hot });
+  g.letterSpacing = "0px";
+  const b3 = type(g, [spec.who], { x: 214, y: 618, size: 42, family: "InterTight", weight: "700", color: "rgba(15,15,15,.88)" });
+  salt(g, W, H);
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex(c) }));
+  sheet.rotation.x = -Math.PI / 2; sheet.position.y = 0.02; scene.add(sheet);
+  const sh = blob(w * 1.14, h * 1.3, 0.85); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; scene.add(sh);
+  // a spoiled proof under it, and a slip of dark stock
+  [[-9.5, -4.6, 0.2, "#b3ac9c", 0], [9.8, 5.3, -0.14, "#24221f", 1]].forEach(([x, z, r, tone, i]) => {
+    const [pc, pg] = paper(760, 480, { tone, seed: 40 + i }); greek(pg, 50, 60, 660, 13, 28, i ? "rgba(245,243,238,.28)" : "rgba(15,15,15,.5)", i + 3, 9);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 6), new THREE.MeshLambertMaterial({ map: tex(pc) })); m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 0.004 + i * 0.002, z); scene.add(m);
+  });
+  // the pencil layer
+  const mc = cv(W, H); mg = mc.getContext("2d"); mtex = tex(mc);
+  marks = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: mtex, transparent: true, depthWrite: false }));
+  marks.rotation.x = -Math.PI / 2; marks.position.y = 0.035; scene.add(marks);
+  const wob = (i, k, a = 3) => (rnd(i, k) - 0.5) * a;
+  const march = b1.find((b) => /March/.test(b.w)), feb = b2.find((b) => /February/.test(b.w)), d25 = b2.find((b) => /25/.test(b.w)), first = b3.find((b) => /First/.test(b.w));
+  const ex = march.x + march.width / 2, ey = march.y - s1 * 0.36, rx = march.width / 2 + 30, ry = s1 * 0.52;
+  let pts = []; for (let i = 0; i <= 44; i++) { const a = (-205 + 400 * i / 44) * Math.PI / 180, q = 1 + 0.05 * i / 44; pts.push([ex + rx * q * Math.cos(a) + wob(i, 1), ey + ry * q * Math.sin(a) + wob(i, 2)]); }
+  strokes.push({ a: 0.85, b: 1.55, pts });
+  const ax0 = ex - 20, ay0 = ey + ry + 8, ax1 = feb.x + feb.width * 0.5, ay1 = feb.y - s2 * 0.86;
+  pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20, cx = ax0 - 90, cy = (ay0 + ay1) / 2 + 10; pts.push([(1 - u) * (1 - u) * ax0 + 2 * u * (1 - u) * cx + u * u * ax1 + wob(i, 3, 2), (1 - u) * (1 - u) * ay0 + 2 * u * (1 - u) * cy + u * u * ay1 + wob(i, 4, 2)]); }
+  strokes.push({ a: 1.62, b: 2.0, pts });
+  strokes.push({ a: 2.0, b: 2.1, pts: [[ax1 - 30, ay1 - 12], [ax1, ay1], [ax1 - 6, ay1 - 34]] });
+  const ux0 = feb.x - 6, ux1 = d25.x + d25.width + 8;
+  for (const [k, dy, a, b] of [[0, 20, 2.2, 2.5], [1, 36, 2.52, 2.8]]) { pts = []; for (let i = 0; i <= 24; i++) pts.push([k ? ux1 - (ux1 - ux0) * i / 24 : ux0 + (ux1 - ux0) * i / 24, feb.y + dy + 3 * Math.sin(i * 0.9 + k) + wob(i, 5 + k, 2)]); strokes.push({ a, b, pts }); }
+  strokes.push({ a: 3.05, b: 3.4, pts: [[132, 596], [152, 622], [196, 566]] });
+  pts = []; for (let i = 0; i <= 26; i++) pts.push([first.x - 4 + (first.width + 8) * i / 26, first.y + 16 + 5 * Math.sin(i * 1.5)]);
+  strokes.push({ a: 4.5, b: 5.2, pts });
+  // the pencil itself: tip at the group's origin
+  pencil = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.6, 6), new THREE.MeshLambertMaterial({ color: K.teal })); body.position.y = 2.75;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.45, 6), new THREE.MeshLambertMaterial({ color: "#d9b98a" })); cone.rotation.x = Math.PI; cone.position.y = 0.225;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 6), new THREE.MeshLambertMaterial({ color: "#1a8f80" })); tip.rotation.x = Math.PI; tip.position.y = 0.07;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.3, 6), new THREE.MeshLambertMaterial({ color: K.paper })); cap.position.y = 5.2;
+  pencil.add(body, cone, tip, cap); pencil.rotation.set(0.75, 0, -0.62); scene.add(pencil);
+}
+const along = (pts, u) => { const f = clamp(u) * (pts.length - 1), i = Math.min(Math.floor(f), pts.length - 2), k = f - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; };
+
+function renderAt(t) {
+  if (!marks) build();
+  fadeIn(t, 0.4);
+  mg.clearRect(0, 0, W, H); mg.strokeStyle = K.teal; mg.lineWidth = 9; mg.lineCap = "round"; mg.lineJoin = "round";
+  let head = null, lift = 1;
+  strokes.forEach((s, j) => {
+    const u = clamp((t - s.a) / (s.b - s.a)); if (u <= 0) return;
+    const f = u * (s.pts.length - 1); mg.beginPath(); mg.moveTo(s.pts[0][0], s.pts[0][1]);
+    for (let i = 1; i <= Math.floor(f); i++) mg.lineTo(s.pts[i][0], s.pts[i][1]);
+    const e = along(s.pts, u); mg.lineTo(e[0], e[1]); mg.stroke();
+  });
+  mtex.needsUpdate = true;
+  // where the pencil is: on the stroke being drawn, or travelling to the next one
+  const rest = [W + 260, 250];
+  let prev = { b: 0, end: [W * 0.62, -160] };
+  for (const s of strokes) {
+    if (t < s.a) { const u = ease((t - prev.b) / Math.max(s.a - prev.b, 0.01)); head = [prev.end[0] + (s.pts[0][0] - prev.end[0]) * u, prev.end[1] + (s.pts[0][1] - prev.end[1]) * u]; lift = Math.sin(Math.PI * u) * Math.min(1.2, 0.25 + (s.a - prev.b) * 0.5); break; }
+    if (t <= s.b) { head = along(s.pts, (t - s.a) / (s.b - s.a)); lift = 0; break; }
+    prev = { b: s.b, end: s.pts[s.pts.length - 1] };
+  }
+  if (!head) { const u = ease((t - prev.b) / 1.6); head = [prev.end[0] + (rest[0] - prev.end[0]) * u, prev.end[1] + (rest[1] - prev.end[1]) * u]; lift = 0.9 * u + 0.5 * Math.sin(Math.PI * u); }
+  pencil.position.copy(toWorld(head, 0.05 + lift));
+  pencil.rotation.set(0.75 + 0.05 * Math.sin(5 * t), 0.2 * Math.sin(1.3 * t), -0.62 + 0.06 * Math.sin(3.3 * t));
+  orbit(camera, [0, 0, 1.25], 21.6 - 0.16 * t, 86, 0, -2.6 + 0.55 * t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

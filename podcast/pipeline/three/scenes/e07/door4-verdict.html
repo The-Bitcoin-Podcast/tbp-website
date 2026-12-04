@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>door4-verdict</title>
+<!-- From high above a dark square: a blade of light from a gap left ajar. A crowd gathers along both edges of it, around it, and nobody steps in. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,8,11,.6) 0%, rgba(8,8,11,.4) 38%, rgba(8,8,11,0) 54%); }
+  #kicker { position: absolute; left: 120px; top: 116px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #a78bfa; text-transform: uppercase; opacity: 0; }
+  #persp { position: absolute; left: 116px; top: 150px; perspective: 1100px; perspective-origin: 0 50%; }
+  #big { font: 210px/1 TBPTwelve; color: #f7931a; transform-origin: 0 50%; opacity: 0; text-shadow: 0 0 60px rgba(247,147,26,.35), 0 4px 30px rgba(0,0,0,.8); white-space: nowrap; }
+  .s { position: absolute; left: 120px; width: 800px; font: 700 52px/1.14 InterTight; letter-spacing: -.012em; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 20px rgba(0,0,0,.95); }
+  #s1 { top: 392px; } #s2 { top: 536px; }
+  .hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div id="kicker"></div>
+<div id="persp"><div id="big"></div></div>
+<div class="s" id="s1"></div><div class="s" id="s2"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { night, glowTex, canvasTex, norm } from "./_E-kit.js";
+
+const spec = params({ kicker: "Door four · for the record", text: "Ajar. Nobody has published a break of the mathematics. The claims on file concern everything around it.", hot: ["Ajar.", "around"] });
+const { scene, camera, composer } = night({ fov: 34, shift: 0, bloom: [0.6, 0.55, 0.6] });
+
+const D = new THREE.Vector3(15.5, 0, -10.5);                 // where the gap is
+const dir = new THREE.Vector3(-11, 0, 19).normalize(), side = new THREE.Vector3(dir.z, 0, -dir.x);
+const LEN = 34, AMAX = 0.165;
+
+const pave = new THREE.Mesh(new THREE.PlaneGeometry(90, 70), new THREE.MeshBasicMaterial({ map: canvasTex(1440, 1120, (g, w, h) => {
+  g.fillStyle = "#0c0c10"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) for (let j = 0; j < 47; j++) {
+    const v = 15 + Math.floor(rnd(i * 61 + j, 1) * 8);
+    g.fillStyle = `rgb(${v},${v},${v + 6})`; g.fillRect(i * 24 + 1, j * 24 + 1, 22.5, 22.5);
+  }
+  const k = g.createRadialGradient(w * 0.6, h * 0.5, 30, w * 0.6, h * 0.5, 560);
+  k.addColorStop(0, "rgba(120,104,190,.34)"); k.addColorStop(1, "rgba(120,104,190,0)");
+  g.fillStyle = k; g.fillRect(0, 0, w, h);
+}) }));
+pave.rotation.x = -Math.PI / 2; scene.add(pave);
+
+// the blade of light: a wide soft wedge with a hotter core
+function wedge(color) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([1, 1, 1, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16]), 3));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.frustumCulled = false; scene.add(m); return m;
+}
+const w1 = wedge("#f7931a"), w2 = wedge("#ffd9a0");
+const P = new THREE.Vector3();
+function setWedge(m, a, y) {
+  const p = m.geometry.attributes.position;
+  p.setXYZ(0, D.x, y, D.z);
+  P.copy(dir).multiplyScalar(LEN).addScaledVector(side, Math.tan(a) * LEN); p.setXYZ(1, D.x + P.x, y, D.z + P.z);
+  P.copy(dir).multiplyScalar(LEN).addScaledVector(side, -Math.tan(a) * LEN); p.setXYZ(2, D.x + P.x, y, D.z + P.z);
+  p.needsUpdate = true;
+}
+// the gap itself: a standing sliver
+const slit = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.2, 0.16), new THREE.MeshBasicMaterial({ color: "#ffd9a0" }));
+slit.position.set(D.x, 2.1, D.z); scene.add(slit);
+const sg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: "#f7931a", blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 }));
+sg.position.set(D.x, 2, D.z); sg.scale.set(5, 9, 1); scene.add(sg);
+const lamp = new THREE.PointLight("#ffb866", 900, 60, 1.5); lamp.position.set(D.x + dir.x * 1.5, 2.4, D.z + dir.z * 1.5); scene.add(lamp);
+scene.add(new THREE.HemisphereLight("#8f84c8", "#050507", 0.35));
+
+// the crowd: bodies and heads, standing just outside the light on both sides
+const N = 84;
+const bodyMat = new THREE.MeshStandardMaterial({ color: "#17161c", roughness: 0.55, metalness: 0 });
+const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.26, 0.95, 4, 10), bodyMat, N);
+const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 12, 10), bodyMat, N);
+bodies.frustumCulled = heads.frustumCulled = false; scene.add(bodies, heads);
+const d = new THREE.Object3D();
+const spot = [];
+for (let i = 0; i < N; i++) {
+  const s = 3.5 + Math.pow(rnd(i, 1), 0.8) * 25, sgn = i % 2 ? 1 : -1;
+  const off = Math.tan(AMAX) * s + 0.45 + Math.pow(rnd(i, 2), 1.6) * (sgn > 0 ? 1.5 : 2.6);
+  const x = D.x + dir.x * s + side.x * off * sgn, z = D.z + dir.z * s + side.z * off * sgn;
+  const late = i % 9 === 4 ? 1 : 0;                        // a few are still arriving
+  spot.push({ x, z, sgn, late, from: 2.5 + rnd(i, 3) * 2.5, when: 0.5 + rnd(i, 4) * 6 });
+}
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const hs = new Set(spec.hot.map(norm));
+const sents = spec.text.match(/[^.!?]+[.!?]+/g).map((s) => s.trim());
+const html = (s) => s.split(/\s+/).map((w) => hs.has(norm(w)) ? `<span class="hot">${w}</span>` : w).join(" ");
+$("big").textContent = sents[0];
+$("s1").innerHTML = html(sents[1] || ""); $("s2").innerHTML = html(sents.slice(2).join(" "));
+
+function renderAt(t) {
+  const az = -0.1 + 0.022 * t, el = 0.9 - 0.012 * t, R = 31 - 0.2 * t;
+  camera.position.set(2.5 + R * Math.sin(az) * Math.cos(el), R * Math.sin(el), 0.5 + R * Math.cos(az) * Math.cos(el));
+  camera.lookAt(2.5, 0, 0.5);
+  const open = easeOut((t - 0.2) / 1.2);
+  const a = (0.085 + 0.045 * (0.5 + 0.5 * Math.sin(t * 0.55 - 0.6))) * (0.25 + 0.75 * open);
+  setWedge(w1, a, 0.02); setWedge(w2, a * 0.5, 0.03);
+  w1.material.opacity = 0.55 * open; w2.material.opacity = 0.5 * open;
+  slit.scale.x = 0.5 + a * 8; sg.material.opacity = 0.75 * open + 0.05 * Math.sin(t * 2.3);
+  lamp.intensity = 900 * open * (0.95 + 0.05 * Math.sin(t * 1.9));
+  for (let i = 0; i < N; i++) {
+    const p = spot[i];
+    const arr = p.late ? 1 - easeOut((t - p.when + 3) / 4.5) : 0;      // 1 = still far away
+    const x = p.x + side.x * p.sgn * p.from * arr + dir.x * arr * 2, z = p.z + side.z * p.sgn * p.from * arr + dir.z * arr * 2;
+    const lean = 0.05 * Math.sin(t * (0.6 + rnd(i, 5) * 0.6) + i * 1.3), bob = arr > 0.02 ? Math.abs(Math.sin(t * 6 + i)) * 0.05 : 0;
+    const sc = 0.92 + rnd(i, 6) * 0.2;
+    d.position.set(x, 0.74 * sc + bob, z); d.rotation.set(lean * side.x, 0, lean * side.z); d.scale.setScalar(sc); d.updateMatrix(); bodies.setMatrixAt(i, d.matrix);
+    d.position.set(x + lean * 0.5 * side.z, 1.62 * sc + bob, z - lean * 0.5 * side.x); d.updateMatrix(); heads.setMatrixAt(i, d.matrix);
+  }
+  bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  // "Ajar." swings in on its left edge, and stops short of flat
+  const sw = easeOut((t - 0.45) / 1.0);
+  $("big").style.opacity = clamp((t - 0.45) / 0.15);
+  $("big").style.transform = `rotateY(${-86 + 74 * sw + 1.5 * Math.sin(t * 0.55 - 0.6)}deg)`;
+  [["s1", 1.3], ["s2", 1.85]].forEach(([id, t0]) => {
+    const k = easeOut((t - t0) / 0.6);
+    $(id).style.opacity = clamp(k * 3);
+    $(id).style.clipPath = k < 1 ? `polygon(0 -10%, ${k * 125}% -10%, ${k * 125 - 22}% 115%, 0 115%)` : "none";
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>
