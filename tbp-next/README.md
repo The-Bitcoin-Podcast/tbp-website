@@ -75,6 +75,31 @@ Actions tab with "Run workflow".
 Set `NEXT_PUBLIC_NEWSLETTER_FORM_ACTION` (see `.env.example`) to the email
 service's form URL. Until it is set the form shows "Signups open soon."
 
+## Paid newsletter ($4 a month)
+
+This repo is public, so the site never holds a paid issue in full. Payments go
+through Stripe and the paid part of each issue is served by a small Cloudflare
+Worker in `../paywall` (setup steps in its README). The site shows a free
+preview of each paid issue, then a paywall; a signed-in paying reader sees the
+rest of the issue in its place. `/news/subscribe` compares the plans and
+`/news/account` is where readers sign in, manage or cancel.
+
+The build reads the Worker's address from `NEXT_PUBLIC_PAYWALL_API` (the
+`PAYWALL_API` repository variable in CI). Until it is set, paid buttons read
+"Paid subscriptions open soon".
+
+Publish a paid issue from its full text, kept outside the repo:
+
+```
+npm run paywall:publish -- "/path/to/full-issue.md" [--announce | --dry-run]
+```
+
+It writes the free preview (brief and first story, `access: paid`, the
+`locked` titles) to `content/news/<slug>.md` and uploads the rest. The build
+fails if a paid issue's file still contains a Deep dive or Quick stats
+section, so a full issue cannot be published by accident. Issues without
+`access: paid` stay free, which covers every issue published so far.
+
 ## Sponsors
 
 The sales page is `/sponsors/partner`. Its contact route, audience numbers,

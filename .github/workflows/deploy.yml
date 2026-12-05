@@ -37,8 +37,15 @@ jobs:
         run: npm ci
       # Builds the clip-search index, then the static site into tbp-next/out,
       # reading Markdown from ../content and static files from ../quartz/static.
+      - name: Test the paywall server
+        working-directory: paywall
+        run: npm test
       - name: Build site
         run: npm run build
+        env:
+          # The paywall server's address (repository variable PAYWALL_API).
+          # Empty until it is set up: paid buttons then read "opening soon".
+          NEXT_PUBLIC_PAYWALL_API: ${{ vars.PAYWALL_API }}
       # On pull requests: attach the built site to the run so reviewers can
       # download it and look at it locally (see tbp-next/README.md).
       - name: Upload preview build

@@ -11,6 +11,7 @@
     "ten-words:candidates": "node scripts/ten-words/find-candidates.mjs",
     "ten-words:build": "node scripts/ten-words/build.mjs",
     "start": "next start",
+    "paywall:publish": "tsx scripts/paywall/publish-issue.tsx",
     "people:build": "node scripts/people/build.mjs",
     "people:avatars": "node scripts/people/fetch-avatars.mjs",
     "people:verify": "node scripts/people/verify-appearances.mjs"
@@ -37,6 +38,7 @@
     "@types/react-dom": "^19",
     "pagefind": "^1.6.0",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

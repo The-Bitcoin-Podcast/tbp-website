@@ -112,6 +112,12 @@ export interface IssueSummary {
   headline: string;
   description?: string;
   readMinutes: number;
+  /**
+   * `access: paid` in frontmatter. The repo is public, so a paid issue's file
+   * holds only its free preview; the paid part is served by the paywall
+   * server (see lib/subscription.ts).
+   */
+  paid: boolean;
 }
 
 export interface Issue extends IssueSummary {
@@ -129,6 +135,8 @@ export interface Issue extends IssueSummary {
    */
   bodyHtml?: string;
   sections?: { id: string; title: string }[];
+  /** Paid issues: titles of the stories held back for subscribers (frontmatter `locked`). */
+  locked: string[];
 }
 
 const unescape = (text: string) => text.replace(/\\\$/g, "$").trim();
@@ -173,11 +181,12 @@ function firstStoryTitle(body: string): string | undefined {
 }
 
 /** True when every "## " heading is a numbered story, the deep dive or the quick stats. */
-function isStandard(body: string): boolean {
+function isStandard(body: string, paid = false): boolean {
   const headings = [...body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1]);
   const numbered = headings.filter((h) => /^\d+\.\s/.test(h)).length;
   return (
-    numbered >= 3 &&
+    // A paid preview may carry just the first story.
+    numbered >= (paid ? 1 : 3) &&
     headings.every((h) => /^\d+\.\s/.test(h) || /^(deep dive|quick stats)/i.test(h))
   );
 }
@@ -207,6 +216,7 @@ async function freeform(raw: RawIssue, index: number): Promise<Issue> {
   const sections = h2.length >= 3 ? h2 : headingsOf(bodyHtml, 3);
   return {
     ...summarize(raw, index),
+    ...paywallOf(raw),
     kicker: raw.data.coverKicker as string | undefined,
     coverStats: (raw.data.coverStats as Issue["coverStats"] | undefined) ?? [],
     introHtml: "",
@@ -231,7 +241,19 @@ function summarize(raw: RawIssue, index: number): IssueSummary {
     headline:
       (raw.data.coverHeadline as string | undefined) || firstStoryTitle(raw.body) || title,
     description: raw.data.description as string | undefined,
-    readMinutes: Math.max(1, Math.round(raw.body.split(/\s+/).length / 230)),
+    // A paid issue's file is only its preview, so it can state the full length.
+    readMinutes:
+      Number(raw.data.readMinutes) ||
+      Math.max(1, Math.round(raw.body.split(/\s+/).length / 230)),
+    paid: raw.data.access === "paid",
+  };
+}
+
+/** The paywall fields of an issue, shared by both layouts. */
+function paywallOf(raw: RawIssue): Pick<Issue, "locked"> {
+  const locked = raw.data.locked;
+  return {
+    locked: Array.isArray(locked) ? locked.map((title) => unescape(String(title))) : [],
   };
 }
 
@@ -299,8 +321,30 @@ export async function getIssue(slug: string): Promise<Issue | null> {
   const all = readIssues();
   const index = all.findIndex((issue) => issue.slug === slug);
   if (index === -1) return null;
-  const raw = all[index];
-  if (!isStandard(raw.body)) return freeform(raw, index);
+  return parseIssue(all[index], index);
+}
+
+/**
+ * Reads the full text of a paid issue from a file kept outside this public
+ * repo, numbered like its published preview. Used only by the paywall publish
+ * script (scripts/paywall), never by the site build.
+ */
+export async function getFullPaidIssue(file: string, slug: string): Promise<Issue> {
+  const { data, content } = matter(fs.readFileSync(file, "utf-8"));
+  const index = readIssues().findIndex((issue) => issue.slug === slug);
+  if (index === -1) throw new Error(`Publish the preview content/news/${slug}.md first`);
+  return parseIssue({ slug, data: { ...data, access: "full" }, body: content }, index);
+}
+
+async function parseIssue(raw: RawIssue, index: number): Promise<Issue> {
+  if (raw.data.access === "paid" && /^##\s+(deep dive|quick stats)/im.test(raw.body)) {
+    // The repo is public: a paid section committed here is free to anyone on GitHub.
+    throw new Error(
+      `${raw.slug} is a paid issue but its file holds a paid section (Deep dive or Quick stats). ` +
+        "Keep only the free preview in the file and list the rest under `locked`."
+    );
+  }
+  if (!isStandard(raw.body, raw.data.access === "paid")) return freeform(raw, index);
   const visuals = (raw.data.visuals ?? {}) as Record<string, Visual | Visual[]>;
   // A story can carry one visual or a list of them.
   const visualsFor = (key: string): Visual[] => {
@@ -369,6 +413,7 @@ export async function getIssue(slug: string): Promise<Issue | null> {
 
   return {
     ...summarize(raw, index),
+    ...paywallOf(raw),
     kicker: raw.data.coverKicker as string | undefined,
     coverStats,
     introHtml: await processMarkdown(introMd),

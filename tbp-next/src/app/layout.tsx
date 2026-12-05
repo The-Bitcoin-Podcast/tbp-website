@@ -3,6 +3,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SponsorAnalytics } from "@/components/sponsors/SponsorAnalytics";
+import { SessionCapture } from "@/components/newsletter/SessionCapture";
 
 export const metadata: Metadata = {
   title: {
@@ -59,6 +60,7 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <SponsorAnalytics />
+        <SessionCapture />
       </body>
     </html>
   );

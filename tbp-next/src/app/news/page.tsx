@@ -5,6 +5,8 @@ import { CoverChain, formatIssueDate } from "@/components/newsletter/NewsletterI
 import { ContentListPage } from "@/components/shared/ContentListPage";
 import { NewsletterSignup } from "@/components/shared/NewsletterSignup";
 import { SponsorSlot } from "@/components/sponsors/SponsorSlot";
+import { LockIcon } from "@/components/newsletter/Paywall";
+import { PAID_PRICE_LABEL } from "@/lib/subscription";
 
 export const metadata: Metadata = {
   title: "News",
@@ -50,10 +52,15 @@ export default function NewsPage() {
             <p className="nl-label nl-label-hot">
               Latest <span aria-hidden>/</span> Issue No. {pad(latest.number)}{" "}
               <span aria-hidden>/</span> {formatIssueDate(latest.date)}
+              {latest.paid && (
+                <span className="nl-paid-tag ml-3">
+                  <LockIcon className="h-3 w-3" /> Paid
+                </span>
+              )}
             </p>
             <h1 className="nl-headline mt-5">{latest.headline}</h1>
             <span className="mt-10 inline-flex items-center gap-3 rounded-full bg-brand px-7 py-4 text-base font-semibold text-foreground transition-colors group-hover:bg-brand-hover">
-              Read the issue
+              {latest.paid ? "Read the free preview" : "Read the issue"}
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
               </svg>
@@ -67,6 +74,12 @@ export default function NewsPage() {
         <SponsorSlot slot="newsletter" className="mb-10" />
         <div className="mb-16">
           <NewsletterSignup />
+          <p className="mt-4 text-center text-sm text-muted">
+            Want every story, the deep dive and the numbers?{" "}
+            <Link href="/news/subscribe" className="font-semibold text-accent hover:text-accent-hover">
+              Go paid for {PAID_PRICE_LABEL}
+            </Link>
+          </p>
         </div>
 
         <p className="nl-label nl-label-accent">The archive</p>
@@ -83,8 +96,15 @@ export default function NewsPage() {
                 <span className="nl-label text-right">{formatIssueDate(issue.date)}</span>
               </div>
               <h3 className="mt-6">{issue.headline}</h3>
-              <p className="nl-label mt-auto pt-6">
-                {issue.edition} <span aria-hidden>/</span> {issue.readMinutes} min
+              <p className="nl-label mt-auto flex items-center gap-2 pt-6">
+                <span>
+                  {issue.edition} <span aria-hidden>/</span> {issue.readMinutes} min
+                </span>
+                {issue.paid && (
+                  <span className="ml-auto inline-flex items-center gap-1 text-accent">
+                    <LockIcon className="h-3 w-3" /> Paid
+                  </span>
+                )}
               </p>
             </Link>
           ))}
