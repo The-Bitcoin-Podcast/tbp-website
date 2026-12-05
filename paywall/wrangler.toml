@@ -3,13 +3,16 @@ name = "tbp-paywall"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# The Worker answers on its own subdomain of the site, e.g.
-# members.thebitcoinpodcast.com. Uncomment once the domain is on Cloudflare.
+# By default the Worker answers on its free address,
+# https://tbp-paywall.<your-account>.workers.dev (DNS stays at Bluehost).
+# If the domain's DNS ever moves to Cloudflare, it can use a subdomain instead:
+# uncomment this and set API_URL to match.
 # routes = [{ pattern = "members.thebitcoinpodcast.com", custom_domain = true }]
 
 [vars]
 SITE_URL = "https://thebitcoinpodcast.com"
-API_URL = "https://members.thebitcoinpodcast.com"
+# This Worker's own address: printed by the first `npx wrangler deploy`.
+API_URL = ""
 EMAIL_FROM = "Fergulati Finds <news@thebitcoinpodcast.com>"
 # The $4 a month price from `node scripts/setup-stripe.mjs` (price_...).
 STRIPE_PRICE_ID = ""

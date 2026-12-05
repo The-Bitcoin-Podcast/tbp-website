@@ -1,7 +1,7 @@
 // One-time Stripe setup for the $4 a month plan. Safe to run again: it reuses
 // what it already made.
 //
-//   STRIPE_SECRET_KEY=sk_test_... node scripts/setup-stripe.mjs
+//   STRIPE_SECRET_KEY=sk_test_... API_URL=https://tbp-paywall.you.workers.dev node scripts/setup-stripe.mjs
 //
 // Use a test key (sk_test_) first, then a live key (sk_live_) at launch.
 // It prints the price id for wrangler.toml and the webhook secret for
@@ -10,11 +10,11 @@
 import { formEncode } from "../src/stripe.js";
 
 const KEY = process.env.STRIPE_SECRET_KEY;
-const API_URL = process.env.API_URL || "https://members.thebitcoinpodcast.com";
+const API_URL = (process.env.API_URL || "").replace(/\/+$/, "");
 const LOOKUP = "fergulati_finds_monthly";
 
-if (!KEY) {
-  console.error("Set STRIPE_SECRET_KEY first.");
+if (!KEY || !API_URL) {
+  console.error("Set STRIPE_SECRET_KEY and API_URL (the Worker's address) first.");
   process.exit(1);
 }
 

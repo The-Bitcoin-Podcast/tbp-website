@@ -25,7 +25,7 @@ function cors(env, response) {
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", env.SITE_URL);
   headers.set("Access-Control-Allow-Credentials", "true");
-  headers.set("Access-Control-Allow-Headers", "Content-Type");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   headers.set("Vary", "Origin");
   headers.set("Cache-Control", "no-store");
@@ -69,6 +69,16 @@ async function currentReader(env, request) {
   return { email, record: await getSubscriber(env, email) };
 }
 
+/**
+ * Sends a newly signed-in reader back to the site. The token rides in the URL
+ * fragment, which browsers never send to any server, and the site moves it
+ * into its own storage at once. The cookie covers a Worker on the site's domain.
+ */
+async function signedInRedirect(env, email, back) {
+  const token = await makeSession(env.SESSION_SECRET, email);
+  return redirect(`${env.SITE_URL}${back}#tbp_session=${token}`, { "Set-Cookie": sessionCookie(token) });
+}
+
 /* ─── Routes ─── */
 
 async function checkout(env, request, url) {
@@ -98,8 +108,7 @@ async function checkoutDone(env, url) {
   }
   const record = await saveSubscription(env, email, subscription);
   if (!isActive(record)) return redirect(env.SITE_URL + back);
-  const cookie = sessionCookie(await makeSession(env.SESSION_SECRET, email));
-  return redirect(env.SITE_URL + back, { "Set-Cookie": cookie });
+  return signedInRedirect(env, email, back);
 }
 
 async function webhook(env, request) {
@@ -150,8 +159,7 @@ async function verifyLogin(env, url) {
   const saved = token ? await env.PAYWALL.get(`login:${token}`, "json") : null;
   if (!saved) return redirect(`${env.SITE_URL}/news/account?expired=1`);
   await env.PAYWALL.delete(`login:${token}`); // One use only.
-  const cookie = sessionCookie(await makeSession(env.SESSION_SECRET, saved.email));
-  return redirect(env.SITE_URL + safeReturn(saved.return), { "Set-Cookie": cookie });
+  return signedInRedirect(env, saved.email, safeReturn(saved.return));
 }
 
 async function me(env, request) {
@@ -169,14 +177,17 @@ async function paidIssue(env, request, slug) {
   return json({ html: issue.html });
 }
 
+/** POST answers with Stripe's billing page address for the site to open; GET (cookie mode) redirects. */
 async function billing(env, request) {
   const { record } = await currentReader(env, request);
-  if (!record?.customerId) return redirect(`${env.SITE_URL}/news/account`);
+  if (!record?.customerId) {
+    return request.method === "POST" ? json({ error: "no subscription" }, 404) : redirect(`${env.SITE_URL}/news/account`);
+  }
   const portal = await stripe(env, "POST", "billing_portal/sessions", {
     customer: record.customerId,
     return_url: `${env.SITE_URL}/news/account`,
   });
-  return redirect(portal.url);
+  return request.method === "POST" ? json({ url: portal.url }) : redirect(portal.url);
 }
 
 /* ─── Publishing (scripts/paywall in the site, with ADMIN_TOKEN) ─── */
@@ -239,6 +250,7 @@ export default {
       if (method === "GET" && path === "/login/verify") return await verifyLogin(env, url);
       if (method === "GET" && path === "/me") return cors(env, await me(env, request));
       if (method === "GET" && path === "/account/billing") return await billing(env, request);
+      if (method === "POST" && path === "/account/billing") return cors(env, await billing(env, request));
       if (method === "GET" && path === "/logout") {
         return redirect(env.SITE_URL + safeReturn(url.searchParams.get("return")), { "Set-Cookie": clearCookie() });
       }

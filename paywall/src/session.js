@@ -14,12 +14,21 @@ export async function makeSession(secret, email, now = Date.now()) {
   return `${body}.${await hmacHex(secret, body)}`;
 }
 
+/**
+ * The wristband can arrive two ways: as a cookie (when the Worker shares the
+ * site's domain) or in an Authorization header (when it runs on its own
+ * workers.dev address, where browsers block cross-site cookies and the site
+ * keeps the token in its own storage instead).
+ */
 export async function readSession(secret, request, now = Date.now()) {
+  const auth = request.headers.get("Authorization") || "";
   const cookie = request.headers.get("Cookie") || "";
-  const value = cookie
-    .split(/;\s*/)
-    .find((part) => part.startsWith(`${COOKIE}=`))
-    ?.slice(COOKIE.length + 1);
+  const value = auth.startsWith("Member ")
+    ? auth.slice(7).trim()
+    : cookie
+        .split(/;\s*/)
+        .find((part) => part.startsWith(`${COOKIE}=`))
+        ?.slice(COOKIE.length + 1);
   if (!value) return null;
   const [email64, exp, sig] = value.split(".");
   if (!email64 || !exp || !sig) return null;

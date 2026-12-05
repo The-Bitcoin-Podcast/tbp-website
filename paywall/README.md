@@ -4,8 +4,10 @@ The website is static and its repo is public, like a shop window: anyone can
 see what is in it. This Cloudflare Worker is the door to the back room.
 
 - **Stripe** sells the $4 a month subscription.
-- **This Worker** (at `members.thebitcoinpodcast.com`) checks who has paid and
-  hands the rest of each paid issue only to them.
+- **This Worker** (on its free `workers.dev` address, so the domain's DNS can
+  stay at Bluehost) checks who has paid and hands the rest of each paid issue
+  only to them. The site keeps the reader's sign-in token in the browser and
+  sends it along, because browsers block cookies between different addresses.
 - **Resend** emails sign-in links and the "new issue" note.
 
 ## How a reader moves through it
@@ -23,18 +25,21 @@ see what is in it. This Cloudflare Worker is the door to the back room.
 Do everything in Stripe **test mode** first. Never paste a key into chat or
 into a file in this repo; secrets go straight into Cloudflare.
 
-1. **Cloudflare**: make a free account and add `thebitcoinpodcast.com` to it
-   (or at least the `members` subdomain's DNS).
-2. In this folder: `npm install`, then `npx wrangler login`.
+1. **Accounts**: Cloudflare (free, no need to add the domain) and Resend
+   (free). In Resend add the domain `thebitcoinpodcast.com` and copy the DNS
+   records it shows into Bluehost (Domains > DNS). They only let Resend send
+   as the domain; the website and inbox are untouched.
+2. In this folder on your computer: `npm install`, then `npx wrangler login`.
 3. `npx wrangler kv namespace create PAYWALL` and paste the id into `wrangler.toml`.
-4. **Stripe**: from Developers > API keys copy the test secret key, then run
-   `STRIPE_SECRET_KEY=sk_test_... node scripts/setup-stripe.mjs`.
+4. `npx wrangler deploy`. It prints the Worker's address, like
+   `https://tbp-paywall.yourname.workers.dev`. Paste it as `API_URL` in
+   `wrangler.toml`.
+5. **Stripe** (test mode): from Developers > API keys copy the secret key, then
+   run `STRIPE_SECRET_KEY=sk_test_... API_URL=https://tbp-paywall.yourname.workers.dev node scripts/setup-stripe.mjs`.
    It makes the $4 a month price and the webhook, and prints the price id
    (paste into `wrangler.toml`) and the webhook secret.
-   In Stripe, open Settings > Billing > Customer portal and click Save once,
+   Then open Settings > Billing > Customer portal in Stripe and click Save once,
    so "Manage or cancel" works.
-5. **Resend**: make an account, verify the `thebitcoinpodcast.com` domain, and
-   create an API key.
 6. Save the secrets, one at a time (each command asks for the value):
 
    ```
@@ -45,13 +50,13 @@ into a file in this repo; secrets go straight into Cloudflare.
    npx wrangler secret put ADMIN_TOKEN      # another long random string, for publishing
    ```
 
-7. Uncomment the `routes` line in `wrangler.toml`, then `npx wrangler deploy`.
+7. `npx wrangler deploy` again.
 8. In GitHub, Settings > Secrets and variables > Actions > Variables, add
-   `PAYWALL_API` = `https://members.thebitcoinpodcast.com`. The next deploy
-   turns on every subscribe button.
+   `PAYWALL_API` = the Worker's address. The next site deploy turns on every
+   subscribe button.
 9. Try it with Stripe's test card `4242 4242 4242 4242`.
 
-**Going live:** run step 4 again with the live key (`sk_live_...`), put the
+**Going live:** run step 5 again with the live key (`sk_live_...`), put the
 live price id in `wrangler.toml`, update the two Stripe secrets, and deploy.
 
 ## Publishing a paid issue
@@ -60,7 +65,7 @@ Keep the full issue outside this repo (for example in your newsletter folder).
 From `tbp-next`:
 
 ```
-PAYWALL_API=https://members.thebitcoinpodcast.com PAYWALL_ADMIN_TOKEN=... \
+PAYWALL_API=https://tbp-paywall.yourname.workers.dev PAYWALL_ADMIN_TOKEN=... \
   npm run paywall:publish -- "/path/to/full-issue.md"
 ```
 

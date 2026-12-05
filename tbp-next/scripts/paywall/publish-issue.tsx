@@ -10,7 +10,7 @@
 //   2. renders the rest (stories 2+, deep dive, week in numbers) with the same
 //      components the site uses, and uploads it to the paywall server.
 //
-// Needs PAYWALL_API (e.g. https://members.thebitcoinpodcast.com) and
+// Needs PAYWALL_API (the Worker address, e.g. https://tbp-paywall.<account>.workers.dev) and
 // PAYWALL_ADMIN_TOKEN in the environment, except with --dry-run.
 
 import fs from "fs";

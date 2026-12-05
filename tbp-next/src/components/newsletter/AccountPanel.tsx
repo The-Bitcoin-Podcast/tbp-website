@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { PAID_OPEN, PAYWALL_API } from "@/lib/subscription";
+import { clearSession, memberFetch } from "@/lib/member-session";
 
 type Me = { email: string; active: boolean; renews?: string } | null;
 
@@ -25,11 +26,24 @@ export function AccountPanel() {
 
   useEffect(() => {
     if (!PAID_OPEN) return;
-    fetch(`${PAYWALL_API}/me`, { credentials: "include" })
+    memberFetch("/me")
       .then((res) => (res.ok ? res.json() : null))
       .then((body: Me) => setMe(body))
       .catch(() => setMe(null));
   }, []);
+
+  async function openBilling() {
+    const res = await memberFetch("/account/billing", { method: "POST" }).catch(() => null);
+    const body = res?.ok ? ((await res.json()) as { url?: string }) : null;
+    if (body?.url) window.location.href = body.url;
+  }
+
+  async function signOut() {
+    clearSession();
+    // Also clears the cookie when the server shares the site's domain.
+    await fetch(`${PAYWALL_API}/logout`, { credentials: "include", redirect: "manual" }).catch(() => null);
+    setMe(null);
+  }
 
   async function signIn(event: FormEvent) {
     event.preventDefault();
@@ -61,18 +75,20 @@ export function AccountPanel() {
             : "There is no active paid subscription on this email."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a
-            href={`${PAYWALL_API}/account/billing`}
+          <button
+            type="button"
+            onClick={openBilling}
             className="rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background"
           >
             Manage or cancel
-          </a>
-          <a
-            href={`${PAYWALL_API}/logout?return=${encodeURIComponent("/news/account")}`}
+          </button>
+          <button
+            type="button"
+            onClick={signOut}
             className="rounded-full border border-border px-6 py-3 text-sm font-semibold"
           >
             Sign out
-          </a>
+          </button>
         </div>
       </div>
     );

@@ -7,7 +7,7 @@
  * the paid part of an issue only to a signed-in paying reader.
  *
  * Set NEXT_PUBLIC_PAYWALL_API to that server's address at build time, e.g.
- * https://members.thebitcoinpodcast.com. Until it is set, paid buttons read
+ * https://tbp-paywall.<account>.workers.dev. Until it is set, paid buttons read
  * "Paid subscriptions open soon".
  */
 

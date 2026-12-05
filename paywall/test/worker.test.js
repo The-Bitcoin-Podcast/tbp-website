@@ -80,7 +80,7 @@ const cookieOf = (res) => res.headers.get("Set-Cookie").split(";")[0];
 async function subscribe() {
   const res = await call("/checkout/done?session_id=cs_test_1&return=%2Fnews%2Fissue-a");
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get("Location"), "https://thebitcoinpodcast.com/news/issue-a");
+  assert.match(res.headers.get("Location"), /^https:\/\/thebitcoinpodcast\.com\/news\/issue-a#tbp_session=[\w-]+\.\d+\.[0-9a-f]{64}$/);
   return cookieOf(res);
 }
 
@@ -162,7 +162,7 @@ test("sign-in links go only to paying emails, work once, and never reveal who pa
   const link = mail.body.text.match(/https:\/\/\S+/)[0];
 
   const first = await worker.fetch(new Request(link), env);
-  assert.equal(first.headers.get("Location"), "https://thebitcoinpodcast.com/news/issue-a");
+  assert.match(first.headers.get("Location"), /^https:\/\/thebitcoinpodcast\.com\/news\/issue-a#tbp_session=/);
   assert.match(first.headers.get("Set-Cookie"), /HttpOnly; Secure; SameSite=Lax/);
   const again = await worker.fetch(new Request(link), env);
   assert.equal(again.headers.get("Location"), "https://thebitcoinpodcast.com/news/account?expired=1");
@@ -208,4 +208,17 @@ test("return paths stay on the site", () => {
   assert.equal(safeReturn("//evil.example"), "/news");
   assert.equal(safeReturn("https://evil.example"), "/news");
   assert.equal(safeReturn("/\\evil.example"), "/news");
+});
+
+test("on a workers.dev address the site sends the token in a header instead of a cookie", async () => {
+  await uploadIssue();
+  const res = await call("/checkout/done?session_id=cs_test_1&return=%2Fnews%2Fissue-a");
+  const token = res.headers.get("Location").split("#tbp_session=")[1];
+  const unlocked = await call("/issues/issue-a", { headers: { Authorization: `Member ${token}` } });
+  assert.equal(unlocked.status, 200);
+  assert.equal(unlocked.headers.get("Access-Control-Allow-Headers"), "Content-Type, Authorization");
+  const forged = token.replace(/.$/, (c) => (c === "a" ? "b" : "a"));
+  assert.equal((await call("/issues/issue-a", { headers: { Authorization: `Member ${forged}` } })).status, 401);
+  const billing = await call("/account/billing", { method: "POST", headers: { Authorization: `Member ${token}` } });
+  assert.deepEqual(await billing.json(), { url: "https://billing.stripe.com/p/session/1" });
 });

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { PAID_OPEN, PAYWALL_API } from "@/lib/subscription";
+import { PAID_OPEN } from "@/lib/subscription";
+import { memberFetch } from "@/lib/member-session";
 
 /**
  * Shows its children (the paywall) to everyone, then asks the paywall server
@@ -15,7 +16,7 @@ export function PaidUnlock({ slug, children }: { slug: string; children: ReactNo
   useEffect(() => {
     if (!PAID_OPEN) return;
     let cancelled = false;
-    fetch(`${PAYWALL_API}/issues/${encodeURIComponent(slug)}`, { credentials: "include" })
+    memberFetch(`/issues/${encodeURIComponent(slug)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((body: { html?: string } | null) => {
         if (cancelled || !body?.html) return;
