@@ -18,7 +18,20 @@ from pathlib import Path
 from audio import run
 
 W, H = 1920, 1080
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+def _find_chrome() -> str:
+    import os
+    import shutil
+    for c in [os.environ.get("CHROME_PATH", ""),
+              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+              r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+              os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")]:
+        if c and Path(c).exists():
+            return c
+    return shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chrome") or "chrome"
+
+
+CHROME = _find_chrome()
 CHART_MAX = 8.0  # seconds a chart stays up; no still holds much past ~8 s
 MIN_CARD = 1.5  # never show a fallback section card for less than this
 BROLL_MAX = 8.0  # seconds a b-roll clip stays up

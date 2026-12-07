@@ -9,7 +9,8 @@ import urllib.request
 from difflib import SequenceMatcher
 from pathlib import Path
 
-WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"
+WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"  # Apple Silicon (mlx_whisper)
+FW_MODEL = "large-v3-turbo"  # everywhere else (faster-whisper, CUDA if present)
 SAMPLE_RATE = 48000
 
 
@@ -58,20 +59,46 @@ def silence(dest: Path, seconds: float) -> Path:
     return dest
 
 
+_FW = None
+
+
+def _fw_model():
+    global _FW
+    if _FW is None:
+        from faster_whisper import WhisperModel
+        try:
+            _FW = WhisperModel(FW_MODEL, device="cuda", compute_type="float16")
+        except Exception:  # no NVIDIA GPU: slower, still works
+            _FW = WhisperModel(FW_MODEL, device="cpu", compute_type="int8")
+    return _FW
+
+
 def transcribe_words(path: Path, cache: Path | None = None, prompt: str | None = None) -> list[dict]:
     """Word-level timestamps: [{"word", "start", "end"}], cached as JSON next to the build."""
     if cache and cache.exists():
         return json.loads(cache.read_text())
-    import mlx_whisper  # imported late: slow to load, only needed when transcribing
-
-    result = mlx_whisper.transcribe(
-        str(path), path_or_hf_repo=WHISPER_MODEL, word_timestamps=True,
-        initial_prompt=prompt, condition_on_previous_text=False, language="en",
-    )
-    words = [
-        {"word": w["word"].strip(), "start": round(w["start"], 3), "end": round(w["end"], 3)}
-        for seg in result["segments"] for w in seg.get("words", []) if w["word"].strip()
-    ]
+    try:
+        import mlx_whisper  # imported late: slow to load, only needed when transcribing
+    except ImportError:
+        mlx_whisper = None
+    if mlx_whisper is not None:
+        result = mlx_whisper.transcribe(
+            str(path), path_or_hf_repo=WHISPER_MODEL, word_timestamps=True,
+            initial_prompt=prompt, condition_on_previous_text=False, language="en",
+        )
+        words = [
+            {"word": w["word"].strip(), "start": round(w["start"], 3), "end": round(w["end"], 3)}
+            for seg in result["segments"] for w in seg.get("words", []) if w["word"].strip()
+        ]
+    else:  # Windows / Linux: same Whisper model through faster-whisper
+        segments = _fw_model().transcribe(
+            str(path), word_timestamps=True, initial_prompt=prompt,
+            condition_on_previous_text=False, language="en",
+        )[0]
+        words = [
+            {"word": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3)}
+            for seg in segments for w in (seg.words or []) if w.word.strip()
+        ]
     if cache:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(words))
