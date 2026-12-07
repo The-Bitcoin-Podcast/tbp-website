@@ -79,6 +79,8 @@ service's form URL. Until it is set the form shows "Signups open soon."
 
 The sales page is `/sponsors/partner`. Its contact route, audience numbers,
 rates, packages and booking links are set in `content/sponsors/index.md`.
+A value written as `TBD` there is a placeholder: it shows, marked, in `npm run dev`
+and is left off production builds.
 
 To place a sponsor, add a `placements` list to their file in
 `content/sponsors/`; the format is in the comments of `index.md`. A placement
