@@ -73,10 +73,10 @@ def flags(build: Path) -> list[dict]:
         return []
     found = []
     for line in rep.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\s*(MISSING|CHECK|RETAKE|ERROR)\s+(.*)", line)
+        m = re.match(r"\s*(MISSING|NUMBER|CHECK|RETAKE|ERROR)\s+(.*)", line)
         if m:
             found.append({"k": m.group(1), "text": m.group(2).strip()})
-    order = {"ERROR": 0, "MISSING": 1, "CHECK": 2, "RETAKE": 3}
+    order = {"ERROR": 0, "MISSING": 1, "NUMBER": 2, "CHECK": 3, "RETAKE": 4}
     return sorted(found, key=lambda f: order[f["k"]])
 
 
