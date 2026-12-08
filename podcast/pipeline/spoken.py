@@ -123,6 +123,10 @@ def spoken(text: str, lex: dict[str, str] | None = None) -> str:
             t = t.replace(written, say)
     # initials: "C. Northcote" -> "C Northcote" (no full stop for the voice to pause on)
     t = re.sub(r"(?<![\w.])([A-Z])\.(?=\s+[A-Z])", r"\1", t)
+    # clock times: 2:58 -> two fifty-eight, 9:05 -> nine oh five, 3:00 -> three o'clock
+    t = re.sub(r"\b(\d{1,2}):(\d{2})\b(?!:)", lambda m: cardinal(int(m.group(1))) + (
+        " o'clock" if m.group(2) == "00" else " oh " + _ONES[int(m.group(2))] if m.group(2)[0] == "0"
+        else " " + cardinal(int(m.group(2)))), t)
     # ranges: 2015–2017, 10-20 percent
     t = re.sub(r"(\d)\s*[–—]\s*(\d)", r"\1 to \2", t)
     # money: $1.5 billion, $128, $0.50
