@@ -78,6 +78,9 @@ BUILTIN = {
     "TBP's": "T B P's",
     "TBP": "T B P",
     "SegWit2x": "SegWit two x",
+    # names, as the host says them
+    "Pieter Wuille": "Peter While",
+    "Wuille": "While",
     "F2Pool": "F two Pool",
     "e.g.": "for example",
     "i.e.": "that is",
