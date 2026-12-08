@@ -75,6 +75,8 @@ BUILTIN = {
     "TBP's: Then to Now": "T B P's Then to Now",
     "TBP's: Then / Now": "T B P's Then to Now",
     "Then / Now": "Then to Now",
+    "TBP's": "T B P's",
+    "TBP": "T B P",
     "SegWit2x": "SegWit two x",
     "F2Pool": "F two Pool",
     "e.g.": "for example",
@@ -163,6 +165,9 @@ def number_words(text: str, lex: dict[str, str] | None = None) -> list[str]:
     for a strict check that the voice said the right numbers."""
     # Whisper writes a spoken pause inside a long number as "26 300" or "481-824"
     text = re.sub(r"\b(\d{1,3})[ -](\d{3})\b(?![.,]?\d)", r"\1,\2", text)
+    text = re.sub(r"(?<=[A-Za-z])\.(?=\d)", " ", text)  # "Block.one" is transcribed "block.1"
+    # "a hundred tokens" is transcribed "100 tokens"
+    text = re.sub(r"\b[Aa] (hundred|thousand|million|billion)\b", r"one \1", text)
     words = re.findall(r"[a-z]+", spoken(text, lex).lower().replace("-", " "))
     words = [_ORDINAL_TO_CARDINAL.get(w, w) for w in words]
     return [w for w in words if w in _NUMWORDS]
