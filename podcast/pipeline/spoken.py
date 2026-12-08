@@ -169,6 +169,8 @@ def number_words(text: str, lex: dict[str, str] | None = None) -> list[str]:
     for a strict check that the voice said the right numbers."""
     # Whisper writes a spoken pause inside a long number as "26 300" or "481-824"
     text = re.sub(r"\b(\d{1,3})[ -](\d{3})\b(?![.,]?\d)", r"\1,\2", text)
+    # and drops or swaps separators: 2,048 / 2048, 06:42 / 0642, 2:58 / 2.58. Compare the digits.
+    text = re.sub(r"(?<=\d)[,:.](?=\d)", "", text)
     text = re.sub(r"(?<=[A-Za-z])\.(?=\d)", " ", text)  # "Block.one" is transcribed "block.1"
     # "a hundred tokens" is transcribed "100 tokens"
     text = re.sub(r"\b[Aa] (hundred|thousand|million|billion)\b", r"one \1", text)
