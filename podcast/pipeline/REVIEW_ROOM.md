@@ -11,6 +11,10 @@ The review room is a private claude.ai artifact. Each episode's review copy goes
 
 On the render PC, `then-now/scripts/ep_doc.py <build dir> <out.json> <blob ids…>` builds a doc for an uploaded episode. Pass `--queued` in place of the ids to build a queued one.
 
+## Applying a note
+
+When a note is applied, update its `notes/<id>` doc with `done: true`, a short `fixedNote` saying what changed, and `fixedT`. `fixedT` is the time in seconds (one decimal) in the new cut where the fixed sentence starts. Take it from that build's `captions.srt`: match the note's sentence, and use the start of the first caption cue of that sentence. Clicking the note in the room then jumps to the fix, 3 seconds early. The note's own `t` is the time in the cut it was written on, so leave it unchanged.
+
 ## Record of approvals
 
 When an episode is approved, before its video leaves the room:
