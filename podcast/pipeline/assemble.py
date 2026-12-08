@@ -149,7 +149,7 @@ def assemble(items: list[dict], narration_blocks: list[dict | None], clip_wavs: 
     # Join, then master: two-pass loudnorm to the episode target, stereo MP3.
     joined = work / "joined.wav"
     lst = work / "joined.txt"
-    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in seq))
+    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in seq), encoding="utf-8")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)])
     master = to_loudness(joined, work / "master.wav", EPISODE_LUFS)
     to_loudness(joined, out_mp3.with_name("episode-video-audio.wav"), VIDEO_LUFS)  # louder mix for the mp4

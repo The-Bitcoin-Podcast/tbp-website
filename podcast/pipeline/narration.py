@@ -197,7 +197,7 @@ def _duration(p: Path) -> float:
 
 def _concat(paths: list[Path], dest: Path) -> None:
     lst = dest.with_suffix(".txt")
-    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in paths))
+    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in paths), encoding="utf-8")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(dest)])
     lst.unlink()
 

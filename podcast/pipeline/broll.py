@@ -24,6 +24,7 @@ from __future__ import annotations
 import functools
 import html
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -57,7 +58,7 @@ def ease(p: float) -> float:
 
 def chrome_png(html_text: str, png: Path, width: int = W, height: int = H) -> Path:
     src = png.with_suffix(".html")
-    src.write_text(html_text)
+    src.write_text(html_text, encoding="utf-8")
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                     f"--window-size={width},{height}", "--virtual-time-budget=4000", f"--screenshot={png}",
                     src.as_uri()], check=True, capture_output=True, timeout=120)
@@ -170,13 +171,18 @@ LEAP_LEN = 8.5
 
 
 def page_words(shot: Path) -> list[dict]:
-    """Word boxes on a captured page (Apple Vision OCR, cached beside the image)."""
+    """Word boxes on a captured page, cached beside the image: Apple Vision OCR on a Mac,
+    the Windows OCR engine elsewhere (ocr_words.py, same output)."""
     import json
     cache = shot.with_suffix(".words.jsonl")
     if not cache.exists():
-        r = subprocess.run(["swift", str(THREE_DIR / "ocr_words.swift"), str(shot)], capture_output=True, text=True, check=True)
-        cache.write_text(r.stdout)
-    return [json.loads(l) for l in cache.read_text().splitlines() if l.strip()]
+        if shutil.which("swift"):
+            cmd = ["swift", str(THREE_DIR / "ocr_words.swift"), str(shot)]
+        else:
+            cmd = [sys.executable, str(Path(__file__).resolve().parent / "ocr_words.py"), str(shot)]
+        r = subprocess.run(cmd, capture_output=True, text=True, check=True, encoding="utf-8")
+        cache.write_text(r.stdout, encoding="utf-8")
+    return [json.loads(l) for l in cache.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def leap_clip(spec: dict, frame: Path, shot: Path, out: Path, start_y: float, end_y: float) -> None:
@@ -208,7 +214,7 @@ def leap_clip(spec: dict, frame: Path, shot: Path, out: Path, start_y: float, en
             continue
         w = best[1]
         boxes.append({"x": w["x"] * k, "y": w["y"] * k, "w": w["width"] * k, "h": w["height"] * k, "t": t})
-    rel = lambda p: "/" + str(Path(p).resolve().relative_to(REPO))
+    rel = lambda p: "/" + Path(p).resolve().relative_to(REPO).as_posix()
     params = {"frame": rel(frame), "shot": rel(shot), "start": start_y, "end": end_y, "words": boxes,
               "move": move, "hold": hold}
     subprocess.run(["node", str(THREE_DIR / "render.mjs"), "page-leap", str(out), str(LEAP_LEN), str(FPS),
@@ -219,7 +225,7 @@ SOL_KEYWORDS = r"\b(function|returns|return|if|throw|uint|address|bool|internal|
 
 
 def build_code(spec: dict, frame: Path, work: Path, out: Path) -> None:
-    lines = spec["_src"].read_text().splitlines()
+    lines = spec["_src"].read_text(encoding="utf-8").splitlines()
     first, last = spec["lines"]
     notes = {int(k): v for k, v in (spec.get("notes") or {}).items()}
     rows = []
@@ -399,7 +405,9 @@ def build_three(spec: dict, out: Path) -> None:
     Needs Node and a one-time `npm install` in podcast/pipeline/three."""
     import json
     if not (THREE_DIR / "node_modules").exists():
-        subprocess.run(["npm", "install", "--silent"], cwd=THREE_DIR, check=True)
+        subprocess.run([shutil.which("npm") or "npm", "install", "--silent"], cwd=THREE_DIR, check=True)
+    for name, url in FONT_URLS.items():  # stage.css loads these from the cache; a 404 stalls the scene
+        fetch(url, FONTS / f"{name}.ttf")
     params = {k: v for k, v in spec.items() if k not in ("kind", "scene", "url", "tag", "hold")}
     # a scene with `hold:` renders just that long (plus a margin); others get the standard clip length
     seconds = float(spec["hold"]) + 0.5 if "hold" in spec else CLIP_LEN
@@ -408,7 +416,7 @@ def build_three(spec: dict, out: Path) -> None:
 
 
 def build(episode: Path, only: list[str] | None = None, skip_existing: bool = False) -> Path:
-    cfg = yaml.safe_load((episode / "episode.yaml").read_text())
+    cfg = yaml.safe_load((episode / "episode.yaml").read_text(encoding="utf-8"))
     out_dir = REPO / cfg.get("broll_dir", "podcast/build/broll/clips")
     work = out_dir / "work"
     work.mkdir(parents=True, exist_ok=True)

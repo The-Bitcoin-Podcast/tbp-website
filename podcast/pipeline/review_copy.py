@@ -54,7 +54,7 @@ def markers(build: Path) -> tuple[list[dict], list[dict]]:
     tl = build / "timeline.json"
     if not tl.exists():
         return [], []
-    items = json.loads(tl.read_text())
+    items = json.loads(tl.read_text(encoding="utf-8"))
     chapters = [{"t": round(x["start"], 1), "label": x.get("title", "")} for x in items if x["kind"] == "section"]
     clips = []
     for x in items:
@@ -72,7 +72,7 @@ def flags(build: Path) -> list[dict]:
     if not rep.exists():
         return []
     found = []
-    for line in rep.read_text().splitlines():
+    for line in rep.read_text(encoding="utf-8").splitlines():
         m = re.match(r"\s*(MISSING|CHECK|RETAKE|ERROR)\s+(.*)", line)
         if m:
             found.append({"k": m.group(1), "text": m.group(2).strip()})
@@ -91,7 +91,7 @@ def main() -> None:
     out = build / "review"
     parts = cut_parts(video, out)
     chapters, clips = markers(build)
-    first = (build / "report.txt").read_text().splitlines()[0] if (build / "report.txt").exists() else ""
+    first = (build / "report.txt").read_text(encoding="utf-8").splitlines()[0] if (build / "report.txt").exists() else ""
     m = re.match(r"Then / Now #(\d+): (.*)", first)
     info = {
         "number": int(m.group(1)) if m else None,
@@ -99,7 +99,7 @@ def main() -> None:
         "duration": round(sum(p["d"] for p in parts), 2),
         "parts": parts, "chapters": chapters, "clips": clips, "flags": flags(build),
     }
-    (out / "review.json").write_text(json.dumps(info, indent=2))
+    (out / "review.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
     mb = sum(p["bytes"] for p in parts) / 1e6
     print(f"{len(parts)} parts, {mb:.0f} MB, written to {out}")
 

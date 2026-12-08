@@ -62,9 +62,25 @@ def silence(dest: Path, seconds: float) -> Path:
 _FW = None
 
 
+def cuda_dlls() -> None:
+    """On Windows, faster-whisper (CTranslate2) finds the CUDA 12 cuBLAS/cuDNN DLLs through torch's copies."""
+    import os
+    if os.name != "nt":
+        return
+    try:
+        import torch
+    except ImportError:
+        return
+    lib = Path(torch.__file__).parent / "lib"
+    if lib.is_dir():
+        os.add_dll_directory(str(lib))
+        os.environ["PATH"] = str(lib) + os.pathsep + os.environ.get("PATH", "")
+
+
 def _fw_model():
     global _FW
     if _FW is None:
+        cuda_dlls()
         from faster_whisper import WhisperModel
         try:
             _FW = WhisperModel(FW_MODEL, device="cuda", compute_type="float16")
@@ -76,7 +92,7 @@ def _fw_model():
 def transcribe_words(path: Path, cache: Path | None = None, prompt: str | None = None) -> list[dict]:
     """Word-level timestamps: [{"word", "start", "end"}], cached as JSON next to the build."""
     if cache and cache.exists():
-        return json.loads(cache.read_text())
+        return json.loads(cache.read_text(encoding="utf-8"))
     try:
         import mlx_whisper  # imported late: slow to load, only needed when transcribing
     except ImportError:
@@ -101,7 +117,7 @@ def transcribe_words(path: Path, cache: Path | None = None, prompt: str | None =
         ]
     if cache:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(words))
+        cache.write_text(json.dumps(words), encoding="utf-8")
     return words
 
 
