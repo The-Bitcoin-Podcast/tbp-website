@@ -179,4 +179,11 @@ def number_words(text: str, lex: dict[str, str] | None = None) -> list[str]:
     text = re.sub(r"\b[Aa] (hundred|thousand|million|billion)\b", r"one \1", text)
     words = re.findall(r"[a-z]+", spoken(text, lex).lower().replace("-", " "))
     words = [_ORDINAL_TO_CARDINAL.get(w, w) for w in words]
-    return [w for w in words if w in _NUMWORDS]
+    out = []
+    for i, w in enumerate(words):
+        # "the hundred thousand sites" is transcribed "the 100,000 sites": a bare scale word means one
+        if w in ("hundred", "thousand", "million", "billion") and (i == 0 or words[i - 1] not in _NUMWORDS):
+            out.append("one")
+        if w in _NUMWORDS:
+            out.append(w)
+    return out
