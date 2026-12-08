@@ -339,13 +339,20 @@ def paced_blocks(raw: Path, words: list[dict], blocks: list[list[int]], spans, s
 
 
 def process(recordings: list[Path], sentences: list[str], blocks: list[list[int]], work: Path,
-            pacing: dict | None = None):
+            pacing: dict | None = None, known_spans: list[tuple[float, float]] | None = None):
+    """known_spans: where each sentence already sits in the (single) recording, as for TTS
+    narration, which is spoken sentence by sentence; the Whisper alignment is then skipped."""
     work.mkdir(parents=True, exist_ok=True)
     raw = prepare(recordings, work)
     import hashlib
     key = hashlib.sha1("|".join(f"{r.name}:{r.stat().st_size}:{r.stat().st_mtime_ns}" for r in recordings).encode()).hexdigest()[:10]
+    if known_spans is not None and pacing is None:
+        spans = [tuple(s) for s in known_spans]
+        return build_blocks(raw, blocks, spans, work), [], spans
     words = transcribe_words(raw, cache=work / f"raw.{key}.words.json", prompt=VOCAB)
     spans, notes = align(sentences, words)
+    if known_spans is not None:
+        spans = [tuple(s) for s in known_spans]
     if pacing is not None:
         return paced_blocks(raw, words, blocks, spans, sentences, pacing, work), notes, spans
     return build_blocks(raw, blocks, spans, work), notes, spans

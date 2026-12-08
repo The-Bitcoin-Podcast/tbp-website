@@ -68,17 +68,22 @@ def main() -> int:
             sentences += it["sentences"]
     recordings = [p.expanduser().resolve() for p in args.narration or []]
     tts_notes: list[str] = []
+    known_spans = None
     if args.tts_voice:
         from tts_narration import speak
         print(f"Narration: speaking {len(sentences)} sentences in the cloned voice…", flush=True)
         tts_wav = work / "tts" / "narration.wav"
         summary = speak(ep, args.tts_voice.expanduser().resolve(), tts_wav)
         tts_notes = [f"VOICE    AI voice clone (Chatterbox) from {summary['voice']}: "
-                     f"{summary['seconds']:.0f}s of narration, generated in {summary['generate_seconds']:.0f}s",
+                     f"{summary['seconds']:.0f}s of narration; {summary['spoken_this_run']} sentences spoken "
+                     f"this run in {summary['generate_seconds']:.0f}s, the rest from cache",
                      *summary["notes"]]
         recordings = [tts_wav]
+        known_spans = summary["spans"]
+        assert len(known_spans) == len(sentences), "TTS and script disagree on the sentence list"
     print(f"Narration: aligning {len(sentences)} sentences with the narration audio…", flush=True)
-    narr, notes, spans = process(recordings, sentences, blocks, work / "narration", pacing=cfg.get("pacing"))
+    narr, notes, spans = process(recordings, sentences, blocks, work / "narration", pacing=cfg.get("pacing"),
+                                 known_spans=known_spans)
     notes = tts_notes + notes
     for b, blk in zip(blocks, narr):
         if blk:

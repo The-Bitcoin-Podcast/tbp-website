@@ -121,7 +121,7 @@ def fetch(url: str, dest: Path) -> Path:
         r = subprocess.run(["curl", "-fsSL", "--retry", "2", "-A", "TBP-ThenNow-broll/1.0 (https://thebitcoinpodcast.com)",
                             "-o", str(part), url], capture_output=True, text=True)
         if r.returncode == 0 and part.exists() and part.stat().st_size > 0:
-            part.rename(dest)
+            part.replace(dest)
             return dest
         if attempt == 3:
             raise RuntimeError(f"download failed ({r.returncode}): {r.stderr.strip()[:200]}")

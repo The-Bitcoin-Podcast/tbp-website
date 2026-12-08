@@ -3,9 +3,13 @@
 
 Every NARRATOR sentence in script.md is spoken in order with Chatterbox, using a short
 reference clip of the host's voice (--voice, 10-20 s of clean speech; keep it out of git).
-Each take is checked with Whisper and re-generated if words went missing, then the
-sentences are joined with a short pause, and a longer one where a narration block ends.
-The result is one WAV that make.py's narration step aligns like any recording.
+The voice is given the spoken form of each sentence (spoken.py: "479,808" -> "four hundred
+seventy-nine thousand, eight hundred eight", "2016" -> "twenty sixteen", acronyms spelled out
+per pronunciation.md), while captions keep the script's written form. Each take is checked
+with Whisper and re-generated if words went missing or any number came out different, then
+the sentences are joined with a short pause, and a longer one where a narration block ends.
+The result is one WAV plus the exact span of every sentence in it, so make.py cuts the
+narration at those spans instead of re-aligning it (nothing is clipped).
 
     python podcast/pipeline/tts_narration.py plans/episodes/03-block-size-war \\
         --voice ../voice/host-voice.wav --out podcast/build/03-block-size-war/work/tts/narration.wav
@@ -28,11 +32,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from audio import cuda_dlls, tokens  # noqa: E402
 from script_parse import parse_script  # noqa: E402
+from spoken import lexicon, number_words, spoken  # noqa: E402
 
 SENTENCE_GAP = 0.45   # seconds of silence between sentences in a block
 BLOCK_GAP = 1.1       # between narration blocks (a clip, chart or section sits there)
 MIN_MATCH = 0.86      # Whisper check: below this the take is re-generated
 TRIES = 3
+NUMBER_TRIES = 6     # a take that gets a number wrong gets more chances
 EXAGGERATION = 0.5    # Chatterbox defaults; calm, even delivery
 CFG_WEIGHT = 0.5
 TEMPERATURE = 0.8
@@ -68,50 +74,73 @@ def speak(episode: Path, voice: Path, out: Path, device: str = "cuda") -> dict:
     whisper = WhisperModel("large-v3-turbo", device=device if device == "cuda" else "cpu",
                            compute_type="float16" if device == "cuda" else "int8")
     sr = 24000
-    pieces, log, n = [], [], 0
+    lex = lexicon(episode)
+    fresh = 0
+    pieces, log, spans, n, pos = [], [], [], 0, 0
     total = sum(len(b) for b in blocks)
     for bi, block in enumerate(blocks):
         for si, text in enumerate(block):
             n += 1
-            wav_path = cache / f"{_key(text, voice_hash)}.wav"
+            say = spoken(text, lex)
+            want_nums = number_words(text, lex)
+            wav_path = cache / f"{_key(say, voice_hash)}.wav"
             meta_path = wav_path.with_suffix(".json")
+            meta = None
             if wav_path.exists() and meta_path.exists():
-                meta = json.loads(meta_path.read_text())
-                audio, sr = sf.read(wav_path, dtype="float32")
-            else:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if number_words(meta["heard"], lex) != want_nums and not meta.get("numbers_checked"):
+                    meta = None  # an older take that said a number wrong: speak it again
+                else:
+                    audio, sr = sf.read(wav_path, dtype="float32")
+            if meta is None:
                 if tts is None:
                     tts = ChatterboxTTS.from_pretrained(device=device)
                     sr = tts.sr
+                fresh += 1
                 best = None
-                for attempt in range(1, TRIES + 1):
+                for attempt in range(1, NUMBER_TRIES + 1):
                     torch.manual_seed(1000 * n + attempt)
-                    wav = tts.generate(text, audio_prompt_path=str(voice), exaggeration=EXAGGERATION,
+                    wav = tts.generate(say, audio_prompt_path=str(voice), exaggeration=EXAGGERATION,
                                        cfg_weight=CFG_WEIGHT, temperature=TEMPERATURE)
                     audio = wav.squeeze(0).cpu().numpy().astype(np.float32)
                     segs, _ = whisper.transcribe(audio if sr == 16000 else _resample(audio, sr, 16000),
                                                  language="en", condition_on_previous_text=False)
-                    heard = " ".join(s.text for s in segs)
-                    score = SequenceMatcher(None, tokens(text), tokens(heard), autojunk=False).ratio()
-                    if best is None or score > best[0]:
-                        best = (score, audio, heard, attempt)
-                    if score >= MIN_MATCH:
+                    heard = " ".join(s.text for s in segs).strip()
+                    score = SequenceMatcher(None, tokens(say), tokens(spoken(heard, lex)), autojunk=False).ratio()
+                    nums_ok = number_words(heard, lex) == want_nums
+                    rank = (nums_ok, score)
+                    if best is None or rank > best[0]:
+                        best = (rank, audio, heard, attempt)
+                    if nums_ok and score >= MIN_MATCH:
                         break
-                score, audio, heard, attempt = best
-                meta = {"text": text, "heard": heard.strip(), "match": round(score, 3), "tries": attempt}
+                    if attempt >= TRIES and best[0][0]:
+                        break  # numbers right; a low word match alone gets 3 tries
+                (nums_ok, score), audio, heard, attempt = best
+                meta = {"text": text, "said": say, "heard": heard, "match": round(score, 3),
+                        "numbers_ok": nums_ok, "numbers_checked": True, "tries": attempt}
                 sf.write(wav_path, audio, sr)
-                meta_path.write_text(json.dumps(meta, ensure_ascii=False))
-            flag = "" if meta["match"] >= MIN_MATCH else "  <-- CHECK"
+                meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+            nums_ok = number_words(meta["heard"], lex) == want_nums
+            flag = ("" if meta["match"] >= MIN_MATCH else "  <-- CHECK") + ("" if nums_ok else "  <-- NUMBER")
             print(f"  [{n}/{total}] match {meta['match']:.2f}{flag}  {text[:70]}", flush=True)
-            if meta["match"] < MIN_MATCH:
+            if not nums_ok:
+                log.append(f"NUMBER TTS #{n}: {text[:80]}  | heard: {meta['heard'][:80]}")
+            elif meta["match"] < MIN_MATCH:
                 log.append(f"CHECK TTS #{n} (match {meta['match']:.2f}): {text[:80]}  | heard: {meta['heard'][:80]}")
+            # the whole take, untrimmed: Chatterbox ends each take on a little silence, so the
+            # last word is never clipped
+            spans.append((pos / sr, (pos + len(audio)) / sr))
             pieces.append(audio)
             last = si == len(block) - 1
-            pieces.append(np.zeros(int((BLOCK_GAP if last else SENTENCE_GAP) * sr), np.float32))
+            gap = np.zeros(int((BLOCK_GAP if last else SENTENCE_GAP) * sr), np.float32)
+            pieces.append(gap)
+            pos += len(audio) + len(gap)
     out.parent.mkdir(parents=True, exist_ok=True)
     sf.write(out, np.concatenate(pieces[:-1]), sr)
     summary = {"sentences": total, "seconds": round(sum(len(p) for p in pieces[:-1]) / sr, 1),
-               "generate_seconds": round(time.time() - t0, 1), "voice": voice.name, "notes": log}
-    out.with_suffix(".json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+               "generate_seconds": round(time.time() - t0, 1), "voice": voice.name, "spoken_this_run": fresh, "notes": log,
+               "spans": [[round(a, 3), round(b, 3)] for a, b in spans]}
+    out.with_suffix(".json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     del tts, whisper
     if device == "cuda":
         torch.cuda.empty_cache()
@@ -132,7 +161,7 @@ def main() -> int:
     ap.add_argument("--device", default="cuda", help="cuda (default) or cpu")
     args = ap.parse_args()
     s = speak(args.episode.resolve(), args.voice.expanduser().resolve(), args.out.resolve(), args.device)
-    print(json.dumps(s, indent=1, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in s.items() if k != "spans"}, indent=1, ensure_ascii=False))
     return 0
 
 

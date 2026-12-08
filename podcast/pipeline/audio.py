@@ -37,7 +37,7 @@ def download(url: str, dest: Path) -> Path:
     with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
         while chunk := r.read(1 << 16):
             f.write(chunk)
-    tmp.rename(dest)
+    tmp.replace(dest)
     return dest
 
 

@@ -65,7 +65,7 @@ def cut_clip(clip: dict, slug: str, meta: dict, work: Path, log: list[str]) -> P
 
     out = work / "clips" / f"clip{clip['n']}.wav"
     if len(pieces) == 1:
-        pieces[0].rename(out)
+        pieces[0].replace(out)
         return out
     # Two cuts from the same answer: join with a short breath.
     gap = silence(work / "clips" / "gap_0.35.wav", 0.35)
