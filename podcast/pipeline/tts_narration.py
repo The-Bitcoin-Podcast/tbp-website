@@ -87,7 +87,7 @@ def speak(episode: Path, voice: Path, out: Path, device: str = "cuda") -> dict:
             meta_path = wav_path.with_suffix(".json")
             meta = None
             if wav_path.exists() and meta_path.exists():
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                meta = json.loads(_read_text(meta_path))
                 if number_words(meta["heard"], lex) != want_nums and not meta.get("numbers_checked"):
                     meta = None  # an older take that said a number wrong: speak it again
                 else:
@@ -145,6 +145,14 @@ def speak(episode: Path, voice: Path, out: Path, device: str = "cuda") -> dict:
     if device == "cuda":
         torch.cuda.empty_cache()
     return summary
+
+
+def _read_text(p: Path) -> str:
+    """Cache files written before the UTF-8 fix are in the Windows code page."""
+    try:
+        return p.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return p.read_text(encoding="cp1252")
 
 
 def _resample(audio, sr: int, to: int):
