@@ -1,0 +1,46 @@
+# Production data for Episode 6, read by podcast/pipeline/make.py.
+# Values marked live: true, or containing [DATA], must be refreshed or
+# verified before recording.
+
+title: "Rollups Ate Ethereum"
+show: "Then / Now"
+number: 6
+
+sources:
+  "HIO #67": hio/067-optimistic-rollups-john-adler
+  "HIO #151": hio/151-jordi-baylina-of-polygon-zkevm-zero-knowledge
+
+charts:
+  - type: tiles
+    title: "Rollups in three numbers"
+    tiles:
+      - { value: "~2,000 TPS", label: "Adler's 2019 estimate", note: "simple payments, with protocol changes" }
+      - { value: "Mar 13, 2024", label: "blobs go live (EIP-4844)", note: "rollup fees fall to cents [DATA]" }
+      - { value: "Jul 1, 2026", label: "Polygon zkEVM shuts down", note: "team spins out as ZisK [DATA]" }
+
+  - type: bars
+    title: "Transactions per day: rollups vs. Ethereum mainnet"
+    source: "[DATA] L2BEAT / growthepie"
+    unit: "M tx/day"
+    live: true
+    bars:
+      - { label: "Ethereum L1", value: 0 }
+      - { label: "All rollups", value: 0 }
+
+  - type: steps
+    title: "Three questions to ask any rollup"
+    steps:
+      - "Can you leave without anyone's permission?"
+      - "Who can change the code, and how fast?"
+      - "Who is allowed to prove fraud or validity?"
+    footnote: "L2BEAT 'stages' grade these: Stage 0, 1 and 2. [DATA: counts today]"
+
+  - type: scorecard
+    title: "Signal vs. noise"
+    rows:
+      - { then: "Plasma MVP is a dead end (2019)", now: "Plasma faded; rollups took over the roadmap", mark: "hit" }
+      - { then: "Optimistic rollups are the first practical design (2019)", now: "Arbitrum, OP Mainnet and Base lead on activity [DATA]", mark: "hit" }
+      - { then: "Don't verify the EVM inside the EVM (2019)", now: "OVM retired; fault proofs run on MIPS / WASM", mark: "hit" }
+      - { then: "Use the chain for data availability (2019)", now: "Blobs, live since March 2024", mark: "hit" }
+      - { then: "~2,000 TPS on Ethereum (2019)", now: "[DATA] combined rollup UOPS", mark: "mixed" }
+      - { then: "100x Ethereum's capacity (2023)", now: "zkEVM shut down 2026; ZK proving thrives", mark: "mixed" }

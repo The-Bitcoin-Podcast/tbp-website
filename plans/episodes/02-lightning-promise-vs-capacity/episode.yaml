@@ -1,0 +1,53 @@
+# Production data for Episode 2, read by podcast/pipeline/make.py.
+# Values marked live: true, or containing [DATA], must be refreshed or
+# verified before recording.
+
+title: "Lightning: Promise vs. Capacity"
+show: "Then / Now"
+number: 2
+
+sources:
+  "TBP83": tbp/080-tbp83-lightning-network-deep-dive
+  "TBP #280": tbp/711-the-bitcoin-podcast-280-norm-lightning-in-a-box
+
+charts:
+  - type: tiles
+    title: "Lightning in three numbers"
+    tiles:
+      - { value: "18 months", label: "2016 interview to mainnet beta", note: "lnd beta, Mar 15, 2018" }
+      - { value: "~5,600 BTC", label: "record public capacity", note: "under 0.03% of 21M [DATA]" }
+      - { value: "< $10", label: "what it's best at", note: "TBP hosts, 2019" }
+
+  - type: bars
+    title: "Bitcoin locked in public Lightning channels"
+    source: "[DATA] mempool.space / bitcoinvisuals.com"
+    unit: "BTC"
+    live: true
+    bars:
+      - { label: "Oct 2019", value: 850 }
+      - { label: "Record high", value: 5600 }
+      - { label: "Today", value: 0 }
+
+  - type: steps
+    title: "Life of a Lightning channel"
+    steps:
+      - "Open: lock bitcoin on-chain (one fee)"
+      - "Pay: slide the balance back and forth, instantly"
+      - "Run dry: one side has all the beads"
+      - "Rebalance or close: back on-chain (another fee)"
+    footnote: "You can only pay with the balance on your side of the channel"
+
+  - type: compare
+    title: "Two ways to use Lightning"
+    left: { name: "Your own node", value: "your keys", note: "you manage channels and stay online" }
+    right: { name: "A custodial app", value: "their keys", note: "it just works; the company holds the money" }
+    callout: "vs"
+
+  - type: scorecard
+    title: "Signal vs. noise"
+    rows:
+      - { then: "World payment network, almost immediately (2016)", now: "Launched 2018; under 0.03% of BTC [DATA]", mark: "miss" }
+      - { then: "It's real Bitcoin, not an IOU (2016)", now: "True in your own channel; not in a custodial app", mark: "mixed" }
+      - { then: "Fees will start near zero (2016)", now: "Routing fees still tiny; channel opens cost more [DATA]", mark: "hit" }
+      - { then: "The hard part is user experience (2016)", now: "Most people use a company's app", mark: "hit" }
+      - { then: "Built for the $5 coffee (2019)", now: "Small payments and fast food came first", mark: "hit" }

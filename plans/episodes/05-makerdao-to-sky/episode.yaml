@@ -1,0 +1,57 @@
+# Production data for Episode 5, read by podcast/pipeline/make.py.
+# script.md stays the single source for words; this file adds the clip
+# sources and what each [CHART] marker should draw.
+# Values marked live: true, or containing [DATA], must be refreshed or
+# verified before recording.
+
+title: "MakerDAO to Sky: The Stablecoin Machine"
+show: "Then / Now"
+number: 5
+
+sources:
+  "HIO #47": hio/047-makerdao-pt-1-nik-kunkel
+  "HIO #48": hio/048-makerdao-pt-2-nik-kunkel
+
+# One entry per [CHART] marker, in script order.
+charts:
+  - type: tiles
+    title: "Maker in three numbers"
+    live: true
+    tiles:
+      - { value: "~80M DAI", label: "in circulation, May 2019", note: "all backed by ether (guest, on air)" }
+      - { value: "0 DAI", label: "winning bids, March 12, 2020", note: "~$8.3M of ETH lost [DATA]" }
+      - { value: "[DATA] USDS", label: "supply today", note: "Sky dashboard / DefiLlama" }
+
+  - type: steps
+    title: "Black Thursday: how an auction sells ETH for zero"
+    steps:
+      - "ETH falls about 40% in a day [DATA]"
+      - "Ethereum is congested and gas spikes"
+      - "Most keeper bots fail or are priced out"
+      - "Auctions close with a single bid of 0 DAI"
+    footnote: "About $8.3M of collateral lost and several $M of bad debt, covered by minting MKR. [DATA]"
+
+  - type: steps
+    title: "What backs the dollar"
+    steps:
+      - "2019: ether only"
+      - "2020: USDC added after Black Thursday"
+      - "2022: US Treasuries via real-world asset vaults"
+      - "2024: Maker becomes Sky; DAI gets a twin, USDS"
+    footnote: "Current collateral split: [DATA, Sky dashboard]"
+
+  - type: tiles
+    title: "Three ways to back a dollar"
+    tiles:
+      - { value: "Crypto-backed", label: "DAI in 2019", note: "no bank, but needs bidders in a crash" }
+      - { value: "Cash-backed", label: "USDC, USDT", note: "simple and deep, but freezable and bank-exposed" }
+      - { value: "Hybrid", label: "DAI / USDS today", note: "some of each [DATA split]" }
+
+  - type: scorecard
+    title: "Signal vs. noise"
+    rows:
+      - { then: "DAI holders are number one (2019)", now: "Made whole after Black Thursday; MKR diluted", mark: "hit" }
+      - { then: "Auctions give perfect price discovery (2019)", now: "Zero-DAI bids won ~$8.3M of ETH in 2020", mark: "miss" }
+      - { then: "MKR holders are the insurance (2019)", now: "Debt auction minted MKR to cover the hole", mark: "hit" }
+      - { then: "Multi-collateral removes single-entity risk (2019)", now: "Leaned on USDC; dipped to ~$0.90 with SVB [DATA]", mark: "mixed" }
+      - { then: "Bank-cash stablecoins don't fly (2019)", now: "Now the largest part of crypto [DATA]", mark: "miss" }
