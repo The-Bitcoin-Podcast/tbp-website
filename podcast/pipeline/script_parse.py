@@ -21,7 +21,9 @@ BROLL = re.compile(r"^\*\*\[BROLL:\s*([a-z0-9-]+)[^\]]*\]\*\*\s*$")
 STING = re.compile(r"^\*\*\[((?:OUTRO\s+)?STING)\]\*\*\s*$")
 NARRATOR = re.compile(r"^\*\*NARRATOR:\*\*\s*(.*)$")
 TIME = re.compile(r"\b(?:(\d+):)?(\d{1,2}):(\d{2})\b")
-SENTENCE_END = re.compile(r"[.!?…][\"”’)]*(?=\s+[\"“'(A-Z0-9$])")
+# a full stop after an initial ("C. Northcote") or a title ("Dr. Back") does not end the sentence
+SENTENCE_END = re.compile(r"(?:(?<!\b[A-Z])(?<!\bMr)(?<!\bMs)(?<!\bDr)(?<!\bSt)(?<!\bvs)(?<!\bMrs)\.|[!?…])"
+                          r"[\"”’)]*(?=\s+[\"“'(A-Z0-9$])")
 SMALL_WORDS = {"a", "an", "and", "as", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to", "vs", "vs."}
 
 

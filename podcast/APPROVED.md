@@ -1,0 +1,7 @@
+# Then / Now: approved cuts
+
+One row per approval from the review room. Exact copy approved: the sha256 of each review part, in order.
+
+| Ep | Title | Approved (UTC) | Publish date | Where | Length | Approved parts (sha256, first 12) |
+|----|-------|----------------|--------------|-------|--------|-----------------------------------|
+| 3 | The Block Size War | 2026-12-08 13:45 | 2026-12-08 08:00 America/Chicago | YouTube, Spotify | 21:18 | 959ffbe60a4b, d30919a15a3e, 77a24ccbe47c, b203173b9cb4, dd484f2977fe, b4dce5322331, 443d72048042, 9ebbb66eebd4, 77e1a1468545 (final mp4 08ccf54f3557) |

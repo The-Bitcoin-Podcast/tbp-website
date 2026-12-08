@@ -28,8 +28,9 @@ archive episode audio ────┘                              episode.mp4  
    - `MISSING` lines are sentences the pipeline couldn't find in your recording. Record just those into a pickups file, then re-run with both files.
    - `CHECK` lines matched loosely. Give them a listen.
    - `RETAKE` lines show which take was kept.
-5. **Listen to `episode.mp3` all the way through** before publishing. That's the human sign-off.
-6. **Publish.**
+5. **Listen to `episode.mp3` all the way through** before publishing, or watch it in the review room (step 6). That's the human sign-off.
+6. **Send it to the review room.** Run `python podcast/pipeline/review_copy.py podcast/build/<episode>` and tell Claude it's ready. Claude uploads the review copy to the private Then / Now review room, where you watch, pin notes to timestamps, and tick **Approved for scheduling** with a publish date. Claude schedules approved episodes; nothing goes public before that date.
+7. **Publish.**
    - Upload `episode.mp3` to the podcast host, which feeds Spotify and Apple.
    - Upload `episode.mp4` to YouTube, with `captions.srt` as the captions file.
    - Paste `chapters.txt` into the YouTube description, along with the show notes from `fact-check-and-show-notes.md`.
