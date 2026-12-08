@@ -152,7 +152,7 @@ def spoken(text: str, lex: dict[str, str] | None = None) -> str:
 
 
 _NUMWORDS = set(_ONES + _TENS[2:] + ["hundred", "thousand", "million", "billion", "trillion", "point",
-                                     "minus", "percent", "dollars"])
+                                     "minus"])  # not "dollars"/"percent": Whisper adds and drops those freely
 # "May 10th" is often transcribed "May 10": the check compares ordinals as plain numbers
 _ORDINAL_TO_CARDINAL = {ordinal(n).split("-")[-1]: _ONES[n] for n in range(1, 20)}
 _ORDINAL_TO_CARDINAL.update({ordinal(n): cardinal(n) for n in range(20, 100, 10)})
@@ -161,6 +161,8 @@ _ORDINAL_TO_CARDINAL.update({ordinal(n): cardinal(n) for n in range(20, 100, 10)
 def number_words(text: str, lex: dict[str, str] | None = None) -> list[str]:
     """The number words in `text` once read aloud, in order (digits normalised to words),
     for a strict check that the voice said the right numbers."""
+    # Whisper writes a spoken pause inside a long number as "26 300" or "481-824"
+    text = re.sub(r"\b(\d{1,3})[ -](\d{3})\b(?![.,]?\d)", r"\1,\2", text)
     words = re.findall(r"[a-z]+", spoken(text, lex).lower().replace("-", " "))
     words = [_ORDINAL_TO_CARDINAL.get(w, w) for w in words]
     return [w for w in words if w in _NUMWORDS]
