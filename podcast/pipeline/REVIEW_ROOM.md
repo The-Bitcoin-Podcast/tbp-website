@@ -10,3 +10,12 @@ The review room is a private claude.ai artifact. Each episode's review copy goes
 - When an episode's parts are replaced, delete the superseded asset files.
 
 On the render PC, `then-now/scripts/ep_doc.py <build dir> <out.json> <blob ids…>` builds a doc for an uploaded episode. Pass `--queued` in place of the ids to build a queued one.
+
+## Record of approvals
+
+When an episode is approved, before its video leaves the room:
+
+1. Keep its approved build (`podcast/build/NN-*/review/` and the final render) on the render PC. Don't re-render over it.
+2. Add a row to `podcast/APPROVED.md` with the episode, the approved time, the publish date and destinations, the duration, and the sha256 of each approved part. That shows exactly which cut was signed off.
+
+The `eps/eNN` doc in the room also keeps `status`, `approvedAt` and `schedule` after its video is removed.
