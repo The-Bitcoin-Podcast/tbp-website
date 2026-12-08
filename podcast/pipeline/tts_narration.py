@@ -49,6 +49,19 @@ def narration_blocks(script: Path) -> list[list[str]]:
     return [it["sentences"] for it in items if it["kind"] == "narration"]
 
 
+def _babble(say: str, heard: str, lex) -> bool:
+    """Chatterbox sometimes keeps talking after the sentence ("None of it was Libra's. You rarely.").
+    True when Whisper heard a word or more (6+ letters) past the end of the sentence."""
+    unit = {"dollar", "dollars", "percent"}  # Whisper writes "$1.2 billion" where the voice said no unit
+    want = "".join(w for w in tokens(say) if w not in unit)
+    got = "".join(w for w in tokens(spoken(heard, lex)) if w not in unit)
+    if len(got) < len(want) + 6:
+        return False
+    blocks = SequenceMatcher(None, want, got, autojunk=False).get_matching_blocks()
+    end = max((b.b + b.size for b in blocks if b.size >= 3), default=0)
+    return len(got) - end >= 6  # letters heard after the sentence's last word
+
+
 def _key(text: str, voice_hash: str) -> str:
     settings = f"{EXAGGERATION}|{CFG_WEIGHT}|{TEMPERATURE}"
     return hashlib.sha1(f"{voice_hash}|{settings}|{text}".encode()).hexdigest()[:16]
@@ -90,6 +103,8 @@ def speak(episode: Path, voice: Path, out: Path, device: str = "cuda") -> dict:
                 meta = json.loads(_read_text(meta_path))
                 if number_words(meta["heard"], lex) != want_nums and not meta.get("numbers_checked"):
                     meta = None  # an older take that said a number wrong: speak it again
+                elif _babble(say, meta["heard"], lex) and not meta.get("babble_checked"):
+                    meta = None  # an older take that ran on past the sentence: speak it again
                 else:
                     audio, sr = sf.read(wav_path, dtype="float32")
             if meta is None:
@@ -108,23 +123,29 @@ def speak(episode: Path, voice: Path, out: Path, device: str = "cuda") -> dict:
                     heard = " ".join(s.text for s in segs).strip()
                     score = SequenceMatcher(None, tokens(say), tokens(spoken(heard, lex)), autojunk=False).ratio()
                     nums_ok = number_words(heard, lex) == want_nums
-                    rank = (nums_ok, score)
+                    clean = not _babble(say, heard, lex)
+                    rank = (nums_ok, clean, score)
                     if best is None or rank > best[0]:
                         best = (rank, audio, heard, attempt)
-                    if nums_ok and score >= MIN_MATCH:
+                    if nums_ok and clean and score >= MIN_MATCH:
                         break
-                    if attempt >= TRIES and best[0][0]:
-                        break  # numbers right; a low word match alone gets 3 tries
-                (nums_ok, score), audio, heard, attempt = best
+                    if attempt >= TRIES and best[0][0] and best[0][1]:
+                        break  # numbers right, no run-on; a low word match alone gets 3 tries
+                (nums_ok, clean, score), audio, heard, attempt = best
                 meta = {"text": text, "said": say, "heard": heard, "match": round(score, 3),
-                        "numbers_ok": nums_ok, "numbers_checked": True, "tries": attempt}
+                        "numbers_ok": nums_ok, "numbers_checked": True, "babble_checked": True,
+                        "tries": attempt}
                 sf.write(wav_path, audio, sr)
                 meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
             nums_ok = number_words(meta["heard"], lex) == want_nums
-            flag = ("" if meta["match"] >= MIN_MATCH else "  <-- CHECK") + ("" if nums_ok else "  <-- NUMBER")
+            runon = _babble(say, meta["heard"], lex)
+            flag = (("" if meta["match"] >= MIN_MATCH else "  <-- CHECK") + ("" if nums_ok else "  <-- NUMBER")
+                    + ("  <-- RUNON" if runon else ""))
             print(f"  [{n}/{total}] match {meta['match']:.2f}{flag}  {text[:70]}", flush=True)
             if not nums_ok:
                 log.append(f"NUMBER TTS #{n}: {text[:80]}  | heard: {meta['heard'][:80]}")
+            elif runon:
+                log.append(f"CHECK TTS #{n} (runs on past the sentence): {text[:80]}  | heard: {meta['heard'][:80]}")
             elif meta["match"] < MIN_MATCH:
                 log.append(f"CHECK TTS #{n} (match {meta['match']:.2f}): {text[:80]}  | heard: {meta['heard'][:80]}")
             # the whole take, untrimmed: Chatterbox ends each take on a little silence, so the
