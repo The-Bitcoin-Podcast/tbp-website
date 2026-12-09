@@ -81,6 +81,8 @@ BUILTIN = {
     # names, as the host says them
     "Pieter Wuille": "Peter While",
     "Wuille": "While",
+    "Roger Ver": "Roger Vair",
+    "Ver": "Vair",
     "F2Pool": "F two Pool",
     "e.g.": "for example",
     "i.e.": "that is",

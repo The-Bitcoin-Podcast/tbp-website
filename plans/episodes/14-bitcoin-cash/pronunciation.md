@@ -29,7 +29,7 @@ The script keeps normal spelling. Respellings live only here and in the voice's 
 
 | As written | Respelling | Note |
 |---|---|---|
-| Roger Ver | VUR (rhymes with "her") | ⚠️ confirm against how the hosts say it in TBP #202 |
+| Roger Ver | VAIR (rhymes with "fair") | confirmed by the host, Dec 9 |
 | Samson Mow | MAU (rhymes with "now") | ⚠️ confirm against the TBP148 introduction; say.json uses "Mao" |
 | Amaury Séchet | ah-mo-REE say-SHAY | ⚠️ French name; confirm by ear |
 | Shuya Yang | SHOO-yah YAHNG | ⚠️ name from the block's coinbase text; no recording to check against |

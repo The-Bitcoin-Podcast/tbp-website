@@ -12,3 +12,10 @@ One row per approval from the review room. Exact copy approved: the sha256 of ea
 |----|-------|-----------------|------|-------|
 | 3 | YouTube (The Bitcoin Podcast) | 2026-12-08 20:16 | https://youtu.be/YcvYUZf-6ss | Public; AI use: Yes; not made for kids; sources pinned as first comment |
 | 3 | Spotify (The Bitcoin Podcast) | 2026-12-08 21:34 | https://open.spotify.com/episode/73SPgkNU3W8YY7PqHVwY91 | Video episode; thumbnail from 0:30; description links to the YouTube pinned sources |
+
+## Not re-released
+
+| Ep | Decision (UTC) | Note |
+|----|----------------|------|
+| 1 | 2026-12-09 16:44 | Already public on YouTube and Spotify since early Dec (older cut). The host says leave it alone. |
+| 2 | 2026-12-09 16:44 | Already public on YouTube (https://youtu.be/nQ7qDpFtizo) and Spotify (https://open.spotify.com/episode/0Wu2l1WPLO7ATF2fDn8nUj) since Dec 2. The host says leave it alone. |

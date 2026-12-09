@@ -25,3 +25,11 @@ When an episode is approved, before its video leaves the room:
 The page also writes an append-only `approvals` collection (ep, title, action `approved`/`unapproved`, at, when, youtube, spotify, renderedAt, duration, openNotes). Never delete or edit those docs. When an episode is later scheduled or published, add another `approvals` doc with action `scheduled` or `published`. The `eps/eNN` doc also keeps `status`, `approvedAt` and `schedule` after its video is removed.
 
 When publishing, mark the episode as altered or synthetic content on YouTube, because the narration is an AI voice clone.
+
+## Episodes 1 and 2: leave alone
+
+Episodes 1 and 2 have been public on YouTube and Spotify since early December, with older cuts. The host's decision (Dec 9): leave them as they are. Never re-render, re-review or republish them. Their `eps/e01` and `eps/e02` docs have `status: "scheduled"`, `leaveAlone: true` and `parts: []`, and they don't take a review slot. New work starts at Episode 4.
+
+## Publishing
+
+Publish from Chrome on the render PC. YouTube Studio is signed in to The Bitcoin Podcast channel in the main Chrome profile, and Spotify for Creators (show 7vC3IydlbcHq7fHEgUXyYx, The Bitcoin Podcast) is signed in to "Profile 3". Both profiles have the Claude in Chrome extension. To get a file bigger than the extension's 10 MB upload limit onto either page, serve the publish folder on 127.0.0.1 with a small CORS server. A popup opened from the page fetches the file and posts it back to the page, which puts it in the page's file input. Spotify gets the video episode. Its description can't refer to a pinned comment, so it links to the YouTube video for sources.
