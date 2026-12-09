@@ -7,6 +7,122 @@ tags:
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of October 5, 2026."
 coverHeadline: "Bitcoin near $85K as October headwinds build"
+coverKicker: "Weekly Crypto Briefing"
+coverStats:
+  - value: "~$84,522"
+    label: "Bitcoin to open October"
+  - value: "34,387 BTC"
+    label: "Mt. Gox coins still to pay out"
+  - value: "250,000+"
+    label: "AI agents on chain daily"
+visuals:
+  "1":
+    - type: share
+      percent: 76.9
+      display: "10 of 13"
+      label: "Recent Octobers that Bitcoin closed higher, with a median gain of 12.73%"
+    - type: columns
+      title: "Daily spot Bitcoin ETF inflows"
+      items:
+        - label: "September 21"
+          value: 1000
+          display: "~$1B"
+        - label: "End of September"
+          value: 31
+          display: "$31M"
+          highlight: true
+    - type: columns
+      title: "Trading volume across the 12 major Bitcoin ETFs"
+      items:
+        - label: "Earlier"
+          value: 4.57
+          display: "$4.57B"
+        - label: "Now"
+          value: 1.97
+          display: "$1.97B"
+          highlight: true
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-09-04"
+      to: "2026-10-04"
+      marks:
+        - date: "2026-10-02"
+          label: "Rally toward $87,000"
+  "2":
+    type: stats
+    items:
+      - value: "846"
+        label: "Iran linked wallets in the Senate report"
+      - value: "~$550M"
+        label: "Iran linked assets Tether froze in 2026"
+  "3":
+    type: steps
+    title: "UK crypto authorization"
+    items:
+      - when: "This week"
+        what: "FCA opens the application window"
+      - when: "February 28, 2027"
+        what: "Window closes"
+      - when: "October 25, 2027"
+        what: "Framework begins"
+  "4":
+    type: stats
+    items:
+      - value: "34,387 BTC"
+        label: "Held for remaining creditors"
+      - value: "~$2.88B"
+        label: "What those coins are worth"
+      - value: "October 31"
+        label: "Trustee's repayment deadline"
+  deepDive:
+    - type: columns
+      title: "AI agents' share of decentralized exchange volume"
+      items:
+        - label: "Q1 2025"
+          value: 3
+          display: "3%"
+        - label: "Q1 2026"
+          value: 15
+          display: "15%+"
+          highlight: true
+      note: "A fivefold increase in twelve months."
+    - type: donut
+      title: "Who makes DeFi transactions"
+      center:
+        value: "~19%"
+        label: "Agents"
+      items:
+        - label: "Fully autonomous reasoning agents"
+          value: 2.5
+          display: "2 to 3%"
+        - label: "Bots and automation tools"
+          value: 16.5
+          display: "~16.5%"
+        - label: "Everyone else"
+          value: 81
+          display: "~81%"
+      note: "Most agent activity is older automation, not reasoning AI."
+    - type: columns
+      title: "New DeFi protocols shipping with AI agents built in"
+      items:
+        - label: "A year earlier"
+          value: 15
+          display: "<15%"
+        - label: "Q1 2026"
+          value: 68
+          display: "68%"
+          highlight: true
+    - type: bars
+      title: "Accuracy on crypto financial tasks"
+      items:
+        - label: "Human analysts"
+          value: 80
+          display: "80%"
+        - label: "Frontier AI models"
+          value: 67.4
+          display: "67.4%"
+          highlight: true
 ---
 
 ### Week of October 5, 2026

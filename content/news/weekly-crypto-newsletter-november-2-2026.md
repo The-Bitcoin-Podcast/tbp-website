@@ -7,6 +7,150 @@ tags:
   - markets
 description: "Your weekly roundup of Bitcoin, crypto markets, blockchain tech, and DeFi news — week of November 2, 2026."
 coverHeadline: "A $6.36 billion hack: the largest in crypto history"
+coverKicker: "Weekly Crypto Briefing"
+coverStats:
+  - value: "$6.36B"
+    label: "Stolen from Binance"
+  - value: "$8.74B"
+    label: "Hack losses in 2026"
+  - value: "~$77,870"
+    label: "Bitcoin this week"
+visuals:
+  "1":
+    - type: bars
+      title: "Moves since the October 28 breach"
+      items:
+        - label: "Ethereum"
+          value: 3.2
+          display: "-3.2%"
+        - label: "Bitcoin"
+          value: 4.3
+          display: "-4.3%"
+        - label: "BNB"
+          value: 7.2
+          display: "-7.2%"
+          highlight: true
+        - label: "Solana"
+          value: 8.4
+          display: "-8.4%"
+    - type: price
+      product: BTC-USD
+      title: "Bitcoin, last 30 days"
+      from: "2026-10-02"
+      to: "2026-11-01"
+      marks:
+        - date: "2026-10-28"
+          label: "Binance breach"
+  "2":
+    - type: columns
+      title: "The two biggest exchange thefts"
+      items:
+        - label: "Bybit, February 2025"
+          value: 1.4
+          display: "$1.4B"
+        - label: "Binance, October 2026"
+          value: 6.36
+          display: "$6.36B"
+          highlight: true
+      note: "Both attributed to North Korea's TraderTraitor unit."
+    - type: share
+      percent: 95
+      display: "~95%"
+      label: "Of stolen funds Binance replaced from its own reserves"
+  "3":
+    type: share
+    percent: 68.7
+    display: "294 to 134"
+    label: "House vote that passed the CLARITY Act in July 2025"
+  "4":
+    - type: columns
+      title: "Crypto hack losses through October 31"
+      items:
+        - label: "2025"
+          value: 2.51
+          display: "$2.51B"
+        - label: "2026"
+          value: 8.74
+          display: "$8.74B"
+          highlight: true
+        - label: "2026, after frozen or returned funds"
+          value: 3.47
+          display: "$3.47B"
+      note: "Attackers hit 325 targets in 2026, up from 120 in 2025."
+    - type: bars
+      title: "The biggest 2026 breaches before Binance"
+      items:
+        - label: "Bitget"
+          value: 387
+          display: "$387M"
+        - label: "Liquid Network"
+          value: 320
+          display: "$320M"
+        - label: "Drift"
+          value: 295
+          display: "$295M"
+        - label: "Kelp DAO"
+          value: 292
+          display: "$292M"
+  "7":
+    type: columns
+    title: "Token unlocks this week"
+    items:
+      - label: "Ethena ENA, November 5"
+        value: 17.86
+        display: "$17.86M"
+      - label: "Hyperliquid HYPE, November 6"
+        value: 16.77
+        display: "$16.77M"
+  deepDive:
+    - type: bars
+      title: "What a staked ETH earns, annualized"
+      items:
+        - label: "Standard Ethereum staking"
+          value: 2.59
+          display: "2.59%"
+        - label: "Liquid staking"
+          value: 2.80
+          display: "2.80%"
+        - label: "Restaking, from AVS fees"
+          value: 0.05
+          display: "0.05%"
+          highlight: true
+    - type: columns
+      title: "Restaking rewards claimed per month"
+      items:
+        - label: "September 2025"
+          value: 8.89
+          display: "$8.89M"
+        - label: "September 2026"
+          value: 0.2
+          display: "~$200K"
+          highlight: true
+      note: "A 98 percent decline as EIGEN emissions wound down."
+    - type: line
+      title: "Restaking total value locked"
+      points:
+        - label: "Peak, August 2025"
+          value: 22
+          display: "$22B"
+        - label: "October 2026"
+          value: 10.17
+          display: "$10.17B"
+    - type: donut
+      title: "Who holds native restaked ETH on EigenLayer"
+      center:
+        value: "61%"
+        label: "Two operators"
+      items:
+        - label: "Kraken"
+          value: 43
+          display: "~43%"
+        - label: "P2P.org"
+          value: 18
+          display: "~18%"
+        - label: "Everyone else"
+          value: 39
+          display: "~39%"
 ---
 
 ### Week of November 2, 2026
