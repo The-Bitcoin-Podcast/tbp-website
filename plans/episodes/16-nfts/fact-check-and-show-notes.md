@@ -33,13 +33,13 @@ Archive quotes were checked word for word against the transcripts in `tbp-next/d
 | 25 | The rock is "grey" and "clip-art" | ⚠️ CNBC calls it clip art. Our host says "brown". ☐ look at EtherRock 42 and fix the colour word | row 24 |
 | 26 | Clip 5: "a JPEG of a brown rock selling for 1.3 million dollars"; the screenshot joke | ✅ transcript 50:36 and 58:11 | Transcript `tbp/871-…` (episode dated 2021-08-30) |
 | 27 | The host guessed money laundering; "we have found nothing that shows it for this sale" | ✅ the guess is at 50:36 to 51:04. No report found tying this sale to laundering. Keep the disclaimer in | Transcript `tbp/871-…` |
-| 28 | Floor price times item count gives a value no buyer agreed to pay | ✅ definition | — |
-| 29 | Tickets, licenses and tokens for physical goods "all exist now" | ⚠️ general statement. ☐ name one example of each in the notes, or cut | — |
+| 28 | Floor price times item count gives a value no buyer agreed to pay | ✅ definition | n/a |
+| 29 | Tickets, licenses and tokens for physical goods "all exist now" | ⚠️ general statement. ☐ name one example of each in the notes, or cut | n/a |
 | 30 | August 2, 2021, Hashing It Out: a SuperRare guest says artists "can count on the royalties of the secondary sales forever on the blockchain because that's all handled by the smart contracts" (Clip 6) | ✅ transcript 20:29. The episode description names the guest as Ryan Collins. ☐ confirm name and voice by ear before putting the name on screen | `hio/106-superrare-nft-marketplace` |
 | 31 | A token can move with no payment attached; the cut was taken by the marketplace contract at sale | ✅ ERC-721 `transferFrom` carries no payment | row 10 |
 | 32 | EIP-2981 lets a token "signal" a royalty and says the payment "must be voluntary" | ✅ primary, abstract: "to signal a royalty amount … The royalty payment must be voluntary" | https://github.com/ethereum/ERCs/blob/master/ERCS/erc-2981.md |
 | 33 | EIP-2981 was drafted September 15, 2020, the day the Finzer interview went out | ✅ header `created: 2020-09-15`; episode page date 2020-09-15 | rows 13, 32 |
-| 34 | In 2022 new marketplaces won traders by not taking the cut | ⚠️ from memory (Sudoswap, X2Y2, Blur). ☐ add a dated source | — |
+| 34 | In 2022 new marketplaces won traders by not taking the cut | ⚠️ from memory (Sudoswap, X2Y2, Blur). ☐ add a dated source | n/a |
 | 35 | August 17, 2023: OpenSea announced the end of its Operator Filter; switched off August 31; fees optional for older collections after February 29, 2024; signed by Devin Finzer | ✅ secondary, several outlets | https://www.theblock.co/post/246095/opensea-disables-royalty-enforcement-tool-makes-creator-fees-optional |
 | 36 | "Two years and four weeks" | ✅ August 2, 2021 to August 31, 2023 is two years and 29 days | rows 30, 35 |
 | 37 | July 11, 2022: "Are NFTs dead? No … come back as a zombie" (Clip 7) | ✅ transcript 23:50. Two voices. ☐ confirm by ear | `tbp/941-the-bitcoin-podcast-397-when-is-a-blockchain` |
@@ -53,7 +53,7 @@ Archive quotes were checked word for word against the transcripts in `tbp-next/d
 | 45 | Most Ethereum tokens hold a link; an inscription puts the content in the block | ✅ ERC-721 metadata is a `tokenURI`; inscriptions are in the witness. "Most", because some Ethereum collections are fully on-chain | row 10; Ordinals handbook |
 | 46 | `[DATA]` More than 128 million inscriptions by the end of November 2026 | ✅ 128,575,153 at block 978,147 on 2026-11-30, as pulled for Episode 13. ordinals.com was not reachable from this session, so the number was not re-pulled. Refresh | Episode 13 fact-check |
 | 47 | May 27, 2025: Clip 8, "$3,000 a piece. At one point? Yeah." | ✅ transcript 29:34. The NFTs in question are the chicken NFTs from the show's February 2022 Kahoot episode. ☐ confirm by ear | `tbp/1007-…` |
-| 48 | Settlement sheet: six verdicts | ✅ each follows from rows 2, 11, 17 to 20, 23, 30 to 36, 37 to 43 | — |
+| 48 | Settlement sheet: six verdicts | ✅ each follows from rows 2, 11, 17 to 20, 23, 30 to 36, 37 to 43 | n/a |
 
 **Not used, and why:** OpenSea's SEC notice (2024) and its SEA token were left out because the current status could not be confirmed from a primary source in this session. The CryptoPunks floor (28.7 ETH on 2026-12-09 against a 125 ETH peak) was pulled and is available if a second collection is wanted in Lot 5.
 
