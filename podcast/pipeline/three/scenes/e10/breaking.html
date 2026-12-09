@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>breaking</title>
+<!-- The guillotine cutter: the sheet is fed out from under the hood, the blade drops and severs it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, fit, drawText, std, face, box, faced, motes,
+  clamp, ease, easeIn, easeOut, lerp, rnd, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "v2.0.0 · Breaking changes", text: "Custom integrations and plugins need to get updated as well.",
+  hot: ["need", "updated"], who: "Changelog.md", when: "2.0.0" };
+
+const { scene, camera, composer } = stage({ up: 140 });
+lights(scene, { key: [6, 16, 8], keyI: 2.4, amb: 0.8, span: 16 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 70), std("#0d0d0c")); floor.rotation.x = -Math.PI / 2; floor.position.y = -3; floor.receiveShadow = true; scene.add(floor);
+
+// the bed, with a rule scored along its front
+const steelD = std("#565a60", { metalness: 0.1, roughness: 0.7 });
+{
+  const [c, g] = surface(1640, 950, "#1b1b1a", { seed: 5, n: 5000, streaks: 200, a: 0.05 });
+  g.fillStyle = P.teal;
+  for (let i = 0; i <= 80; i++) g.fillRect(20 + i * 20, 950 - (i % 5 ? 22 : 44), 2, i % 5 ? 22 : 44);
+  faced(scene, 16.4, 0.6, 9.5, steelD, std("#ffffff", { map: tx(c), metalness: 0.4, roughness: 0.6 }), 0, -0.3, 1.0, 2);
+}
+box(scene, 14.6, 1.5, 2.6, steelD, 0, 1.0, -2.5);                        // hood over the back of the bed
+for (const sx of [-1, 1]) { box(scene, 1.1, 5.4, 1.4, steelD, sx * 7.7, 2.4, -1.3); box(scene, 0.06, 5.4, 0.06, std(P.teal, { emissive: P.teal, emissiveIntensity: 0.4 }), sx * 7.14, 2.4, -0.58); }
+box(scene, 16.5, 1.2, 1.5, steelD, 0, 4.7, -1.3);
+const blade = new THREE.Group(); scene.add(blade);
+box(blade, 14.2, 2.5, 0.1, std("#9a9c99", { metalness: 0.3, roughness: 0.4 }), 0, 1.33, -1.05);
+box(blade, 14.2, 0.1, 0.13, std(P.orange, { emissive: P.orange, emissiveIntensity: 0.5 }), 0, 0.05, -1.05);
+
+// the sheet
+const SWD = 12.4, SD = 5.2, TW = 2480, TH = 1040, INK = "#141311";
+const [c, g] = surface(TW, TH, "#ebe4d2", { seed: 9, n: 6000, a: 0.05 });
+g.fillStyle = P.orange; g.fillRect(140, 82, 30, 30);
+g.font = "500 62px JetBrainsMono"; g.fillStyle = "#3b3833"; g.fillText(S.kicker, 196, 120);
+g.font = "300px TBPTwelve"; g.fillStyle = P.orange; g.textAlign = "right"; g.fillText("“", TW - 130, 330); g.textAlign = "left";
+const lay = fit(g, S.text, "TBPTwelve", TW - 280, 3, 190, S.hot), lh = lay.px * 1.22, y0 = 215 + lay.px * 0.84;
+drawText(g, lay, 140, y0, lh, { color: INK, hotBlock: P.orange, hotColor: INK });
+g.font = "500 60px JetBrainsMono"; g.fillStyle = "#3b3833"; g.fillText([S.who, S.when].join(" · "), 140, TH - 56);
+const sheet = new THREE.Mesh(new THREE.PlaneGeometry(SWD, SD), face(tx(c), { emissiveIntensity: 0.1 }));
+sheet.rotation.x = -Math.PI / 2; sheet.receiveShadow = true; sheet.castShadow = true; scene.add(sheet);
+
+// trimmings thrown forward by the cut
+const trims = [...Array(5)].map((_, i) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5 + 1.6 * rnd(i, 1), 0.16), std("#e4dccb"));
+  m.castShadow = true; scene.add(m); return m;
+});
+const dustAt = motes(scene, 110, 26, 6, -3, 7);
+const CUT = 1.45;
+
+function renderAt(t) {
+  const feed = easeOut((t - 0.2) / 0.95), jolt = easeOut((t - CUT) / 0.4);
+  sheet.position.set(0, 0.03, lerp(-3.6, 1.55, feed) + 0.38 * jolt);
+  sheet.rotation.z = 0.014 * jolt;
+  const by = t < CUT - 0.13 ? 2.2 : t < CUT ? lerp(2.2, 0.02, easeIn((t - CUT + 0.13) / 0.13)) : lerp(0.02, 2.2, ease((t - CUT - 0.35) / 3.2)) + 0.03 * Math.sin(1.3 * t);
+  blade.position.y = by;
+  trims.forEach((m, i) => {
+    const u = t - CUT; m.visible = u > 0; if (u <= 0) return;
+    const fly = 1 - Math.exp(-3.6 * u), drift = 0.05 * u;
+    m.position.set((rnd(i, 2) - 0.5) * 9 + (rnd(i, 3) - 0.5) * 2 * fly, 0.06 + 1.2 * Math.max(0, Math.sin(Math.PI * Math.min(1, u / (0.5 + 0.3 * rnd(i, 4))))) * 0.6,
+      -0.9 + (6.0 + 0.5 * rnd(i, 5)) * fly + 0.4 * drift);
+    m.rotation.set(-Math.PI / 2 + 0.5 * Math.exp(-2 * u) * Math.sin(9 * u + i), 0, (rnd(i, 6) - 0.5) * 0.45 * fly + 0.04 * Math.sin(0.8 * t + i));
+  });
+  dustAt(t);
+  const e = (50 + 0.55 * t) * Math.PI / 180, d = 21, u = t - CUT, shake = u > 0 ? 0.13 * Math.exp(-7 * u) * Math.sin(40 * u) : 0;
+  const x = -1.0 + 0.24 * t;
+  camera.position.set(x, d * Math.sin(e) + shake, 1.5 + d * Math.cos(e));
+  camera.lookAt(x * 0.3, shake, 1.5);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>readme-line</title>
+<!-- The shop's fascia board: the README's one sentence is sign-painted onto it, line by line, by a brush. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, fit, drawText, std, face, box, faced, rod, V, wall, motes,
+  clamp, ease, easeOut, lerp, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "README.md · MIT license", text: "It lets merchants accept Bitcoin directly, without fees or intermediaries.",
+  hot: ["directly,", "fees", "intermediaries."], who: "btcpayserver/btcpayserver", when: "README" };
+
+const { scene, camera, composer } = stage({ up: 150 });
+lights(scene, { key: [-8, 5, 16], keyI: 2.2, amb: 0.8 });
+wall(scene, -0.8, "#131210");
+const trim = std("#1c1b18");
+box(scene, 17.8, 0.5, 1.3, trim, 0, 2.62, 0);                    // cornice over the fascia
+box(scene, 17.2, 0.22, 0.9, std("#12403a"), 0, -2.46, 0);        // sill under it
+for (const sx of [-1, 1]) box(scene, 1.0, 16, 0.9, trim, sx * 8.6, -5.4, -0.1);
+// the shop window below: dark glass with a low warm light inside
+{
+  const [c, g] = cv(512, 512);
+  const gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, "#0b0d0c"); gr.addColorStop(0.5, "#15130f"); gr.addColorStop(1, "#3a2a14");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 9), new THREE.MeshBasicMaterial({ map: tx(c) }));
+  win.position.set(0, -7.1, -0.5); scene.add(win);
+  for (const x of [-2.7, 2.7]) box(scene, 0.22, 9, 0.3, trim, x, -7.1, -0.3);
+}
+
+// the fascia board
+const BW = 15.6, BH = 4.6, TW = 3120, TH = 920;
+const [base, bg] = surface(TW, TH, "#0e2622", { seed: 3, n: 9000, streaks: 260 });
+bg.strokeStyle = P.teal; bg.lineWidth = 5; bg.strokeRect(36, 36, TW - 72, TH - 72);
+bg.lineWidth = 2; bg.strokeRect(54, 54, TW - 108, TH - 108);
+bg.font = "500 54px JetBrainsMono"; bg.fillStyle = P.orange; bg.fillText(S.kicker, 330, 150);
+const [c, g] = cv(TW, TH), T = tx(c);
+const TX = 330, lay = fit(g, S.text, "TBPTwelve", TW - TX - 150, 3, 196, S.hot);
+const lh = lay.px * 1.13, top = 190 + (TH - 190 - 70 - lh * lay.lines.length) / 2, y0 = top + lay.px * 0.84;
+bg.font = `${Math.round(lay.px * 1.9)}px TBPTwelve`; bg.fillStyle = P.orange; bg.fillText("“", 120, y0 + lay.px * 0.75);
+faced(scene, BW, BH, 0.3, std("#0a1614"), face(T, { emissiveIntensity: 0.3 }), 0, 0, 0);
+
+const T0 = 0.45, GAP = 0.64, DUR = 0.6;
+const prog = (i, t) => clamp((t - T0 - i * GAP) / DUR);
+let last = -1;
+function paint(t) {
+  const key = t < 2.8 ? t : 9;
+  if (key === last) return; last = key;
+  g.drawImage(base, 0, 0);
+  lay.lines.forEach((l, i) => {
+    const p = prog(i, t); if (p <= 0) return;
+    g.save(); g.beginPath(); g.rect(TX - 30, y0 + i * lh - lay.px, (l.w + 60) * ease(p), lh); g.clip();
+    drawText(g, lay, TX, y0, lh, { color: "#f2ecdc", only: i }); g.restore();
+  });
+  T.needsUpdate = true;
+}
+
+// the sign-painter's brush rides the wet edge
+const brush = new THREE.Group(); scene.add(brush);
+rod(brush, V(0, 0, 0.5), V(1.5, -2.0, 3.2), 0.07, std("#3a2a17"));
+rod(brush, V(0, 0, 0.42), V(0.2, -0.27, 0.86), 0.1, std(P.orange, { metalness: 0.5, roughness: 0.4 }));
+rod(brush, V(-0.06, 0.08, 0.2), V(0, 0, 0.45), 0.11, std("#efe6cf"));
+const toWorld = (px, py) => V((px / TW - 0.5) * BW, (0.5 - py / TH) * BH, 0);
+
+// attribution on a small plaque hung under the board
+const hang = new THREE.Group(); hang.position.set(4.3, -2.36, 0.25); scene.add(hang);
+{
+  const [pc, pg] = surface(1220, 120, "#161513", { seed: 9, n: 1200 });
+  pg.font = "500 52px JetBrainsMono"; pg.fillStyle = "#d9d3c4"; pg.textAlign = "center";
+  pg.fillText([S.who, S.when].join(" · "), 610, 80);
+  faced(hang, 6.1, 0.6, 0.08, std("#0c0c0b"), face(tx(pc)), 0, -0.56, 0);
+  const iron = std("#2c2b28", { metalness: 0.6, roughness: 0.5 });
+  for (const x of [-2.7, 2.7]) rod(hang, V(x, 0, 0), V(x, -0.28, 0), 0.03, iron);
+}
+const sweep = new THREE.PointLight("#ffd9a0", 60, 0, 2); scene.add(sweep);
+const dustAt = motes(scene, 120);
+
+function renderAt(t) {
+  paint(t);
+  let i = lay.lines.findIndex((_, k) => prog(k, t) < 1); const done = i < 0; if (done) i = lay.lines.length - 1;
+  const l = lay.lines[i], at = toWorld(TX + (l.w + 30) * ease(prog(i, t)), y0 + i * lh - lay.px * 0.38);
+  const away = ease((t - T0 - (lay.lines.length - 1) * GAP - DUR) / 0.9);
+  brush.position.set(lerp(at.x, 12.5, away), lerp(at.y, -7.5, away) + 0.05 * Math.sin(t * 30) * (1 - away), lerp(0, 3, away));
+  brush.rotation.z = 0.12 * Math.sin(t * 7) * (1 - away);
+  brush.visible = away < 1;
+  hang.rotation.z = 0.03 * Math.sin(t * 1.3); hang.rotation.x = 0.07 * Math.sin(t * 0.9 + 1);
+  sweep.position.set(-10 + t * 2.3, 0.6 + 0.4 * Math.sin(t * 0.7), 3.6);
+  dustAt(t);
+  camera.position.set(2.0 - 0.47 * t, -3.2, 19.4);
+  camera.lookAt(0.5 - 0.12 * t, 0.1, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

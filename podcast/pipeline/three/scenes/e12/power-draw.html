@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Power draw</title>
+<!--
+  Ep 12 · C (switch room). Three copper busbars on ceramic insulators run down the switch-room wall and heat as the reading climbs; the figure counts up on the enamel rating plate hung beside them. Camera dollies forward along the bars.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import { stage, M, box, cyl, plate, wall, words, wrap, small, mix, rgba, lamp, knifeSwitch, insulator, bolts, fit, runs, runsW, VERD, ORANGE, PAPER, MUTED, D } from "./_C-kit.js";
+const spec = params({ kicker: "Line 1, second reading · Cambridge Bitcoin Electricity Consumption Index", value: 1.5, prefix: "~", suffix: " GW", decimals: 1,
+  label: "continuous draw, best guess for July 16, 2017", note: "Annualised: about 13 terawatt-hours" });
+const { scene, camera, composer } = stage({ glows: [[0.55, 0.45, 800, "247,147,26", 0.1], [0.05, 0.0, 900, "127,209,174", 0.09]], keyI: 1.5, key: [-8, 8, 14] });
+
+const rw = wall(96, 14, { seams: 6, tints: [[0.72, 0.5, ORANGE, 0.1, 0.25], [0.9, 0.2, VERD, 0.1, 0.2]], x: 7.7, y: 1, z: -30 });
+rw.rotation.y = -Math.PI / 2; scene.add(rw);
+scene.add(box(60, 0.2, 110, M.slate({ color: "#0d0f0e" }), 0, -4.7, -30), box(60, 16, 0.2, M.slate({ color: "#0b0d0c" }), 0, 1, -79));
+// cable tray overhead
+scene.add(box(1.6, 0.08, 96, M.steel(), 5.6, 5.2, -30));
+for (let i = 0; i < 4; i++) scene.add(cyl(0.11, 96, i === 1 ? M.copper() : M.bakelite(), "z", 5.05 + i * 0.36, 5.35, -30, 8));
+
+const barMat = M.copper({ emissive: "#ff6a10", emissiveIntensity: 0 }), BY = [-1.1, 0.8, 2.7], BX = 5.3;
+const ins = insulator(2.2, 0.32, 5); ins.geometry.rotateZ(Math.PI / 2);
+const clampM = M.steel();
+for (const y of BY) {
+  scene.add(box(0.2, 0.74, 96, barMat, BX, y, -30));
+  for (let k = 0; k < 14; k++) { const m = new THREE.Mesh(ins.geometry, ins.material); m.position.set(7.65, y, 11 - k * 6.2); scene.add(m, box(0.42, 0.95, 0.34, clampM, BX + 0.02, y, 11 - k * 6.2)); }
+}
+const pulseMat = new THREE.MeshBasicMaterial({ color: "#ffb04a", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const pulses = [];
+for (let b = 0; b < 3; b++) for (let k = 0; k < 9; k++) { const m = box(0.24, 0.78, 4.2, pulseMat, BX, BY[b], 0); m.userData = { b, k }; scene.add(m); pulses.push(m); }
+const heat = new THREE.PointLight("#ff8a2a", 0, 22, 1.6); heat.position.set(4.2, 0.8, 3); scene.add(heat);
+
+// the rating plate
+const SX0 = -7.9, SX1 = 1.25, SY0 = -1.75, SY1 = 4.05, CX = (SX0 + SX1) / 2, CY = (SY0 + SY1) / 2;
+scene.add(box(SX1 - SX0 + 0.3, SY1 - SY0 + 0.3, 0.2, M.steel({ color: "#2a2f2d" }), CX, CY, -0.12));
+scene.add(cyl(0.06, 7, M.steel(), "y", SX0 + 1.2, SY1 + 3.5, -0.12, 8), cyl(0.06, 7, M.steel(), "y", SX1 - 1.2, SY1 + 3.5, -0.12, 8));
+const sign = plate(SX1 - SX0, SY1 - SY0); sign.mat.transparent = false; sign.mesh.position.set(CX, CY, 0); scene.add(sign.mesh);
+for (const [x, y] of [[SX0 + 0.22, SY0 + 0.22], [SX1 - 0.22, SY0 + 0.22], [SX0 + 0.22, SY1 - 0.22], [SX1 - 0.22, SY1 - 0.22]]) scene.add(cyl(0.07, 0.08, M.steel(), "z", x, y, 0.03, 6));
+
+let lab, kick;
+function drawSign(g, w, h, k, aK, aL, aN) {
+  g.fillStyle = "#0c0f0e"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = rgba(VERD, 0.45); g.lineWidth = 2; g.strokeRect(13, 13, w - 26, h - 26);
+  g.globalAlpha = aK; kick.forEach((ln, i) => small(g, ln, 58, 78 + i * 36, { size: 26 })); g.globalAlpha = 1;
+  const v = (spec.value * k).toFixed(spec.decimals), hotc = mix("#8a4f1c", PAPER, k);
+  const list = [[spec.prefix, "800 170px InterTight", ORANGE], [v, "206px TBPTwelve", hotc], [spec.suffix, "206px TBPTwelve", ORANGE]];
+  const full = [[spec.prefix, list[0][1]], [spec.value.toFixed(spec.decimals), list[1][1]], [spec.suffix, list[2][1]]];
+  runs(g, list, 54, 326);
+  g.fillStyle = ORANGE; g.fillRect(58, 358, runsW(g, full) * k, 6);
+  g.globalAlpha = aL; g.font = fit(g, spec.label, "600 44px InterTight", w - 120); g.fillStyle = PAPER; g.fillText(spec.label, 58, 436);
+  g.globalAlpha = aN; small(g, spec.note, 58, 512, { size: 26, color: MUTED }); g.globalAlpha = 1;
+}
+
+function renderAt(t) {
+  if (!lab) { lab = words(spec.label); wrap(sign.g, lab, "600 44px InterTight", sign.w - 120, 52); kick = spec.kicker.split(" · "); }
+  const k = easeOut((t - 0.5) / 1.6);
+  sign.draw(t < 3 ? Math.round(t * 240) : -1, (g, w, h) => drawSign(g, w, h, k, ease((t - 0.15) / 0.5), ease((t - 1.5) / 0.5), ease((t - 1.9) / 0.5)));
+  barMat.emissiveIntensity = 0.02 + 0.2 * k + 0.03 * Math.sin(t * 2.2) * k;
+  pulseMat.opacity = 0.06 + 0.26 * k;
+  for (const m of pulses) { const { b, k: i } = m.userData; m.position.z = ((i * 10.6 + t * 11 + b * 3.7) % 95) - 78; }
+  heat.intensity = 60 * k * (0.9 + 0.1 * Math.sin(t * 2.2));
+  camera.position.set(0.55 - 0.03 * t, 0.85, D + 2.6 - 2.3 * easeOut(t / 2.8) - 0.07 * t);
+  camera.lookAt(0.3, 0.0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

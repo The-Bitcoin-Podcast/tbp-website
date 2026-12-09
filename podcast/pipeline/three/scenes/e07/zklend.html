@@ -1,0 +1,129 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>zklend</title>
+<!-- Wet pavement at night. A trail of footprints walks up to a line of light, is refused, and walks back the way it came; the older prints dry off behind. Each word of the headline lands with a footfall. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #txt { position: absolute; left: 120px; top: 100px; width: 1500px; }
+  #kicker { font: 500 27px JetBrainsMono; letter-spacing: .08em; color: #a78bfa; text-transform: uppercase; opacity: 0; }
+  #kicker b { color: #f5f3ee; font-weight: 500; }
+  #h { margin-top: 20px; font: 86px/1.08 TBPTwelve; color: #f5f3ee; text-shadow: 0 3px 24px rgba(0,0,0,.95), 0 0 70px rgba(0,0,0,.7); width: 1200px; }
+  #h .w { display: inline-block; opacity: 0; transform-origin: 50% 70%; }
+  #h .hot { color: #f7931a; }
+  #sub { margin-top: 22px; font: 600 37px/1.2 InterTight; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 16px rgba(0,0,0,.95), 0 0 40px rgba(0,0,0,.8); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="txt"><div id="kicker"></div><div id="h"></div><div id="sub"></div></div>
+<script type="module">
+import { THREE, C, UV, clamp, ease, easeOut, rnd, lerp, $, labStage, canvasTex, words, ready, NOISE, VUV } from "./_D-kit.js";
+
+const spec = { kicker: "By press accounts", date: "February 2025", headline: "The zkLend thief fails Railgun's check.",
+  sub: "$9.5 million hack. The funds could only go back where they came from." };
+const { scene, camera, composer } = labStage({ fov: 38, bloom: [0.6, 0.6, 0.35], glows: [[0.7, 0.0, 800, "167,139,250", 0.1]] });
+$("kicker").innerHTML = `${spec.kicker} · <b>${spec.date}</b>`; $("sub").textContent = spec.sub;
+const ws = words($("h"), spec.headline, ["fails"]);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 120).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  uniforms: { t: { value: 0 }, camPos: { value: new THREE.Vector3() }, cUV: { value: UV.clone() }, cOR: { value: C.orange.clone() } },
+  vertexShader: VUV,
+  fragmentShader: `uniform float t; uniform vec3 camPos, cUV, cOR; varying vec3 wp; ${NOISE}
+    void main(){
+      vec2 p = wp.xz;
+      float wet = smoothstep(0.38, 0.62, fbm(p * 0.33 + 3.0));
+      float fine = vnoise(p * 30.0), mid = fbm(p * 2.2);
+      float rough = mix(0.55, 0.05, wet);
+      vec2 pr = mat2(0.8, -0.6, 0.6, 0.8) * p;
+      vec3 n = normalize(vec3((fbm(pr * 6.0) - 0.47) * rough * 1.6 + 0.02 * wet * sin(p.x * 5.0 + t * 1.6 + p.y * 3.0), 1.0,
+                              (fbm(pr * 6.0 + 31.7) - 0.47) * rough * 1.6 + 0.02 * wet * sin(p.y * 6.0 - t * 1.3)));
+      vec3 v = normalize(camPos - wp), r = reflect(-v, n);
+      vec3 L1 = normalize(vec3(0.42, 0.34, -1.0)), L2 = normalize(vec3(-0.5, 0.3, -1.0));
+      float s1 = pow(max(dot(r, L1), 0.0), mix(18.0, 260.0, wet)), s2 = pow(max(dot(r, L2), 0.0), mix(22.0, 300.0, wet));
+      vec3 col = vec3(0.016, 0.016, 0.019) * (0.5 + 0.7 * mid + 0.4 * fine) * (1.0 - 0.55 * wet);
+      col += cUV * s1 * mix(0.22, 1.0, wet) + cOR * s2 * mix(0.08, 0.5, wet);
+      col += vec3(0.03, 0.03, 0.05) * wet * pow(1.0 - max(dot(v, n), 0.0), 4.0);
+      col *= exp(-length(camPos - wp) * 0.03);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+}));
+scene.add(ground);
+
+// one shoe-print, used for every step
+const printTex = canvasTex(128, 288, (g) => {
+  g.clearRect(0, 0, 128, 288); g.fillStyle = "#fff";
+  g.beginPath(); g.ellipse(64, 104, 44, 88, 0, 0, 6.283); g.fill();
+  g.beginPath(); g.ellipse(64, 240, 34, 40, 0, 0, 6.283); g.fill();
+  g.globalCompositeOperation = "destination-out";
+  for (let y = 40; y < 280; y += 30) { g.fillRect(0, y, 128, 6); }
+  g.fillRect(0, 186, 128, 20);
+});
+const A = new THREE.Vector3(-8.2, 0, 2.3), B = new THREE.Vector3(4.4, 0, -2.3);
+const dir = B.clone().sub(A).normalize(), perp = new THREE.Vector3(-dir.z, 0, dir.x), LEN = A.distanceTo(B), NSTEP = 10;
+const pgeo = new THREE.PlaneGeometry(0.8, 1.8).rotateX(-Math.PI / 2);
+const prints = [];
+function addPrint(pos, d, color, t0) {
+  const m = new THREE.Mesh(pgeo, new THREE.MeshBasicMaterial({ map: printTex, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.copy(pos); m.position.y = 0.02; m.rotation.y = Math.atan2(-d.x, -d.z);
+  scene.add(m); prints.push({ m, t0 });
+}
+const tOut = (i) => 0.3 + 0.235 * i, tBack = (j) => 3.35 + 0.29 * j;
+for (let i = 0; i < NSTEP; i++) {
+  const along = (i + 0.6) * (LEN - 0.5) / NSTEP, side = (i % 2 ? 1 : -1) * 0.32;
+  addPrint(A.clone().addScaledVector(dir, along).addScaledVector(perp, side), dir, "#d6ceff", tOut(i));
+}
+const back = dir.clone().negate();
+for (let j = 0; j < NSTEP; j++) {
+  const along = LEN - 0.6 - (j + 0.4) * (LEN - 0.5) / NSTEP, side = -1.25 + (j % 2 ? 1 : -1) * 0.32;
+  addPrint(A.clone().addScaledVector(dir, along).addScaledVector(perp, side), back, "#f7931a", tBack(j));
+}
+// the line of light they are stopped at
+const lineM = new THREE.MeshBasicMaterial({ color: UV.clone(), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+const line = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 7.5).rotateX(-Math.PI / 2), lineM);
+line.position.copy(B).addScaledVector(dir, 0.75); line.position.y = 0.03; line.rotation.y = Math.atan2(-dir.x, -dir.z) + Math.PI / 2;
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 7.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: UV.clone(), transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false }));
+halo.position.copy(line.position); halo.rotation.y = line.rotation.y;
+scene.add(line, halo);
+
+// where the walker is along the path (0..1), there and back
+const walk = (t) => t < 3.0 ? ease((t - 0.3) / 2.3) : 1 - 0.97 * ease((t - 3.35) / 2.9);
+const P = new THREE.Vector3(), colUV = UV.clone(), colRed = C.red.clone();
+
+function renderAt(t) {
+  const s = walk(t - 0.2);
+  P.copy(A).addScaledVector(dir, LEN * s);
+  camera.position.set(P.x * 0.42 - 0.6 - 0.12 * Math.max(t - 6.2, 0), 4.5, 11.8 - 0.05 * t);
+  camera.lookAt(P.x * 0.62 - 0.2 - 0.2 * Math.max(t - 6.2, 0), 0, -1.6);
+  ground.material.uniforms.t.value = t; ground.material.uniforms.camPos.value.copy(camera.position);
+  for (const p of prints) {
+    const a = t - p.t0, o = clamp(a / 0.1) * (0.14 + 0.86 * (1 - ease((a - 1.9) / 3.2)));
+    p.m.material.opacity = a > 0 ? o * 0.95 : 0;
+    p.m.scale.setScalar(a > 0 ? 1 + 0.12 * (1 - clamp(a / 0.18)) : 1);
+  }
+  const fail = clamp((t - 2.6) / 0.12) * (1 - ease((t - 3.3) / 1.2));
+  lineM.color.copy(colUV).lerp(colRed, fail);
+  lineM.opacity = 0.7 + 0.3 * fail * (0.6 + 0.4 * Math.sin(t * 40)) + 0.1 * Math.sin(t * 2.1);
+  halo.material.color.copy(lineM.color); halo.material.opacity = 0.07 + 0.16 * fail + 0.03 * Math.sin(t * 2.1);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  ws.forEach((el, i) => {
+    const a = t - (0.3 + 0.36 * i), p = clamp(a / 0.11);
+    el.style.opacity = p;
+    const sc = a < 0.11 ? 1.5 - 0.54 * p : 0.96 + 0.04 * clamp((a - 0.11) / 0.12);
+    el.style.transform = `scale(${sc.toFixed(3)})`;
+  });
+  const sp = ease((t - 2.15) / 0.4);
+  $("sub").style.opacity = sp; $("sub").style.transform = `translateY(${((1 - sp) * 14).toFixed(1)}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

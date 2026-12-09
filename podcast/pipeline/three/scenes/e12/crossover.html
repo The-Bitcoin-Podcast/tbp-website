@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Crossover</title>
+<!--
+  Ep 12 · C (switch room). A strip-chart recorder on the switch-room wall: the pen gantry sweeps across
+  the paper, printing the quote and two traces; the paper keeps feeding, the traces cross, and the knife
+  switch beside the recorder is thrown open. Camera trucks right with the gantry.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready } from "../stage.js";
+import { stage, M, box, cyl, plate, wall, words, wrap, small, mix, lamp, knifeSwitch, bolts, VERD, ORANGE, PAPER, D } from "./_C-kit.js";
+
+const spec = params({ kicker: "The rule behind every line · Dave Carlson, TBP138",
+  text: "“…at that crossover point, that's when it makes sense to just sort of turn them off”", hot: ["crossover", "turn them off"], mark: true });
+const { scene, camera, composer } = stage({ glows: [[0.12, 0.0, 1100, "127,209,174", 0.1], [1.0, 0.95, 900, "247,147,26", 0.09]] });
+
+const PX0 = -8.7, PX1 = 5.3, PY0 = -1.8, PY1 = 4.0, CY = (PY0 + PY1) / 2;
+scene.add(wall(30, 14, { x: -0.5, y: 0.2, z: -0.12 }));
+const paper = plate(PX1 - PX0, PY1 - PY0, { px: 150 });
+paper.mat.transparent = false; paper.mesh.position.set((PX0 + PX1) / 2, CY, 0.02); scene.add(paper.mesh);
+scene.add(box(15.2, 0.24, 0.34, M.steel(), (PX0 + PX1) / 2, PY1 + 0.14, 0.12), box(15.2, 0.24, 0.34, M.steel(), (PX0 + PX1) / 2, PY0 - 0.14, 0.12));
+scene.add(cyl(0.2, PY1 - PY0 + 0.2, M.steel({ roughness: 0.3 }), "y", PX0 - 0.16, CY, 0.16), cyl(0.2, PY1 - PY0 + 0.2, M.steel({ roughness: 0.3 }), "y", PX1 + 0.16, CY, 0.16));
+scene.add(bolts(9, PX0, PX1, PY1 + 0.14, 0.3), bolts(9, PX0, PX1, PY0 - 0.14, 0.3));
+// cable tray under the recorder
+scene.add(box(22, 0.08, 0.7, M.steel(), 0, -3.3, 0.3));
+for (let i = 0; i < 5; i++) scene.add(cyl(0.085, 22, i === 2 ? M.copper() : M.bakelite(), "x", 0, -3.17, 0.08 + i * 0.14, 10));
+
+// pen gantry
+const gantry = new THREE.Group(); scene.add(gantry);
+gantry.add(box(0.1, PY1 - PY0 + 0.5, 0.1, M.steel(), 0, CY, 0.42));
+const pen = (hex) => { const p = new THREE.Group();
+  p.add(box(0.36, 0.2, 0.22, M.bakelite(), 0, 0, 0.36), cyl(0.045, 0.3, M.glow(hex, 1.6), "z", -0.12, 0, 0.2, 10)); gantry.add(p); return p; };
+const penE = pen(VERD), penC = pen(ORANGE);
+
+// the knife switch the rule throws
+const sw = knifeSwitch({ h: 3.1, poles: 2, pitch: 0.62 }); sw.position.set(7.5, 0.9, -0.1); scene.add(sw);
+const pilot = lamp(0.16, VERD); pilot.position.set(7.5, 3.75, -0.1); scene.add(pilot);
+scene.add(cyl(0.09, 3, M.bakelite(), "y", 7.2, -2.3, 0.0, 10), cyl(0.09, 3, M.bakelite(), "y", 7.8, -2.3, 0.0, 10));
+
+// the two traces, in paper coordinates u (the paper feeds left under the parked pens)
+const V = 0.1, TX = 4.3, PARK = 4.9, UX = PARK + V * (TX - 2.3), U0 = -8.3;
+const calm = (u) => clamp((UX - u) / 3);
+const earn = (u) => u < UX ? 0.52 + 0.4 * (UX - u) / 12.7 + calm(u) * (0.024 * Math.sin(u * 2.1) + 0.014 * Math.sin(u * 5.3 + 1))
+                           : 0.06 + 0.46 * Math.exp(-(u - UX) / 0.03);
+const cost = (u) => u < UX ? 0.52 - 0.36 * (UX - u) / 12.7 + calm(u) * (0.02 * Math.sin(u * 1.7 + 2) + 0.012 * Math.sin(u * 4.1))
+                           : 0.52 + 0.06 * (u - UX) + 0.012 * Math.sin((u - UX) * 9) * clamp((u - UX) * 4);
+const wy = (v) => -1.5 + 1.85 * v;
+
+const ws = words(spec.text, spec.hot), QF = "700 70px InterTight", TX0 = 190;
+let laid = false;
+
+function drawPaper(g, w, h, penX, s, kHot) {
+  g.fillStyle = "#111513"; g.fillRect(0, 0, w, h);
+  const X = (u) => (u - PX0 - s) * 100, Y = (y) => (PY1 - y) * 100;
+  g.lineWidth = 1;
+  for (let u = -9; u < 7; u += 0.5) { g.strokeStyle = `rgba(127,209,174,${Math.round(u) === u ? 0.14 : 0.06})`; g.beginPath(); g.moveTo(X(u), 0); g.lineTo(X(u), h); g.stroke(); }
+  for (let y = -1.5; y <= 3.9; y += 0.5) { g.strokeStyle = "rgba(127,209,174,0.07)"; g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(w, Y(y)); g.stroke(); }
+  g.save(); g.beginPath(); g.rect(0, 0, (penX - PX0) * 100, h); g.clip();
+  small(g, spec.kicker, TX0 - s * 100, 70, { size: 27, color: VERD });
+  if (spec.mark) { g.font = "800 150px InterTight"; g.fillStyle = ORANGE; g.fillText("“", 96 - s * 100, 250); }
+  g.font = QF; g.textBaseline = "alphabetic";
+  for (const o of ws) { g.fillStyle = !o.hot ? PAPER : /crossover/i.test(o.w) ? ORANGE : mix(PAPER, ORANGE, kHot); g.fillText(o.w, TX0 + o.x - s * 100, 176 + o.y); }
+  const penU = penX + s;
+  for (const [f, hex] of [[cost, ORANGE], [earn, VERD]]) {
+    g.strokeStyle = hex; g.lineWidth = 6; g.lineJoin = "round"; g.beginPath();
+    for (let u = U0; u < penU; u += 0.04) g.lineTo(X(u), Y(wy(f(u))));
+    g.lineTo(X(penU), Y(wy(f(penU)))); g.stroke();
+  }
+  g.restore();
+}
+
+function renderAt(t) {
+  if (!laid) { wrap(paper.g, ws, QF, 1120, 86); laid = true; }
+  const a = ease((t - 0.3) / 1.9), penX = -8.5 + (PARK + 8.5) * a, s = V * Math.max(0, t - 2.3), penU = penX + s;
+  const trip = easeOut((t - TX) / 0.45);
+  paper.draw(Math.round(t * 240), (g, w, h) => drawPaper(g, w, h, penX, s, ease((t - TX) / 0.5)));
+  gantry.position.x = penX;
+  penE.position.y = wy(earn(penU)); penC.position.y = wy(cost(penU));
+  sw.open(trip); pilot.set((1 - trip) * (0.8 + 0.2 * Math.sin(t * 3)));
+  const cx = -2.3 + 2.5 * ease((t - 0.2) / 2.3) + 0.03 * Math.max(0, t - 2.5);
+  camera.position.set(cx, 0.7 + 0.02 * t, D + 0.7 - 0.07 * t);
+  camera.lookAt(cx * 0.8 + 0.15, 0.02 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

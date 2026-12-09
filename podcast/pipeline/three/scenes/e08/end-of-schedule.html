@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>end-of-schedule</title>
+<!-- The cut card. When it comes up, the shoe is over. The deck is drawn off it to the right, uncovering the words
+     printed on the orange plastic from the left; then the lamp closes down to the card alone. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready } from "../stage.js";
+import { LIME, ORANGE, fonts, tex, fit, room, sway, motes, card, backTex } from "./_E-kit.js";
+
+const spec = params({ kicker: "Then / Now · Episode 8", date: "November 29, 2026", headline: "End of schedule.",
+  sub: "Nothing here is investment advice." });
+await fonts();
+const R = room({ lampPos: [0.3, 10, 1.8], lampAt: [0.3, 0, -0.25], power: 460, angle: 0.6, amb: 0.2 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 100, 10, 5, 7);
+
+const CW = 5.7, CD = 3.25, CX = 0.3, CZ = -0.3, INK = "#16130f";
+const words = spec.headline.toUpperCase().split(" "), l1 = words.slice(0, -1).join(" "), l2 = words[words.length - 1];
+const face = tex(2048, 1168, (g, w, h) => {
+  g.fillStyle = ORANGE; g.fillRect(0, 0, w, h);
+  g.strokeStyle = INK; g.lineWidth = 6; g.strokeRect(58, 58, w - 116, h - 116);
+  g.fillStyle = INK; g.textBaseline = "alphabetic"; g.font = "500 54px JetBrainsMono"; g.letterSpacing = "4px";
+  g.fillText(spec.kicker.toUpperCase(), 118, 168);
+  const d = spec.date.toUpperCase(); g.fillText(d, w - 118 - g.measureText(d).width, 168);
+  g.letterSpacing = "0px"; g.fillRect(118, 204, w - 236, 5);
+  const s = Math.min(fit(g, l2, "TBPTwelveCut", w - 250, 400), 330);
+  g.font = `${s}px TBPTwelve`; g.fillText(l1, 112, 250 + s * 0.8);
+  g.font = `${s}px TBPTwelveCut`; g.fillText(l2, 112, 250 + s * 0.8 + s * 0.96);
+  g.font = "600 66px InterTight"; g.fillText(spec.sub, 118, h - 118);
+  // the corner notch mark of a cut card
+  g.beginPath(); g.moveTo(w - 118, h - 118); g.lineTo(w - 118 - 110, h - 118); g.lineTo(w - 118, h - 118 - 110); g.closePath(); g.fill();
+});
+const cut = card({ w: CW, h: CD, r: 0.2, thick: 0.035, face, faceColor: "#e6e6e6", edge: ORANGE, rough: 0.5 });
+cut.position.set(CX, 0.02, CZ); cut.rotation.y = -0.03; scene.add(cut);
+
+// the deck that sat on it
+const edgeTex = tex(64, 256, (g) => { g.fillStyle = "#cfcbc0"; g.fillRect(0, 0, 64, 256); g.fillStyle = "#7d796f"; for (let y = 0; y < 256; y += 6) g.fillRect(0, y, 64, 2); });
+const sideM = new THREE.MeshStandardMaterial({ map: edgeTex, color: "#bdb9ae", roughness: 0.8 });
+const DH = 0.8, deck = new THREE.Mesh(new THREE.BoxGeometry(CW, DH, CD),
+  [sideM, sideM, new THREE.MeshStandardMaterial({ map: backTex(true, ORANGE, 1340, 764), color: "#cfcbc0", roughness: 0.6 }), sideM, sideM, sideM]);
+deck.castShadow = true; scene.add(deck);
+// lime corner ticks on the felt where the card rests
+const ticks = new THREE.Group(); scene.add(ticks);
+for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (const hz of [0, 1]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(hz ? 0.5 : 0.04, hz ? 0.04 : 0.5), new THREE.MeshBasicMaterial({ color: LIME, transparent: true }));
+  m.rotation.x = -Math.PI / 2; m.position.set(CX + sx * (CW / 2 + 0.28) - (hz ? sx * 0.23 : 0), 0.004, CZ + sz * (CD / 2 + 0.28) - (hz ? 0 : sz * 0.23)); ticks.add(m);
+}
+const look = new THREE.Vector3();
+function renderAt(t) {
+  const k = ease((t - 0.45) / 1.5), away = k * 7.2 + Math.max(0, t - 1.95) * 0.9;
+  deck.position.set(CX + away, 0.04 + DH / 2, CZ + 0.25 * k); deck.rotation.y = -0.03 - 0.1 * k;
+  cut.rotation.y = -0.03 + 0.008 * Math.sin(t * 0.6);
+  // the lamp closes down
+  const c = ease((t - 2.6) / 5.5);
+  lamp.angle = 0.6 - 0.27 * c; lamp.penumbra = 0.9 - 0.25 * c;
+  lamp.intensity = 460 * (0.3 + 0.7 * ease(t / 0.6)) * (1 - 0.12 * c);
+  R.hemi.intensity = 0.2 * (1 - 0.6 * c);
+  ticks.children.forEach((m) => (m.material.opacity = ease((t - 1.9) / 0.6) * (0.75 + 0.25 * Math.sin(t * 2.4))));
+  sway(R, t, 0.8); dustAt(t);
+
+  const roll = -0.022 + 0.0055 * t;
+  camera.position.set(CX + 0.25 * Math.sin(t * 0.25), 9.0 + 0.1 * t, 4.9 + 0.03 * t);
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  look.set(CX, 0, 0.62); camera.lookAt(look);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

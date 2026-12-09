@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>name-stays</title>
+<!-- Ep 14 · A (the tree chart): one entry divides into a heavy branch and a thin one. Each branch ends in a name
+     banner, the old family-tree ribbon, which unrolls along the chart to show its words. The camera tracks
+     diagonally down the chart, following the branches. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, rect, ghostChain, ghostBox, wrap, fit, label, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "Who kept the name · November 2020",
+  text: "Bitcoin Cash and BCH stayed with the majority. The ABC chain traded as BCHA.", hot: ["BCH", "BCHA."] });
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1440, units: 32, seed: 55 });
+
+const sentences = spec.text.split(/(?<=\.)\s+(?=[A-Z])/);
+const B = [{ x: 640, y: 215, w: 1380, start: 0.35, dur: 1.15 }, { x: 820, y: 520, w: 1240, start: 1.05, dur: 1.0 }];
+let L = null;
+function layout() {
+  L = sentences.map((s, i) => {
+    let size = 72;
+    for (;;) { const w = wrap(S.g, s, { size, fam: "InterTight", weight: "800", maxW: B[i].w - 130, lh: 1.08, hot: spec.hot });
+      if (w.lines.length <= (i ? 1 : 2) || size < 58) return w; size -= 2; }
+  });
+  L.forEach((w, i) => { B[i].h = w.lh * w.lines.length + 70; });
+}
+// a name ribbon unrolled to fraction p: band, swallowtail at the start, a roll (or a tail) at the end
+function ribbon(g, b, p, Lw) {
+  if (p <= 0) return;
+  const w = 40 + (b.w - 40) * p, x = b.x, y = b.y, h = b.h;
+  g.save();
+  g.fillStyle = "#3c362d"; g.beginPath();            // swallowtail behind the start
+  g.moveTo(x + 30, y + 24); g.lineTo(x - 70, y + 24); g.lineTo(x - 36, y + h / 2 + 12); g.lineTo(x - 70, y + h + 0); g.lineTo(x + 30, y + h); g.fill();
+  g.fillStyle = "#4b4438"; g.fillRect(x, y, w, h);  // the band
+  g.strokeStyle = K.cobalt; g.lineWidth = 3; g.globalAlpha = 0.85;
+  g.beginPath(); g.moveTo(x, y + 10); g.lineTo(x + w, y + 10); g.moveTo(x, y + h - 10); g.lineTo(x + w, y + h - 10); g.stroke();
+  g.globalAlpha = 1;
+  // words, inside the unrolled band only
+  g.beginPath(); g.rect(x, y, w - 10, h); g.clip();
+  g.font = Lw.font;
+  Lw.lines.forEach((ln) => { for (const wd of ln.words) { g.fillStyle = wd.hot ? K.orange : K.paper; g.fillText(wd.w, x + 65 + wd.x, y + 35 + Lw.size * 0.86 + ln.y); } });
+  g.restore();
+  g.save();
+  if (p < 1) {   // the roll
+    const gr = g.createLinearGradient(x + w - 18, 0, x + w + 30, 0);
+    gr.addColorStop(0, "#2d2821"); gr.addColorStop(0.45, "#6a604f"); gr.addColorStop(1, "#231f1a");
+    g.fillStyle = gr; g.beginPath(); g.roundRect(x + w - 18, y - 12, 48, h + 24, 22); g.fill();
+  } else {       // the far tail
+    g.fillStyle = "#3c362d"; g.beginPath();
+    g.moveTo(x + w - 30, y + 24); g.lineTo(x + w + 70, y + 24); g.lineTo(x + w + 36, y + h / 2 + 12); g.lineTo(x + w + 70, y + h); g.lineTo(x + w - 30, y + h); g.fill();
+    g.fillStyle = "#4b4438"; g.fillRect(x + w - 40, y, 40, h);
+    g.strokeStyle = K.cobalt; g.lineWidth = 3; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(x + w - 40, y + 10); g.lineTo(x + w, y + 10); g.moveTo(x + w - 40, y + h - 10); g.lineTo(x + w, y + h - 10); g.stroke();
+  }
+  g.restore();
+}
+
+function renderAt(t) {
+  if (!L) layout();
+  const g = S.begin(1150 + 260 * (t / 8.5), 480 + 140 * (t / 8.5), 1650);
+  // the generation above and the chart around
+  ghostChain(g, 430, -150, 0, 300, 2, 9, { bw: 260, bh: 90, alpha: 0.35 });
+  ghostChain(g, 900, 980, 330, 0, 5, 19, { bw: 240, bh: 96, alpha: 0.25 });
+  ghostChain(g, 2350, 110, 0, 300, 2, 29, { bw: 200, bh: 90, alpha: 0.2 });
+  // the dividing entry
+  ink(g, rect(300, 110, 260, 90), 1, { color: K.cobalt, width: 4 });
+  ghostBox(g, 300, 110, 260, 90, 4, { alpha: 0.55 });
+  label(g, spec.kicker, 640, 165, { size: 30, color: K.orange, alpha: ease((t - 0.15) / 0.5) });
+  // a heavy branch to the majority's ribbon, a thin one to the other
+  const by1 = B[0].y + B[0].h / 2, by2 = B[1].y + B[1].h / 2;
+  ink(g, [[430, 200], [430, by1], [B[0].x - 40, by1]], ease(t / 0.5), { color: K.cobalt, width: 18 });
+  ink(g, [[430, by1], [430, by2], [B[1].x - 40, by2]], ease((t - 0.55) / 0.55), { color: K.cobalt, width: 3.5 });
+  ribbon(g, B[0], easeOut((t - B[0].start) / B[0].dur), L[0]);
+  ribbon(g, B[1], easeOut((t - B[1].start) / B[1].dur), L[1]);
+  ink(g, [[430 + 2, by2], [430, 900]], 1, { color: K.muted, width: 2.5, alpha: 0.3 });
+  S.end();
+
+  // track diagonally down the chart, following the branches
+  const u = t / 8.5, e = ease(u);
+  frame(camera, S, 1180 + 200 * e, 470 + 125 * e, 20.6 - 0.5 * u, { yaw: 0.06 - 0.12 * e, pitch: 0.16 - 0.08 * e });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

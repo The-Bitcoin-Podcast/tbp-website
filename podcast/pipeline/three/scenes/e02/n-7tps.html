@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-7tps: the fuse</title>
+<!-- A glass cartridge fuse: a crowd of charge jams at the left cap, and only seven sparks a second cross the
+     filament. The figure counts up one spark at a time. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.75); }
+  #k { left: 120px; top: 92px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #fig { left: 120px; top: 136px; font: 230px/1 TBPTwelve; transform-origin: 8% 80%; }
+  #num { color: #f7931a; }
+  #suf { font-size: 112px; margin-left: .14em; }
+  #label { left: 120px; top: 626px; font: 700 40px InterTight; }
+  #note { left: 120px; top: 686px; font: 500 26px JetBrainsMono; letter-spacing: .04em; text-transform: uppercase; color: #9b978d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a" id="k"></div>
+<div class="a" id="fig"><span id="num"></span><span id="suf"></span></div>
+<div class="a" id="label"></div>
+<div class="a" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, makeStage, ready } from "../stage.js";
+import { VOLT, V, $, frac, night, Ribbon, glow, softPoints } from "./_C-kit.js";
+
+const spec = params({ kicker: "The problem · 2016", value: 7, prefix: "<", suffix: " tx/sec",
+  label: "what Bitcoin could handle, per the white paper", note: "Visa had peaked at 47,000 a second, per the paper" });
+$("k").textContent = spec.kicker; $("suf").textContent = spec.suffix.trim();
+$("label").textContent = spec.label; $("note").textContent = spec.note;
+
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.9, 0.5, 0.35] });
+night(scene, [[200, 500, 900, "111,183,255", 0.17], [1750, 480, 800, "247,147,26", 0.1]]);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const dl = new THREE.DirectionalLight(0xffe2b8, 2.4); dl.position.set(3, 6, 8); scene.add(dl);
+const bl = new THREE.PointLight(0x6fb7ff, 90, 30); bl.position.set(-8.5, 1, 3); scene.add(bl);
+
+const FY = 0.42, N = spec.value;
+const copper = new THREE.MeshStandardMaterial({ color: "#c47a3c", metalness: 0.65, roughness: 0.32 });
+const capG = new THREE.CylinderGeometry(0.88, 0.88, 1.3, 40), ringG = new THREE.TorusGeometry(0.9, 0.06, 10, 40);
+for (const s of [-1, 1]) {
+  const m = new THREE.Mesh(capG, copper); m.rotation.z = Math.PI / 2; m.position.set(s * 6.1, FY, 0); scene.add(m);
+  const r = new THREE.Mesh(ringG, copper); r.rotation.y = Math.PI / 2; r.position.set(s * 5.5, FY, 0); scene.add(r);
+}
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 11, 48, 1, true),
+  new THREE.MeshBasicMaterial({ color: "#bcd9ff", transparent: true, opacity: 0.075, side: THREE.DoubleSide, depthWrite: false }));
+glass.rotation.z = Math.PI / 2; glass.position.y = FY; scene.add(glass);
+const hi1 = new Ribbon(scene, 2, "#ffffff", 0.3), hi2 = new Ribbon(scene, 2, "#9cc8ff", 0.16);
+const rim1 = new Ribbon(scene, 2, "#9cc8ff", 0.35), rim2 = new Ribbon(scene, 2, "#9cc8ff", 0.35);
+// the thin wire out, and the fat cable in
+const out = new Ribbon(scene, 2, "#7a4a1c", 1, false), inn = new Ribbon(scene, 2, "#1a2230", 1, false);
+const FN = 60, fpts = Array.from({ length: FN }, () => V());
+const fil = new Ribbon(scene, FN, new THREE.Color(1.6, 0.8, 0.25), 0.55);
+const beads = [], cores = [];
+for (let k = 0; k < N; k++) { beads.push(glow(scene, "#f7931a", 1)); cores.push(glow(scene, "#fff3dc", 0.4)); }
+const press = glow(scene, VOLT, 6);
+const JN = 900, jam = softPoints(scene, JN, 0.2);
+const wy = (x, t) => FY + 0.11 * Math.sin(x * 1.3 + t * 0.7);
+
+function renderAt(t) {
+  camera.position.set(-1.3 + 0.3 * t, 0.25 + 0.03 * t, 17 - 0.17 * t);
+  camera.lookAt(-0.2 + 0.1 * t, 0.1, 0);
+  for (let i = 0; i < FN; i++) { const x = -5.5 + 11 * i / (FN - 1); fpts[i].set(x, wy(x, t), 0); }
+  fil.set(fpts, 0.05, camera);
+  hi1.set([V(-5.3, FY + 0.5, 0.6), V(5.3, FY + 0.5, 0.6)], 0.07, camera);
+  hi2.set([V(-5.3, FY - 0.45, 0.62), V(5.3, FY - 0.45, 0.62)], 0.12, camera);
+  rim1.set([V(-5.4, FY + 0.8, 0), V(5.4, FY + 0.8, 0)], 0.03, camera);
+  rim2.set([V(-5.4, FY - 0.8, 0), V(5.4, FY - 0.8, 0)], 0.03, camera);
+  out.set([V(6.7, FY, 0), V(16, FY, 0)], 0.09, camera);
+  inn.set([V(-18, FY, -0.3), V(-6.7, FY, -0.3)], 1.5, camera);
+
+  let count = 0, last = -9;
+  for (let k = 0; k < N; k++) {
+    const L = 0.4 + k / 4.5, on = t >= L;
+    if (on) { count++; last = L; }
+    const u = on ? frac(t - L) : 0, x = -5.5 + 11 * u, a = on ? Math.pow(Math.sin(Math.PI * u), 0.4) : 0;
+    beads[k].position.set(x, wy(x, t), 0.05); cores[k].position.set(x, wy(x, t), 0.06);
+    beads[k].scale.setScalar(0.001 + 1.5 * a * (0.85 + 0.15 * Math.sin(t * 31 + k)));
+    cores[k].scale.setScalar(0.001 + 0.42 * a);
+  }
+  for (let i = 0; i < JN; i++) {
+    const u = frac(rnd(i, 1) + t * (0.05 + 0.07 * rnd(i, 2)));
+    const x = -15.5 + 8.8 * (1 - Math.pow(1 - u, 2.3));
+    const rad = 0.5 + 1.5 * (1 - (x + 15.5) / 8.8), an = rnd(i, 3) * 6.283 + t * 0.4, rr = Math.sqrt(rnd(i, 4)) * rad;
+    jam.pos.set([x + 0.05 * Math.sin(t * 9 + i), FY + rr * Math.sin(an), rr * Math.cos(an) * 0.6], i * 3);
+    const b = Math.min(1, u * 5) * Math.min(1, (1 - u) * 40) * (0.35 + 0.65 * rnd(i, 5)) * (0.75 + 0.25 * Math.sin(t * 13 + i * 2.1));
+    jam.col.set([0.44 * b, 0.72 * b, 1.0 * b], i * 3);
+  }
+  jam.flush();
+  press.position.set(-7.2, FY, 0.5); press.material.opacity = 0.3 + 0.12 * Math.sin(t * 5.3);
+  press.scale.setScalar(5.5 + 0.6 * Math.sin(t * 2.1));
+  composer.render();
+
+  const sh = (el, a, dy = 0) => { el.style.opacity = a; el.style.translate = `0 ${(1 - a) * dy}px`; };
+  sh($("k"), ease(t / 0.4));
+  $("num").textContent = spec.prefix + count;
+  const tick = Math.exp(-9 * Math.max(0, t - last)) * (count < N || t - last < 0.5 ? 1 : 0);
+  sh($("fig"), ease((t - 0.3) / 0.25));
+  $("fig").style.transform = `scale(${1 + 0.07 * tick})`;
+  $("num").style.textShadow = `0 0 ${18 + 50 * tick}px rgba(247,147,26,${0.35 + 0.5 * tick + 0.1 * Math.sin(t * 7)})`;
+  $("label").style.clipPath = `inset(-10% ${100 - 100 * ease((t - 1.75) / 0.5)}% -10% 0)`; $("label").style.opacity = 1;
+  sh($("note"), ease((t - 2.05) / 0.4));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

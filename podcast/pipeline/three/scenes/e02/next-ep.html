@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>next-ep: the storm</title>
+<!-- A thunderhead over rain. Two bolts answer each other from either side, then a third strikes the dark where
+     the title is, and the title burns outward from the point it was hit. The storm keeps flashing behind it. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; }
+  #date { left: 0; width: 1920px; text-align: center; top: 338px; font: 500 30px JetBrainsMono; letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 2px 12px #000; }
+  #h { left: 0; width: 1920px; text-align: center; top: 392px; font: 170px/1 TBPTwelve; }
+  #h span { display: inline-block; }
+  #k { left: 0; width: 1920px; text-align: center; top: 600px; font: 500 28px JetBrainsMono; letter-spacing: .1em; text-transform: uppercase; color: #f7931a; text-shadow: 0 2px 12px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a" id="date"></div>
+<div class="a" id="h"><span id="hs"></span></div>
+<div class="a" id="k"></div>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, makeStage, ready } from "../stage.js";
+import { VOLT, V, $, frac, night, Bolt, boltPath, glow, atScreen, fit } from "./_C-kit.js";
+
+const spec = params({ kicker: "Then / Now · Episode 3", date: "Coming up next", headline: "The Block Size War.", sub: "" });
+$("date").textContent = spec.date; $("hs").textContent = spec.headline; $("k").textContent = spec.kicker;
+
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.7, 0.6, 0.35] });
+night(scene, [[960, 1000, 1100, "111,183,255", 0.07]], "#07080b");
+// thunderhead: soft dark puffs that light from inside
+const PUFF = 80, puffs = [];
+for (let i = 0; i < PUFF; i++) {
+  const s = glow(scene, "#20283a", 1, false);
+  s.userData = { x: -17 + 34 * rnd(i, 1), y: 3.3 + 3.2 * rnd(i, 2) ** 0.8, z: -7 + 8 * rnd(i, 3), r: 5 + 5 * rnd(i, 4), v: 0.12 + 0.25 * rnd(i, 5) };
+  s.material.opacity = 0.55; puffs.push(s);
+}
+// rain
+const RN = 1400, rpos = new Float32Array(RN * 6), rgeo = new THREE.BufferGeometry();
+rgeo.setAttribute("position", new THREE.BufferAttribute(rpos, 3));
+const rmat = new THREE.LineBasicMaterial({ color: "#3a4658", transparent: true, opacity: 0.55 });
+const rain = new THREE.LineSegments(rgeo, rmat); rain.frustumCulled = false; scene.add(rain);
+
+// the strikes: [time, from, to, width, main?]
+const SX = 1235, SY = 418, TS = 1.5;
+const EV = [
+  { t: 0.5, a: V(-8.5, 5.2, -1), b: V(-1.8, 2.6, -1), w: 0.05 },
+  { t: 0.95, a: V(8.8, 5.4, -1), b: V(1.2, 2.9, -1), w: 0.05 },
+  { t: TS, a: V(1.6, 5.6, 0), b: null, w: 0.085 },
+  { t: 3.3, a: V(-9.5, 5.2, -6), b: V(-7.2, -6, -6), w: 0.05 },
+  { t: 4.7, a: V(10, 5.4, -5), b: V(8.2, -6, -5), w: 0.05 },
+  { t: 5.9, a: V(-3.5, 5.6, -7), b: V(-4.6, -6, -7), w: 0.045 },
+  { t: 7.0, a: V(5.2, 5.5, -6.5), b: V(4.1, -6, -6.5), w: 0.05 },
+  { t: 8.0, a: V(-11.5, 5.3, -4), b: V(-10.2, -6, -4), w: 0.05 },
+];
+EV.forEach((e, i) => { e.main = new Bolt(scene, 70); e.br = [new Bolt(scene, 20), new Bolt(scene, 20)]; e.fl = glow(scene, "#7fb4f0", 11); e.i = i; });
+const env = (dt) => dt < 0 || dt > 0.42 ? 0 : dt < 0.07 ? 1 : dt < 0.12 ? 0.25 : dt < 0.2 ? 0.9 : dt < 0.25 ? 0.2 : 0.7 * (1 - (dt - 0.25) / 0.17);
+const hitGlow = glow(scene, "#cfe4ff", 1);
+
+let done = false;
+function renderAt(t) {
+  if (!done) { fit($("hs"), 1560); done = true; }
+  camera.position.set(0.35 * Math.sin(t * 0.35), 0.1 + 0.05 * t, 16 - 0.13 * t);
+  camera.lookAt(0, 0.45 + 0.03 * t, 0);
+  const hit = atScreen(camera, SX, SY, 0);
+  let F = 0;
+  for (const e of EV) {
+    const a = env(t - e.t), b = e.b || hit;
+    F = Math.max(F, a * (e.b && e.i > 2 ? 0.6 : 1));
+    const path = boltPath(e.a, b, 40 + e.i * 7, 0.2, 6, 0.2);
+    e.main.set(path, e.w, camera, a);
+    e.br.forEach((br, k) => {
+      const s = path[Math.floor(path.length * (0.3 + 0.25 * k))], dx = (k ? 1 : -1) * (1.2 + 1.5 * rnd(e.i, k + 3));
+      br.set(boltPath(s, V(s.x + dx, s.y - 1.4 - rnd(e.i, k + 5), s.z), 90 + e.i * 5 + k, 0.25, 4, 0.2), e.w * 0.5, camera, a * 0.7, 0.8);
+    });
+    e.fl.position.set(e.a.x, e.a.y + 0.4, e.a.z - 0.5); e.fl.material.opacity = 0.2 * a; e.e = a;
+  }
+  for (const s of puffs) {
+    const u = s.userData, x = ((u.x + u.v * t + 19) % 38) - 19;
+    s.position.set(x, u.y + 0.15 * Math.sin(t * 0.4 + u.x), u.z); s.scale.setScalar(u.r * (1 + 0.04 * Math.sin(t * 0.6 + u.y * 3)));
+    let l = 0.45 * Math.max(0, Math.sin(t * 2.3 + u.x * 0.45)) ** 10 + 0.35 * Math.max(0, Math.sin(t * 3.1 - u.x * 0.3 + 2)) ** 14;   // sheet lightning inside the cloud
+    for (const e of EV) l = Math.max(l, e.e * Math.exp(-(((x - e.a.x) / 7) ** 2)));
+    s.material.color.setRGB(0.028 + 0.13 * l, 0.036 + 0.19 * l, 0.058 + 0.3 * l); s.material.opacity = 0.42 + 0.1 * l;
+  }
+  for (let i = 0; i < RN; i++) {
+    const z = -9 + 11 * rnd(i, 3), sp = 1.5 + 0.9 * rnd(i, 2), u = frac(rnd(i, 1) + t * sp * 0.12);
+    const x = -19 + 38 * rnd(i, 4) + 1.2 * u, y = 7 - 15 * u, len = 0.35 + 0.4 * rnd(i, 5);
+    rpos.set([x, y, z, x + 0.08 * len, y - len, z], i * 6);
+  }
+  rgeo.attributes.position.needsUpdate = true;
+  rmat.color.setRGB(0.2 + 0.3 * F, 0.26 + 0.36 * F, 0.34 + 0.4 * F);
+  const dt = t - TS;
+  hitGlow.position.copy(hit); hitGlow.position.z = 0.3; hitGlow.scale.setScalar(0.01 + (dt > 0 ? 4.5 * Math.exp(-3.2 * dt) : 0)); hitGlow.material.opacity = dt > 0 ? Math.min(0.7, 1.0 * Math.exp(-3 * dt)) : 0;
+  composer.render();
+
+  $("date").style.opacity = ease((t - 0.2) / 0.4) * (0.75 + 0.25 * F);
+  // the title burns out from where it was struck
+  const h = $("h"), r = clamp(dt / 0.55), hr = $("hs").getBoundingClientRect();
+  h.style.opacity = dt > 0 ? 1 : 0;
+  h.style.clipPath = `circle(${Math.pow(r, 0.7) * 1500}px at ${SX}px ${SY - 392}px)`;
+  const heat = dt > 0 ? Math.exp(-2.4 * dt) : 0;
+  h.style.color = `rgb(${245 + 10 * heat},${243 + 12 * heat},${238 + 17 * heat})`;
+  h.style.textShadow = `0 0 ${10 + 60 * heat + 36 * F}px rgba(140,195,255,${Math.min(1, 0.22 + 0.7 * heat + 0.6 * F)}), 0 0 ${4 + 12 * heat}px rgba(255,255,255,${0.5 * heat}), 0 3px 20px rgba(0,0,0,.9)`;
+  $("k").style.opacity = ease((dt - 0.5) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

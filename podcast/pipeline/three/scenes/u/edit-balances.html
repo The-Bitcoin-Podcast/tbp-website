@@ -1,0 +1,148 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Edit the balances</title>
+<!--
+  A ledger laid flat like a spreadsheet of cells, with the chain parked untouched along its far
+  edge. An orange cursor hops from cell to cell; each edited cell lifts, its balance bar changes,
+  and it settles back lit orange. Camera: a boom down from overhead to a low, grazing angle.
+  Text: split-flap scramble, every character cycling glyphs before locking in.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .ln { position: absolute; left: 120px; font: 400 104px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap;
+        text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+  .ln span { display: inline-block; text-align: center; overflow: hidden; vertical-align: top; }
+  .ln span.hot { color: #f7931a; }
+  .ln span.scr { color: #9b978d; }
+  #l1 { top: 246px; } #l2 { top: 372px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ln" id="l1"></div>
+<div class="ln" id="l2"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, easeIn, rnd, params, makeStage, dust, ready } from "../stage.js";
+
+const spec = params({ kicker: "The fix", text: "Don't rewind the chain. Edit the balances.", hot: ["edit", "balances."] });
+const { scene, camera, composer } = makeStage({ shift: 0.2, bloom: [0.6, 0.5, 0.35] });
+dust(scene, 1200, 30, 90);
+
+// the ledger: COLS x ROWS cells on the floor
+const COLS = 10, ROWS = 9, CW = 1.55, CD = 0.95;
+const cellGeo = new THREE.BoxGeometry(CW * 0.92, 0.1, CD * 0.86), cellEdge = new THREE.EdgesGeometry(cellGeo);
+const barGeo = new THREE.PlaneGeometry(1, CD * 0.3); barGeo.rotateX(-Math.PI / 2); barGeo.translate(0.5, 0, 0);
+const sheet = new THREE.Group(); scene.add(sheet);
+const cells = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const g = new THREE.Group();
+  const fm = new THREE.MeshBasicMaterial({ color: "#1a1917" });
+  const em = new THREE.LineBasicMaterial({ color: "#3d3b36" });
+  const bm = new THREE.MeshBasicMaterial({ color: "#57544d" });
+  g.add(new THREE.Mesh(cellGeo, fm)); g.add(new THREE.LineSegments(cellEdge, em));
+  const bar = new THREE.Mesh(barGeo, bm); bar.position.set(-CW * 0.4, 0.06, 0); g.add(bar);
+  const x = (c - (COLS - 1) / 2) * CW, z = (r - (ROWS - 1) / 2) * CD;
+  g.position.set(x, 0, z); sheet.add(g);
+  const k = r * COLS + c;
+  cells.push({ g, fm, em, bm, bar, v0: 0.15 + 0.6 * rnd(k, 1), v1: 0.15 + 0.6 * rnd(k, 2), editT: 99 });
+}
+// the edit sequence: a cursor hops from cell to cell
+const SEQ = [];
+for (let n = 0; n < 12; n++) {
+  const k = Math.floor(rnd(n, 7) * cells.length);
+  if (SEQ.some((s) => s.k === k)) continue;
+  SEQ.push({ k, t: 0.8 + SEQ.length * 0.62 });
+}
+SEQ.forEach((s) => { cells[s.k].editT = s.t; });
+const cursor = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CW * 1.0, 0.16, CD * 0.96)), new THREE.LineBasicMaterial({ color: C.orange }));
+sheet.add(cursor);
+
+// the chain, parked untouched along the far edge
+const box = new THREE.BoxGeometry(0.8, 0.8, 0.8), boxE = new THREE.EdgesGeometry(box);
+const zc = -(ROWS / 2) * CD - 1.4, lk = [];
+for (let i = 0; i < 9; i++) {
+  const x = (i - 4) * 1.75;
+  const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: "#1d1c1a" })); m.position.set(x, 0.45, zc);
+  const e = new THREE.LineSegments(boxE, new THREE.LineBasicMaterial({ color: C.paper.clone().multiplyScalar(0.55) })); e.position.copy(m.position);
+  sheet.add(m, e);
+  if (i) lk.push(x - 1.75 + 0.4, 0.45, zc, x - 0.4, 0.45, zc);
+}
+sheet.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(lk, 3)),
+  new THREE.LineBasicMaterial({ color: C.paper, transparent: true, opacity: 0.35 })));
+
+// --- overlay: split-flap characters
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+const hot = new Set(spec.hot.map(norm));
+const parts = spec.text.match(/[^.?!]+[.?!]/g).map((s) => s.trim());
+const flaps = [];
+[["l1", parts[0], 0.3], ["l2", parts[1], 1.15]].forEach(([id, text, t0]) => {
+  const el = $(id); let i = 0;
+  text.split(" ").forEach((w, wi, arr) => {
+    const h = hot.has(norm(w));
+    for (const ch of (wi < arr.length - 1 ? w + " " : w)) {
+      const s = document.createElement("span"); s.textContent = ch === " " ? " " : ch;
+      if (h && ch !== " ") s.className = "hot";
+      el.appendChild(s);
+      flaps.push({ s, ch, h, t: t0 + i * 0.045, hot: h }); i++;
+    }
+  });
+});
+const UP = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789", LO = "abcdefghjkmnprstuvwxyz0123456789";
+let sized = false;
+function sizeFlaps() { for (const f of flaps) f.s.style.width = `${f.s.getBoundingClientRect().width}px`; sized = true; }
+
+function renderAt(t) {
+  if (!sized) sizeFlaps();
+  // boom down: from nearly overhead to a low grazing angle
+  const el = 1.2 - 0.75 * ease(t / 8.5), az = -0.35 + 0.08 * t, R = 17 - 0.5 * t;
+  camera.position.set(1.5 + R * Math.cos(el) * Math.sin(az), R * Math.sin(el), R * Math.cos(el) * Math.cos(az));
+  camera.lookAt(1.5, -0.5, 0);
+
+  // edits
+  let cur = null;
+  for (const s of SEQ) if (t >= s.t - 0.35) cur = s;
+  cells.forEach((o, k) => {
+    const e = t - o.editT;
+    const lift = e > -0.2 && e < 0.6 ? Math.sin(clamp((e + 0.2) / 0.8) * Math.PI) : 0;
+    o.g.position.y = 0.45 * lift + 0.03 * Math.sin(t * 1.4 + k * 0.7);
+    const v = o.v0 + (o.v1 - o.v0) * ease(e / 0.4);
+    o.bar.scale.x = Math.max(0.001, v * CW * 0.8);
+    const on = clamp(e / 0.3);
+    o.bm.color.set("#57544d").lerp(C.orange, on);
+    o.em.color.set("#3d3b36").lerp(C.orange, on * 0.6 + lift * 0.4);
+    o.fm.color.set(on > 0.5 ? "#2a1806" : "#1a1917");
+  });
+  if (cur) {
+    const prev = SEQ[SEQ.indexOf(cur) - 1], a = clamp((t - (cur.t - 0.35)) / 0.3);
+    const p0 = prev ? cells[prev.k].g.position : cells[cur.k].g.position, p1 = cells[cur.k].g.position;
+    cursor.position.lerpVectors(p0, p1, ease(a)); cursor.position.y = p1.y + 0.02;
+    cursor.visible = true;
+  } else cursor.visible = false;
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  const step = Math.floor(t * 20);
+  flaps.forEach((f, i) => {
+    if (t < f.t - 0.45) { f.s.style.opacity = 0; return; }
+    f.s.style.opacity = 1;
+    if (t >= f.t || f.ch === " ") { f.s.textContent = f.ch === " " ? " " : f.ch; f.s.className = f.hot ? "hot" : ""; return; }
+    const set = f.ch === f.ch.toUpperCase() ? UP : LO;
+    f.s.textContent = set[Math.floor(rnd(step, i) * set.length)];
+    f.s.className = "scr";
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

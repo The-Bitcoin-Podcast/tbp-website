@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>residue-basket</title>
+<!-- An unclaimed envelope stood in the dark; the lamp comes round onto it as a mounted portrait slides out from behind, its sitter's face cut off by the mount. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { top: 40px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">The residue · left to nobody</div>
+<script type="module">
+import { THREE, fonts, room, desk, box, steel, matte, sheet, envelope, motes, paper, words, fitPx, fade, $, ease, easeOut, clamp, lerp, rnd, ready,
+  DISP, MONO, SANS, TYPE, ORANGE, GREEN } from "./_A-kit.js";
+
+async function main() {
+await fonts();
+const { scene, camera, composer, keyL, lamp } = room({ fov: 30, key: [-14, 8, 10], keyI: 0.2, lampAt: [-14, 2, 5], lampI: 0, env: 0.2, glow: [0.1, 0.9] });
+const FLOOR = -3.4;
+desk(scene, { y: FLOOR, rep: 12 });
+scene.add(box(30, 5.2, 3, steel("#2a302c", 0.55), 0, FLOOR + 2.6, -2.6));
+
+const EW = 10.6, EH = 5.95;
+const env = envelope(EW, EH, { tab: [0.6, 0.32], tabH: 0.44, col: "#d3ccba", D: 150, emissive: 0.03, seed: 3, draw: (g, w, h, D, o) => {
+  words(g, "ONE OF THREE", o.x0 + o.tw / 2, o.ty * 0.56, { font: `700 ${0.27 * D}px ${MONO}`, col: "#3a382f", align: "center", ls: 1 });
+  const y0 = o.ty;
+  g.strokeStyle = "rgba(20,18,12,.28)"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, y0); g.lineTo(w * 0.5, y0 + 0.55 * D); g.lineTo(w, y0); g.stroke();
+  words(g, "The basket:", 0.5 * D, y0 + 1.55 * D, { font: `${1.2 * D}px ${DISP}`, col: "#b56400" });
+  g.fillStyle = TYPE; g.fillRect(0.5 * D, y0 + 2.32 * D, w - D, 4);
+  ["a coin that answered to", "no single government"].forEach((s, i) => {
+    const px = fitPx(g, s, `#px ${DISP}`, 0.7 * D, w - D);
+    words(g, s, 0.5 * D, y0 + (3.0 + i * 0.92) * D, { font: `${px}px ${DISP}`, col: TYPE });
+  });
+  g.strokeStyle = "rgba(20,18,12,.4)"; g.lineWidth = 3; [0, 1].forEach((i) => { g.beginPath(); g.arc(w - (0.6 + i * 0.9) * D, y0 + 5.2 * D, 0.14 * D, 0, 7); g.stroke(); });
+  g.beginPath(); g.moveTo(w - 0.6 * D, y0 + 5.2 * D); g.quadraticCurveTo(w - 1.05 * D, y0 + 4.9 * D, w - 1.5 * D, y0 + 5.2 * D); g.stroke();
+} });
+const envG = new THREE.Group(); envG.add(env); envG.position.set(-2.15, FLOOR, 0); envG.rotation.x = -0.1; scene.add(envG);
+
+// the portrait in its mount: the window shows collar and shoulders and stops short of a face
+const MW = 4.9, MH = 6.3;
+const mount = sheet(MW, MH, (g, w, h, D) => {
+  paper(g, w, h, "#e7e2d4", 8);
+  g.strokeStyle = "rgba(20,18,12,.25)"; g.lineWidth = 3; g.strokeRect(0.2 * D, 0.2 * D, w - 0.4 * D, h - 0.4 * D);
+  const cx = w / 2, cy = 2.5 * D, rx = 1.55 * D, ry = 1.95 * D;
+  g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.clip();
+  const gr = g.createRadialGradient(cx, cy - 0.3 * D, 0, cx, cy, ry * 1.2); gr.addColorStop(0, "#39423c"); gr.addColorStop(1, "#0d100e"); g.fillStyle = gr; g.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry);
+  g.fillStyle = "#151715"; g.beginPath(); g.moveTo(cx - 2.2 * D, cy + 2.2 * D); g.quadraticCurveTo(cx - 1.7 * D, cy + 0.15 * D, cx - 0.5 * D, cy - 0.15 * D); g.lineTo(cx + 0.5 * D, cy - 0.15 * D); g.quadraticCurveTo(cx + 1.7 * D, cy + 0.15 * D, cx + 2.2 * D, cy + 2.2 * D); g.closePath(); g.fill();
+  g.fillStyle = "#9b978d"; g.fillRect(cx - 0.36 * D, cy - ry, 0.72 * D, ry - 0.1 * D);                       // the neck, running up out of the window
+  g.fillStyle = "#d9d5c8"; g.beginPath(); g.moveTo(cx - 0.52 * D, cy - 0.2 * D); g.lineTo(cx, cy + 0.75 * D); g.lineTo(cx + 0.52 * D, cy - 0.2 * D); g.lineTo(cx + 0.36 * D, cy - 0.34 * D); g.lineTo(cx, cy + 0.2 * D); g.lineTo(cx - 0.36 * D, cy - 0.34 * D); g.closePath(); g.fill();
+  g.fillStyle = "#151715"; g.beginPath(); g.moveTo(cx - 0.13 * D, cy + 0.24 * D); g.lineTo(cx + 0.13 * D, cy + 0.24 * D); g.lineTo(cx + 0.2 * D, cy + 2 * D); g.lineTo(cx - 0.2 * D, cy + 2 * D); g.closePath(); g.fill();
+  g.restore();
+  g.strokeStyle = "rgba(87,217,138,.8)"; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, rx + 0.07 * D, ry + 0.07 * D, 0, 0, 7); g.stroke();
+  const s = "Nobody issues it.", px = fitPx(g, s, `#px ${DISP}`, 0.5 * D, w - 0.7 * D);
+  words(g, s, cx, 5.25 * D, { font: `${px}px ${DISP}`, col: TYPE, align: "center" });
+}, { D: 150, emissive: 0.03 });
+const mG = new THREE.Group(); mount.position.y = MH / 2; mG.add(mount, box(MW, MH, 0.06, matte("#23261f"), 0, MH / 2, -0.04)); mG.rotation.x = -0.1; scene.add(mG);
+const dust = motes(scene, 200, [26, 9, 10], FLOOR, 0.045);
+
+function renderAt(t) {
+  const on = ease((t - 0.2) / 1.5), k = ease(t / 8.5);
+  // the lamp comes round from the left
+  keyL.intensity = 0.2 + 2.2 * on;
+  keyL.position.set(lerp(-16, 4, on) + 1.2 * Math.sin(t * 0.5), 9, lerp(6, 15, on));
+  lamp.intensity = 55 * on; lamp.position.set(lerp(-14, 9.5, ease(t / 3)) - 2 * k, 2 + Math.sin(t * 0.6), 5);
+  env.userData.face.material.emissiveIntensity = 0.03 + 0.15 * on; mount.material.emissiveIntensity = 0.03 + 0.16 * ease((t - 1.0) / 1.2);
+  const out = easeOut((t - 0.8) / 1.5);
+  mG.position.set(lerp(1.4, 6.05, out), FLOOR, -0.22); mG.rotation.y = lerp(0.0, -0.12, out) + 0.012 * Math.sin(t * 0.7); mG.rotation.z = 0.05 * (1 - out) - 0.012;
+  envG.rotation.y = 0.04 + 0.006 * Math.sin(t * 0.6);
+  const a = -0.24 + 0.36 * k, R = 21.6 - 1.7 * k;
+  camera.position.set(0.25 + R * Math.sin(a), 1.4 - 0.8 * k, R * Math.cos(a));
+  camera.lookAt(0.25, 0, 0);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5));
+}
+ready(renderAt);
+}
+main().catch((e) => { console.error(String((e && e.stack) || e)); window.renderAt = () => {}; window.ready = true; });
+</script>
+</body>
+</html>

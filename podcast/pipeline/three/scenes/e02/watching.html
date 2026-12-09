@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Watching: the watchtower</title>
+<!-- watching: a lattice watchtower at night, its lamp turning without a break. The first pass of the
+     beam uncovers the headline from the tower outward; every later pass lights it up again. The
+     camera rises slowly up the tower. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #meta { position: absolute; left: 120px; top: 128px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; opacity: 0; white-space: nowrap; }
+  #meta i { font-style: normal; color: #9b978d; margin-left: 34px; }
+  #txt { position: absolute; left: 120px; top: 196px; width: 1300px; }
+  #h { font: 150px/1.0 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #h b { font-weight: normal; color: #f7931a; }
+  #sub { margin-top: 36px; font: 600 38px/1.2 InterTight; color: #d8d4ca; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="meta">Chore two<i>Since 2016</i></div>
+<div id="txt"><div id="h">You have to<br>be <b>watching.</b></div><div id="sub">“A day or two,” or “up to a week.” Osuntokun, 2016.</div></div>
+<script type="module">
+import { THREE, W, H, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { backdrop, WARM, COOL, lightRig, metal, glow, strut, motes, halo } from "./_D-kit.js";
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 35, shift: 0, bloom: [0.55, 0.6, 0.7] });
+backdrop(scene, [[0.78, 0.38, 0.5, COOL, 0.16], [0.6, 1.15, 0.7, WARM, 0.14], [0.1, 0.9, 0.4, COOL, 0.05]], "#090b10");
+lightRig(renderer, scene, { env: 0.35, key: 0.9, rim: 2.4, amb: 0.25 });
+const drift = motes(scene, 150, [26, 14, 10], 51);
+
+// the tower
+const TX = 5.7, LY = 2.3;
+const tower = new THREE.Group(); tower.position.x = TX; scene.add(tower);
+const steel = metal("#2a2e36", 0.5, 0.8), copper = metal("#c46a2e", 0.35);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const leg = (s, y) => { const u = (y + 14) / 14.6; return 1.9 - 1.15 * u; };   // half-width of the tower at height y
+const corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+corners.forEach(([a, b]) => tower.add(strut(V(a * 1.9, -14, b * 1.9), V(a * 0.75, 0.6, b * 0.75), 0.1, steel)));
+for (let lv = 0; lv < 6; lv++) {
+  const y0 = -13 + lv * 2.3, y1 = y0 + 2.3, w0 = leg(0, y0), w1 = leg(0, y1);
+  corners.forEach(([a, b], i) => {
+    const [c, d] = corners[(i + 1) % 4];
+    tower.add(strut(V(a * w0, y0, b * w0), V(c * w1, y1, d * w1), 0.045, steel));
+    tower.add(strut(V(c * w0, y0, d * w0), V(a * w1, y1, b * w1), 0.045, steel));
+    tower.add(strut(V(a * w1, y1, b * w1), V(c * w1, y1, d * w1), 0.05, steel));
+  });
+}
+const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.6, 0.16, 8), steel); deck.position.y = 0.7; tower.add(deck);
+const rail = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.035, 6, 8), copper); rail.rotation.x = Math.PI / 2; rail.position.y = 1.35; tower.add(rail);
+for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; tower.add(strut(V(1.7 * Math.cos(a), 0.75, 1.7 * Math.sin(a)), V(1.7 * Math.cos(a), 1.35, 1.7 * Math.sin(a)), 0.03, copper)); }
+const cabin = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 1.0, 8), steel); cabin.position.y = 1.28; tower.add(cabin);
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.95, 16, 1, true), new THREE.MeshStandardMaterial({ color: "#9fcfff", transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+glass.position.y = LY; tower.add(glass);
+for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; tower.add(strut(V(0.72 * Math.cos(a), LY - 0.48, 0.72 * Math.sin(a)), V(0.72 * Math.cos(a), LY + 0.48, 0.72 * Math.sin(a)), 0.03, steel)); }
+const roof = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.75, 8), copper); roof.position.y = LY + 0.85; tower.add(roof);
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), glow("#eaf5ff", 1.6)); bulb.position.y = LY; tower.add(bulb);
+const lampGlow = halo("#9fd0ff", 5, 0.7); lampGlow.position.y = LY; tower.add(lampGlow);
+
+// the turning beams (one strong, one faint behind it)
+const beamMat = (k) => new THREE.ShaderMaterial({
+  uniforms: { uI: { value: k } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform float uI; varying vec2 vUv; void main(){ float f = pow(vUv.y, 1.7); gl_FragColor = vec4(vec3(0.44, 0.72, 1.0) * f * uI, 1.0); }`,
+});
+const rig = new THREE.Group(); rig.position.set(TX, LY, 0); scene.add(rig);
+const cone = (len, rad, k, dir) => {
+  const g = new THREE.ConeGeometry(rad, len, 40, 1, true); g.translate(0, -len / 2, 0); g.rotateZ(dir * Math.PI / 2);
+  const m = new THREE.Mesh(g, beamMat(k)); m.frustumCulled = false; rig.add(m); return m;
+};
+cone(20, 1.7, 0.2, 1); cone(20, 0.8, 0.22, 1); cone(12, 1.2, 0.07, -1);
+
+const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
+const TAU = Math.PI * 2;
+function renderAt(t) {
+  const a = Math.PI * 0.5 + (t - 0.45) * 1.45;       // 0.5π = at the camera, π = out over the words
+  rig.rotation.y = -a; rig.rotation.z = 0.02 * Math.sin(t * 0.7);
+  const toCam = Math.pow(clamp(0.5 + 0.5 * Math.sin(a)), 6) + 0.5 * Math.pow(clamp(0.5 - 0.5 * Math.sin(a)), 6);
+  lampGlow.scale.setScalar(4.5 + 9 * toCam + 0.3 * Math.sin(t * 5));
+  drift(t);
+  camera.position.set(0.35 * Math.sin(t * 0.3), -1.2 + 0.2 * t, 18.3 - 0.09 * t);
+  camera.lookAt(0, 0.55 + 0.07 * t, 0);
+  composer.render();
+
+  $("meta").style.opacity = ease((t - 0.2) / 0.5);
+  // first pass uncovers the words from the tower outward
+  v.set(TX, LY, 0).project(camera); const lampX = (v.x * 0.5 + 0.5) * W;
+  const p = ease((a - Math.PI * 0.5) / (Math.PI * 0.47));
+  const edge = lampX + (40 - lampX) * p - 120;         // px inside #txt
+  const m = `linear-gradient(90deg, transparent ${edge - 60}px, #000 ${edge + 80}px)`;
+  $("txt").style.webkitMaskImage = m; $("txt").style.maskImage = m;
+  // later passes: the beam washes over them again
+  const d = ((a - Math.PI) % TAU + TAU + Math.PI) % TAU - Math.PI, wash = Math.exp(-d * d / 0.16);
+  $("txt").style.filter = `brightness(${0.9 + 0.22 * wash})`;
+  $("h").style.textShadow = `0 0 ${50 * wash}px rgba(111,183,255,${0.75 * wash}), 0 2px 18px rgba(0,0,0,.8)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

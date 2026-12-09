@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Binance delists Monero</title>
+<!-- A chain-link fence in backlight. A plate wired to it stays a dark shape until a floodlight stutters on and the headline is there. The camera trucks along the fence. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .k { left: 120px; top: 84px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">The largest exchange in the world</div>
+<script type="module">
+import { THREE, clamp, ease, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, drift, beam, aim, glow, dark, box, flick, motes } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.6, 0.7, 0.6] });
+night(scene, { glows: [[0.74, 0.3, 0.55, "rgba(167,139,250,0.20)"], [0.74, 0.3, 0.22, "rgba(235,228,255,0.22)"]] });
+const ct = cloudTex(5, { a: 0.24 });
+const fogs = [
+  fog(scene, ct, { w: 90, h: 24, y: 1, z: -14, color: "#5b5578", opacity: 0.7, speed: 0.008, add: true }),
+  fog(scene, ct, { w: 70, h: 12, y: -3, z: -5, color: "#3c3852", opacity: 0.7, speed: -0.014, off: 0.4 }),
+  fog(scene, ct, { w: 60, h: 9, y: -4.6, z: 4, color: "#4a4563", opacity: 0.22, speed: 0.03, off: 0.7, add: true }),
+];
+
+// the light behind the fence, and its shafts
+const LB = new THREE.Vector3(6.2, 2.6, -10);
+const g1 = glow("#d9d0ff", 34, 0.5), g2 = glow("#ffffff", 6, 1);
+g1.position.copy(LB); g2.position.copy(LB); scene.add(g1, g2);
+const rc = document.createElement("canvas"); rc.width = 256; rc.height = 32;
+{ const g = rc.getContext("2d"); const im = g.createImageData(256, 32);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 256; x++) { const a = Math.pow(1 - x / 255, 1.6) * Math.pow(Math.sin(Math.PI * (y + 0.5) / 32), 2); im.data.set([255, 255, 255, a * 255], (y * 256 + x) * 4); }
+  g.putImageData(im, 0, 0); }
+const rayTex = new THREE.CanvasTexture(rc);
+const rays = new THREE.Group(); rays.position.copy(LB); scene.add(rays);
+const rayList = [];
+for (let i = 0; i < 16; i++) {
+  const geo = new THREE.PlaneGeometry(40, 0.8 + 2.4 * rnd(i, 3)); geo.translate(20, 0, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: rayTex, color: "#b9aef0", transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.rotation.z = (i / 16) * Math.PI * 2 + rnd(i, 4) * 0.3; rays.add(m); rayList.push(m);
+}
+
+// the fence: woven wire, posts, a top rail and three strands above it
+const fc = document.createElement("canvas"); fc.width = fc.height = 128;
+{ const g = fc.getContext("2d"); g.strokeStyle = "#000"; g.lineWidth = 7; g.lineCap = "round";
+  g.beginPath(); g.moveTo(-8, 72); g.lineTo(64, 0); g.lineTo(136, 72); g.moveTo(-8, 56); g.lineTo(64, 128); g.lineTo(136, 56); g.stroke(); }
+const fenceTex = new THREE.CanvasTexture(fc); fenceTex.wrapS = fenceTex.wrapT = THREE.RepeatWrapping; fenceTex.repeat.set(80 / 0.62, 14 / 0.62); fenceTex.anisotropy = 8;
+const fence = new THREE.Mesh(new THREE.PlaneGeometry(80, 14), new THREE.MeshBasicMaterial({ map: fenceTex, color: "#010102", transparent: true, alphaTest: 0.35 }));
+fence.position.set(0, -1.9, 0); scene.add(fence);
+const K = dark("#010102");
+for (let i = -3; i <= 3; i++) { const p = box(0.3, 15.6, 0.3, K); p.position.set(i * 8.6 + 3.1, -1.6, -0.05); scene.add(p); const cap = box(0.5, 0.18, 0.5, K); cap.position.set(i * 8.6 + 3.1, 6.25, -0.05); scene.add(cap); }
+const rail = box(80, 0.2, 0.2, K); rail.position.set(0, 5.1, 0); scene.add(rail);
+for (let i = 0; i < 3; i++) { const w = box(80, 0.05, 0.05, K); w.position.set(0, 5.5 + i * 0.3, 0); scene.add(w); }
+for (let i = 0; i < 120; i++) { const b = box(0.05, 0.16, 0.05, K); b.position.set(-40 + i * 0.67 + rnd(i, 2) * 0.2, 5.5 + (i % 3) * 0.3, 0); b.rotation.z = 0.7; scene.add(b); }
+
+// the plate wired to the fence
+const SW = 12.6, SH = 4.9, SX = -1.3, SY = 1.25;
+const sc = document.createElement("canvas"); sc.width = 2048; sc.height = 796;
+const signTex = new THREE.CanvasTexture(sc); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 8;
+const sign = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: signTex }));
+sign.position.set(SX, SY, 0.25); scene.add(sign);
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const tie = box(0.12, 0.5, 0.12, K); tie.position.set(SX + sx * (SW / 2 - 0.4), SY + sy * (SH / 2 + 0.1), 0.2); scene.add(tie); }
+function paintSign() {
+  const g = sc.getContext("2d");
+  g.fillStyle = "#17161d"; g.fillRect(0, 0, 2048, 796);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd(i, 1) > 0.5 ? "255,255,255" : "0,0,0"},${0.02 + 0.04 * rnd(i, 2)})`; g.fillRect(rnd(i, 3) * 2048, rnd(i, 4) * 796, 2 + rnd(i, 5) * 26, 1.5); }
+  g.strokeStyle = "#a78bfa"; g.lineWidth = 5; g.strokeRect(26, 26, 1996, 744);
+  g.fillStyle = "#6b6878"; for (const [x, y] of [[62, 62], [1986, 62], [62, 734], [1986, 734]]) { g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); }
+  g.textBaseline = "alphabetic";
+  g.fillStyle = "#f7931a"; g.font = "500 62px JetBrainsMono"; g.letterSpacing = "4px"; g.fillText("FEBRUARY 20, 2024", 110, 150);
+  g.fillStyle = "#f5f3ee"; g.letterSpacing = "0px"; g.font = "228px TBPTwelve";
+  g.fillText("Binance delists", 104, 380); g.fillText("Monero.", 104, 606);
+  g.fillStyle = "#a9a59c"; g.font = "500 56px JetBrainsMono"; g.letterSpacing = "3px"; g.fillText("ANNOUNCED FEBRUARY 6, 2024", 110, 716);
+  signTex.needsUpdate = true;
+}
+// the floodlight that finds it
+const F = beam({ len: 17, r0: 0.2, r1: 6.4, color: "#f3eeff", k: 0.2, edge: 1.4, fall: 0.6 });
+F.position.set(-12.5, 10.5, 5); aim(F, SX + 12.5, SY - 10.5, -4.75); scene.add(F);
+const dustP = motes(scene, 400, [26, 12, 6], "#b5aed0", 0.04); dustP.position.z = 2;
+
+const $ = (id) => document.getElementById(id);
+let painted = false;
+function renderAt(t) {
+  if (!painted) { paintSign(); painted = true; }
+  const x = -1.7 + 0.4 * t;                                   // trucking along the fence
+  camera.position.set(x, 0.35, 20); camera.lookAt(x, 0.35, 0);
+  let on = flick(t, 0.75, 3);
+  if (t > 1.2) on = 0.95 + 0.05 * Math.sin(t * 23) * Math.sin(t * 5.1);
+  if (t > 5.6 && t < 5.78) on = 0.55;                          // one dip, as bad wiring does
+  const v = 0.035 + 0.965 * on; sign.material.color.setRGB(v, v, v);
+  F.userData.u.k.value = 0.2 * on; F.userData.u.t.value = t;
+  rays.rotation.z = 0.035 * t;
+  rayList.forEach((m, i) => { m.material.opacity = 0.05 + 0.07 * (0.5 + 0.5 * Math.sin(t * (0.5 + rnd(i, 6)) + i * 2.1)); });
+  g2.scale.setScalar(6 + 0.5 * Math.sin(t * 5));
+  drift(fogs, t); dustP.position.x = 0.15 * t;
+  composer.render();
+  show($("kicker"), ease((t - 0.15) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

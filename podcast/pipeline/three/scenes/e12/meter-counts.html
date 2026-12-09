@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Meter counts guesses</title>
+<!-- Down the aisle: two walls of machines, every indicator light a guess. The line hangs across the aisle as
+     lit lettering and comes on like tubes, one row at a time. Camera walks slowly forward. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, ready } from "../stage.js";
+import { HEX, K, lerp, seg, fonts, F, hall, plate, txt, fit, wrap, hotLine, units, place, leds, blink, bars, floor, UD } from "./_E-kit.js";
+
+const spec = params({ kicker: "Line 1 · Meter reading", text: "A mining meter counts guesses. The total across the network is the hashrate.", hot: ["guesses.", "hashrate."] });
+await fonts();
+const { scene, camera, composer } = hall({ fov: 40, bloom: [0.36, 0.55, 0.66], fog: 0.04, hemi: 1.0, sun: 1.2, sunPos: [0, 10, 6] });
+
+const AX = 2.6, LV = 11, NZ = 62, PZ = 0.6, PY = 0.36, N = LV * NZ * 2;
+const U = units(N); scene.add(U);
+const L = leds(N, 0.075); scene.add(L.pts);
+let i = 0;
+const frame = [];
+for (const side of [-1, 1]) {
+  for (let k = 0; k < NZ; k++) for (let l = 0; l < LV; l++, i++) {
+    const y = 0.3 + l * PY, z = 3.4 - k * PZ;
+    place(U, i, side * (AX + UD / 2), y, z, side < 0 ? Math.PI / 2 : -Math.PI / 2);
+    L.at(i, side * (AX - 0.03), y + 0.1, z - side * 0.2);
+  }
+  for (let k = 0; k <= NZ; k += 4) frame.push([side * (AX - 0.02), 2.15, 3.7 - k * PZ, 0.06, 4.3, 0.06]);
+  for (let l = 0; l <= LV; l++) frame.push([side * (AX + 0.02), 0.12 + l * PY, 3.7 - NZ * PZ / 2, 0.08, 0.035, NZ * PZ]);
+}
+scene.add(bars(frame, "#3a3b3a"));
+floor(scene, { color: "#1b1c1b", rough: 0.55 });
+// aisle edge lines on the floor, cable tray and light strips overhead
+const lines = [], strips = [];
+for (const s of [-1, 1]) lines.push([s * (AX - 0.35), 0.006, -15, 0.05, 0.004, 40]);
+const edge = bars(lines, HEX.verd, { basic: true }); edge.material.color.multiplyScalar(0.45); scene.add(edge);
+for (let k = 0; k < 9; k++) for (const s of [-1, 1]) strips.push([s * 1.25, 4.52, 2 - k * 4.4, 0.1, 0.03, 2.9]);
+scene.add(bars(strips, "#8f9a94", { basic: true }));
+scene.add(bars([[0, 4.72, -15, 9, 0.1, 44], [0, 4.4, -15, 0.7, 0.08, 44]], "#151615"));
+
+// the hanging line: kicker and three rows of lit lettering, on a rail with two drop wires
+const SW = 4.8, SZ = -0.4, TOP = 3.37;
+const rows = wrap(spec.text, spec.hot, 30);
+const probe = document.createElement("canvas").getContext("2d");
+const px = Math.min(...rows.map((r) => fit(probe, r.words.join(" "), F.d, 104, 1560)));
+const sign = new THREE.Group(); sign.position.set(0, 0, SZ); scene.add(sign);
+const smoke = new THREE.Mesh(new THREE.PlaneGeometry(SW + 0.3, 1.5), new THREE.MeshBasicMaterial({ color: "#0b0c0c", transparent: true, opacity: 0.62, depthWrite: false }));
+smoke.position.set(0, TOP - 0.72, -0.03); sign.add(smoke);
+const kick = plate(1600, 60, SW, (g) => txt(g, spec.kicker.toUpperCase(), 20, 42, F.mono(34), HEX.orange, { ls: 2 }));
+kick.position.y = TOP - 0.09; sign.add(kick);
+const rowP = rows.map((r, k) => {
+  const p = plate(1600, 130, SW, (g) => hotLine(g, r, 20, 100, F.d(px)));
+  p.position.y = TOP - 0.18 - 0.03 - 0.195 - k * 0.41; sign.add(p); return p;
+});
+sign.add(bars([[0, TOP + 0.05, 0, SW + 0.2, 0.03, 0.03], [-2.2, (TOP + 4.5) / 2, 0, 0.014, 4.5 - TOP, 0.014], [2.2, (TOP + 4.5) / 2, 0, 0.014, 4.5 - TOP, 0.014],
+  [0, TOP - 1.47, 0, SW + 0.2, 0.014, 0.014]], "#4a4b4a"));
+
+const tube = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : [0.9, 0.12, 0.7, 0.04, 0.85, 0.35, 1][Math.min(6, Math.floor(p * 7))]);
+
+function renderAt(t) {
+  const z = lerp(5.2, 4.5, t / 8.5);
+  camera.position.set(0.12 * Math.sin(t * 0.5), 1.6, z);
+  camera.lookAt(0, 1.6 + 0.0699 * 10, z - 10);
+  for (let n = 0; n < N; n++) L.set(n, rnd(n, 5) > 0.88 ? K.orange : K.verd, blink(n, t, 9));
+  L.flush();
+  kick.material.opacity = ease(seg(t, 0.1, 0.5));
+  rowP.forEach((p, k) => { p.material.opacity = tube((t - 0.35 - 0.5 * k) / 0.55); });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

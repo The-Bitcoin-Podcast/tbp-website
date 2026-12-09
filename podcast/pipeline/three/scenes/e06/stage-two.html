@@ -1,0 +1,160 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>stage-two</title>
+<!-- Ep 6 / arena: the title belt on its stand under one pin spot, the house a blur of far lights behind.
+     The purse is struck into the enamel of the centre plate, counted up as the camera walks round it. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .c { position: absolute; left: 0; width: 1920px; text-align: center; opacity: 0; }
+  #kicker { top: 58px; font: 500 26px JetBrainsMono; letter-spacing: .07em; color: #f7931a; text-transform: uppercase; text-shadow: 0 2px 12px #000; }
+  #note { top: 668px; font: 500 28px JetBrainsMono; letter-spacing: .09em; color: #f5f3ee; text-transform: uppercase; text-shadow: 0 2px 14px #000, 0 0 3px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="c" id="kicker"></div>
+<div class="c" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, col, loadFonts, tex, backdrop, fit, glow, beam, aim } from "./_E-kit.js";
+
+const spec = { kicker: "The three rollups ETHBEAT rates Stage 2 · as we record", value: 85000, prefix: "$", suffix: "",
+  label: "held between them", note: "Out of about $27 billion in rollups" };
+await loadFonts();
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("note").textContent = spec.note;
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 28, shift: 0, bloom: [0.2, 0.5, 0.86] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, [[0, "#030303"], [1, "#060505"]]);
+camera.setViewOffset(1920, 1080, 0, 140, 1920, 1080);
+
+// ---- centre plate: brass cartouche, black enamel field, the figure in it
+const PW = 1640, PH = 940, PWu = 5.3, PHu = PWu * PH / PW;
+const shape = (g, inset) => { const x = inset, y = inset, w = PW - 2 * inset, h = PH - 2 * inset, k = 150 - inset * 0.4, n = 46;
+  g.beginPath(); g.moveTo(x + k, y);
+  g.lineTo(x + w / 2 - 190, y); g.quadraticCurveTo(x + w / 2, y - n * (inset ? 0 : 1) + (inset ? 0 : 0), x + w / 2 + 190, y);
+  g.lineTo(x + w - k, y); g.quadraticCurveTo(x + w, y, x + w, y + k);
+  g.lineTo(x + w, y + h - k); g.quadraticCurveTo(x + w, y + h, x + w - k, y + h);
+  g.lineTo(x + k, y + h); g.quadraticCurveTo(x, y + h, x, y + h - k);
+  g.lineTo(x, y + k); g.quadraticCurveTo(x, y, x + k, y); g.closePath(); };
+const plateBase = document.createElement("canvas"); plateBase.width = PW; plateBase.height = PH;
+{ const g = plateBase.getContext("2d");
+  shape(g, 6);
+  const br = g.createLinearGradient(0, 0, PW * 0.3, PH);
+  br.addColorStop(0, "#f3c57a"); br.addColorStop(0.28, "#c98a2c"); br.addColorStop(0.55, "#8c5613"); br.addColorStop(0.8, "#d29a3f"); br.addColorStop(1, "#7a480e");
+  g.fillStyle = br; g.fill();
+  g.lineWidth = 5; g.strokeStyle = "#4a2c08"; shape(g, 34); g.stroke();
+  g.lineWidth = 3; g.strokeStyle = "#ffe2a8"; shape(g, 42); g.stroke();
+  // rivets round the rim
+  for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, rx = PW / 2 - 76, ry = PH / 2 - 76;
+    const e = Math.pow(Math.abs(Math.cos(a)), 0.5) * Math.sign(Math.cos(a)), f = Math.pow(Math.abs(Math.sin(a)), 0.5) * Math.sign(Math.sin(a));
+    const x = PW / 2 + rx * e, y = PH / 2 + ry * f;
+    g.fillStyle = "#5a370b"; g.beginPath(); g.arc(x + 2, y + 3, 9, 0, 7); g.fill();
+    g.fillStyle = "#ffdf9f"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); }
+  // enamel field
+  g.fillStyle = "#0b0a09"; shape(g, 118); g.fill();
+  g.lineWidth = 4; g.strokeStyle = "#f1c06e"; shape(g, 118); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = HEX.crimson; shape(g, 136); g.stroke();
+}
+const plateTex = tex(PW, PH, (g) => g.drawImage(plateBase, 0, 0));
+const fmt = (v) => spec.prefix + Math.round(v).toLocaleString("en-US") + spec.suffix;
+let numSize = 0, last = null;
+function drawPlate(v) {
+  const s = fmt(v); if (s === last) return; last = s;
+  const g = plateTex.image.getContext("2d");
+  g.clearRect(0, 0, PW, PH); g.drawImage(plateBase, 0, 0);
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  if (!numSize) numSize = fit(g, fmt(spec.value), "TBPTwelve", "", 330, PW - 420);
+  g.font = `${numSize}px TBPTwelve`;
+  g.fillStyle = "#5a370b"; g.fillText(s, PW / 2 + 3, 552 + 5);
+  g.fillStyle = HEX.paper; g.fillText(s, PW / 2, 552);
+  g.font = "88px TBPTwelve"; g.letterSpacing = "8px"; g.fillStyle = HEX.orange; g.fillText(spec.label, PW / 2, 700); g.letterSpacing = "0px";
+  plateTex.needsUpdate = true;
+}
+const plate = new THREE.Mesh(new THREE.PlaneGeometry(PWu, PHu), new THREE.ShaderMaterial({
+  uniforms: { map: { value: plateTex }, uT: { value: 0 }, uA: { value: 0 }, uI: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D map; uniform float uT; uniform float uA; uniform float uI; varying vec2 vUv;
+    void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.5) discard;
+      float lum = dot(t.rgb, vec3(0.3, 0.5, 0.2));
+      float s = vUv.x + vUv.y * 0.4;
+      float sweep = exp(-pow((s - (fract(uT / 3.6) * 2.6 - 0.6)) * 7.0, 2.0));
+      float sheen = 0.5 + 0.5 * sin(vUv.x * 5.0 + uA * 16.0 + vUv.y * 2.0);
+      vec3 c = t.rgb * (0.72 + 0.4 * sheen * smoothstep(0.05, 0.4, lum)) + vec3(1.0, 0.93, 0.8) * sweep * (0.08 + 0.75 * smoothstep(0.08, 0.5, lum));
+      gl_FragColor = vec4(c * uI, 1.0); }`,
+}));
+plate.position.set(0, 0.1, 0.12);
+const belt = new THREE.Group(); scene.add(belt); belt.add(plate);
+
+// ---- the strap, bowed back round the stand, with two side plates each side
+const SR = 9;
+const strapTex = tex(1024, 256, (g, w, h) => {
+  g.fillStyle = "#1a1512"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd(i, 1) < 0.5 ? "0,0,0" : "70,56,44"},${0.05 + rnd(i, 2) * 0.1})`; g.fillRect(rnd(i, 3) * w, rnd(i, 4) * h, 2 + rnd(i, 5) * 5, 1.5); }
+  g.strokeStyle = "#8a7a66"; g.lineWidth = 3; g.setLineDash([14, 10]);
+  g.strokeRect(-20, 16, w + 40, h - 32);
+  g.setLineDash([]); g.fillStyle = HEX.crimson; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+});
+strapTex.wrapS = THREE.RepeatWrapping; strapTex.repeat.x = 3;
+const strapMat = new THREE.MeshBasicMaterial({ map: strapTex, color: "#000000" });
+const strap = new THREE.Mesh(new THREE.CylinderGeometry(SR, SR, 2.3, 64, 1, true, -0.62, 1.24), strapMat);
+strap.position.set(0, 0.1, -SR); belt.add(strap);
+const sideTex = tex(256, 256, (g) => {
+  const r = g.createRadialGradient(100, 90, 10, 128, 128, 124); r.addColorStop(0, "#f6cf8c"); r.addColorStop(0.6, "#b87a22"); r.addColorStop(1, "#6e420c");
+  g.fillStyle = r; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill();
+  g.strokeStyle = "#4a2c08"; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 96, 0, 7); g.stroke();
+  g.fillStyle = "#0b0a09"; g.beginPath(); g.arc(128, 128, 64, 0, 7); g.fill();
+  g.strokeStyle = HEX.crimson; g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 52, 0, 7); g.stroke();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; g.fillStyle = "#ffe2a8"; g.beginPath(); g.arc(128 + 110 * Math.cos(a), 128 + 110 * Math.sin(a), 5, 0, 7); g.fill(); }
+});
+const sideMat = new THREE.MeshBasicMaterial({ map: sideTex, transparent: true, color: "#000000" });
+for (const a of [-0.5, -0.37, 0.37, 0.5]) {
+  const d = new THREE.Mesh(new THREE.CircleGeometry(Math.abs(a) > 0.4 ? 0.44 : 0.6, 40), sideMat);
+  d.position.set((SR + 0.04) * Math.sin(a), 0.1, -SR + (SR + 0.04) * Math.cos(a)); d.rotation.y = a; belt.add(d);
+}
+// ---- stand, spot, far house
+const ped = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 5, 64), new THREE.MeshBasicMaterial({ color: "#0c0b0b" }));
+ped.position.set(0, -4.25, -1.6); scene.add(ped);
+const pedTop = new THREE.Mesh(new THREE.CircleGeometry(4.2, 64), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0,
+  map: tex(256, 256, (g) => { const r = g.createRadialGradient(128, 150, 0, 128, 128, 128); r.addColorStop(0, "#4a4640"); r.addColorStop(0.5, "#1f1d1b"); r.addColorStop(1, "#0c0b0b"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }) }));
+pedTop.rotation.x = -Math.PI / 2; pedTop.position.set(0, -1.74, -1.6); scene.add(pedTop);
+const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 0.3), new THREE.MeshBasicMaterial({ color: "#111010" }));
+post.position.set(0, -0.8, -0.5); scene.add(post);
+const SP = new THREE.Vector3(1.5, 16, 3), bm = beam("#fff2e0", { r0: 0.04, power: 1.4, far: 0.7, end: 1 });
+aim(bm, SP, new THREE.Vector3(-0.3, -4.5, -1.6), 5.6); scene.add(bm);
+const far = [];
+for (let i = 0; i < 70; i++) {
+  const hue = rnd(i, 1) < 0.12 ? HEX.crimson : rnd(i, 1) < 0.26 ? HEX.orange : HEX.paper;
+  const s = glow(hue, 1.2 + rnd(i, 2) * 2.8, 0.2);
+  s.position.set((rnd(i, 3) - 0.5) * 90, -6 + rnd(i, 4) * 22 + Math.abs(rnd(i, 3) - 0.5) * 8, -36 - rnd(i, 5) * 30);
+  scene.add(s); far.push(s);
+}
+
+function renderAt(t) {
+  const I = t < 0.25 ? 0 : t < 0.33 ? 1.25 : t < 0.4 ? 0.5 : 1;
+  const ang = -0.24 + 0.056 * t;
+  drawPlate(spec.value * easeOut((t - 0.45) / 1.7));
+  const u = plate.material.uniforms; u.uT.value = t; u.uA.value = ang; u.uI.value = I;
+  strapMat.color.setScalar(I); sideMat.color.setScalar(I * (0.85 + 0.15 * Math.sin(ang * 20)));
+  pedTop.material.opacity = I;
+  bm.material.uniforms.uOp.value = 0.075 * I; bm.material.uniforms.uT.value = t;
+  far.forEach((s, i) => { s.material.opacity = 0.1 + 0.14 * (0.5 + 0.5 * Math.sin(t * (0.7 + rnd(i, 6) * 1.2) + i * 1.7)); });
+  const d = 14.2 - 0.07 * t;
+  camera.position.set(d * Math.sin(ang), 0.5 + 0.03 * t, d * Math.cos(ang));
+  camera.lookAt(0, 0.1, 0);
+  composer.render();
+  $("kicker").style.opacity = ease((t - 0.3) / 0.6);
+  $("note").style.opacity = ease((t - 1.9) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>easy-narrative</title>
+<!-- A small flock over the night city, turning as one behind a single orange bird; the words appear in its wake. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { position: absolute; left: 120px; top: 150px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #a78bfa; text-transform: uppercase; opacity: 0; }
+  #q { position: absolute; left: 116px; top: 232px; font: 108px/1.1 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 3px 30px rgba(0,0,0,.9); }
+  #q span.w { display: inline-block; opacity: 0; }
+  #q span.hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kicker"></div>
+<div id="q"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { night, haze, glowTex, wordSpans, fit, toScreen } from "./_E-kit.js";
+
+const spec = params({ kicker: "A host's theory · S02E08, November 2025", text: "A small market, and an easy story to sell.", hot: ["small", "easy"] });
+const { scene, camera, composer } = night({ fov: 38, shift: 0, bloom: [0.55, 0.5, 0.55] }, (g) => {
+  const k = g.createLinearGradient(0, 0, 0, 1080);
+  k.addColorStop(0, "#09090c"); k.addColorStop(0.62, "#100f18"); k.addColorStop(0.8, "#1d1930"); k.addColorStop(1, "#0d0c12");
+  g.fillStyle = k; g.fillRect(0, 0, 1920, 1080);
+  haze(g, 1300, 900, 900, "167,139,250", 0.16);
+  haze(g, 300, 960, 700, "167,139,250", 0.08);
+});
+
+// the city far below: plain dark slabs, no detail
+const slabMat = new THREE.MeshBasicMaterial({ color: "#050507" }), farMat = new THREE.MeshBasicMaterial({ color: "#15132a" });
+for (let i = 0; i < 54; i++) {
+  const w = 1.6 + rnd(i, 1) * 3.4, h = 14 + rnd(i, 2) * 7 + (rnd(i, 5) > 0.85 ? 4 : 0);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2), slabMat);
+  m.position.set(-58 + i * 2.2 + rnd(i, 3), -29 + h / 2, -30 - rnd(i, 4) * 14);
+  scene.add(m);
+  const f = new THREE.Mesh(new THREE.BoxGeometry(w * 1.6, h * 1.5, 2), farMat);
+  f.position.set(-84 + i * 3.3 + rnd(i, 7) * 2, -44 + h * 0.75, -62); scene.add(f);
+}
+
+// the flock: chevrons that flap by flipping their V
+const N = 760;
+const sh = new THREE.Shape();
+sh.moveTo(-1, 0.42); sh.lineTo(0, 0); sh.lineTo(1, 0.42); sh.lineTo(0.92, 0.5); sh.lineTo(0, 0.2); sh.lineTo(-0.92, 0.5); sh.closePath();
+const birdGeo = new THREE.ShapeGeometry(sh);
+const flock = new THREE.InstancedMesh(birdGeo, new THREE.MeshBasicMaterial({ color: "#aaa3cc", side: THREE.DoubleSide }), N);
+flock.frustumCulled = false; scene.add(flock);
+const leader = new THREE.Mesh(birdGeo, new THREE.MeshBasicMaterial({ color: "#f7931a", side: THREE.DoubleSide }));
+scene.add(leader);
+const lglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: "#f7931a", blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 }));
+scene.add(lglow);
+
+const theta = (t) => -1.5 + 0.45 * t + 1.82 * (1 - Math.exp(-t / 1.4));
+const path = (th, out) => out.set(13 * Math.sin(th), 1.6 + 1.9 * Math.cos(th), -3 + 7 * Math.cos(th));
+const P = new THREE.Vector3(), Q = new THREE.Vector3(), d = new THREE.Object3D();
+function bird(i, t, obj) {
+  const lag = Math.pow(rnd(i, 1), 0.7);                       // more birds near the head
+  const th = theta(t) - 0.035 - lag * 0.95;
+  path(th, P); path(th + 0.02, Q);
+  const spread = 0.35 + 1.5 * Math.sin(Math.PI * Math.min(1, lag * 1.15 + 0.08));   // a teardrop
+  const a = rnd(i, 2) * 6.283 + t * (0.5 + rnd(i, 6) * 0.5), r = Math.sqrt(rnd(i, 3)) * spread;
+  const breathe = 1 + 0.25 * Math.sin(t * 0.9 + lag * 5);
+  obj.position.set(
+    P.x + Math.sin(a * 0.7 + i) * 0.35,
+    P.y + Math.sin(a) * r * 0.75 * breathe + 0.5 * Math.sin(lag * 7 - t * 2.1),
+    P.z + Math.cos(a) * r * 1.3 * breathe);
+  const bank = Math.max(-0.5, Math.min(0.5, (Q.y - P.y) / 0.26 * 0.6)) * Math.sign(Q.x - P.x || 1);
+  obj.rotation.set(0, 0, bank + 0.25 * Math.sin(i * 3.1 + t * 1.3));
+  const flap = Math.sin(t * 9 + rnd(i, 4) * 6.283);
+  const s = 0.15 + rnd(i, 5) * 0.08;
+  obj.scale.set(s, s * (0.25 + 0.95 * flap), s);
+}
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const spans = wordSpans($("q"), spec.text.replace(/,\s/, ", | "), spec.hot);
+let fitted = false, lefts = [];
+
+function renderAt(t) {
+  if (!fitted) { fit($("q"), 1660, 64); lefts = spans.map((s) => s.getBoundingClientRect().left); fitted = true; }
+  const th = theta(t);
+  path(th, P);
+  camera.position.set(0.25 * Math.sin(t * 0.3), 1.5 + 0.02 * t, 22 - 0.12 * t);
+  camera.lookAt(P.x * 0.07, 1.5 + 0.1 * Math.sin(t * 0.4), 0);
+  for (let i = 0; i < N; i++) { bird(i, t, d); d.updateMatrix(); flock.setMatrixAt(i, d.matrix); }
+  flock.instanceMatrix.needsUpdate = true;
+  // the one lit differently flies at the head
+  path(th + 0.02, leader.position);
+  leader.position.y += 0.15 * Math.sin(t * 2.1);
+  const fl = Math.sin(t * 9);
+  leader.scale.set(0.3, 0.3 * (0.25 + 0.95 * fl), 0.3);
+  lglow.position.copy(leader.position); lglow.scale.setScalar(1.7 + 0.2 * Math.sin(t * 5));
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  const [lx] = toScreen(camera, leader.position.x, leader.position.y, leader.position.z);
+  const front = t < 2.6 ? lx : 1e5;                         // only the first pass writes
+  spans.forEach((s, i) => {
+    const wake = clamp((front - lefts[i] - 60) / 150);
+    const a = Math.max(ease(wake), ease((t - 2.05 - i * 0.03) / 0.3));
+    s.style.opacity = a;
+    s.style.transform = `translate(${(1 - a) * 26}px, ${(1 - a) * -10}px) skewX(${(1 - a) * -14}deg)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

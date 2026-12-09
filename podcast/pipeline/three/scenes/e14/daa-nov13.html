@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>daa-nov13</title>
+<!-- Ep 14 · C · the register: a rubber date stamp comes down on the page and leaves the date; the new rule soaks
+     into the paper beneath it. Low push-in across a register turned on the desk. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+
+const spec = params({ kicker: "The child's first rule change of its own", date: "November 13, 2017", headline: "A new difficulty formula.", sub: "It replaces the emergency rule and adjusts with every block." });
+await K.fonts();
+const S = K.study({ fov: 30, lamp: [-7, 15, 9], target: [1.5, 0, 0], lampI: 2.2 });
+const { scene, camera, composer } = S;
+
+const PW = 7.6, PD = 9.6, CW = 1600, CH = Math.round(CW * PD / PW);
+const STAMP_INK = "#4a63de";
+// left page: older stamped entries, faint
+const [cL, gL] = K.canvas(CW, CH);
+K.paper(gL, CW, CH, 5);
+K.rules(gL, 80, CW - 70, 230, 236, 6, 0.6, 3);
+K.rules(gL, 80, CW - 70, 420, CH - 120, 140, 0.25);
+for (let r = 0; r < 12; r++) K.scribble(gL, 140, 400 + r * 140 + 110, 700 + 400 * rnd(r, 9), 40 + r, 0.36);
+// right page
+const [cB, gB] = K.canvas(CW, CH);
+K.paper(gB, CW, CH, 9);
+K.rules(gB, 70, CW - 80, 230, 236, 6, 0.6, 3);
+K.label(gB, spec.kicker.toUpperCase(), 110, 196, "500 46px JetBrainsMono", "#2b3566", "left", 2);
+K.rules(gB, 70, CW - 80, 640, CH - 120, 140, 0.22);
+const [cR, gR] = K.canvas(CW, CH);
+const H = K.layout(gR, spec.headline, "150px TBPTwelve", CW - 260, 150, []);
+const SUB = K.layout(gR, spec.sub, "600 72px InterTight", CW - 240, 86, []);
+// the stamp impression (drawn once into its own canvas, then laid on with ink pressure)
+const [cS, gS] = K.canvas(1240, 260);
+gS.strokeStyle = STAMP_INK; gS.lineWidth = 9; gS.strokeRect(14, 14, 1212, 232);
+gS.lineWidth = 3; gS.strokeRect(34, 34, 1172, 192);
+K.label(gS, spec.date, 620, 166, "112px TBPTwelve", STAMP_INK, "center", 4);
+gS.globalCompositeOperation = "destination-out";
+for (let i = 0; i < 2600; i++) { gS.fillStyle = `rgba(0,0,0,${0.25 + 0.6 * rnd(i, 3)})`; gS.fillRect(rnd(i, 1) * 1240, rnd(i, 2) * 260, 1 + 3 * rnd(i, 4), 1 + 2 * rnd(i, 5)); }
+gS.globalCompositeOperation = "source-over";
+const SX = (CW - 1240) / 2 + 10, SY = 300;
+const tR = K.tex(cR);
+let last = "";
+function paint(st, hp, sp) {
+  const key = `${st.toFixed(3)}|${hp.toFixed(3)}|${sp.toFixed(3)}`; if (key === last) return; last = key;
+  gR.drawImage(cB, 0, 0);
+  if (st > 0) { gR.save(); gR.globalAlpha = 0.9 * st; gR.translate(SX + 620, SY + 130); gR.rotate(-0.018); gR.drawImage(cS, -620, -130); gR.restore(); }
+  if (hp > 0) K.drawLayout(gR, H, 130, 760, { alpha: clamp(hp * 1.4), blur: 40 * (1 - hp) });
+  if (sp > 0) K.drawLayout(gR, SUB, 134, 760 + H.height + 40, { ink: "#3a3a3e", alpha: clamp(sp * 1.4), blur: 24 * (1 - sp) });
+  tR.needsUpdate = true;
+}
+paint(0, 0, 0);
+
+const book = K.register({ w: PW, d: PD, texL: K.tex(cL), texR: tR, thick: 0.85 });
+book.rotation.y = 0.22; book.position.set(-1.6, 0, 0.6);
+scene.add(book);
+
+// the date stamp: rubber face at the origin
+const stamp = new THREE.Group();
+stamp.add(K.box(5.9, 0.1, 1.3, K.mat("#1c1a1c", { roughness: 0.9 }), 0, 0.05, 0));
+stamp.add(K.box(6.1, 0.5, 1.5, K.wood("#4a2e1c"), 0, 0.35, 0));
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.5, 24), K.wood("#3a2416")); neck.position.y = 1.35; stamp.add(neck);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.55, 28, 18), K.wood("#3a2416")); knob.scale.y = 0.8; knob.position.y = 2.35; stamp.add(knob);
+stamp.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+scene.add(stamp);
+const hit = K.pagePoint(book, 1, SX + 620, SY + 130, CW, CH);
+book.updateMatrixWorld(); const rest = book.localToWorld(new THREE.Vector3(PW + 2.6, 0, -2.2));
+
+function renderAt(t) {
+  S.tick(t);
+  // stamp: down (0.15-0.6), pressed (0.6-0.8), up and away to rest (0.8-1.9)
+  const down = easeIn((t - 0.15) / 0.45), up = ease((t - 0.8) / 1.1);
+  const press = clamp((t - 0.6) / 0.06) * (1 - clamp((t - 0.8) / 0.08));
+  const p = hit.clone(); p.y += 5 * (1 - down) - 0.03 * press;
+  p.lerp(rest, up); p.y += Math.sin(up * Math.PI) * 2.2;
+  stamp.position.copy(p);
+  stamp.rotation.set(0, book.rotation.y + up * 0.6, 0);
+  stamp.scale.y = 1 - 0.05 * press;
+  paint(clamp((t - 0.6) / 0.05), ease((t - 1.0) / 1.2), ease((t - 1.5) / 1.0));
+  // camera: low push-in along the turned register
+  const k = ease(t / 8.5), az = 0.22 + 0.1 - 0.12 * k, dist = 12.6 - 2.6 * k;
+  const tg = new THREE.Vector3(2.3 + 0.5 * k, 0.6, -1.5 + 0.2 * k);
+  camera.position.set(tg.x + Math.sin(az) * dist, 13.2 - 2.4 * k, tg.z + Math.cos(az) * dist);
+  camera.lookAt(tg);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

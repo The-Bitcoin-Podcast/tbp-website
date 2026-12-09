@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The rush, now</title>
+<!-- Ep 9 / D: the public gallery in plan, from straight overhead. 740 seat outlines are struck from the seating plan until three chairs are left: the same 0.4 % as the figures. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #top { position: absolute; inset: 0 0 auto 0; height: 470px; background: linear-gradient(180deg, rgba(11,15,18,.9) 0%, rgba(11,15,18,.72) 62%, rgba(11,15,18,0) 100%); }
+  .t { position: absolute; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 16px rgba(0,0,0,.95); white-space: nowrap; }
+  #kick { left: 120px; top: 62px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #5ee7ff; }
+  #thenV { left: 120px; top: 138px; font: 124px/1 TBPTwelve; color: #5ee7ff; transform-origin: 0 50%; }
+  #thenL { left: 120px; top: 276px; font: 500 28px JetBrainsMono; color: #5ee7ff; }
+  #nowV { right: 120px; top: 110px; font: 190px/1 TBPTwelve; color: #f7931a; transform-origin: 100% 50%; }
+  #nowL { right: 120px; top: 308px; font: 500 30px JetBrainsMono; color: #f7931a; }
+  #note { left: 0; right: 0; top: 664px; text-align: center; font: 500 30px JetBrainsMono; color: #f5f3ee; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="top"></div>
+<div class="t" id="kick"></div>
+<div class="t" id="thenV"></div><div class="t" id="thenL"></div>
+<div class="t" id="nowV"></div><div class="t" id="nowL"></div>
+<div class="t" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import * as K from "./_D-kit.js";
+
+const spec = { kicker: "Merlin, Bitlayer and Core combined · value locked",
+  then: { value: 1949, prefix: "$", suffix: "M", label: "at their separate peaks, 2024" },
+  now: { value: 7.9, prefix: "$", suffix: "M", label: "as we record" }, note: "Merlin $7.2M · Bitlayer $0.40M · Core $0.35M" };
+await K.fonts();
+const st = makeStage({ fov: 35, shift: 0, bloom: [0.3, 0.5, 0.8] });
+const { scene, camera, composer } = st;
+K.backdrop(st, { gx: 0.5, gy: 0.5, ga: 0.05 });
+camera.setViewOffset(1920, 1080, 0, -20, 1920, 1080);
+K.lights(scene, { pos: [6, 14, 4], key: 1.7 });
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker; $("thenL").textContent = spec.then.label; $("nowL").textContent = spec.now.label; $("note").textContent = spec.note;
+$("thenV").textContent = spec.then.prefix + spec.then.value + spec.then.suffix; $("nowV").textContent = spec.now.prefix + spec.now.value + spec.now.suffix;
+
+const room = new THREE.Group(); scene.add(room);
+room.add(K.floorGrid(120, 1.5, -0.02, K.CY, 0.055));
+// 740 seat outlines: 37 x 20. Three stay; 3 / 740 = 0.405 %, as 7.9 / 1949.
+const COLS = 37, ROWS = 20, SX = 1.5, SZ = 1.5, keep = new Set([9 * COLS + 17, 9 * COLS + 18, 9 * COLS + 19]);
+const pos = [], colr = [], marks = [];
+const seg = (a, b, c, d) => pos.push(a, 0, b, c, 0, d);
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const i = r * COLS + c, x = (c - (COLS - 1) / 2) * SX, z = (r - 9) * SZ, h = 0.46;
+  seg(x - h, z - h, x + h, z - h); seg(x + h, z - h, x + h, z + h); seg(x + h, z + h, x - h, z + h); seg(x - h, z + h, x - h, z - h); seg(x - h, z + h - 0.16, x + h, z + h - 0.16);
+  const d = Math.hypot(x, z) / 32;                                 // struck from the walls inward
+  marks.push({ at: 0.75 + 1.25 * (1 - d) * 0.9 + 0.25 * rnd(i, 1), keep: keep.has(i) });
+}
+const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+const mc = new Float32Array(pos.length); mg.setAttribute("color", new THREE.BufferAttribute(mc, 3));
+room.add(new THREE.LineSegments(mg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true })));
+// the three chairs that are still out
+const three = K.chairs([{ x: -SX, z: 0, s: 1.45 }, { x: 0, z: 0, s: 1.45 }, { x: SX, z: 0, s: 1.45 }], { fill: "#e9e6df", edge: K.OR, eo: 1 });
+room.add(three);
+const pl = K.pool(4.4, "247,147,26", 0.3); pl.rotation.x = -Math.PI / 2; pl.position.y = 0.02; room.add(pl);
+// walls of the gallery in plan, door swings, the aisle
+const wp = [], W2 = COLS * SX / 2 + 1.6, D2a = -9 * SZ - 1.6, D2b = 10 * SZ + 1.6;
+wp.push(-W2, 0, D2a, W2, 0, D2a, W2, 0, D2a, W2, 0, D2b, W2, 0, D2b, -W2, 0, D2b, -W2, 0, D2b, -W2, 0, D2a);
+wp.push(-W2 - 0.5, 0, D2a - 0.5, W2 + 0.5, 0, D2a - 0.5, W2 + 0.5, 0, D2a - 0.5, W2 + 0.5, 0, D2b + 0.5, W2 + 0.5, 0, D2b + 0.5, -W2 - 0.5, 0, D2b + 0.5, -W2 - 0.5, 0, D2b + 0.5, -W2 - 0.5, 0, D2a - 0.5);
+for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI / 2, b = ((k + 1) / 16) * Math.PI / 2; wp.push(W2 - 3 * Math.cos(a), 0, D2b - 3 * Math.sin(a), W2 - 3 * Math.cos(b), 0, D2b - 3 * Math.sin(b)); }
+const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(wp, 3));
+room.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: K.CY, transparent: true, opacity: 0.5 })));
+const motes = K.motes(scene, 160, [50, 6, 30], [0, 8, 0], K.CY, 0.09, 0.3);
+
+const full = new THREE.Color(K.CY), ghost = new THREE.Color("#1b4a57"), c = new THREE.Color();
+function renderAt(t) {
+  const p = ease((t - 0.4) / 2.4);
+  const d = 44 - 12 * p - 0.4 * t;
+  camera.position.set(0, d, d * 0.36); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0.2);
+  room.rotation.y = -0.16 + 0.028 * t + 0.06 * p;
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i], gone = m.keep ? 0 : ease((t - m.at) / 0.3);
+    const flash = m.keep ? 0 : Math.max(0, 1 - Math.abs(t - m.at) / 0.12);
+    c.copy(full).lerp(ghost, gone).multiplyScalar((0.85 - 0.5 * gone) + flash * 0.4);
+    for (let k = 0; k < 10; k++) mc.set([c.r, c.g, c.b], (i * 10 + k) * 3);
+  }
+  mg.attributes.color.needsUpdate = true;
+  const ca = easeOut((t - 1.5) / 0.6);
+  three.scale.set(1, Math.max(0.001, ca), 1); pl.material.opacity = ca * (0.85 + 0.15 * Math.sin(t * 2.2));
+  motes(t);
+  composer.render();
+
+  show($("kick"), ease((t - 0.1) / 0.4), 0);
+  const tv = ease((t - 0.3) / 0.4), shrink = ease((t - 1.5) / 0.6);
+  $("thenV").style.opacity = tv * (1 - 0.3 * shrink); $("thenV").style.transform = `scale(${1 - 0.26 * shrink})`;
+  $("thenL").style.opacity = ease((t - 0.5) / 0.4); $("thenL").style.transform = `translateY(${-22 * shrink}px)`;
+  const nv = clamp((t - 1.85) / 0.35);
+  $("nowV").style.opacity = clamp(nv * 2); $("nowV").style.transform = `scale(${1 + 0.55 * Math.pow(1 - nv, 2)})`;
+  show($("nowL"), ease((t - 2.15) / 0.35), 0); show($("note"), ease((t - 2.2) / 0.4), 14);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

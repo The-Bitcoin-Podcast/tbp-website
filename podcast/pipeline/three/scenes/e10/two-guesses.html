@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>two-guesses</title>
+<!-- Two piles of paper stock on the counter, heights on a log scale: 2019's guess and 2025's. Nobody counted
+     either; loose sheets keep drifting up off the tops, the taller pile's far more. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, fit, drawText, std, face, box, faced, wall, motes,
+  clamp, ease, lerp, rnd, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "Deployments: two guesses, neither checkable",
+  then: { value: 5000, suffix: "", label: "2019 · Nicolas Dorier: “maybe five thousand”" },
+  now: { value: 100000, suffix: "+?", label: "2025 · r0ckstardev: “could be hundreds of thousands of instances”" },
+  note: ["No telemetry,", "by design"] };
+
+const { scene, camera, composer } = stage({ up: 140 });
+lights(scene, { key: [-7, 11, 14], keyI: 2.4, amb: 0.8 });
+wall(scene, -4.2, "#121110");
+const [wc] = surface(1024, 256, "#261d15", { seed: 4, streaks: 320, n: 3000 });
+const BASE = -2.6;
+box(scene, 46, 0.5, 10, std("#ffffff", { map: tx(wc) }), 0, BASE - 0.25, 0.5);
+
+const [ec, eg] = cv(64, 64); eg.fillStyle = "#d3cbb8"; eg.fillRect(0, 0, 64, 64);
+for (let i = 0; i < 16; i++) { eg.fillStyle = `rgba(0,0,0,${0.1 + 0.2 * rnd(i, 3)})`; eg.fillRect(0, i * 4, 64, 1); }
+const SWD = 5.6, SDP = 4.0;
+function pile(side, x, rotY, bandBg, bandInk, ghosts, span) {
+  const G = new THREE.Group(); G.position.set(x, BASE, 0); G.rotation.y = rotY; scene.add(G);
+  const et = tx(ec); et.wrapS = et.wrapT = THREE.RepeatWrapping;
+  const sideM = std("#ffffff", { map: et }), topM = std("#e6dfcd");
+  const body = box(G, SWD, 1, SDP, [sideM, sideM, topM, topM, sideM, sideM]);
+  // the band with the figure
+  const BW = 1150, BH = 264, [bc, bg] = cv(BW, BH), bt = tx(bc);
+  const final = side.value.toLocaleString("en-US") + side.suffix, lay = fit(bg, final, "TBPTwelve", BW - 90, 1, 210);
+  const band = faced(G, SWD + 0.12, 1.32, SDP + 0.12, std(bandBg), face(bt, { emissiveIntensity: 0.3 }));
+  // the label card leaning on the pile's foot
+  const LW = 1100, LH = 264, [lc, lg] = surface(LW, LH, "#ebe4d2", { seed: 30 + x, n: 2000, a: 0.05 });
+  const ll = fit(lg, side.label, "InterTight", LW - 90, 3, 56, [], "600");
+  drawText(lg, ll, 45, (LH - ll.px * 1.22 * ll.lines.length) / 2 + ll.px * 0.95, ll.px * 1.22, { color: "#161412" });
+  const cardM = face(tx(lc), { emissiveIntensity: 0.1, transparent: true });
+  const card = faced(G, 5.5, 1.32, 0.06, std("#b9b09b", { transparent: true }), cardM, 0, 0.7, SDP / 2 + 0.32); card.rotation.x = -0.13;
+  // unnumbered sheets lifting off the top
+  const lines = [...Array(ghosts)].map(() => {
+    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a * SWD / 2, 0, b * SDP / 2));
+    const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: P.teal, transparent: true }));
+    G.add(l); return l;
+  });
+  let last = "";
+  return (t) => {
+    const p = ease((t - 0.3) / 1.75), h = Math.max(0.02, side.h * p);
+    body.scale.y = h; body.position.y = h / 2; et.repeat.set(1, h * 3);
+    band.position.y = Math.max(0.68, h - 0.9); band.visible = h > 1.5;
+    const txt = p >= 1 ? final : Math.round(side.value * p).toLocaleString("en-US");
+    if (txt !== last) {
+      last = txt; bg.fillStyle = bandBg; bg.fillRect(0, 0, BW, BH);
+      bg.font = lay.font; bg.fillStyle = bandInk; bg.textAlign = "center"; bg.fillText(txt, BW / 2, BH / 2 + lay.px * 0.36); bt.needsUpdate = true;
+    }
+    const a = ease((t - 1.9) / 0.5); cardM.opacity = a; card.material[0].opacity = a; card.visible = a > 0; card.position.y = 0.7 - (1 - a) * 0.4;
+    lines.forEach((l, k) => {
+      const f = (k / ghosts + t * 0.09) % 1;
+      l.position.y = h + 0.1 + f * span; l.rotation.y = (rnd(k, 7 + x) - 0.5) * 0.5 * f + 0.1 * Math.sin(t * 0.8 + k);
+      l.material.opacity = (1 - f) * 0.85 * p;
+    });
+  };
+}
+// log scale: one unit of height per power of ten
+const L = (v) => Math.log10(v);
+const left = pile({ ...S.then, h: L(S.then.value) }, -4.7, 0.1, "#161513", "#f2ecdc", 3, 0.55);
+const right = pile({ ...S.now, h: L(S.now.value) }, 4.7, -0.1, P.orange, "#141311", 12, 1.9);
+
+{ // kicker plate on the wall, note card on the counter
+  const [kc, kg] = surface(1480, 124, "#161513", { seed: 11, n: 1200 });
+  kg.font = "500 54px JetBrainsMono"; kg.fillStyle = P.orange; kg.fillText(S.kicker, 36, 82);
+  faced(scene, 7.4, 0.62, 0.08, std("#0c0c0b"), face(tx(kc), { emissiveIntensity: 0.3 }), -4.0, 2.75, -4.1);
+  const [nc, ng] = surface(520, 220, "#161513", { seed: 12, n: 800 });
+  ng.strokeStyle = P.teal; ng.lineWidth = 3; ng.strokeRect(10, 10, 500, 200);
+  ng.font = "500 52px JetBrainsMono"; ng.fillStyle = P.teal; ng.textAlign = "center";
+  S.note.forEach((l, i) => ng.fillText(l, 260, 92 + i * 70));
+  const n = faced(scene, 2.6, 1.1, 0.06, std("#0c0c0b"), face(tx(nc), { emissiveIntensity: 0.35 }), 0, BASE + 0.56, 2.9); n.rotation.x = -0.16;
+}
+const dustAt = motes(scene, 120);
+
+function renderAt(t) {
+  left(t); right(t); dustAt(t);
+  const a = -0.10 + 0.024 * t, y = 0.2 + 1.0 * ease(t / 2.2) + 0.04 * t;
+  camera.position.set(20.5 * Math.sin(a), y, 20.5 * Math.cos(a));
+  camera.lookAt(0, 0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

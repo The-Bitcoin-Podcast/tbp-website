@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>it-cannot</title>
+<!-- A barrier-mesh banner is unrolled between two posts across the mouth of the lot and left to flap in the wind,
+     the quote printed across it. Low camera, arcing from one post toward the middle. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker"></div>
+<script type="module">
+import { THREE, V, CY, OR, PAPER, TW, clamp, ease, easeOut, rnd, pin, start, site, stake, strand, span, tufts, pebbles, tex, fit, std, flat, box, cyl, look, $ } from "./_B-kit.js";
+
+const spec = { kicker: "Paul Sztorc to crypto.news · September 2026", text: "“Bitcoin cannot activate any soft forks, for the foreseeable future.”", hot: ["cannot"] };
+const LINES = [[["“Bitcoin ", 0], ["cannot", 1], [" activate", 0]], [["any soft forks, for the", 0]], [["foreseeable future.”", 0]]];
+
+start(() => {
+  const { scene, camera, composer } = site({ fov: 36, key: [6, 9, 9], keyI: 2.0, span: 12, bloom: [0.4, 0.5, 0.8] });
+  $("kicker").textContent = spec.kicker;
+  const BW = 10.6, BH = 2.85, BY = 3.0, PPU = 170, SX = 64, SY = 12;
+  tufts(scene, 600, 24, 51); pebbles(scene, 240, 16);
+  const bt = tex(BW * PPU, BH * PPU, (g, w, h) => {
+    g.fillStyle = "#0e181c"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(94,231,255,.13)";
+    for (let x = 0; x < w; x += 13) g.fillRect(x, 0, 1.5, h);
+    for (let y = 0; y < h; y += 13) g.fillRect(0, y, w, 1.5);
+    const hem = 0.2 * PPU;                                   // hazard hems top and bottom
+    [0, h - hem].forEach((y0) => { g.save(); g.beginPath(); g.rect(0, y0, w, hem); g.clip(); g.fillStyle = "#17110a"; g.fillRect(0, y0, w, hem);
+      g.fillStyle = OR; for (let x = -hem; x < w + hem; x += hem * 2) { g.beginPath(); g.moveTo(x, y0 + hem); g.lineTo(x + hem, y0); g.lineTo(x + hem * 2, y0); g.lineTo(x + hem, y0 + hem); g.fill(); } g.restore(); });
+    const flatLines = LINES.map((l) => l.map((s) => s[0]).join(""));
+    const size = fit(g, flatLines, TW, 0.66 * PPU, w - 0.9 * PPU);
+    g.font = TW(size); g.textBaseline = "alphabetic"; g.textAlign = "left";
+    const lh = size * 1.06, y0 = (h - lh * 3) / 2 + size * 0.86;
+    LINES.forEach((l, i) => { let x = (w - g.measureText(flatLines[i]).width) / 2;
+      l.forEach(([s, hot]) => { g.fillStyle = hot ? OR : PAPER; g.fillText(s, x, y0 + i * lh); x += g.measureText(s).width; }); });
+  });
+  const geo = new THREE.PlaneGeometry(BW, BH, SX, SY);
+  const banner = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bt, emissiveMap: bt, emissive: "#ffffff", emissiveIntensity: 0.36, roughness: 0.9, side: THREE.DoubleSide }));
+  banner.position.y = BY; banner.castShadow = true; scene.add(banner);
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  [-1, 1].forEach((s) => { const p = box(0.18, 5.0, 0.18, std("#cdb88f")); p.position.set(s * (BW / 2 + 0.12), 2.5, -0.02); scene.add(p);
+    const b = box(0.2, 0.2, 0.2, std(OR, { emissive: OR, emissiveIntensity: 0.5 })); b.position.set(s * (BW / 2 + 0.12), 4.75, -0.02); scene.add(b); });
+  const roll = cyl(0.17, BH + 0.1, std("#18262b"), 20); scene.add(roll);
+  // the lot behind: old stakes leaning, strings gone slack
+  for (let i = 0; i < 14; i++) { const s = stake({ h: 0.9 + rnd(i, 1) * 0.5, band: i % 3 ? CY : OR, glow: 0.25 }); s.position.set((rnd(i, 2) - 0.5) * 22, 0, -3 - rnd(i, 3) * 12); s.rotation.z = (rnd(i, 4) - 0.5) * 0.35; s.rotation.x = (rnd(i, 5) - 0.5) * 0.25; scene.add(s); }
+  const kAt = V(-BW / 2, BY + BH / 2, 0);
+
+  return (t) => {
+    const p = ease((t - 0.2) / 1.5), amp = 0.06 + 0.13 * ease((t - 1.2) / 1.5);
+    for (let i = 0; i < pos.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i), ue = Math.min(u, p), env = Math.pow(Math.sin(Math.PI * clamp(ue / Math.max(p, 0.001))), 0.8);
+      const gust = 0.75 + 0.25 * Math.sin(t * 0.9);
+      const z = amp * env * gust * (Math.sin(ue * 9 - t * 2.6 + v * 1.2) + 0.5 * Math.sin(ue * 17 - t * 4.1 - v * 2.3));
+      pos.setXYZ(i, -BW / 2 + ue * BW, (v - 0.5) * BH - 0.07 * env, z);
+    }
+    pos.needsUpdate = true; geo.computeVertexNormals();
+    roll.visible = p < 0.995; roll.position.set(-BW / 2 + p * BW + 0.1, BY, 0.05); roll.rotation.y = -p * 30;
+    look(camera, [3.6 - 0.46 * t, 1.25 + 0.05 * t, 11.7 - 0.07 * t], [0.3 - 0.03 * t, 2.72, 0]);
+    composer.render();
+    pin($("kicker"), camera, kAt, 44, -66); $("kicker").style.opacity = ease((t - 0.3) / 0.5);
+  };
+});
+</script>
+</body>
+</html>

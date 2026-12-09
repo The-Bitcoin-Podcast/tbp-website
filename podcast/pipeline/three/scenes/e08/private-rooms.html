@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>private-rooms</title>
+<!-- The dealing shoe with its mouth shut: a card starts out, is drawn back, and the roller shutter comes down.
+     Nothing is dealt onto the open felt again; the cards leave by a slit in the far side and file away along a
+     marked channel at the edge of the light. The figure is printed on the felt where the deal used to land. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { LIME, ORANGE, PAPER, fonts, tex, fit, room, sway, motes, card, backTex, print } from "./_E-kit.js";
+
+const spec = params({ kicker: "Sandwich bots on Solana · Ghostlogs estimate, May 2025", value: 370, prefix: "$", suffix: "–500M",
+  label: "made in sixteen months", note: "After the public mempool closed, through private channels" });
+await fonts();
+const R = room({ lampPos: [-0.5, 12, 2.5], lampAt: [-0.2, 0, -0.6], power: 760, angle: 0.62, amb: 0.2 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 90, 12, 5, 8);
+const bt = backTex(false);
+
+// --- the shoe, mouth toward +x
+const S = 0.82, shoe = new THREE.Group(); shoe.position.set(-4.3, 0, -1.0); shoe.scale.setScalar(S); scene.add(shoe);
+const prof = new THREE.Shape(); [[-1.9, 0], [1.9, 0], [1.9, 0.2], [1.3, 0.2], [0.3, 1.25], [-1.9, 1.25]].forEach(([x, y], i) => i ? prof.lineTo(x, y) : prof.moveTo(x, y));
+const SD = 2.0, bodyG = new THREE.ExtrudeGeometry(prof, { depth: SD, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
+bodyG.translate(0, 0, -SD / 2);
+const body = new THREE.Mesh(bodyG, new THREE.MeshStandardMaterial({ color: "#4a4238", roughness: 0.5, metalness: 0.1 }));
+body.castShadow = true; body.receiveShadow = true; shoe.add(body);
+const pin1 = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.035, SD + 0.075), new THREE.MeshStandardMaterial({ color: ORANGE, roughness: 0.5 }));
+pin1.position.set(-0.78, 1.262, 0); shoe.add(pin1);
+// the sloped face: window with the next card showing, then the shutter
+const slope = new THREE.Group(); slope.position.set(0.8, 0.725, 0); slope.rotation.z = -Math.atan2(1.05, 1.0) ; shoe.add(slope);
+const flat = (w, d, mat, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.y = y; slope.add(m); return m; };
+const btL = bt.clone(); btL.center.set(0.5, 0.5); btL.rotation = Math.PI / 2; btL.needsUpdate = true;
+flat(1.12, 1.62, new THREE.MeshBasicMaterial({ color: LIME }), 0.034);
+flat(1.04, 1.54, new THREE.MeshStandardMaterial({ map: btL, color: "#cfcbc0", roughness: 0.6 }), 0.038);
+const shutM = new THREE.MeshStandardMaterial({ map: tex(256, 256, (g) => {
+  g.fillStyle = "#23211d"; g.fillRect(0, 0, 256, 256); g.fillStyle = "#0c0b0a";
+  for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 5, 256);
+  g.fillStyle = "#3a372f"; for (let x = 6; x < 256; x += 32) g.fillRect(x, 0, 3, 256);
+}), roughness: 0.4, metalness: 0.4 });
+const shutG = new THREE.PlaneGeometry(1.06, 1.56); shutG.translate(0.53, 0, 0);
+const shutter = new THREE.Mesh(shutG, shutM); shutter.rotation.x = -Math.PI / 2; shutter.position.set(-0.53, 0.044, 0); slope.add(shutter);
+const bar = flat(0.06, 1.56, new THREE.MeshBasicMaterial({ color: LIME }), 0.05);
+
+// --- the figure on the open felt
+const PXU = 300, FX0 = -2.2, FZ0 = -3.15, FW = 8.4, FD = 5.0, TW = Math.round(FW * PXU), TD = Math.round(FD * PXU);
+const cv = document.createElement("canvas"); cv.width = TW; cv.height = TD; const g = cv.getContext("2d");
+const ft = new THREE.CanvasTexture(cv); ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = 16;
+const fig = new THREE.Mesh(new THREE.PlaneGeometry(FW, FD), new THREE.MeshStandardMaterial({ map: ft, transparent: true, depthWrite: false, roughness: 1 }));
+fig.rotation.x = -Math.PI / 2; fig.position.set(FX0 + FW / 2, 0.004, FZ0 + FD / 2); fig.receiveShadow = true; scene.add(fig);
+const full = `${spec.prefix}${spec.value}${spec.suffix}`;
+const NS = fit(g, full, "TBPTwelve", 7.5 * PXU, 700);
+g.font = `${NS}px TBPTwelve`; const capN = g.measureText("0").actualBoundingBoxAscent, wA = g.measureText(`${spec.prefix}${spec.value}`).width;
+const NX = 0.3 * PXU, NBASE = (-0.5 - FZ0) * PXU;
+let key = "";
+function drawFig(n, sa) {
+  const k = `${n}/${sa.toFixed(2)}`; if (k === key) return; key = k;
+  g.clearRect(0, 0, TW, TD); g.textBaseline = "alphabetic"; g.textAlign = "left";
+  g.fillStyle = LIME; g.font = "500 76px JetBrainsMono"; g.letterSpacing = "5px";
+  const kk = spec.kicker.toUpperCase().split(" · "); const top = NBASE - capN * 1.62 - 104;
+  g.save(); g.translate(NX, top); g.scale(1, 1.35); g.fillText(kk[0] + (kk[1] ? " ·" : ""), 0, -84); if (kk[1]) g.fillText(kk[1], 0, 0); g.restore();
+  g.letterSpacing = "0px"; g.save(); g.translate(NX, NBASE); g.scale(1, 1.62);
+  g.font = `${NS}px TBPTwelve`; g.fillStyle = PAPER; const s = `${spec.prefix}${n}`; g.fillText(s, wA - g.measureText(s).width, 0);
+  g.globalAlpha = sa; g.fillStyle = ORANGE; g.fillText(spec.suffix, wA + (1 - sa) * 90, 0); g.restore(); g.globalAlpha = 1;
+  g.save(); g.translate(NX, NBASE + 255); g.scale(1, 1.5); g.fillStyle = PAPER; g.font = "700 150px InterTight"; g.fillText(spec.label, 0, 0); g.restore();
+  g.save(); g.translate(NX, NBASE + 425); g.scale(1, 1.4); g.fillStyle = "#c9d6a8"; g.font = "500 74px JetBrainsMono"; g.letterSpacing = "4px";
+  const nn = spec.note.toUpperCase(), cm = nn.indexOf(",");
+  g.fillText(cm > 0 ? nn.slice(0, cm + 1) : nn, 0, 0); if (cm > 0) g.fillText(nn.slice(cm + 1).trim(), 0, 92); g.restore(); g.letterSpacing = "0px";
+  ft.needsUpdate = true;
+}
+
+// --- the channel: out of the far side of the shoe, then away to the right
+const CHX = -4.3, CHZ = -3.95, HW = 0.82;
+const chan = print(scene, 17, 4, 1700, 400, (c, w, h) => {
+  const X = (x) => (x + 7) * 100, Z = (z) => (z + 5.2) * 100;
+  c.strokeStyle = LIME; c.lineWidth = 5; c.setLineDash([30, 18]);
+  c.beginPath(); c.moveTo(X(CHX - 1.05), Z(-1.9)); c.lineTo(X(CHX - 1.05), Z(CHZ - HW)); c.lineTo(X(10), Z(CHZ - HW)); c.stroke();
+  c.beginPath(); c.moveTo(X(CHX + 1.05), Z(-1.9)); c.lineTo(X(CHX + 1.05), Z(CHZ + HW)); c.lineTo(X(10), Z(CHZ + HW)); c.stroke();
+}, { basic: true, y: 0.005 });
+chan.position.set(1.5, 0.005, -3.2); chan.material.opacity = 0.7;
+const NC = 6, movers = [];
+for (let i = 0; i < NC; i++) { const c = card({ back: bt }); c.rotation.set(0, Math.PI / 2, Math.PI); scene.add(c); movers.push(c); }
+// the card that starts out of the mouth and is drawn back
+const tease = card({ back: bt }); tease.rotation.set(0, Math.PI / 2, Math.PI); scene.add(tease);
+
+function renderAt(t) {
+  const out = ease(t / 0.3) - ease((t - 0.38) / 0.3);
+  tease.position.set(-4.3 + S * 1.0 + out * 1.25, 0.03, -1.0); tease.visible = t < 0.75;
+  const sh = ease((t - 0.62) / 0.4);
+  shutter.scale.x = Math.max(0.001, sh); bar.position.x = -0.53 + 1.06 * sh;
+  bar.material.color.set(LIME).multiplyScalar(0.6 + 0.4 * Math.sin(t * 2.6));
+
+  const L1 = CHZ + 1.0, V = 2.1;                      // leg 1 is along -z, from z=-1 to CHZ
+  movers.forEach((c, i) => {
+    const s = (t - 1.05 - i * 1.25) * V; c.visible = s > 0;
+    if (s < -L1) c.position.set(CHX, 0.02, -1.0 - Math.max(0, s));
+    else c.position.set(CHX + (s + L1), 0.02, CHZ);
+    c.rotation.y = Math.PI / 2 + 0.03 * Math.sin(t * 1.3 + i);
+  });
+
+  const n = Math.round(spec.value * easeOut((t - 0.85) / 1.15));
+  drawFig(n, ease((t - 1.9) / 0.45));
+  fig.material.opacity = ease((t - 0.75) / 0.5);
+  lamp.intensity = 760 * (0.3 + 0.7 * ease(t / 0.6)) * (t > 0.62 && t < 1.0 ? 0.82 + 0.18 * Math.sin(t * 80) : 1);
+  sway(R, t); dustAt(t);
+
+  camera.position.set(-0.1 + 0.2 * Math.sin(t * 0.3), 12.2 + 0.1 * t, 7.7 + 0.075 * t);
+  camera.lookAt(-0.1, 0, 0.42);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

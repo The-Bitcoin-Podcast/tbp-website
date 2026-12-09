@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>founders-28</title>
+<!-- The file's cabinet face: twenty-eight small steel drawers come forward one at a time as the placard counts; nine carry a name. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Named in the white paper · June 18, 2019</div>
+<script type="module">
+import { THREE, fonts, room, desk, box, steel, matte, sheet, motes, sway, paper, words, fitPx, fade, $, ease, easeOut, clamp, rnd, ready,
+  DISP, MONO, SANS, TYPE, ORANGE, GREEN, PAPER, MUTED } from "./_A-kit.js";
+
+async function main() {
+await fonts();
+const key = [-5, 9, 15];
+const { scene, camera, composer, keyL, lamp } = room({ fov: 30, key, keyI: 2.2, lampAt: [12, 2, 5], lampI: 120, glow: [0.95, 0.9] });
+desk(scene, { y: -4.1 });
+
+const names = ["Visa", "Mastercard", "PayPal", "Stripe", "eBay", "Uber", "Spotify", "Vodafone", "Coinbase"];
+const slots = [0, 2, 5, 8, 11, 14, 17, 22, 27];            // which of the 28 drawers carry a name, in reading order
+const COLS = 4, ROWS = 7, DW = 2.55, DH = 0.9;
+const cab = new THREE.Group(); cab.position.set(3.45, 0, 0); cab.rotation.y = -0.1; scene.add(cab);
+cab.add(box(COLS * DW + 0.5, ROWS * DH + 0.5, 3, steel("#262b28", 0.55), 0, 0, -1.56), box(COLS * DW + 0.9, 0.5, 3.3, steel("#1d211f"), 0, -ROWS * DH / 2 - 0.5, -1.5));
+const drawers = [];
+for (let i = 0; i < 28; i++) {
+  const c = i % COLS, r = Math.floor(i / COLS), G = new THREE.Group();
+  G.position.set((c - (COLS - 1) / 2) * DW, ((ROWS - 1) / 2 - r) * DH, 0); cab.add(G);
+  const ni = slots.indexOf(i), name = ni >= 0 ? names[ni] : "";
+  G.add(box(DW - 0.12, DH - 0.1, 0.1, steel("#414944", 0.42), 0, 0, 0), box(DW - 0.3, DH - 0.24, 2.6, steel("#2c312e", 0.6), 0, 0, -1.35));
+  G.add(box(2.06, 0.52, 0.04, steel("#7d857f", 0.3, 0.8), -0.08, 0.06, 0.07), box(0.5, 0.07, 0.12, steel("#8d958f", 0.25, 0.85), 0, -0.34, 0.1));
+  const card = sheet(1.94, 0.42, (g, w, h, D) => {
+    paper(g, w, h, name ? "#f0ecdf" : "#b9b4a6", i + 3);
+    if (name) { const px = fitPx(g, name, `#px ${DISP}`, 0.3 * D, w - 0.2 * D); words(g, name, 0.1 * D, h / 2 + 2, { font: `${px}px ${DISP}`, col: TYPE }); }
+  }, { emissive: 0.04, shadow: false });
+  card.position.set(-0.08, 0.06, 0.095); G.add(card);
+  drawers.push({ G, card, named: !!name, t0: 0.45 + i * 0.062 });
+}
+
+// the placard that counts
+const plate = new THREE.Group(); plate.position.set(-5.35, -0.02, 1.4); plate.rotation.y = 0.16; scene.add(plate);
+const PW = 5.3, PH = 5.1;
+plate.add(box(PW + 0.2, PH + 0.2, 0.12, steel("#59615b", 0.35, 0.8), 0, 0, -0.07));
+const drawPlate = (n) => (g, w, h, D) => {
+  g.fillStyle = "#121412"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(87,217,138,.55)"; g.lineWidth = 3; g.strokeRect(0.16 * D, 0.16 * D, w - 0.32 * D, h - 0.32 * D);
+  words(g, String(n), w / 2, 1.86 * D, { font: `${3.2 * D}px ${DISP}`, col: ORANGE, align: "center" });
+  const px = fitPx(g, "founding members", `#px ${DISP}`, 0.56 * D, w - 0.7 * D);
+  words(g, "founding members", w / 2, 3.66 * D, { font: `${px}px ${DISP}`, col: PAPER, align: "center" });
+  g.fillStyle = "rgba(87,217,138,.5)"; g.fillRect(0.5 * D, 4.14 * D, w - D, 2);
+  words(g, "TARGET BY LAUNCH: ABOUT 100", w / 2, 4.5 * D, { font: `500 ${0.27 * D}px ${MONO}`, col: "#bdb8ab", align: "center", ls: 0.5 });
+};
+const face = sheet(PW, PH, drawPlate(0), { emissive: 0.75, shadow: false });
+plate.add(face);
+let shown = -1;
+const dust = motes(scene, 160, [26, 9, 8], -4, 0.04);
+
+function renderAt(t) {
+  let n = 0;
+  drawers.forEach((d) => {
+    const k = easeOut((t - d.t0) / 0.35), back = d.named ? 0 : ease((t - d.t0 - 0.5) / 0.6) * 0.72;
+    if (t >= d.t0) n++;
+    d.G.position.z = (k - back) * (d.named ? 0.95 : 0.8) + (d.named ? 0.05 * Math.sin(t * 0.9 + d.t0 * 9) * k : 0);
+    d.card.material.emissiveIntensity = 0.04 + (d.named ? 0.42 : 0.1) * k;
+  });
+  if (n !== shown) { shown = n; face.redraw(drawPlate(n)); }
+  const k = ease(t / 8.5);
+  camera.position.set(-2.6 + 4.6 * k, 0.9 - 0.5 * k, 20.6 - 0.9 * k);
+  camera.lookAt(-0.1 + 0.5 * k, 0.28, 0);
+  sway(keyL, t, key, 1.4);
+  lamp.position.set(12 - 2 * k, 2 + 1.5 * Math.sin(t * 0.45), 5);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5));
+}
+ready(renderAt);
+}
+main().catch((e) => { console.error(String((e && e.stack) || e)); window.renderAt = () => {}; window.ready = true; });
+</script>
+</body>
+</html>

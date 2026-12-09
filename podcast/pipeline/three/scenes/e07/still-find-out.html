@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Still gonna find out</title>
+<!-- A watchtower searchlight sweeps down through the fog; each word shows only once the beam has crossed it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #mark { position: absolute; left: 112px; top: 150px; font: 800 190px/1 InterTight; color: #f7931a; opacity: 0; }
+  #q { position: absolute; left: 120px; top: 262px; font: 104px/1.12 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #q span { display: inline-block; opacity: 0; margin-right: .3em; }
+  #who { left: 124px; top: 646px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">A prediction · November 2025</div>
+<div id="mark">“</div>
+<div id="q"><span>I</span><span>think</span><span>people</span><span>are</span><br><span>still</span><span>gonna</span><br><span class="hot">find</span><span class="hot">out.</span></div>
+<div class="sm" id="who">TBP host · S02E08 · November 12, 2025</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, drift, beam, aim, glow, px, dark, box, motes } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.55, 0.6, 0.55] });
+night(scene, { glows: [[0.86, 0.22, 0.42, "rgba(167,139,250,0.10)"], [0.2, 1.05, 0.6, "rgba(90,84,120,0.20)"]] });
+const ct = cloudTex(3, { a: 0.22 }), ct2 = cloudTex(9, { n: 50, a: 0.24 });
+const fogs = [
+  fog(scene, ct, { w: 80, h: 22, y: 0, z: -9, color: "#2b2938", opacity: 0.75, speed: 0.006 }),
+  fog(scene, ct2, { w: 70, h: 9, y: -6.2, z: -3, color: "#3a3650", opacity: 0.6, speed: -0.012, off: 0.3 }),
+  fog(scene, ct, { w: 60, h: 7, y: -6.6, z: 4, color: "#4a4660", opacity: 0.35, speed: 0.02, off: 0.6, add: true }),
+];
+
+// the watchtower: braced legs, a cabin, a roof, the lamp on its near corner
+const K = dark("#020203"), tower = new THREE.Group();
+const LX = 7.7, LY = 3.55;
+for (const s of [-1, 1]) {
+  const leg = box(0.22, 12.4, 0.22, K); leg.position.set(9.5 + s * 1.25, -3.3, 0); leg.rotation.z = s * 0.075; tower.add(leg);
+}
+for (let i = 0; i < 4; i++) {
+  const y = -8.2 + i * 2.7, half = 1.72 - i * 0.2;
+  const rail = box(half * 2, 0.12, 0.14, K); rail.position.set(9.5, y + 1.35, 0); tower.add(rail);
+  for (const s of [-1, 1]) { const br = box(0.1, 3.3 + 0.1 * i, 0.1, K); br.position.set(9.5, y, 0); br.rotation.z = s * (0.93 - i * 0.04); tower.add(br); }
+}
+const cabin = box(3.5, 1.7, 2, K); cabin.position.set(9.5, 3.6, 0); tower.add(cabin);
+const deck = box(4.5, 0.16, 2.6, K); deck.position.set(9.5, 2.7, 0); tower.add(deck);
+const roof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.1, 4), K); roof.position.set(9.5, 5.0, 0); roof.rotation.y = Math.PI / 4; tower.add(roof);
+const railT = box(4.5, 0.08, 0.08, K); railT.position.set(9.5, 3.3, 1.3); tower.add(railT);
+scene.add(tower);
+const win = box(0.9, 0.5, 0.05, new THREE.MeshBasicMaterial({ color: "#a78bfa" })); win.position.set(10.0, 3.75, 1.02); scene.add(win);
+
+const B = beam({ len: 36, r0: 0.16, r1: 3.1, color: "#f1ecff", k: 0.85, edge: 1.5, fall: 0.9 });
+B.position.set(LX, LY, 0); scene.add(B);
+const lampG = glow("#ffffff", 2.4, 1); lampG.position.set(LX, LY, 0.2); scene.add(lampG);
+const halo = glow("#a78bfa", 9, 0.35); halo.position.set(LX, LY, 0.1); scene.add(halo);
+const dustP = motes(scene, 500, [26, 12, 8], "#9a94b0", 0.045);
+
+const $ = (id) => document.getElementById(id);
+const spans = [...document.querySelectorAll("#q span")];
+const D = Math.PI / 180;
+// the sweep: up in the sky, down through the lines, back to rest on the last words
+const sweep = (t) => {
+  if (t < 2.15) return -9 + 33 * ease((t - 0.35) / 1.8);
+  if (t < 3.9) return 24 - 11.5 * ease((t - 2.15) / 1.75);
+  return 12.5 + 2.2 * Math.sin((t - 3.9) * 0.55) + 0.5 * Math.sin((t - 3.9) * 1.7);
+};
+function renderAt(t) {
+  camera.position.set(0.25 * Math.sin(t * 0.3), 0.06 * t, 20 - 0.14 * t);
+  camera.lookAt(0, 0.05 * t, 0);
+  camera.updateMatrixWorld();
+  const a = sweep(t), reach = t < 2.15 ? a : 24;
+  aim(B, -Math.cos(a * D), -Math.sin(a * D), 0);
+  B.userData.u.t.value = t;
+  B.userData.u.k.value = 0.85 * (0.94 + 0.06 * Math.sin(t * 9.1) * Math.sin(t * 3.3));
+  lampG.scale.setScalar(2.4 + 0.25 * Math.sin(t * 7));
+  drift(fogs, t);
+  dustP.position.set(0.12 * t, 0.2 * Math.sin(t * 0.4), 0);
+  composer.render();
+
+  const L = px(camera, LX, LY, 0);
+  spans.forEach((s) => {
+    const r = s.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const aw = Math.atan2(cy - L.y, L.x - cx) / D;
+    const seen = ease((reach - aw + 1.2) / 2.6);
+    const lit = Math.exp(-Math.pow((a - aw) / 4.5, 2));
+    s.style.opacity = seen * (0.8 + 0.2 * lit);
+    const hot = s.classList.contains("hot");
+    s.style.textShadow = `0 0 ${10 + 34 * lit}px rgba(${hot ? "247,147,26" : "200,190,255"},${0.25 + 0.55 * lit})`;
+  });
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+  $("mark").style.opacity = ease((reach + 1) / 3);
+  show($("who"), ease((t - 2.3) / 0.6), 10);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>copa-declarations</title>
+<!--
+  Ep 14 · E · copa-declarations. The front of a brick house at night: a panelled door, a lantern over it.
+  The lantern comes on and its pool of light spreads down the brickwork; the words are revealed only where
+  the light reaches. Camera tilts slowly down the wall from the lantern toward the door.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: radial-gradient(ellipse 80% 70% at 50% 45%, rgba(8,8,10,.55) 0%, rgba(8,8,10,.2) 70%, rgba(8,8,10,0) 100%); }
+  #kick { position: absolute; left: 120px; top: 96px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+  #lit { position: absolute; inset: 0; }
+  #q .mk { color: #f7931a; margin-right: .08em; }
+  #q { position: absolute; left: 150px; right: 150px; top: 318px; text-align: center; font: 800 76px/1.12 InterTight; letter-spacing: -.015em; color: #f5f3ee;
+       text-shadow: 0 3px 22px rgba(0,0,0,.85); }
+  #q .hot { color: #f7931a; }
+  #who { position: absolute; left: 150px; right: 150px; top: 536px; text-align: center; font: 500 26px/1.5 JetBrainsMono; letter-spacing: .05em; color: #c9c4b8; text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.95); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div id="kick"></div>
+<div id="lit">
+  <div id="q"></div>
+  <div id="who"></div>
+</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, W, H } from "../stage.js";
+import { night, P, canvasTex, brickTex, woodTex, segs, wordSpans, flick } from "./_E-kit.js";
+
+const spec = { kicker: "Declared by the High Court · March 14, 2024", text: "Dr Wright is not the author of the Bitcoin White Paper.", hot: ["not"],
+  who: "Mr Justice Mellor, High Court of England and Wales", when: "COPA v Wright · the first of four declarations" };
+const { scene, camera, composer } = night({ fov: 40, shift: 0, bloom: [0.5, 0.55, 0.8] });
+scene.add(new THREE.HemisphereLight("#3a4260", "#120e0b", 0.12));
+
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker;
+wordSpans($("q"), spec.text, spec.hot); $("q").insertAdjacentHTML("afterbegin", '<span class="mk">“</span>');
+$("who").innerHTML = `${spec.who}<br>${spec.when}`;
+
+// the house front: brick, a stone lintel, a panelled door in a cobalt-lined frame, a step
+const bt = brickTex({ seed: 14, base: [96, 62, 48], rows: 26, cols: 7 }); bt.repeat.set(4, 3);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.95 }));
+wall.position.set(0, 0, 0); scene.add(wall);
+const stone = new THREE.MeshStandardMaterial({ color: "#6d665c", roughness: 1 });
+const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.6, 0.4), stone); lintel.position.set(0, -2.2, 0.2); scene.add(lintel);
+const door = new THREE.Mesh(new THREE.BoxGeometry(2.8, 5.4, 0.2), new THREE.MeshStandardMaterial({ map: woodTex(12, [40, 34, 46]), roughness: 0.7 }));
+door.position.set(0, -5.2, 0.05); scene.add(door);
+const panels = [];
+for (const [x, y, w, h] of [[-0.62, -3.85, 1.0, 1.6], [0.62, -3.85, 1.0, 1.6], [-0.62, -6.05, 1.0, 2.2], [0.62, -6.05, 1.0, 2.2]]) {
+  const hw = w / 2, hh = h / 2; panels.push([x - hw, y - hh, 0.17, x + hw, y - hh, 0.17], [x - hw, y + hh, 0.17, x + hw, y + hh, 0.17], [x - hw, y - hh, 0.17, x - hw, y + hh, 0.17], [x + hw, y - hh, 0.17, x + hw, y + hh, 0.17]);
+}
+panels.push([-1.5, -7.9, 0.2, -1.5, -2.5, 0.2], [1.5, -7.9, 0.2, 1.5, -2.5, 0.2], [-1.5, -2.5, 0.2, 1.5, -2.5, 0.2]);
+scene.add(segs(panels, P.cobalt, 0.8));
+const brass = new THREE.MeshStandardMaterial({ color: "#c98a3a", roughness: 0.3, metalness: 0.85 });
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), brass); knob.position.set(0.95, -5.2, 0.25); scene.add(knob);
+const plate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.04), brass); plate.position.set(0, -4.9, 0.17); scene.add(plate);
+const step = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 1.4), stone); step.position.set(0, -8.1, 0.7); scene.add(step);
+// fanlight over the door, warm from inside
+const fanM = new THREE.MeshBasicMaterial({ color: "#000000" });
+const fan = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32, 0, Math.PI), fanM); fan.position.set(0, -2.48, 0.01); fan.scale.y = 0.0; scene.add(fan);
+
+// the lantern on its bracket, above the lintel
+const LY = 4.6;
+const iron = new THREE.MeshStandardMaterial({ color: "#1d1d22", roughness: 0.5, metalness: 0.7 });
+const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.9), iron); arm.position.set(0, LY + 0.9, 0.45); scene.add(arm);
+const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.4, 4), iron); cap.rotation.y = Math.PI / 4; cap.position.set(0, LY + 0.62, 0.9); scene.add(cap);
+const glassM = new THREE.MeshBasicMaterial({ color: "#000000" });
+const glass = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.75, 0.5), glassM); glass.position.set(0, LY, 0.9); scene.add(glass);
+const base = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.56), iron); base.position.set(0, LY - 0.4, 0.9); scene.add(base);
+const spot = new THREE.SpotLight("#ffc890", 0, 40, 0.2, 0.85, 1.2); spot.position.set(0, LY, 1.4); spot.target.position.set(0, -6, 0); scene.add(spot, spot.target);
+const fill = new THREE.PointLight("#ffb070", 0, 9, 1.4); fill.position.set(0, LY, 1.6); scene.add(fill);
+
+const v = new THREE.Vector3();
+function renderAt(t) {
+  const on = flick(t, 0.2);
+  const grow = ease(clamp((t - 0.3) / 2.0));
+  spot.intensity = 260 * on; spot.angle = 0.2 + 0.85 * grow + 0.02 * Math.sin(t * 1.3);
+  fill.intensity = 9 * on * (0.95 + 0.05 * Math.sin(t * 7.1) * Math.sin(t * 3.3));
+  glassM.color.setRGB(1, 0.78, 0.45).multiplyScalar(on);
+  fanM.color.setRGB(0.55, 0.3, 0.08).multiplyScalar(ease((t - 1.5) / 1.0)); fan.scale.y = 1;
+  // tilt down the wall
+  const k = ease(clamp(t / 8.5)) * 0.75 + clamp(t / 8.5) * 0.25;
+  camera.position.set(0.3 * Math.sin(t * 0.25), -0.6 - 0.5 * k, 15.5 - 0.9 * k);
+  camera.lookAt(0, 1.4 - 1.15 * k, 0);
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  // the words show only inside the lantern's pool
+  v.set(0, LY, 0.9).project(camera);
+  const lx = (v.x * 0.5 + 0.5) * W, ly = (-v.y * 0.5 + 0.5) * H;
+  const R = on * (60 + 1700 * grow);
+  const m = `radial-gradient(ellipse ${R * 1.35}px ${R}px at ${lx}px ${ly}px, #000 0%, #000 55%, transparent 100%)`;
+  $("lit").style.webkitMaskImage = m; $("lit").style.maskImage = m;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

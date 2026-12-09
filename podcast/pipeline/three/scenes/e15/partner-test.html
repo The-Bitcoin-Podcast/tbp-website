@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>partner-test</title>
+<!-- The emptied house: the bare staircase, carpet gone. The line is lettered on the risers, one run of words
+     to a step, each pushed in from the side from the top step down. The camera climbs from the hall floor. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="k" id="kicker"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import * as K from "./_E-kit.js";
+const { THREE, ease, easeOut } = K;
+const S = { kicker: "The forecast, tested · Hashing It Out, December 2019", text: "facebook may just partner with the whoever succeeds", hot: ["partner"] };
+const { scene, camera, composer } = K.stage({ voff: 150, fog: [16, 46] });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = S.kicker;
+let B = null;
+const RISE = 0.9, RUN = 1.0, SW = 11, NS = 13;
+
+function build() {
+  const L = K.lamps(scene, { amb: 1.1, key: 2.8, pos: [-6, 12, 8] });
+  K.floor(scene);
+  const wood = K.boardsTex({ rows: 2, base: [58, 49, 40], vary: 8, seed: 4 }); wood.repeat.set(2, 1);
+  const tread = K.boardsTex({ rows: 3, base: [92, 78, 62], vary: 8, seed: 6 }); tread.repeat.set(2, 1);
+  for (let k = 0; k < NS; k++) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(SW, RISE, RUN + 0.02), new THREE.MeshLambertMaterial({ map: wood })); st.position.set(0, k * RISE + RISE / 2, -k * RUN - RUN / 2); scene.add(st);
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(SW + 0.1, 0.09, RUN + 0.16), new THREE.MeshLambertMaterial({ map: tread })); tr.position.set(0, (k + 1) * RISE + 0.045, -k * RUN - RUN / 2 + 0.08); scene.add(tr);
+    if (k % 1 === 0) { const b = K.box(0.11, 2.3, 0.11, "#6d7a70"); b.position.set(SW / 2 - 0.3, (k + 1) * RISE + 1.15, -k * RUN - 0.5); scene.add(b); }
+  }
+  const sl = Math.atan2(RISE, RUN), len = Math.hypot(RISE, RUN) * NS;
+  const rail = K.box(0.24, 0.2, len + 1, "#8a968c"); rail.position.set(SW / 2 - 0.3, NS * RISE / 2 + 2.75, -NS * RUN / 2); rail.rotation.x = sl; scene.add(rail);
+  const newel = K.box(0.5, 3.6, 0.5, "#6d7a70"); newel.position.set(SW / 2 - 0.3, 1.8, 0.35); scene.add(newel);
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshLambertMaterial({ map: K.plasterTex(), color: "#9aa39c" })); side.rotation.y = Math.PI / 2; side.position.set(-SW / 2, 10, -8); scene.add(side);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshLambertMaterial({ map: K.plasterTex(), color: "#8a938c" })); back.position.set(0, 14, -NS * RUN - 3); scene.add(back);
+  const win = K.slatLight(7, 7, { n: 9, shear: 0.25, opacity: 0.3 }); win.position.set(-0.5, NS * RISE + 4.2, -NS * RUN - 2.95); scene.add(win);
+  const sideLight = K.slatLight(9, 7, { n: 8, shear: 0.9, opacity: 0.2 }); sideLight.rotation.y = Math.PI / 2; sideLight.position.set(-SW / 2 + 0.03, 6.2, -3.2); scene.add(sideLight);
+  // the words, one run to a riser, top step first
+  const w = S.text.split(" "), runs = [w.slice(0, 3), w.slice(3, 4), w.slice(4, 7), w.slice(7)].map((a) => a.join(" "));
+  const hot = new Set(S.hot);
+  const [mc, mg] = K.cv(8, 8); let px = 158; runs.forEach((r) => { px = Math.min(px, K.fit(mg, r, "% TBPTwelve", px, 1960)); });
+  const rows = runs.map((r, j) => {
+    const k = 4 - j, isHot = hot.has(r);
+    const m = K.textPlane(9.9, 2048, 176, (g, cw, ch) => {
+      g.font = `${px}px TBPTwelve`; g.textBaseline = "middle"; g.fillStyle = isHot ? K.ORANGE : K.PAPER;
+      g.fillText(r, j === 0 ? 96 : 0, ch / 2 + 6);
+      if (j === 0) { g.font = `800 ${px}px InterTight`; g.fillStyle = K.ORANGE; g.fillText("“", 0, ch / 2 + 22); }
+    });
+    m.position.set(0, k * RISE + RISE / 2 - 0.02, -k * RUN + 0.02); scene.add(m);
+    let lit = null;
+    if (isHot) { lit = K.glow(SW, 2.2, K.ORANGE, 0); lit.position.set(0, k * RISE + RISE / 2, -k * RUN + 0.015); scene.add(lit); }
+    return { m, lit, j };
+  });
+  const mote = K.motes(scene, 240, [0, 5, 1], [14, 9, 9], "#bfeed2", 0.03);
+  return { rows, L, win, mote, sideLight };
+}
+
+function renderAt(t) {
+  if (!B) B = build();
+  const p = ease(t / 2.6);
+  K.aim(camera, [0.2 * Math.sin(t * 0.3), 1.5 + 3.95 * p + 0.055 * t, 10.9 - 1.3 * p], [0, 1.2 + 1.75 * p + 0.012 * t, -2.5]);
+  B.rows.forEach(({ m, lit, j }) => {
+    const a = easeOut((t - 0.45 - j * 0.42) / 0.6);
+    m.position.x = (j % 2 ? 1 : -1) * (1 - a) * 4.2 + 0.25; m.material.opacity = a;
+    if (lit) lit.material.opacity = (0.16 + 0.05 * Math.sin(t * 1.6)) * a;
+  });
+  B.L.dir.position.set(-9 + 2.0 * t, 12, 8); B.L.dir.intensity = 2.5 + 0.5 * Math.sin(t * 0.7);
+  B.win.material.opacity = 0.26 + 0.06 * Math.sin(t * 1.1); B.win.position.x = -1.2 + 0.2 * t;
+  B.sideLight.position.z = -4.6 + 0.4 * t; B.sideLight.position.y = 7.2 - 0.36 * t;
+  B.mote(t);
+  composer.render();
+  $("kicker").style.opacity = ease(t / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

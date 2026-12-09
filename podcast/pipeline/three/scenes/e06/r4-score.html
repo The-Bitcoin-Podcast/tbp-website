@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>r4-score</title>
+<!-- Ep 6 / arena: the far stand in the dark. Phones come up one by one across the upper tier until the
+     lights themselves spell the score. The caption sits on the board above and the balcony front below. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, col, loadFonts, tex, backdrop, fit } from "./_E-kit.js";
+
+const spec = { kicker: "Round 4 · The Long Count", value: 10, prefix: "ZK ", suffix: "–9",
+  label: "Round to the zero-knowledge corner", note: "But Adler's 2019 workaround is now a standard way out." };
+await loadFonts();
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.6, 0.5, 0.96] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, [[0, "#030303"], [1, "#070606"]]);
+camera.setViewOffset(1920, 1080, 0, 135, 1920, 1080);
+
+// sample the figure into the seating grid
+const COLS = 112, ROWS = 24, SS = 8, DX = 0.62, DY = 0.6, DZ = 0.5;
+const cv = document.createElement("canvas"); cv.width = COLS * SS; cv.height = ROWS * SS;
+const g = cv.getContext("2d");
+const a = `${spec.prefix}${spec.value}`, b = spec.suffix;
+let fs = 300;
+for (; fs > 40; fs -= 2) {
+  g.font = `${fs}px TBPTwelve`;
+  const m = g.measureText(a + b);
+  if (m.width <= 96 * SS && m.actualBoundingBoxAscent <= 19.5 * SS) break;
+}
+const wa = g.measureText(a).width, wb = g.measureText(b).width, asc = g.measureText(a + b).actualBoundingBoxAscent;
+const x0 = (cv.width - wa - wb) / 2, base = (cv.height + asc) / 2;
+g.fillStyle = "#f00"; g.fillText(a, x0, base);
+g.fillStyle = "#0f0"; g.fillText(b, x0 + wa, base);
+const px = g.getImageData(0, 0, cv.width, cv.height).data;
+const cell = (c, r) => { let R = 0, G = 0;
+  for (let y = 0; y < SS; y++) for (let x = 0; x < SS; x++) { const o = ((r * SS + y) * cv.width + c * SS + x) * 4; R += px[o] * px[o + 3]; G += px[o + 1] * px[o + 3]; }
+  const n = SS * SS * 255 * 255; return R / n > 0.5 ? 1 : G / n > 0.5 ? 2 : 0; };
+
+// upper tier (holds the figure) and the lower tier under the balcony
+const seat = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+  seat.push({ x: (c - (COLS - 1) / 2) * DX, y: r * DY, z: -r * DZ, on: cell(c, ROWS - 1 - r), i: r * COLS + c });
+for (let r = 0; r < 11; r++) for (let c = 0; c < COLS + 8; c++)
+  seat.push({ x: (c - (COLS + 7) / 2) * DX, y: -3.3 - r * DY, z: 1.6 + r * DZ, on: 0, i: 5000 + r * 131 + c });
+// the crowd itself is painted once per tier (rows of heads on their risers) and laid on the rake
+function tier(cols, rows, y0, z0, seed) {
+  const CW = 20, CH = 20;
+  const t = tex(cols * CW, rows * CH, (g, w, h) => {
+    for (let r = 0; r < rows; r++) {
+      const top = (rows - 1 - r) * CH;
+      g.fillStyle = r % 2 ? "#1b1a18" : "#151413"; g.fillRect(0, top, w, CH);
+      g.fillStyle = "#0a0a09"; g.fillRect(0, top + CH - 2, w, 2);
+      for (let c = 0; c < cols; c++) {
+        const i = seed + r * 131 + c; if (rnd(i, 9) < 0.03) continue;
+        const cx = c * CW + CW / 2 + (rnd(i, 1) - 0.5) * 3, hy = top + 7 + (rnd(i, 2) - 0.5) * 2;
+        g.fillStyle = "#050505";
+        g.beginPath(); g.arc(cx, hy, 4.3, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(cx, top + CH - 1, 7.6, 7.5, 0, Math.PI, 0); g.fill();
+      }
+    }
+  });
+  const len = rows * Math.hypot(DY, DZ);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(cols * DX, len), new THREE.MeshBasicMaterial({ map: t }));
+  m.rotation.x = -Math.atan2(DZ, DY);
+  m.position.set(0, y0 + (rows - 1) / 2 * DY + 0.3, z0 - (rows - 1) / 2 * DZ);
+  scene.add(m);
+}
+tier(COLS, ROWS, 0, 0, 0);
+tier(COLS + 8, 11, -3.3 - 10 * DY, 1.6 + 10 * DZ, 5000);
+// the phones
+const holders = seat.filter((s) => s.on || rnd(s.i, 4) < 0.022);
+const N = holders.length, P = new Float32Array(N * 3), CC = new Float32Array(N * 3), A = new Float32Array(N * 3);
+const paper = col(HEX.paper).multiplyScalar(1.7), orange = col(HEX.orange).multiplyScalar(1.7);
+holders.forEach((s, i) => {
+  P.set([s.x + 0.08, s.y + 0.72, s.z + 0.12], i * 3);
+  const c = s.on === 2 ? orange : paper; CC.set([c.r, c.g, c.b], i * 3);
+  const stray = s.on === 0;
+  // aK: 1 = part of the figure, 0.3 = a stray light, 0 = dark; delay; phase
+  A.set([s.on ? 1 : stray ? 0.32 : 0, s.on ? 0.35 + 1.45 * (0.65 * rnd(s.i, 5) + 0.35 * (s.x / 70 + 0.5)) : rnd(s.i, 5) * 0.4, rnd(s.i, 6)], i * 3);
+});
+const pg = new THREE.BufferGeometry();
+pg.setAttribute("position", new THREE.BufferAttribute(P, 3));
+pg.setAttribute("aCol", new THREE.BufferAttribute(CC, 3));
+pg.setAttribute("aA", new THREE.BufferAttribute(A, 3));
+const phones = new THREE.Points(pg, new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 } },
+  vertexShader: `attribute vec3 aCol; attribute vec3 aA; uniform float uT; varying vec3 vC;
+    void main(){ float on = smoothstep(aA.y, aA.y + 0.12, uT);
+      float pop = 1.0 + 1.6 * exp(-max(uT - aA.y, 0.0) * 6.0) * step(aA.y, uT);
+      float tw = 0.8 + 0.2 * sin(uT * (2.0 + aA.z * 3.0) + aA.z * 50.0);
+      vC = aCol * aA.x * on * tw * pop;
+      vec3 p = position + vec3(0.06 * sin(uT * 1.2 + aA.z * 30.0), 0.05 * sin(uT * 1.7 + aA.z * 44.0), 0.0);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = 13.0; }`,
+  fragmentShader: `varying vec3 vC;
+    void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.05, d); a = a * a * 1.5;
+      gl_FragColor = vec4(vC * a, 1.0); }`,
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+}));
+phones.frustumCulled = false; scene.add(phones);
+
+// the board above the tier and the balcony front below it
+const BW = (COLS + 1) * DX;
+const top = new THREE.Mesh(new THREE.PlaneGeometry(BW, 4.9), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0,
+  map: tex(2048, 144, (g, w, h) => {
+    g.fillStyle = "#0b0b0b"; g.fillRect(0, 0, w, h);
+    g.fillStyle = HEX.crimson; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4);
+    g.textBaseline = "alphabetic"; g.textAlign = "center";
+    g.font = "500 30px JetBrainsMono"; g.letterSpacing = "3px"; g.fillStyle = HEX.orange; g.fillText(spec.kicker.toUpperCase(), w / 2, 46);
+    g.letterSpacing = "2px"; fit(g, spec.label, "TBPTwelve", "", 66, w - 160);
+    g.fillStyle = HEX.paper; g.fillText(spec.label, w / 2, 118);
+  }) }));
+top.position.set(0, ROWS * DY + 2.85, -ROWS * DZ - 0.4); scene.add(top);
+const bot = new THREE.Mesh(new THREE.PlaneGeometry(BW + 6, 2.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0,
+  map: tex(2048, 76, (g, w, h) => {
+    g.fillStyle = "#0d0c0c"; g.fillRect(0, 0, w, h);
+    g.fillStyle = HEX.crimson; g.fillRect(0, h - 3, w, 3);
+    g.textBaseline = "alphabetic"; g.textAlign = "center";
+    fit(g, spec.note, "InterTight", "700", 36, w - 200);
+    g.fillStyle = "#d8d4cb"; g.fillText(spec.note, w / 2, 50);
+  }) }));
+bot.position.set(0, -1.55, 0.5); scene.add(bot);
+
+function renderAt(t) {
+  phones.material.uniforms.uT.value = t;
+  top.material.opacity = ease((t - 0.2) / 0.7); bot.material.opacity = ease((t - 1.5) / 0.7);
+  camera.position.set(-1.2 + 0.28 * t, 3.2 + 0.85 * t, 72 - 0.5 * t);
+  camera.lookAt(0, 6.9, -5.75);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

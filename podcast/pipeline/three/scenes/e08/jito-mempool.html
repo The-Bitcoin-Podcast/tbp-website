@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Jito shuts its public mempool</title>
+<!-- A solid panel runs along a brass rail and closes the cashier's window; the date, headline and quotation are
+     painted on the panel itself and ride in with it. Chips queuing at the slot are left on the counter and drift
+     off. The camera swings from the side round to nearly square. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 120px; top: 40px; color: #c6f432; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Solana · Jito Labs</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { setup, chips, grille, surround, box, glowMat, drawTex, HEX } from "./_D-kit.js";
+
+const S = setup({ fov: 34, lamp: [2, 11, 8], aim: [0, 2, 0.5], power: 1500, cone: 0.7, glow: [0.4, 0.3, 0.08] });
+const { scene, camera, composer } = S;
+const WW = 11.4, WH = 5.0, Y0 = 0.8;
+scene.add(grille(S.brass(), { w: WW, h: WH, n: 23, y0: Y0 }));
+scene.add(surround(S.lacquer(), { w: WW, h: WH, t: 0.6 }));
+scene.add(box(S.lacquer("#0d0c0a", 0.9), 15, 7, 0.3, 0, 3.4, -5));
+const inside = new THREE.PointLight("#ffb463", 70, 16, 2); inside.position.set(0, 3.4, -2.2); scene.add(inside);
+const shelf = chips(120, { r: 0.36, h: 0.09, seg: 18 }); scene.add(shelf.mesh);
+{ let n = 0; for (let k = 0; k < 14; k++) { const hgt = 4 + Math.floor(rnd(k, 31) * 6); for (let j = 0; j < hgt && n < 120; j++, n++) shelf.put(n, (k - 6.5) * 0.8, 0.045 + j * 0.09, -3.6, rnd(n, 2) * 6, [HEX.bone, HEX.grey, HEX.dark][k % 3]); } shelf.flush(); }
+const rail = box(S.brass(0.25), 40, 0.14, 0.14, 8, WH + 0.95, 0.62); scene.add(rail);
+
+const PW = 12.2, PH = 4.5;
+let panel = null;
+function build() {
+  const t = drawTex(2440, 900, (g, w, h) => {
+    g.fillStyle = "#14110e"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#b98a34"; g.lineWidth = 7; g.strokeRect(34, 34, w - 68, h - 68);
+    g.fillStyle = "#c6f432"; g.fillRect(120, 118, 26, 26);
+    g.font = "500 56px JetBrainsMono"; g.textBaseline = "alphabetic"; g.fillText("MARCH 8, 2024", 170, 146);
+    g.fillStyle = "#f5f3ee";
+    let fs = 262; g.font = `${fs}px TBPTwelve`;
+    while (g.measureText("public mempool.").width > w - 250) { fs -= 4; g.font = `${fs}px TBPTwelve`; }
+    const y1 = 196 + fs * 0.8, y2 = y1 + fs * 1.04;
+    g.fillText("Jito shuts its", 112, y1); g.fillText("public mempool.", 112, y2);
+    g.fillStyle = "#f7931a"; g.fillRect(120, y2 + 48, 150, 6);
+    g.fillStyle = "#d9d5cb"; let ss = 70; const sub = "“…a cat-and-mouse game with MEV searchers”";
+    g.font = `600 ${ss}px Inter`; while (g.measureText(sub).width > w - 240) { ss -= 2; g.font = `600 ${ss}px Inter`; }
+    g.fillText(sub, 116, Math.min(y2 + 150, h - 70));
+  });
+  const face = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.1, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: 0.1 });
+  const edge = S.brass(0.3);
+  panel = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.14), [edge, edge, edge, edge, face, edge]);
+  panel.castShadow = true; scene.add(panel);
+  for (const sx of [-1, 1]) { const hgr = box(S.brass(0.3), 0.16, 0.5, 0.1, sx * (PW / 2 - 1.2), PH / 2 + 0.2, 0); panel.add(hgr); }
+}
+const NQ = 13, queue = chips(NQ); scene.add(queue.mesh);
+
+function renderAt(t) {
+  if (!panel) build();
+  const p = easeOut((t - 0.15) / 1.45), settle = 0.12 * Math.sin(clamp((t - 1.6) / 0.6) * Math.PI) * (1 - clamp((t - 1.6) / 0.6));
+  panel.position.set(15.5 * (1 - p) - settle, Y0 + 0.1 + PH / 2, 0.62);
+  inside.intensity = 70 * (1 - 0.8 * p) + 4 * Math.sin(t * 2.1);
+  for (let i = 0; i < NQ; i++) {
+    const adv = Math.min(t, 1.1) * 0.5, away = ease((t - 2.2 - i * 0.12) / 5.5);
+    const s = 1.3 + i * 1.12 - adv, dirx = 0.45, dirz = 0.9;
+    const ox = (rnd(i, 3) - 0.5) * 2 * away * 4.5 + away * 2.5, oz = away * (2 + rnd(i, 4) * 3);
+    queue.put(i, -1.5 + s * dirx + ox, 0.055, 0.9 + s * dirz + oz, rnd(i, 1) * 6 + away * 3, [HEX.bone, HEX.grey, HEX.orange, HEX.bone, HEX.dark][i % 5]);
+  }
+  queue.flush();
+  const d = t / 8.5, a = 0.3 - 0.24 * (0.5 * d + 0.5 * ease(d));
+  camera.position.set(15.4 * Math.sin(a), 3.9 - 0.5 * d, 15.4 * Math.cos(a));
+  camera.lookAt(0, 2.3, 0);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

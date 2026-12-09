@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>freedom</title>
+<!-- The jobbing platen: the jaw is shut on the forme, then swings open toward us with one word on the sheet. Above it
+     the ink disc keeps turning and the rollers ride down over the type. The camera cranes from the front to above. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, shop, fonts, canvas, tex, paperBase, type, fit, salt, regMark, rollerTex, box, cyl, mat, seg, mix, ease, easeOut, back, rnd, ready } from "./_B-kit.js";
+await fonts();
+const { scene, camera, composer, key } = shop({ keyPos: [3, 12, 9], keyI: 2.2, bloom: [0.3, 0.6, 0.85] });
+
+const PW = 9.4, PH = 4.2, TW = 2350, TH = 1050, WORD = "Freedom.";
+const c = canvas(TW, TH), g = c.getContext("2d"), ce = canvas(TW, TH), ge = ce.getContext("2d");
+paperBase(g, TW, TH);
+ge.fillStyle = "#000"; ge.fillRect(0, 0, TW, TH);
+type(g, "Sum up Bitcoin, ten words at most", 130, 150, 64, { font: "JetBrainsMono", weight: 600, color: "#45423b" });
+type(g, "“", 110, 590, 400, { color: K.orange });
+const S = fit(g, WORD, TW - 400 - 130, 520);
+type(g, WORD, 400, 770, S, { color: K.orange, bite: true }); type(ge, WORD, 400, 770, S, { color: K.orange }); type(ge, "“", 110, 590, 400, { color: K.orange });
+type(g, "Nicolas Dorier · TBP #277 · 2019", 130, 950, 58, { font: "JetBrainsMono", weight: 600, color: "#45423b" });
+salt(g, TW, TH, 5000);
+regMark(g, TW - 60, 60, 24); regMark(g, TW - 60, TH - 60, 24);
+// the forme: the same word in type, backwards, inked
+const cf = canvas(1175, 525), gf = cf.getContext("2d");
+gf.fillStyle = "#2b2e2d"; gf.fillRect(0, 0, 1175, 525);
+for (let i = 0; i < 40; i++) { gf.fillStyle = `rgba(0,0,0,${0.1 + rnd(i, 1) * 0.2})`; gf.fillRect(rnd(i, 2) * 1175, Math.floor(rnd(i, 3) * 7) * 75, 80 + rnd(i, 4) * 300, 75); }
+gf.translate(1175, 0); gf.scale(-0.5, 0.5); type(gf, WORD, 400, 770, S, { color: K.orange });
+
+const LEAN = 0.14;
+box(scene, 60, 0.4, 50, mat.felt("#0b0b0b"), 0, -4.2, 0);
+box(scene, 12.4, 4.4, 5.4, mat.iron("#2b2e2e"), 0, -2.2, -1.6);                       // body
+const bed = new THREE.Group(); bed.position.set(0, 0, -0.2); bed.rotation.x = -LEAN; scene.add(bed);
+box(bed, 11.2, 6.2, 0.9, mat.iron(), 0, 3.1, -0.5);
+const forme = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: tex(cf), roughness: 0.35, metalness: 0.3, emissiveMap: tex(cf), emissive: "#ffffff", emissiveIntensity: 0.25 }));
+forme.position.set(0, 2.9, -0.04); bed.add(forme);
+// the ink disc, above the bed
+const disc = new THREE.Group(); disc.position.set(0, 8.0, -2.3); disc.rotation.x = -0.72; scene.add(disc);
+const dc = canvas(512, 512), dg = dc.getContext("2d");
+dg.fillStyle = "#5a5f5f"; dg.fillRect(0, 0, 512, 512);
+for (let i = 0; i < 46; i++) {
+  dg.strokeStyle = rnd(i, 5) > 0.25 ? K.orange : "#3a2408"; dg.globalAlpha = 0.25 + rnd(i, 6) * 0.6; dg.lineWidth = 2 + rnd(i, 7) * 12;
+  const r = 30 + rnd(i, 8) * 215, a = rnd(i, 9) * 7; dg.beginPath(); dg.arc(256, 256, r, a, a + 1 + rnd(i, 10) * 4); dg.stroke();
+}
+dg.globalAlpha = 1;
+const plate = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 0.3, 64), [mat.steel("#6d7474"), new THREE.MeshStandardMaterial({ map: tex(dc), roughness: 0.22, metalness: 0.3 }), mat.iron()]);
+plate.rotation.x = Math.PI / 2; plate.castShadow = true; plate.receiveShadow = true; disc.add(plate);
+cyl(scene, 0.5, 3.5, mat.iron(), "y", 0, 6.3, -3.0);
+// form rollers on their arms
+const arms = new THREE.Group(); scene.add(arms);
+const rollers = [0, 1].map((i) => {
+  const r = cyl(arms, 0.34, 9.8, new THREE.MeshStandardMaterial({ map: rollerTex("#c9730f", 4 + i), roughness: 0.22, metalness: 0.1 }), "x", 0, 0, 0, 32);
+  cyl(arms, 0.08, 11.2, mat.steel(), "x").userData.of = r; return r;
+});
+const axles = arms.children.filter((o) => o.userData.of);
+// the platen, hinged at the foot
+const platen = new THREE.Group(); platen.position.set(0, 0, 0.25); scene.add(platen);
+box(platen, 10.6, 5.2, 0.5, mat.iron("#2f3232"), 0, 2.8, 0.27);
+for (const x of [-3.2, 0, 3.2]) box(platen, 0.5, 4.6, 0.5, mat.iron("#232626"), x, 2.8, 0.7);
+box(platen, 10.9, 0.5, 1.0, mat.iron("#232626"), 0, 0.1, 0.4);
+const sheet = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), mat.paper(tex(c), { emissiveMap: tex(ce), emissive: "#ffffff", emissiveIntensity: 0.45, side: THREE.FrontSide }));
+sheet.rotation.x = Math.PI; sheet.position.set(0, 2.85, -0.005); sheet.receiveShadow = true; platen.add(sheet);
+const pad = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 4.9), mat.felt("#23211d")); pad.rotation.x = Math.PI; pad.position.set(0, 2.8, 0.01); platen.add(pad);
+for (const sx of [-1, 1]) box(platen, 0.12, 4.9, 0.05, mat.steel("#b0b7b7"), sx * 4.95, 2.8, -0.04);   // gripper fingers
+for (const x of [-2.5, 2.5]) box(platen, 0.5, 0.14, 0.1, mat.glow(K.teal, 0.7), x, 0.62, -0.05);        // gauge pins
+for (const x of [-3.9, 3.9]) cyl(scene, 0.3, 1.6, mat.steel("#6d7474"), "x", x, 0, 0.3, 24);
+
+function renderAt(t) {
+  const open = ease(seg(t, 0.75, 2.0));
+  const squeeze = (t > 0.25 && t < 0.75) ? 0.012 * Math.sin((t - 0.25) * Math.PI * 2) : 0;
+  platen.rotation.x = mix(-LEAN + squeeze, 1.34, open) + 0.012 * Math.sin(t * 0.9) * seg(t, 2, 3);
+  disc.rotation.z = t * 0.5;
+  // rollers: on the disc while the jaw is shut, then riding down over the forme and back, slowly
+  const ride = open * (0.5 - 0.5 * Math.cos(Math.max(0, t - 0.75) * 1.9));
+  rollers.forEach((r, i) => {
+    const s = mix(6.9 + i * 0.85, 0.75 + i * 0.85, ride);                // distance up the bed face
+    const y = s * Math.cos(LEAN), z = -0.2 - s * Math.sin(LEAN) + 0.36;
+    r.position.set(0, y, z); r.rotation.x = s / 0.34; axles[i].position.set(0, y, z);
+  });
+  const d = Math.max(0, t - 2.3), e = ease(seg(t, 0.55, 2.25));
+  camera.position.set(mix(-2.4, -0.3, e) + 0.11 * d, mix(4.2, 12.6, e) - 0.14 * d, mix(14.5, 10.9, e) - 0.09 * d);
+  camera.lookAt(0.05 * d, mix(3.2, 1.0, e), mix(0, 3.9, e));
+  key.position.set(3 - 0.4 * d, 12, 9);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

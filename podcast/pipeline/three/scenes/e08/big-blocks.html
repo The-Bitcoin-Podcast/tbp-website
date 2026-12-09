@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>big-blocks</title>
+<!-- The pit supervisor's clipboard from above: the pen writes each payment and drags a marker bar to scale beside it.
+     Camera looks down and slowly turns about the board. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+await K.fonts();
+
+const spec = { kicker: "Single-block payments to one validator",
+  then: { value: 689, suffix: " ETH", label: "April 2023" }, now: { value: 584, suffix: " ETH", label: "July 30, 2023 · Curve exploit" },
+  note: "Lanski, 2024: “blocks with 400 and 500” ether" };
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.22, 0.5, 0.85] });
+scene.background = new THREE.Color("#080908");
+K.aim(camera, 170);
+
+K.feltFloor(scene, -0.08, 90, 22, [14, 24, 18]);
+const lampPool = K.pool(scene, 11, "255,196,120", 0.08); lampPool.position.y = -0.07;
+scene.add(new THREE.AmbientLight("#ffffff", 0.4));
+const lamp = new THREE.PointLight("#f4ecd8", 75, 60, 1.3); lamp.position.set(-2, 9, -2); scene.add(lamp);
+
+const BW = 10, BH = 5.0, TW = 2048, TH = 1024;
+const board = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.5, 0.12, BH + 0.6), new THREE.MeshStandardMaterial({ color: "#3a2a1a", roughness: 0.8 }));
+board.position.y = -0.02; scene.add(board);
+const clip = new THREE.Group(); clip.position.set(0, 0.1, -BH / 2 - 0.05); scene.add(clip);
+const cb = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 0.55), K.brass()); clip.add(cb);
+const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.2, 20), K.brass()); cr.rotation.z = Math.PI / 2; cr.position.set(0, 0.14, -0.08); clip.add(cr);
+
+const tex = K.canvasTex(TW, TH);
+const { g } = tex.userData;
+const sheet = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: tex }));
+sheet.rotation.x = -Math.PI / 2; sheet.position.y = 0.05; scene.add(sheet);
+
+// the pen: tip at the group's origin
+const pen = new THREE.Group(); scene.add(pen);
+const tilt = new THREE.Group(); pen.add(tilt); tilt.rotation.set(0.55, 0, -0.6);
+const nib = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 16), K.brass()); nib.rotation.x = Math.PI; nib.position.y = 0.17;
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 2.5, 18), new THREE.MeshStandardMaterial({ color: "#1b1b1a", roughness: 0.35, metalness: 0.4 })); barrel.position.y = 1.59;
+const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.12, 18), new THREE.MeshBasicMaterial({ color: K.LIME })); band.position.y = 0.5;
+const cap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), K.brass()); cap.position.y = 2.84;
+tilt.add(nib, barrel, band, cap);
+const shadow = K.pool(scene, 0.5, "0,0,0", 0.0);   // placeholder so the pen has a contact mark
+shadow.material.blending = THREE.NormalBlending; shadow.material.map = K.canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,.7)"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
+
+// layout on the sheet (texture px)
+const X0 = 130, BX = 930, FULL = 960;      // number column, bar origin, bar length for the larger value
+const rows = [{ ...spec.then, y: 430, col: K.PAPER, t0: 0.3 }, { ...spec.now, y: 760, col: K.ORANGE, t0: 1.3 }];
+const big = (s) => `${s}px TBPTwelve`;
+g.font = big(232); rows.forEach((r) => { r.wNum = g.measureText(String(r.value)).width; g.font = big(232); });
+const maxV = Math.max(spec.then.value, spec.now.value);
+rows.forEach((r) => { r.len = FULL * r.value / maxV; });
+
+function marker(x0, y, len, col, seed) {
+  g.strokeStyle = col; g.lineCap = "round";
+  for (let k = 0; k < 5; k++) {
+    g.globalAlpha = 0.5; g.lineWidth = 20;
+    g.beginPath();
+    for (let x = 0; x <= len; x += 24) { const yy = y - 26 + k * 13 + (rnd(seed + k, Math.floor(x / 24)) - 0.5) * 5; if (x === 0) g.moveTo(x0 + x, yy); else g.lineTo(x0 + x, yy); }
+    g.lineTo(x0 + len, y - 26 + k * 13); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+function drawSheet(t) {
+  g.fillStyle = "#171816"; g.fillRect(0, 0, TW, TH);
+  g.fillStyle = "rgba(245,243,238,.07)"; for (let x = 64; x < TW; x += 64) for (let y = 64; y < TH; y += 64) g.fillRect(x, y, 3, 3);
+  g.textBaseline = "alphabetic"; g.textAlign = "left";
+  g.fillStyle = K.ORANGE; g.font = "500 44px JetBrainsMono"; g.letterSpacing = "3px"; g.fillText(spec.kicker.toUpperCase(), X0, 150);
+  g.letterSpacing = "0px";
+  g.fillStyle = K.LINE; g.fillRect(X0, 186, TW - 2 * X0, 3);
+  // the zero line the bars start from
+  g.fillStyle = K.LIME; g.fillRect(BX - 14, 250, 4, 590);
+  let tip = null;
+  rows.forEach((r, i) => {
+    const a = clamp((t - r.t0) / 0.42), b = clamp((t - r.t0 - 0.42) / 0.16), c = clamp((t - r.t0 - 0.58) / 0.45);
+    if (a > 0) {
+      g.save(); g.beginPath(); g.rect(X0 - 10, r.y - 240, (r.wNum + 330) * a + 10, 300); g.clip();
+      g.fillStyle = r.col; g.font = big(232); g.fillText(String(r.value), X0, r.y);
+      g.font = big(96); g.fillStyle = i ? K.ORANGE : K.MUTED; g.fillText(r.suffix.trim(), X0 + r.wNum + 26, r.y);
+      g.restore();
+      if (a < 1) tip = [X0 + (r.wNum + 330) * a, r.y - 60 + 50 * Math.sin(a * 22)];
+    }
+    if (b > 0) {
+      g.save(); g.font = "500 46px JetBrainsMono"; g.letterSpacing = "2px"; const w = g.measureText(r.label.toUpperCase()).width;
+      g.beginPath(); g.rect(BX, r.y - 190, w * b + 6, 70); g.clip();
+      g.fillStyle = K.LIME; g.fillText(r.label.toUpperCase(), BX + 4, r.y - 140); g.restore();
+      if (b < 1) tip = [BX + w * b, r.y - 150];
+    }
+    if (c > 0) { marker(BX, r.y - 50, r.len * ease(c), r.col, i * 10 + 1); if (c < 1) tip = [BX + r.len * ease(c), r.y - 50]; }
+  });
+  const n = clamp((t - 2.35) / 0.4);
+  if (n > 0) {
+    g.save(); g.font = "600 46px InterTight"; const w = g.measureText(spec.note).width;
+    g.beginPath(); g.rect(X0, 880, w * n + 6, 90); g.clip(); g.fillStyle = "#cfccc4"; g.fillText(spec.note, X0, 944); g.restore();
+    if (n < 1) tip = [X0 + w * n, 940];
+  }
+  tex.needsUpdate = true;
+  return tip;
+}
+const toWorld = ([x, y]) => new THREE.Vector3((x / TW - 0.5) * BW, 0.06, (y / TH - 0.5) * BH);
+const REST = new THREE.Vector3(4.1, 0.06, 1.7), START = toWorld([X0, 300]);
+let lastTip = START.clone();
+const dust = K.motes(scene, 160, [14, 4, 8], [0, 2.5, 0]);
+
+function renderAt(t) {
+  const tip = drawSheet(t);
+  // pen: on the paper while writing, lifting between strokes, then set down and idly turned
+  let p, lift = 0, lean = 0;
+  if (tip) { p = toWorld(tip); }
+  else if (t < 0.3) { p = START.clone(); lift = 0.5 * (1 - ease(t / 0.3)); }
+  else if (t < 3.0) {   // hop between strokes: aim at the next stroke start
+    const nextStart = t < 1.3 ? toWorld([X0, rows[1].y - 60]) : t < 2.35 ? toWorld([X0, 940]) : REST;
+    const from = t < 1.3 ? toWorld([BX + rows[0].len, rows[0].y - 50]) : t < 2.35 ? toWorld([BX + rows[1].len, rows[1].y - 50]) : toWorld([X0 + 1100, 940]);
+    const w0 = t < 1.3 ? 1.3 : t < 2.35 ? 2.35 : 3.0, span = t < 1.3 ? 0.02 : 0.02;
+    const q = clamp((t - (w0 - (t < 1.3 ? 0.0 : 0.0))) / span + 1);
+    p = from.lerp(nextStart, ease(q)); lift = 0.3 * Math.sin(Math.PI * q);
+  } else { p = REST.clone(); }
+  if (t >= 3.0) {
+    const q = ease((t - 3.0) / 0.6);
+    p = toWorld([X0 + 1100, 940]).lerp(REST, q); lift = 0.5 * Math.sin(Math.PI * q) + 0.05 + 0.04 * Math.sin(t * 2.2);
+    lean = 0.08 * Math.sin(t * 1.3);
+  }
+  pen.position.copy(p); pen.position.y += lift;
+  tilt.rotation.set(0.55 + lean, 0, -0.6 + lean * 0.6 + (tip ? 0.05 * Math.sin(t * 30) : 0));
+  shadow.position.set(p.x + 0.15 + lift * 0.6, 0.065, p.z + 0.05); shadow.material.opacity = 0.8;
+  shadow.scale.setScalar(1 + lift * 2);
+  const sw = Math.sin(t * 0.8);
+  lamp.position.x = -2 + sw * 1.2; lampPool.position.x = sw * 1.0;
+  dust(t);
+  const a = -0.085 + 0.02 * t, R = 5.9 - 0.06 * t;
+  camera.position.set(R * Math.sin(a), 11.0 - 0.13 * t, R * Math.cos(a));
+  camera.lookAt(0, 0, -0.15);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

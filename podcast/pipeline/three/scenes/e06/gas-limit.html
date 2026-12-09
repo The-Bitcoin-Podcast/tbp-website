@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>gas-limit</title>
+<!-- Ep 6 · D the corners. Two mouthguard cases on the corner's shelf, both stamped with the old figure. One
+     stays shut; the other's lid swings over on its hinge and lies flat: twice the room, the new figure
+     across both halves. The camera trucks across the shelf, close. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 150px; top: 64px; }
+  #note { position: absolute; left: 150px; top: 116px; font: 700 46px/1.2 InterTight; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, makeStage, show, ready } from "../stage.js";
+import { P, tex, fit, printMat, mat, motes, floor, V, wob, RoundedBoxGeometry } from "./_D-kit.js";
+
+const spec = { kicker: "Ethereum's block gas limit",
+  then: { value: 30, prefix: "", suffix: "M", label: "start of 2025" }, now: { value: 60, prefix: "", suffix: "M", label: "since November 2025" },
+  note: "The house cut its own prices too." };
+const figure = (o) => o.prefix + o.value + o.suffix;
+
+const { scene, camera, composer, renderer } = makeStage({ fov: 30, shift: 0, bloom: [0.3, 0.5, 0.8] });
+scene.background = new THREE.Color("#070708");
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight("#9aa0ad", "#22141a", 0.4));
+const key = new THREE.SpotLight("#fff8ea", 3.0, 0, 0.42, 0.7, 0);
+key.position.set(-5, 24, 9); key.target.position.set(-1.3, 0, 0); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.001; key.shadow.radius = 4; key.shadow.camera.near = 5; key.shadow.camera.far = 50;
+scene.add(key, key.target);
+const rim = new THREE.PointLight(P.crimson, 2.6, 0, 0); rim.position.set(12, 3, -9); scene.add(rim);
+const sweep = new THREE.PointLight("#ffffff", 1.2, 0, 0); scene.add(sweep);
+floor(scene, { y: 0, color: "#3a3b3f", shadow: true, rep: 30 });
+const drift = motes(scene, 300, [24, 6, 14], [0, 5, 0], 0.06);
+document.getElementById("kicker").textContent = spec.kicker;
+document.getElementById("note").textContent = spec.note;
+
+const CW = 4.0, CD = 3.4, CH = 0.55, IW = CW - 0.3, ID = CD - 0.3, S = 130;
+const shellMat = () => mat("#1a1a1d", { roughness: 0.35 });
+const half = () => { const m = new THREE.Mesh(new RoundedBoxGeometry(CW, CH, CD, 4, 0.2), shellMat()); m.castShadow = m.receiveShadow = true; return m; };
+let lid, built = false;
+const guards = [];
+function build() {
+  const frame = (g, x, y, w, h) => { g.strokeStyle = P.crimson; g.lineWidth = 5; g.strokeRect(x + 16, y + 16, w - 32, h - 32); };
+  // the lid, outside: the old figure
+  const outT = tex(IW * S, ID * S, (g, w, h) => {
+    g.fillStyle = "#1d1d20"; g.fillRect(0, 0, w, h); frame(g, 0, 0, w, h);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#f5f3ee";
+    fit(g, figure(spec.then), (p) => `${p}px TBPTwelve`, w - 90, 210); g.fillText(figure(spec.then), w / 2, h * 0.43);
+    g.fillStyle = "#b5b0a4"; g.font = "500 38px JetBrainsMono"; g.fillText(spec.then.label.toUpperCase(), w / 2, h - 62);
+  });
+  // the inside, both halves: the new figure
+  const inT = tex(2 * IW * S, ID * S, (g, w, h) => {
+    g.fillStyle = "#232326"; g.fillRect(0, 0, w, h); frame(g, 0, 0, w / 2, h); frame(g, w / 2, 0, w / 2, h);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = P.orange;
+    fit(g, figure(spec.now), (p) => `${p}px TBPTwelve`, w - 300, 300); g.fillText(figure(spec.now), w / 2, h * 0.43);
+    g.fillStyle = "#d9d5ca"; g.font = "500 38px JetBrainsMono"; g.fillText(spec.now.label.toUpperCase(), w / 4, h - 62);
+  });
+  const face = (t, up) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(IW, ID), printMat(t, { em: 0.6, rough: 0.4 }));
+    if (up) m.rotation.x = -Math.PI / 2; else m.rotation.set(Math.PI / 2, 0, Math.PI); m.receiveShadow = true; return m; };
+  // left: shut
+  const L = new THREE.Group(); L.position.set(-6.0, 0, 0);
+  const lb = half(); lb.position.y = CH / 2; const ll = half(); ll.position.y = CH * 1.5 + 0.02;
+  const lt = face(outT, true); lt.position.y = CH * 2 + 0.03;
+  L.add(lb, ll, lt); scene.add(L);
+  // right: opens
+  const R = new THREE.Group(); R.position.set(-0.6, 0, 0);
+  const rb = half(); rb.position.y = CH / 2;
+  const tL = inT.clone(); tL.repeat.x = 0.5; tL.offset.x = 0; tL.needsUpdate = true;
+  const tR = inT.clone(); tR.repeat.x = 0.5; tR.offset.x = 0.5; tR.needsUpdate = true;
+  const ri = face(tL, true); ri.position.y = CH + 0.012;
+  lid = new THREE.Group(); lid.position.set(CW / 2 + 0.04, CH + 0.02, 0);
+  const lbx = half(); lbx.position.set(CW / 2, -CH / 2, 0);
+  const li = face(tR, true); li.position.set(CW / 2, 0.012, 0);
+  const lo = face(outT, false); lo.position.set(CW / 2, -CH - 0.012, 0);
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, CD * 0.7, 10), mat("#b9bcc2", { roughness: 0.3, metalness: 0.6 })); hinge.rotation.x = Math.PI / 2;
+  lid.add(lbx, li, lo, hinge);
+  R.add(rb, ri, lid); scene.add(R);
+  // the guards themselves, set out behind their cases, and a roll of tape
+  const guard = (x, z, c, ry) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.17, 10, 32, Math.PI * 1.12), mat(c, { roughness: 0.25 }));
+    m.rotation.set(-Math.PI / 2, 0, ry); m.scale.z = 1.1; m.position.set(x, 0.2, z); m.castShadow = true; scene.add(m); guards.push(m); };
+  guard(-6.0, -3.3, P.crimson, 0.3); guard(-0.4, -3.4, P.crimson, -0.2); guard(3.4, -3.2, P.orange, 0.4);
+  const tape = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.3, 10, 30), mat("#e6e2d8", { roughness: 0.9 })); tape.rotation.x = Math.PI / 2; tape.scale.z = 1.6; tape.position.set(6.3, 0.45, -3.3); tape.castShadow = true;
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const k = t / 8.5;
+  const cx = 0.1 - 1.9 * k;
+  camera.position.set(cx + 1.2, 15.2 - 1.2 * k, 11.6 - 1.0 * k);
+  camera.lookAt(-1.3 + (cx + 1.3) * 0.45, 0, -0.5);
+  drift(t);
+  const a = ease((t - 0.85) / 0.95);
+  lid.rotation.z = Math.PI * (1 - a) + 0.07 * Math.abs(wob(t, 1.72, 13, 4.5)) + 0.02 * wob(t, 0.55, 30, 9);
+  guards.forEach((g, i) => { g.rotation.y = 0.05 * Math.sin(t * 1.1 + i * 2); });
+  sweep.position.set(-10 + 20 * ((t * 0.14 + 0.2) % 1), 4, 3);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+  show(document.getElementById("note"), ease((t - 1.9) / 0.5), 14);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

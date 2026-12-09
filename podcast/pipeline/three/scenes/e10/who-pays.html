@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>who-pays</title>
+<!-- A wrapped parcel on the counter, tied with twine: the label is slapped on, and the tag that should carry a price
+     swings down with the question instead. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, fit, drawText, std, face, box, faced, rod, V, wall, motes,
+  clamp, ease, easeIn, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "Asked on the show · October 10, 2019", a: "Software with no fees.", b: "Who pays for it?", hot: ["Who", "pays"] };
+
+const { scene, camera, composer } = stage({ up: 140 });
+lights(scene, { key: [7, 10, 13], keyI: 2.5, amb: 0.8 });
+wall(scene, -4.5, "#121110");
+const [wc] = surface(1024, 256, "#261d15", { seed: 4, streaks: 320, n: 3000 });
+box(scene, 40, 0.5, 10, std("#ffffff", { map: tx(wc) }), 0, -2.85, 0);       // the counter
+for (let i = 0; i < 4; i++) box(scene, 4.2, 0.9 + 0.3 * i, 3, std(["#1d1b18", "#22201c"][i % 2]), -14 + i * 9.5, 4.6 - 0.2 * i, -4);
+
+// the parcel
+const par = new THREE.Group(); par.rotation.x = -0.045; scene.add(par);
+const [kc] = surface(1024, 512, "#b58d57", { seed: 6, streaks: 500, n: 9000, a: 0.09 });
+box(par, 11.2, 4.8, 2.2, std("#ffffff", { map: tx(kc), roughness: 0.95 }), 0, -0.2, 0);
+const tw = std("#d8b877", { roughness: 1 });
+rod(par, V(-5.62, -0.5, 1.12), V(5.62, -0.5, 1.12), 0.05, tw);
+rod(par, V(-4.9, -2.62, 1.12), V(-4.9, 2.22, 1.12), 0.05, tw);
+rod(par, V(-5.62, -0.5, -1.12), V(-5.62, -0.5, 1.12), 0.05, tw); rod(par, V(5.62, -0.5, -1.12), V(5.62, -0.5, 1.12), 0.05, tw);
+rod(par, V(-4.9, 2.22, -1.12), V(-4.9, 2.22, 1.12), 0.05, tw);
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.16, 0.05, 48, 6), tw); knot.position.set(-4.9, -0.5, 1.2); par.add(knot);
+
+// the label
+const LW = 1920, LH = 380, [lc, lg] = surface(LW, LH, "#ece5d3", { seed: 8, n: 3000, a: 0.05 });
+lg.fillStyle = P.orange; lg.fillRect(70, 52, 30, 30);
+lg.font = "500 50px JetBrainsMono"; lg.fillStyle = "#3b3833"; lg.fillText(S.kicker, 124, 86);
+const la = fit(lg, S.a, "TBPTwelve", LW - 150, 1, 196);
+drawText(lg, la, 70, 310, 0, { color: "#121211" });
+const labelMat = face(tx(lc), { transparent: true, emissiveIntensity: 0.12 });
+const label = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.9), labelMat); label.receiveShadow = true; par.add(label);
+
+// the tag
+const pivot = new THREE.Group(); pivot.position.set(0.3, -0.5, 1.2); par.add(pivot);
+const TW = 1920, TH = 350, [tc, tg] = surface(TW, TH, "#161513", { seed: 12, n: 2500 });
+tg.strokeStyle = P.orange; tg.lineWidth = 4; tg.strokeRect(22, 22, TW - 44, TH - 44);
+const lb = fit(tg, S.b, "TBPTwelve", TW - 200, 1, 210, S.hot);
+drawText(tg, lb, 0, 175 + lb.px * 0.36, 0, { color: "#f2ecdc", align: "center", boxW: TW });
+faced(pivot, 9.6, 1.75, 0.05, std("#0c0c0b"), face(tx(tc), { emissiveIntensity: 0.34 }), 0, -1.2, 0.1);
+for (const sx of [-1, 1]) {
+  rod(pivot, V(0, 0, 0), V(sx * 1.7, -0.45, 0.13), 0.028, tw);
+  const eye = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 8, 20), std(P.teal, { metalness: 0.6, roughness: 0.4 }));
+  eye.position.set(sx * 1.7, -0.5, 0.13); pivot.add(eye);
+}
+const [sc, sg] = cv(64, 64); sg.fillStyle = "#d8b877"; sg.fillRect(0, 0, 64, 64);
+for (let i = 0; i < 16; i++) { sg.fillStyle = "rgba(60,40,10,0.35)"; sg.fillRect(0, i * 4, 64, 1); }
+const ball = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.2, 28), std("#ffffff", { map: tx(sc), roughness: 1 })); ball.position.set(8.4, -2.0, 1.2); ball.castShadow = true; scene.add(ball);
+const core = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.5, 16), std(P.teal)); core.position.copy(ball.position); scene.add(core);
+const dustAt = motes(scene, 120);
+
+function renderAt(t) {
+  const q = easeIn((t - 0.25) / 0.45);
+  label.position.set(0.3, 1.1 + (1 - q) * 1.2, 1.115 + (1 - q) * 7);
+  label.rotation.z = (1 - q) * 0.22; labelMat.opacity = clamp((t - 0.25) / 0.15);
+  const j = t - 0.7; par.position.z = j > 0 ? -0.14 * Math.exp(-6 * j) * Math.cos(18 * j) : 0;
+  const u = t - 0.95;
+  const th = u < 0 ? 1.75 : 1.75 * Math.exp(-2.4 * u) * Math.abs(Math.cos(5.2 * u)) + 0.012 * (1 + Math.sin(1.1 * t));
+  pivot.rotation.x = -th;
+  ball.rotation.y = -0.25 * t;
+  dustAt(t);
+  const a = -0.15 + 0.035 * t;
+  camera.position.set(20.5 * Math.sin(a) + 0.3, 2.4, 20.5 * Math.cos(a));
+  camera.lookAt(0.3, -0.25, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

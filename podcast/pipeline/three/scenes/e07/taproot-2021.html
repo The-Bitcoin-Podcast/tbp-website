@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Twelve months became forty-seven</title>
+<!-- Two rows of ground lights laid out in the fog like a landing strip, one light a month. The first row stops at twelve; the second keeps going, slowly, to forty-seven. The figures count with the lights; the camera glides after the leading light. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .fig { position: absolute; white-space: nowrap; display: flex; align-items: baseline; gap: 26px; text-shadow: 0 2px 16px #000, 0 0 4px #000; }
+  .fig b { font: 92px/1 TBPTwelve; font-weight: normal; }
+  .fig i { font: 500 27px JetBrainsMono; font-style: normal; letter-spacing: .05em; text-transform: uppercase; color: #cfcbe0; }
+  #fa b { color: #a78bfa; } #fb b { color: #f7931a; }
+  #note { position: absolute; right: 122px; top: 84px; font: italic 600 40px InterTight; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 14px #000; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">Schnorr signatures on Bitcoin</div>
+<div id="note">“Everything's slow on Bitcoin.”</div>
+<div class="fig" id="fa"><b><span id="na">0</span> months</b><i>Poelstra's hope, December 2017</i></div>
+<div class="fig" id="fb"><b><span id="nb">0</span> months</b><i>Taproot, November 14, 2021</i></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, drift, beam, aim, glow, glowTex, px, dark, box, UV } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.8, 0.7, 0.45] });
+night(scene, { top: "#040409", mid: "#07070c", low: "#09090f" });
+const ct = cloudTex(29, { a: 0.24 });
+const fogs = [
+  fog(scene, ct, { w: 120, h: 30, y: 0.6, z: -6, rx: -Math.PI / 2, rep: 2, color: "#5a5380", opacity: 0.2, speed: 0.012, add: true }),
+  fog(scene, ct, { w: 120, h: 30, y: 1.4, z: 2, rx: -Math.PI / 2, rep: 2, color: "#4a4563", opacity: 0.14, speed: -0.02, off: 0.5, add: true }),
+];
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), dark("#09090e")); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+// faint painted centre line and edge marks between the rows
+for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.16), dark("#22212b")); m.rotation.x = -Math.PI / 2; m.position.set(-14 + i * 2.6, 0.01, 0); scene.add(m); }
+
+const N = 47, SP = 0.44, X0 = -10.1, ZA = -3.4, ZB = 3.4;
+const orange = new THREE.Color("#f7931a"), sock = new THREE.Color("#4d4a66"), tmp = new THREE.Color();
+function row(z, color) {
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) pos.set([X0 + i * SP, 0.14, z], i * 3);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.7, map: glowTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(p);
+  const stud = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 0.12, 8), dark("#14131b"), N); const M = new THREE.Matrix4();
+  for (let i = 0; i < N; i++) { M.makeTranslation(X0 + i * SP, 0.06, z); stud.setMatrixAt(i, M); } scene.add(stud);
+  const b = beam({ len: 21.6, r0: 0.05, r1: 0.5, color: "#" + color.getHexString(), k: 0.3, edge: 1.1, fall: 0.15 });
+  b.position.set(X0 - 0.5, 0.45, z); aim(b, 1, 0, 0); scene.add(b);
+  const lead = glow("#" + color.getHexString(), 2.6, 0.9); scene.add(lead);
+  return { g, col, b, lead, z, color };
+}
+const RA = row(ZA, UV), RB = row(ZB, orange);
+function light(r, lit, t, chase) {
+  for (let i = 0; i < N; i++) {
+    const a = clamp(lit - i), tw = 0.86 + 0.14 * Math.sin(t * 3.1 + i * 1.9);
+    const pulse = chase == null ? 0 : Math.exp(-Math.pow((i - chase) / 1.3, 2));
+    tmp.copy(sock).lerp(r.color, a).multiplyScalar(a > 0 ? tw * (1 + 1.3 * pulse) : 1);
+    r.col.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  r.g.attributes.color.needsUpdate = true;
+  r.b.userData.u.cut.value = (0.5 + Math.max(lit - 0.5, 0) * SP) / 21.6 + 0.03; r.b.userData.u.k.value = lit > 0.2 ? 0.3 : 0; r.b.userData.u.t.value = t;
+  r.lead.position.set(X0 + Math.max(lit - 1, 0) * SP, 0.3, r.z); r.lead.material.opacity = lit > 0.5 ? 0.9 : 0;
+}
+const $ = (id) => document.getElementById(id);
+function renderAt(t) {
+  const la = 12 * ease((t - 0.35) / 0.75);
+  const lb = 12 * ease((t - 0.35) / 0.75) + 35 * clamp((t - 1.1) / 1.25);   // the second row just keeps going
+  const k = ease(t / 3.2), dr = Math.max(0, t - 2.4);
+  const cx = -5.5 + 5.5 * k + 0.12 * dr;
+  camera.position.set(cx, 7.6 + 1.4 * k + 0.05 * dr, 19 + 3 * k + 0.06 * dr);
+  camera.lookAt(cx * 0.8, 0, 0); camera.updateMatrixWorld();
+  light(RA, la, t, null);
+  light(RB, lb, t, t > 2.5 ? ((t - 2.5) / 5.4) * 50 - 2 : null);
+  drift(fogs, t);
+  composer.render();
+
+  $("na").textContent = Math.round(la); $("nb").textContent = Math.round(lb);
+  const a = px(camera, X0, 0, ZA), b = px(camera, X0, 0, ZB);
+  const fa = $("fa"), fb = $("fb");
+  fa.style.left = `${Math.max(a.x - 8, 120)}px`; fa.style.top = `${a.y - 128}px`; fa.style.opacity = ease((t - 0.3) / 0.4);
+  fb.style.left = `${Math.max(b.x - 8, 120)}px`; fb.style.top = `${b.y - 132}px`; fb.style.opacity = ease((t - 0.3) / 0.4);
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+  show($("note"), ease((t - 2.6) / 0.6), 10);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

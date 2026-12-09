@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>psm</title>
+<!-- A spirit level bolted onto the beam. The camera starts on the bolts turning in and pulls back: two pans, equal
+     stacks, one block crossing each way at the same moment, and the bubble staying between its marks.
+     The headline's letters turn in like screws. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .c { left: 0; width: 1920px; text-align: center; }
+  #hl { top: 108px; font-size: 100px; }
+  #hl span { display: inline-block; }
+  #sub { top: 240px; font: 600 36px InterTight; color: #dcd8cd; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t c" id="kd" style="top:56px"><span class="k">Bolted on</span><span class="m" style="margin-left:30px;color:#f2c84b">December 2020</span></div>
+<div class="t d c" id="hl"></div>
+<div class="t c" id="sub">Dai for USDC, one for one, either direction, while the reserve lasts.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, land, workbench, mats, motes, ingot, makeScale, shadows, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer } = workbench({ lamp: [-3, 13, 9], aim: [0, 3, 0], power: 1.35, angle: 0.7 });
+const M = mats(), dustAt = motes(scene, 240, [20, 8, 10], [0, 4, 1]);
+const sc = makeScale({ arm: 4.6, post: 3.9, panR: 1.2, drop: 1.7, M }); scene.add(sc.g);
+// the level, bolted to the beam
+const lv = new THREE.Group(); lv.position.y = 0.1; sc.pivot.add(lv);
+const body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.3, 0.34), M.iron); body.position.y = 0.15; lv.add(body);
+const cap = (x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.3), M.brass); m.position.set(x, 0.44, 0); lv.add(m); };
+cap(-0.95); cap(0.95);
+const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.8, 24), new THREE.MeshStandardMaterial({ color: "#f2c84b", emissive: "#f2c84b", emissiveIntensity: 0.3, transparent: true, opacity: 0.5, roughness: 0.15, metalness: 0, depthWrite: false }));
+vial.rotation.z = Math.PI / 2; vial.position.y = 0.44; lv.add(vial);
+const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), new THREE.MeshBasicMaterial({ color: "#e9dfb8" })); bubble.scale.set(1.9, 0.9, 0.9); bubble.position.y = 0.47; lv.add(bubble);
+for (const x of [-0.24, 0.24]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.012, 6, 24), new THREE.MeshBasicMaterial({ color: "#1a1408" })); r.rotation.y = Math.PI / 2; r.position.set(x, 0.44, 0); lv.add(r); }
+const bolts = [-1.2, 1.2].map((x) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 6), M.steel); b.rotation.x = Math.PI / 2; b.position.set(x, 0.15, 0.2); lv.add(b);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.02), new THREE.MeshBasicMaterial({ color: "#15130f" })); slot.rotation.x = Math.PI / 2; b.add(slot); return b; });
+shadows(lv); vial.castShadow = false; bubble.castShadow = false;
+// equal stacks; the top block of each crosses to the other side, both at once
+const bg = ingot(0.95, 0.28, 0.62), H = 0.29, f0 = sc.post - 0.1 + sc.pans[0].userData.floor;
+const mk = (mat, side, lvl) => { const m = new THREE.Mesh(bg, mat); m.position.set(side * sc.arm, f0 + lvl * H, 0); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+for (let l = 0; l < 3; l++) { mk(M.steel, -1, l); mk(M.brass, 1, l); }
+const a = mk(M.steel, -1, 3), b = mk(M.brass, 1, 3);
+const SW = [2.3, 4.2, 6.1], DUR = 1.5;
+
+const txt = "The Peg Stability Module.", hl = $("hl");
+hl.innerHTML = [...txt].map((ch) => ch === " " ? `<span style="width:.3em"> </span>` : `<span>${ch}</span>`).join("");
+const letters = [...hl.children];
+
+function renderAt(t) {
+  let side = 0, bump = 0;                                    // side: 0 = a on the left; crossing position
+  for (const s of SW) { const p = clamp((t - s) / DUR); side += ease(p); bump += Math.sin(Math.PI * p) * Math.sin((t - s) * 9) * 0.08; }
+  const tri = (x) => { const m = x % 2; return m <= 1 ? m : 2 - m; };          // 0..1..0 as it goes over and back
+  const q = tri(side), arc = Math.sin(Math.PI * (side % 1));
+  a.position.set(lerp(-sc.arm, sc.arm, q), f0 + 3 * H + 0.75 * arc, 1.0 * arc);
+  b.position.set(lerp(sc.arm, -sc.arm, q), f0 + 3 * H + 0.75 * arc, -1.0 * arc);
+  a.rotation.y = arc * 0.5; b.rotation.y = -arc * 0.5;
+  sc.setAngle(0.004 * Math.sin(t * 2.3) + bump * 0.05);
+  bubble.position.x = 0.5 * Math.exp(-1.5 * t) * Math.cos(6 * t) + bump + 0.02 * Math.sin(t * 1.7);
+  bolts.forEach((bo, i) => { const p = easeOut((t - 0.1 - i * 0.25) / 0.9); bo.position.z = 0.2 + (1 - p) * 0.7; bo.rotation.y = (1 - p) * 9; });
+  dustAt(t);
+  const k = ease(t / 2.0), u = clamp((t - 2) / 6.5);
+  camera.position.set(lerp(0.9, 0, k) + 0.9 * Math.sin(u * 1.6), lerp(4.9, 4.0, k) + 0.25 * u, lerp(4.4, 15.8, k) - 0.7 * u);
+  camera.lookAt(0, lerp(4.3, 3.2, k), 0);
+  composer.render();
+
+  letters.forEach((el, i) => { const e = easeOut((t - 0.55 - i * 0.036) / 0.45); el.style.opacity = e; el.style.transform = `rotate(${(1 - e) * -140}deg) scale(${0.3 + 0.7 * e})`; });
+  hl.style.opacity = 1;
+  $("kd").style.opacity = ease((t - 0.3) / 0.5);
+  const s = ease((t - 1.7) / 0.6); $("sub").style.opacity = s; $("sub").style.letterSpacing = `${(1 - s) * 0.06}em`;
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

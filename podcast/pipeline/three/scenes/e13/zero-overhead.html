@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>zero-overhead</title>
+<!-- The mirror box. From the front it looks empty; the camera cranes to the plan view, where the two angled
+     mirrors and what they hide are plain, and the line is chalked on the boards beside it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { fonts, theatre, sign, runs, wrap, box, lacq, glow, pinFrame, ROSE, ORANGE, PAPER, MUTED } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "bitcoin-dev · January 23, 2018",
+  text: "In the all-sign case there is zero overhead; and no one can tell that the contract alternative exists.",
+  hot: ["zero", "no", "one", "can", "tell"], who: "Gregory Maxwell", when: "January 23, 2018" };
+
+const st = theatre({ fov: 36, curtain: false, key: [-3, 17, 5], foot: 0.5, amb: 0.8 });
+const { scene, camera, composer } = st;
+st.key.target.position.set(1, 0, -2.4); st.key.angle = 0.85; st.key.intensity = 2.2;
+
+const flat = (m, x, z, y = 0.03) => { m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m; };
+
+// lettering chalked on the boards
+const EM = 0.74, X0 = -9.45;
+const mark = flat(sign(["“"], { font: "InterTight", weight: "800", px: 300, size: 2.5, color: ORANGE }), X0 - 0.1, -4.55);
+const kick = flat(sign([S.kicker.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.31, color: ORANGE, ls: 3 }), X0 + 1.75, -5.25);
+const rows = wrap(runs(S.text, S.hot), "800 100px InterTight", 11.4 * 100 / EM)
+  .map((r, i) => flat(sign([r], { font: "InterTight", weight: "800", px: 100, size: EM }), X0, -3.72 + i * 0.87));
+const who = flat(sign([`${S.who} · ${S.when}`.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.31, color: MUTED, ls: 3 }),
+  X0, -3.72 + rows.length * 0.87 + 0.12);
+
+// the mirror box, open to the front (downstage)
+const B = new THREE.Group(); B.position.set(5.75, 0, -2.6); scene.add(B);
+const wall = lacq("#1c1316"), H = 2.2;
+B.add(box(0.22, H, 6.2, wall, -3.0, H / 2, 0), box(0.22, H, 6.2, wall, 3.0, H / 2, 0), box(6.2, H, 0.22, wall, 0, H / 2, -3.0));
+for (const [x, z, w, d] of [[-3, 0, 0.26, 6.3], [3, 0, 0.26, 6.3], [0, -3, 6.3, 0.26]]) {
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), glow(ORANGE)); rim.position.set(x, H + 0.02, z); B.add(rim);
+}
+const mirMat = new THREE.MeshStandardMaterial({ color: "#3a3035", metalness: 0.95, roughness: 0.22 });
+const L = Math.hypot(3, 6);
+for (const [s, th] of [[-1, Math.atan2(6, 3)], [1, Math.PI - Math.atan2(6, 3)]]) {
+  const m = box(L, H, 0.07, mirMat, s * 1.5, H / 2, 0); m.rotation.y = th; B.add(m);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 0.12), glow(PAPER)); edge.position.set(s * 1.5, H + 0.03, 0); edge.rotation.y = th; B.add(edge);
+  // what the mirror hides: the other way out, glowing in its wedge
+  const hid = new THREE.Group(); hid.position.set(s * 2.05, 0, -1.55); B.add(hid);
+  for (let i = 0; i < 3; i++) hid.add(new THREE.Mesh(new THREE.BoxGeometry(0.62 - i * 0.12, 0.5, 0.62 - i * 0.12), glow(ROSE)).translateY(0.25 + i * 0.5));
+  hid.children.forEach((c, i) => { c.rotation.y = 0.3 + i * 0.5; });
+  const lamp = new THREE.PointLight(ROSE, 1.6, 2.6, 1); lamp.position.set(s * 2.1, 1.4, -1.5); B.add(lamp);
+}
+// sight lines from the house: they run in, meet the glass, and stop
+const lanes = [-2.2, -1.2, 1.2, 2.2], dots = [];
+for (const x of lanes) for (let j = 0; j < 7; j++) {
+  const d = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: ROSE, transparent: true }));
+  d.userData = { x, j, hit: 3 - 6 * ((3 - Math.abs(x)) / 3) }; B.add(d); dots.push(d);
+}
+
+const T = new THREE.Vector3();
+function renderAt(t) {
+  st.tick(t);
+  const e = ease((t - 0.25) / 1.9);
+  const phi = (14 + 70 * e) * Math.PI / 180 + 0.004 * t, R = 15 + 4.2 * e, psi = 0.2 * (1 - e) - 0.03 + 0.008 * t;
+  T.set(4 * (1 - e), 1.2 * (1 - e), -2.6 + 1.3 * e);
+  camera.position.set(T.x + R * Math.sin(psi) * Math.cos(phi), T.y + R * Math.sin(phi), T.z + R * Math.cos(psi) * Math.cos(phi));
+  camera.lookAt(T);
+  st.key.position.x = -3 + 2.5 * Math.sin(t * 0.35);
+
+  mark.op(ease((t - 0.7) / 0.4)); kick.op(ease((t - 0.5) / 0.5));
+  rows.forEach((r, i) => r.wipeX(ease((t - 0.85 - i * 0.3) / 0.55)));
+  who.op(ease((t - 2.1) / 0.5));
+  for (const d of dots) {
+    const { x, j, hit } = d.userData, u = (t * 0.32 + j / 7) % 1, z0 = 6.2;
+    d.position.set(x, 1.1, z0 + (hit - z0) * u);
+    d.material.opacity = Math.min(1, u * 6) * (1 - ease((u - 0.86) / 0.14));
+    d.scale.setScalar(1 + 1.6 * ease((u - 0.8) / 0.2));
+  }
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

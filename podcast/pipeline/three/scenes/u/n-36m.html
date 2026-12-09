@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The drain</title>
+<!-- n-36m: a whirlpool disc of ether; the orange third spirals down the throat. Overhead camera
+     circles and sinks. The number rolls in on odometer drums. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.95) 0%, rgba(15,15,15,.82) 38%, rgba(15,15,15,0) 62%); }
+  #num { position: absolute; left: 120px; top: 214px; display: flex; align-items: flex-end; font: 230px/1 TBPTwelve; color: #f5f3ee; opacity: 0; }
+  .drum { height: 230px; overflow: hidden; display: inline-block; }
+  .strip { display: flex; flex-direction: column; }
+  .strip span { height: 230px; line-height: 230px; display: block; text-align: center; }
+  #dot { display: inline-block; height: 230px; line-height: 230px; }
+  #suf { font: 104px/1 TBPTwelve; color: #f7931a; margin: 0 0 30px 18px; white-space: nowrap; }
+  #label { top: 486px; font: 600 42px/1.18 Inter; max-width: 760px; }
+  #note { top: 600px; font: 500 24px/1.4 JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; max-width: 760px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Number two · the drain</div>
+<div id="num"><span class="drum"><span class="strip" id="d0"></span></span><span id="dot">.</span><span class="drum"><span class="strip" id="d1"></span></span><span id="suf">M ETH</span></div>
+<div class="ov" id="label">ether drained, starting June 17, 2016</div>
+<div class="ov" id="note">In the SEC's words: a third of everything raised</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+const FOV = 40;
+const { scene, camera, composer } = makeStage({ fov: FOV, shift: 0.2, bloom: [0.55, 0.5, 0.35] });
+dust(scene, 900, 26, 70);
+
+const N = 28000;
+const pos = new Float32Array(N * 3), dat = new Float32Array(N * 2);
+for (let i = 0; i < N; i++) {
+  const r = 0.7 + Math.pow(rnd(i, 1), 0.8) * 8.2;
+  pos.set([r, rnd(i, 2) * Math.PI * 2, rnd(i, 3)], i * 3);
+  dat.set([rnd(i, 4) < 1 / 3 ? 1 : 0, rnd(i, 5)], i * 2);
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+geo.setAttribute("aD", new THREE.BufferAttribute(dat, 2));
+const mat = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uScale: { value: 1080 / (2 * Math.tan(FOV * Math.PI / 360)) },
+              uO: { value: C.orange }, uP: { value: C.paper }, uM: { value: C.muted } },
+  vertexShader: `uniform float uT, uScale; uniform vec3 uO, uP, uM; attribute vec2 aD; varying vec3 vC; varying float vA;
+    float funnel(float r){ return -3.2 / (r * 0.75 + 0.55) + 0.25; }
+    void main(){
+      float r = position.x, th = position.y, s = position.z;
+      float w = 1.7 / (r * 0.55 + 0.6);
+      float y; float a = 1.0; vec3 col;
+      if (aD.x > 0.5) {
+        float st = 0.15 + s * 7.2;
+        float p = clamp((uT - st) / 2.4, 0.0, 1.0); float pe = p * p * (3.0 - 2.0 * p);
+        float rr = mix(r, 0.12, pe);
+        th += uT * w + pe * 9.0;
+        r = rr;
+        y = funnel(r) - pe * pe * 7.0;
+        a = 1.0 - smoothstep(0.75, 1.0, p);
+        col = uO * (1.1 + 0.6 * pe);
+      } else {
+        th += uT * w;
+        y = funnel(r) + 0.06 * sin(r * 3.0 - uT * 2.0 + th * 2.0);
+        col = mix(uM, uP, aD.y) * 0.42;
+      }
+      vec3 p3 = vec3(r * cos(th), y, r * sin(th));
+      vC = col; vA = a;
+      vec4 mv = modelViewMatrix * vec4(p3, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = (0.05 + 0.04 * aD.y) * uScale / -mv.z;
+    }`,
+  fragmentShader: `varying vec3 vC; varying float vA;
+    void main(){ vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vC * exp(-d * 3.0) * vA, 1.0); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Points(geo, mat));
+
+// odometer drums
+const $ = (id) => document.getElementById(id);
+const fill = (el) => { el.innerHTML = Array.from({ length: 20 }, (_, k) => `<span>${k % 10}</span>`).join(""); };
+fill($("d0")); fill($("d1"));
+
+scene.traverse((o) => { o.frustumCulled = false; });
+function renderAt(t) {
+  mat.uniforms.uT.value = t;
+  const a = 0.4 + 0.075 * t, rad = 13.5 - 0.35 * t, h = 12.5 - 0.55 * t;
+  camera.position.set(rad * Math.sin(a), h, rad * Math.cos(a));
+  camera.lookAt(0, -1.6, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  $("num").style.opacity = ease((t - 0.2) / 0.4);
+  // drum 0 lands on 3 (after a full turn), drum 1 on 6 (after a full turn)
+  const p0 = easeOut((t - 0.3) / 1.9), p1 = easeOut((t - 0.45) / 1.9);
+  $("d0").style.transform = `translateY(${-(p0 * 13) * 230}px)`;
+  $("d1").style.transform = `translateY(${-(p1 * 16) * 230}px)`;
+  show($("label"), ease((t - 1.3) / 0.6));
+  show($("note"), ease((t - 2.0) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

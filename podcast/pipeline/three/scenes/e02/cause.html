@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cause: two cords, no knot between them</title>
+<!-- cause: two cords hang side by side and their knots slide level with each other, pair by pair.
+     A third, loose cord reaches from one toward the other and never gets tied. The camera cranes
+     slowly up the cords. Each line of text is lowered into place on a pair of threads. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 124px; top: 72px; white-space: nowrap; }
+  .hang { position: absolute; white-space: nowrap; color: #f5f3ee; transform-origin: 50% -1500px; text-shadow: 0 2px 18px rgba(0,0,0,.85); }
+  .hang::before, .hang::after { content: ""; position: absolute; bottom: calc(100% - 14px); width: 2px; height: 1600px; background: #55514a; }
+  .hang::before { left: 9%; } .hang::after { right: 9%; }
+  #l1 { z-index: 3; left: 120px; top: 150px; font: 104px/1 TBPTwelve; }
+  #l2 { z-index: 2; left: 210px; top: 318px; font: 104px/1 TBPTwelve; }
+  #l3 { z-index: 1; left: 150px; top: 494px; font: 168px/1 TBPTwelve; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Summer 2026</div>
+<div class="hang" id="l1">The numbers line up.</div>
+<div class="hang" id="l2">Cause and effect?</div>
+<div class="hang" id="l3">Not shown.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { backdrop, WARM, COOL, lightRig, metal, rope, motes, halo } from "./_D-kit.js";
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 35, shift: 0, bloom: [0.4, 0.5, 0.8] });
+backdrop(scene, [[0.8, 0.45, 0.45, WARM, 0.12], [0.88, 0.1, 0.4, COOL, 0.1], [0.3, 1.2, 0.6, WARM, 0.1]]);
+lightRig(renderer, scene, { env: 0.7 });
+const drift = motes(scene, 150, [26, 16, 8], 71);
+
+const XA = 4.5, XB = 7.0, STEP = 1.75, N = 13, Y0 = -10.4;
+const cordA = rope(16, 0.05, metal("#c46a2e", 0.55, 0.5)), cordB = rope(16, 0.05, metal("#7fa9d6", 0.5, 0.5));
+scene.add(cordA.group, cordB.group);
+const kg = new THREE.TorusKnotGeometry(0.2, 0.075, 64, 8, 2, 3);
+const knotsA = [], knotsB = [], flashes = [];
+for (let i = 0; i < N; i++) {
+  const a = new THREE.Mesh(kg, metal("#e08a3c", 0.4, 0.6)), b = new THREE.Mesh(kg, metal("#8fc2f5", 0.35, 0.6));
+  scene.add(a, b); knotsA.push(a); knotsB.push(b);
+  const f = halo("#6fb7ff", 1, 0.8); scene.add(f); flashes.push(f);
+}
+// the loose cord
+const loose = rope(14, 0.04, new THREE.MeshBasicMaterial({ color: "#b9b3a4" })); scene.add(loose.group);
+const fray = [0, 1, 2].map(() => { const r = rope(1, 0.018, new THREE.MeshBasicMaterial({ color: "#b9b3a4" })); scene.add(r.group); return r; });
+const lp = Array.from({ length: 15 }, () => new THREE.Vector3()), pa = Array.from({ length: 17 }, () => new THREE.Vector3()), pb = Array.from({ length: 17 }, () => new THREE.Vector3());
+const TIE = 6;   // which knot on the left cord the loose cord hangs from
+const wob = (x, y, t, ph) => x + 0.06 * Math.sin(y * 0.5 + t * 0.9 + ph);
+
+const $ = (id) => document.getElementById(id), e = new THREE.Vector3();
+function renderAt(t) {
+  for (let i = 0; i <= 16; i++) { const y = -14 + i * 1.75; pa[i].set(wob(XA, y, t, 0), y, 0); pb[i].set(wob(XB, y, t, 2), y, 0); }
+  cordA.set(pa); cordB.set(pb);
+  for (let i = 0; i < N; i++) {
+    const y = Y0 + i * STEP, ti = 0.35 + 0.085 * ((i * 5) % N), u = ease((t - ti) / 0.75);
+    const yb = y + (rnd(i, 3) > 0.5 ? 1 : -1) * (0.35 + 0.5 * rnd(i, 4)) * (1 - u);
+    knotsA[i].position.set(wob(XA, y, t, 0), y, 0); knotsA[i].rotation.set(0.4, i, 0.3 * Math.sin(t * 0.6 + i));
+    knotsB[i].position.set(wob(XB, yb, t, 2), yb, 0); knotsB[i].rotation.set(0.4, i * 2, 0.3 * Math.sin(t * 0.5 + i));
+    const since = t - ti - 0.75;
+    flashes[i].position.set(XB, y, 0.3); flashes[i].scale.setScalar(since > 0 ? 0.2 + 2.6 * Math.exp(-since * 4) : 0.001);
+  }
+  // loose cord: tied on the left, reaching right, its end swinging short of the other cord
+  const sy = Y0 + TIE * STEP, grow = ease((t - 1.3) / 1.2);
+  for (let i = 0; i <= 14; i++) {
+    const s = i / 14 * (0.25 + 0.75 * grow);
+    lp[i].set(wob(XA, sy, t, 0) + 1.45 * s + 0.2 * Math.sin(t * 1.1) * s * s, sy - 1.55 * s * s + 0.12 * Math.sin(t * 1.6 + 1) * s, 0.25 * Math.sin(t * 0.8) * s + 0.1);
+  }
+  loose.set(lp);
+  fray.forEach((f, j) => { e.copy(lp[14]).add(new THREE.Vector3(0.1 + 0.06 * j, -0.16 + 0.1 * j + 0.03 * Math.sin(t * 3 + j), 0.05 * (j - 1))); f.set([lp[14], e.clone()]); });
+
+  drift(t);
+  const cy = -1.4 + 0.3 * t;
+  camera.position.set(0.4 * Math.sin(t * 0.25), cy, 16.6 - 0.05 * t);
+  camera.lookAt(0, cy + 0.15, 0);
+  composer.render();
+
+  $("kicker").style.opacity = ease((t - 0.2) / 0.5);
+  [["l1", 0.25, 150], ["l2", 0.8, 318], ["l3", 1.35, 494]].forEach(([id, t0, top], i) => {
+    const h = (t - t0) / 0.85, u = clamp(h), el = $(id);
+    const drop = -(top + 260) * (1 - easeOut(u)) + (h > 1 ? 10 * Math.exp(-(h - 1) * 5) * Math.sin((h - 1) * 10) : 0);
+    const rot = 1.6 * Math.exp(-Math.max(t - t0, 0) * 0.7) * Math.sin((t - t0) * 2.6 + i) + 0.22 * Math.sin(t * 0.7 + i * 2);
+    el.style.transform = `rotate(${rot * 0.6}deg) translateY(${drop}px)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

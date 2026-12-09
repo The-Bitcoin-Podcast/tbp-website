@@ -1,0 +1,870 @@
+[
+ {
+  "id": "nov-2025",
+  "section": "The Corridor",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Zcash, autumn 2025",
+   "then": {
+    "value": 40,
+    "prefix": "$",
+    "suffix": "",
+    "decimals": 0,
+    "label": "September 1, 2025"
+   },
+   "now": {
+    "value": 750,
+    "prefix": "$",
+    "suffix": "",
+    "decimals": 0,
+    "label": "November 7, 2025"
+   },
+   "scale": "linear",
+   "note": "Ten weeks"
+  },
+  "line": "November 2025. A coin built to hide who paid whom is suddenly the loudest thing in the market. Zcash changed hands for about 40 dollars on September 1st. On November 7th, it touches 750."
+ },
+ {
+  "id": "still-find-out",
+  "section": "The Corridor",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "A prediction · November 2025",
+   "text": "I think people are still gonna find out.",
+   "hot": [
+    "find",
+    "out."
+   ],
+   "who": "TBP host",
+   "when": "S02E08 · November 12, 2025",
+   "mark": true
+  },
+  "line": "\"People are still going to find out.\" That is a prediction, and this episode is where it gets checked."
+ },
+ {
+  "id": "caution",
+  "section": "The Corridor",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Before we walk",
+   "text": "Every legal status is exact, dated, and as of November 29, 2026.",
+   "hot": [
+    "exact,",
+    "dated,"
+   ],
+   "mark": false
+  },
+  "line": "One caution before we walk. Some of the people in this story are living defendants, with cases still running. So every legal status you hear is given the way a court reporter would give it: exact, dated, and as of November 29th, 2026.  This is TBP's: Then to Now, from The Bitcoin Podcast archive."
+ },
+ {
+  "id": "counter",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Door one",
+   "text": "Getting a privacy coin starts at an exchange. An exchange answers to a regulator.",
+   "hot": [
+    "exchange.",
+    "regulator."
+   ],
+   "mark": false
+  },
+  "line": "The first door is the one most people actually use. For nearly everyone, getting a privacy coin starts at an exchange, and an exchange answers to a regulator."
+ },
+ {
+  "id": "easy-narrative",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "A host's theory · S02E08, November 2025",
+   "text": "A small market, and an easy story to sell.",
+   "hot": [
+    "small",
+    "easy"
+   ],
+   "mark": false
+  },
+  "line": "On that 2025 episode, a host offered a blunt theory of why these coins move at all: a small market and an easy story to sell. The exchanges were doing a different sum."
+ },
+ {
+  "id": "coincheck-2018",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The counter closes",
+   "date": "June 2018 · January 2021",
+   "headline": "Coincheck drops Monero, Zcash and Dash. Bittrex follows.",
+   "sub": "Japan, after a regulator's order. Then the United States."
+  },
+  "line": "June 2018. Japan's Coincheck drops Monero, Zcash and Dash, after an order from its regulator. January 2021. Bittrex, in the United States, closes all three markets."
+ },
+ {
+  "id": "binance-2024",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "The largest exchange in the world",
+   "date": "February 20, 2024",
+   "headline": "Binance delists Monero.",
+   "sub": "Announced February 6, 2024"
+  },
+  "line": "February 20th, 2024. Binance, the largest exchange in the world, delists Monero."
+ },
+ {
+  "id": "xmr-ath",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Monero · all-time high",
+   "value": 797.73,
+   "prefix": "$",
+   "suffix": "",
+   "decimals": 2,
+   "label": "January 14, 2026",
+   "note": "As we record: about $417",
+   "seed": 1
+  },
+  "line": "Enter what the delistings did not do. On January 14th, 2026, with most of the big counters already closed to it, Monero set its all-time high, just under 798 dollars. As we record, it trades near 417."
+ },
+ {
+  "id": "zec-other-way",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "Zcash · the same door, the other way",
+   "date": "July 2025 · November 24, 2025",
+   "headline": "Binance lifts its delisting watch. OKX relists.",
+   "sub": "OKX had dropped Zcash in January 2024."
+  },
+  "line": "For Zcash, the same door swung the other way. Zcash also allows transparent transactions, which an exchange can inspect. Binance had put it on a delisting watch, and lifted the tag in July 2025. OKX dropped it in January 2024, and relisted it on November 24th, 2025."
+ },
+ {
+  "id": "zcsh",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "NYSE Arca",
+   "date": "August 25, 2026",
+   "headline": "A Grayscale Zcash fund begins trading: ZCSH.",
+   "sub": ""
+  },
+  "line": "And on August 25th, 2026, a Grayscale fund holding Zcash began trading on NYSE Arca."
+ },
+ {
+  "id": "door1-verdict",
+  "section": "Door One: The Exchange Counter",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Door one · for the record",
+   "then": {
+    "value": 0,
+    "label": "Monero: closing, one counter at a time"
+   },
+   "now": {
+    "value": 1,
+    "label": "Zcash: open, wider than ever"
+   },
+   "scale": "linear",
+   "note": "The exchange counter"
+  },
+  "line": "Door one, for the record. For Monero: closing, one counter at a time. For Zcash: open, and wider than it has ever been.  ---"
+ },
+ {
+  "id": "hio153-title",
+  "section": "Door Two: The Sanctions List",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "From the archive · Hashing It Out #153",
+   "date": "Recorded autumn 2023 · published November 29, 2023",
+   "headline": "Ameen Soleimani of Privacy Pools",
+   "sub": "Motivations, mechanics and tradeoffs"
+  },
+  "line": "About a year later, Hashing It Out sat down with Ameen Soleimani, a developer long associated with Tornado Cash, who was building a successor called Privacy Pools. His hope was modest:"
+ },
+ {
+  "id": "van-loon",
+  "section": "Door Two: The Sanctions List",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Van Loon v. Department of the Treasury",
+   "date": "November 26, 2024 · U.S. Court of Appeals, Fifth Circuit",
+   "headline": "Six users sued the Treasury. The court ruled for them.",
+   "sub": "No. 23-50669"
+  },
+  "line": "Six Tornado Cash users had sued the Treasury. On November 26th, 2024, the Fifth Circuit Court of Appeals ruled for them."
+ },
+ {
+  "id": "not-property",
+  "section": "Door Two: The Sanctions List",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "The Fifth Circuit · November 26, 2024",
+   "text": "Tornado Cash's immutable smart contracts … are not the 'property' of a foreign national or entity … OFAC overstepped its congressionally defined authority.",
+   "hot": [
+    "not",
+    "'property'",
+    "overstepped"
+   ],
+   "who": "Van Loon v. Department of the Treasury",
+   "when": "November 26, 2024",
+   "mark": true
+  },
+  "line": "The court held that Tornado Cash's immutable smart contracts \"are not the 'property' of a foreign national or entity.\" They could not be blocked, and OFAC had \"overstepped its congressionally defined authority.\""
+ },
+ {
+  "id": "tvl-tornado",
+  "section": "Door Two: The Sanctions List",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Value held in Tornado Cash",
+   "then": {
+    "value": 358,
+    "prefix": "$",
+    "suffix": "M",
+    "decimals": 0,
+    "label": "March 21, 2025 · delisting day"
+   },
+   "now": {
+    "value": 562,
+    "prefix": "$",
+    "suffix": "M",
+    "decimals": 0,
+    "label": "November 29, 2026"
+   },
+   "scale": "linear",
+   "note": "DefiLlama"
+  },
+  "line": "On the day of the delisting, deposits sitting in Tornado Cash were worth about 358 million dollars. As we record: about 562 million."
+ },
+ {
+  "id": "door2-verdict",
+  "section": "Door Two: The Sanctions List",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Door two · for the record",
+   "text": "Shut in 2022. Reopened by a court, then by the Treasury itself. One name is still on the list.",
+   "hot": [
+    "Reopened",
+    "One",
+    "name"
+   ],
+   "mark": false
+  },
+  "line": "Door two, for the record: shut in 2022, reopened by a court, and then by the Treasury itself. One name is still on the list.  ---"
+ },
+ {
+  "id": "correction",
+  "section": "Door Three: The Courtroom",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "A correction to the record",
+   "date": "August 10, 2022 → April 26, 2023",
+   "headline": "Alexey Pertsev: about eight and a half months in pre-trial detention.",
+   "sub": "Arrested in Amsterdam. Released to electronic monitoring."
+  },
+  "line": "A small correction to the record. Alexey Pertsev was arrested in Amsterdam on August 10th, 2022, and released to electronic monitoring on April 26th, 2023. About eight and a half months, not nine. Then came the argument Soleimani expected to matter most:"
+ },
+ {
+  "id": "storm-verdict",
+  "section": "Door Three: The Courtroom",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 16,
+   "kicker": "United States v. Storm · the verdict",
+   "date": "August 6, 2025",
+   "headline": "Guilty on one count. No verdict on two.",
+   "sub": "Convicted: conspiracy to operate an unlicensed money transmitting business. Deadlocked: money laundering conspiracy; sanctions conspiracy."
+  },
+  "line": "On August 6th, 2025, the jury convicted him on one count: conspiracy to operate an unlicensed money transmitting business, which carries up to five years. On the other two counts, conspiracy to commit money laundering and conspiracy to violate sanctions, the jury could not agree."
+ },
+ {
+  "id": "storm-status",
+  "section": "Door Three: The Courtroom",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 16,
+   "kicker": "Roman Storm · status as of November 29, 2026",
+   "date": "Acquittal motion argued April 9, 2026 · retrial set for April 26, 2027",
+   "headline": "Not acquitted. Not sentenced. Motion undecided.",
+   "sub": "The retrial covers the two deadlocked counts."
+  },
+  "line": "He was not acquitted of anything. He has not been sentenced. His motion for acquittal was argued on April 9th, 2026, and by the latest reports we could find, it is undecided. Prosecutors asked to retry the two open counts. That retrial is set for April 26th, 2027."
+ },
+ {
+  "id": "pardon",
+  "section": "Door Three: The Courtroom",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Asked about a pardon for Keonne Rodriguez",
+   "text": "I've heard about it. I'll look at it.",
+   "hot": [
+    "look"
+   ],
+   "who": "President Donald Trump",
+   "when": "December 15, 2025 · no pardon or commutation found since",
+   "mark": true
+  },
+  "line": "That December, asked about a pardon for Rodriguez, the President said: \"I'll look at it.\" We have found no pardon or commutation since."
+ },
+ {
+  "id": "blanche",
+  "section": "Door Three: The Courtroom",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 16,
+   "kicker": "Justice Department memo · April 7, 2025 · “Ending Regulation By Prosecution”",
+   "text": "The Department will no longer target virtual currency exchanges, mixing and tumbling services, and offline wallets for the acts of their end users…",
+   "hot": [
+    "no",
+    "longer",
+    "target"
+   ],
+   "who": "Deputy Attorney General Todd Blanche",
+   "when": "April 7, 2025 · and, on August 21, 2025, Acting AAG Matthew Galeotti: “merely writing code, without ill-intent, is not a crime.”",
+   "mark": true
+  },
+  "line": "Policy moved while the cases did. On April 7th, 2025, the Deputy Attorney General wrote that the Justice Department \"will no longer target\" mixing and tumbling services \"for the acts of their end users.\" That August, a senior Justice Department official said that \"merely writing code, without ill-intent, is not a crime.\" The Storm prosecution continued."
+ },
+ {
+  "id": "door3-verdict",
+  "section": "Door Three: The Courtroom",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Door three · for the record · November 29, 2026",
+   "text": "Two convictions. Two guilty pleas. One appeal. One motion pending. One retrial on the calendar.",
+   "hot": [
+    "convictions.",
+    "pleas.",
+    "retrial"
+   ],
+   "mark": false
+  },
+  "line": "Door three, for the record. Soleimani's argument won in a civil appeals court. In the criminal courts, so far, it has not. Two convictions. Two guilty pleas. One appeal. One motion pending. One retrial on the calendar.  ---"
+ },
+ {
+  "id": "moser",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 12,
+   "kicker": "Möser et al. · “An Empirical Analysis of Traceability in the Monero Blockchain”",
+   "value": 62,
+   "prefix": "about ",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of early Monero inputs with decoys could be deduced",
+   "note": "Posted 2017, published 2018 · data from before hidden amounts and mandatory decoys",
+   "seed": 2
+  },
+  "line": "A study first posted in 2017, led by Malte Möser, found that about 62 percent of early Monero inputs that used decoys could be deduced anyway. Those were Monero's first years, before amounts were hidden and before decoys were mandatory."
+ },
+ {
+  "id": "irs-625",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "IRS Criminal Investigation · September 30, 2020",
+   "value": 625000,
+   "prefix": "up to $",
+   "suffix": "",
+   "decimals": 0,
+   "label": "each, to Chainalysis and to Integra FEC, to trace Monero",
+   "note": "No public result has followed",
+   "seed": 3
+  },
+  "line": "In September 2020, the criminal investigation arm of the IRS awarded two contracts, each worth up to 625,000 dollars, to the firms Chainalysis and Integra FEC, for tools to trace Monero. No public result has followed."
+ },
+ {
+  "id": "chainalysis-zec",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Chainalysis on Zcash · June 8, 2020",
+   "text": "The transaction value and at least one address for over 99% of ZEC activity.",
+   "hot": [
+    "99%"
+   ],
+   "who": "Chainalysis",
+   "when": "June 2020 · when under 1% of Zcash transactions were fully shielded",
+   "mark": true
+  },
+  "line": "That same year, Chainalysis said it could supply the value and at least one address for more than 99 percent of Zcash activity. The reason was not a broken cipher. By its count, under 1 percent of Zcash transactions were fully shielded."
+ },
+ {
+  "id": "leak-2024",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "Reported by Cointelegraph · contents not verified · Chainalysis: no comment",
+   "date": "September 2024",
+   "headline": "A leaked Chainalysis video on tracing Monero.",
+   "sub": "As described: its own network nodes, logging IP addresses and timing."
+  },
+  "line": "September 2024. Cointelegraph reported on a leaked Chainalysis video about Monero. As the outlet described it, the method did not break the cryptography either. It relied on running many of its own network nodes, to log IP addresses and timing. Chainalysis declined to comment, and Cointelegraph said it had not verified the contents."
+ },
+ {
+  "id": "japan-2024",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Reports citing Nikkei",
+   "date": "October 2024",
+   "headline": "Japan's first arrest to follow an analysis of Monero transactions.",
+   "sub": "Method not disclosed."
+  },
+  "line": "The next month, reports citing the newspaper Nikkei described Japan's first arrest to follow an analysis of Monero transactions. The method was not disclosed."
+ },
+ {
+  "id": "ring-16",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Possible senders shown for each Monero payment",
+   "then": {
+    "value": 11,
+    "suffix": "",
+    "decimals": 0,
+    "label": "April 2019"
+   },
+   "now": {
+    "value": 16,
+    "suffix": "",
+    "decimals": 0,
+    "label": "since August 13, 2022"
+   },
+   "scale": "linear",
+   "note": "Ring size"
+  },
+  "line": "Monero's developers kept raising the cost. When Goodell spoke, each payment hid among 11 possible senders. Since August 13th, 2022, the number is 16."
+ },
+ {
+  "id": "fcmp",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Monero · full-chain membership proofs",
+   "date": "As we record",
+   "headline": "FCMP++: on a test network. Not live. No date fixed.",
+   "sub": "It would hide each payment among every output on the chain."
+  },
+  "line": "The planned replacement, known as FCMP++, would hide each payment among every output on the chain. As we record, it is running on a test network. It is not live on Monero itself, and no date is fixed."
+ },
+ {
+  "id": "door4-verdict",
+  "section": "Door Four: The Tracing Lab",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Door four · for the record",
+   "text": "Ajar. Nobody has published a break of the mathematics. The claims on file concern everything around it.",
+   "hot": [
+    "Ajar.",
+    "around"
+   ],
+   "mark": false
+  },
+  "line": "Door four, for the record: ajar. Nobody has published a break of the mathematics. The claims on file concern everything around the mathematics, and most of them cannot be inspected from outside.  ---"
+ },
+ {
+  "id": "mm267-title",
+  "section": "Door Five: The Workshop",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "From the archive · The Bitcoin Podcast Network",
+   "date": "December 11, 2017",
+   "headline": "Monero Monitor: Mimblewimble with Andrew Poelstra",
+   "sub": "Poelstra: mathematician, Blockstream"
+  },
+  "line": "December 2017. Our network re-airs an episode of the Monero Monitor podcast. The guest is Andrew Poelstra, a mathematician at Blockstream, and he puts a finger on the weak point in Zcash:"
+ },
+ {
+  "id": "empty-field",
+  "section": "Door Five: The Workshop",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Zcash in shielded pools · December 31, 2017",
+   "value": 4.1,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 1,
+   "label": "of all Zcash",
+   "note": "“You can't be the only person wearing a mask in the middle of a field.”",
+   "seed": 4
+  },
+  "line": "The field really was that empty. At the end of 2017, about 4 percent of all Zcash sat in its shielded pools."
+ },
+ {
+  "id": "sapling",
+  "section": "Door Five: The Workshop",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 16,
+   "kicker": "Zcash · the workshop goes after the cost",
+   "date": "October 28, 2018 · May 31, 2022",
+   "headline": "Sapling: 80% less time, 98% less memory.",
+   "sub": "Developers' rough estimate. Then, in 2022: no more trusted setup."
+  },
+  "line": "So the workshop went after the cost. October 28th, 2018: the Sapling upgrade. By its developers' own rough estimate, 80 percent less time to build a shielded transaction, and 98 percent less memory. May 31st, 2022: an upgrade that removed the trusted setup ceremony the original design had depended on."
+ },
+ {
+  "id": "ecc-walkout",
+  "section": "Door Five: The Workshop",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Zcash · 2026",
+   "date": "January 7–8, 2026",
+   "headline": "The entire Electric Coin Company team resigns.",
+   "sub": "A dispute with its board. A new company follows."
+  },
+  "line": "The crowd arrived, and then came 2026. In January, the entire team at the Electric Coin Company, Zcash's original developer, resigned in a dispute with its board, and started a new company."
+ },
+ {
+  "id": "orchard-bug",
+  "section": "Door Five: The Workshop",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Zcash · 2026",
+   "date": "Late May – early June 2026",
+   "headline": "A critical counterfeiting bug, found and patched within days.",
+   "sub": "No evidence of an exploit has been reported."
+  },
+  "line": "In late May, a researcher found a critical bug that could have allowed counterfeit coins inside the newest shielded pool. It was patched within days, and no evidence of an exploit has been reported."
+ },
+ {
+  "id": "zec-1695",
+  "section": "Door Five: The Workshop",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Zcash price",
+   "then": {
+    "value": 1695,
+    "prefix": "$",
+    "suffix": "",
+    "decimals": 0,
+    "label": "September 26, 2026 · highest since launch week"
+   },
+   "now": {
+    "value": 747,
+    "prefix": "$",
+    "suffix": "",
+    "decimals": 0,
+    "label": "November 29, 2026"
+   },
+   "scale": "linear",
+   "note": "Not a forecast. A record of where it has been."
+  },
+  "line": "In September, the price passed 1,600 dollars, its highest since launch week in 2016. Today it is near 747."
+ },
+ {
+  "id": "pp-how",
+  "section": "The Second Bench: Prove You're Not With Them",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "How Privacy Pools works",
+   "text": "Prove your withdrawal comes from a set that excludes the stolen deposits, without revealing which deposit is yours.",
+   "hot": [
+    "excludes",
+    "without",
+    "revealing"
+   ],
+   "mark": false
+  },
+  "line": "A user proves that a withdrawal comes from a set of deposits that excludes the ones tied to hacks and theft, without revealing which deposit is theirs."
+ },
+ {
+  "id": "pp-launch",
+  "section": "The Second Bench: Prove You're Not With Them",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "Privacy Pools · operated by 0xbow",
+   "date": "March 31, 2025",
+   "headline": "Live on Ethereum.",
+   "sub": "Vitalik Buterin makes one of the first deposits."
+  },
+  "line": "Privacy Pools went live on Ethereum on March 31st, 2025, operated by a company called 0xbow. Buterin made one of the first deposits.  Railgun, an older privacy system on Ethereum, runs a check of the same kind. In June 2024, contributor Kieran Mesquita described the product to Hashing It Out, and named one well-known customer:"
+ },
+ {
+  "id": "zklend",
+  "section": "The Second Bench: Prove You're Not With Them",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "By press accounts",
+   "date": "February 2025",
+   "headline": "The zkLend thief fails Railgun's check.",
+   "sub": "$9.5 million hack. The funds could only go back where they came from."
+  },
+  "line": "In February 2025, the screen was seen working. By press accounts, the thief behind a 9.5 million dollar hack of zkLend sent funds into Railgun, failed its check, and could only withdraw them to where they came from."
+ },
+ {
+  "id": "three-tools",
+  "section": "The Second Bench: Prove You're Not With Them",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "As we record · DefiLlama",
+   "text": "No screening: $562 million. With screening: $98 million and $9 million.",
+   "hot": [
+    "$562",
+    "$98",
+    "$9"
+   ],
+   "mark": false
+  },
+  "line": "As we record, the tool with no screening holds about 562 million dollars. Railgun holds about 98 million. Privacy Pools, about 9 million."
+ },
+ {
+  "id": "hope-callback",
+  "section": "The Second Bench: Prove You're Not With Them",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Read back · autumn 2023",
+   "text": "we might be able to not get sanctioned.",
+   "hot": [
+    "not",
+    "sanctioned."
+   ],
+   "who": "Ameen Soleimani",
+   "when": "Hashing It Out #153",
+   "mark": true
+  },
+  "line": "Read back what Soleimani hoped the screening would buy: \"we might be able to not get sanctioned.\" No screening tool has been sanctioned. Neither, any longer, is the one without.  ---"
+ },
+ {
+  "id": "taproot-2021",
+  "section": "The Back Room: Mimblewimble",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Schnorr signatures on Bitcoin",
+   "then": {
+    "value": 12,
+    "suffix": " months",
+    "decimals": 0,
+    "label": "Poelstra's hope, December 2017"
+   },
+   "now": {
+    "value": 47,
+    "suffix": " months",
+    "decimals": 0,
+    "label": "Taproot, November 14, 2021"
+   },
+   "scale": "linear",
+   "note": "“Everything's slow on Bitcoin.”"
+  },
+  "line": "Twelve months became nearly four years. Schnorr signatures reached Bitcoin with the Taproot upgrade, on November 14th, 2021."
+ },
+ {
+  "id": "beam-first",
+  "section": "The Back Room: Mimblewimble",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The first Mimblewimble coins",
+   "date": "January 3, 2019 · January 15, 2019",
+   "headline": "Beam went live twelve days before Grin.",
+   "sub": ""
+  },
+  "line": "Grin launched on January 15th, 2019. It was not first. A rival Mimblewimble coin, Beam, had gone live twelve days earlier."
+ },
+ {
+  "id": "grin-now",
+  "section": "The Back Room: Mimblewimble",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 12,
+   "kicker": "One grin · as we record",
+   "value": 0.014,
+   "prefix": "$",
+   "suffix": "",
+   "decimals": 3,
+   "label": "about a cent and a half",
+   "note": "Founder left June 2019 · still maintained by volunteers",
+   "seed": 5
+  },
+  "line": "Grin's anonymous founder stepped away that June. Volunteers still maintain it, and one grin costs about a cent and a half."
+ },
+ {
+  "id": "mweb",
+  "section": "The Back Room: Mimblewimble",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "Litecoin · Mimblewimble Extension Blocks",
+   "date": "May 19, 2022 · block 2,257,920",
+   "headline": "An optional Mimblewimble layer. Then the delistings.",
+   "sub": "Upbit and Bithumb, among others, dropped Litecoin within three weeks."
+  },
+  "line": "The idea travelled further than the coin. On May 19th, 2022, Litecoin switched on an optional Mimblewimble layer. Within three weeks, major South Korean exchanges, Upbit and Bithumb among them, had delisted Litecoin."
+ },
+ {
+  "id": "ltc-postmortem",
+  "section": "The Back Room: Mimblewimble",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "According to the developers' postmortem · April 28, 2026",
+   "date": "March 2026",
+   "headline": "A bug let an attacker fake a withdrawal of about 85,000 litecoin.",
+   "sub": "The developers say the coins were frozen before they could be spent."
+  },
+  "line": "And in March 2026, according to the developers' own postmortem, a bug in that layer let an attacker fake a withdrawal of about 85,000 litecoin. They say the coins were frozen before they could be spent.  ---"
+ },
+ {
+  "id": "floor-plan",
+  "section": "The Floor Plan Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 18,
+   "kicker": "The floor plan · November 29, 2026",
+   "date": "Five doors",
+   "headline": "Counter: closing / open. List: reopened. Court: in session. Lab: ajar. Workshop: lit.",
+   "sub": "Monero and Zcash at the counter · two convictions, two pleas, one retrial date in court"
+  },
+  "line": "The exchange counter: closing on Monero, open to Zcash. The sanctions list: reopened. The courtroom: two convictions, two guilty pleas, and a retrial date. The tracing lab: ajar, and dark inside. The workshop: lit, loud, and twice this year patching its own mistakes."
+ },
+ {
+  "id": "who-was-right",
+  "section": "The Floor Plan Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Read back",
+   "text": "Privacy needs a crowd. The crowd took eight years to arrive.",
+   "hot": [
+    "crowd.",
+    "eight",
+    "years"
+   ],
+   "mark": false
+  },
+  "line": "Poelstra was right that privacy needs a crowd. The crowd took eight years to arrive. Soleimani was right about immutable code, in one court. Not yet in the others."
+ },
+ {
+  "id": "callback",
+  "section": "The Floor Plan Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "And our host · November 2025",
+   "text": "I think people are still gonna find out.",
+   "hot": [
+    "still"
+   ],
+   "who": "TBP host",
+   "when": "The ones found so far wrote the tools: by name, in open court.",
+   "mark": true
+  },
+  "line": "And our host, in November 2025? \"I think people are still gonna find out.\" A year on, the record shows who got found. The people who wrote the tools: by name, in open court. Whether the people who use them can be found is the one question still behind a door."
+ },
+ {
+  "id": "sources",
+  "section": "The Floor Plan Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Then / Now",
+   "date": "In the description",
+   "headline": "Each date, docket entry and figure, with its source.",
+   "sub": "Not legal or investment advice."
+  },
+  "line": "Each date, docket entry and figure you heard is listed with its source in the description, beside the five archive episodes. None of it is legal or investment advice."
+ },
+ {
+  "id": "next-time",
+  "section": "The Floor Plan Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "Next",
+   "date": "Episode 8",
+   "headline": "MEV: The Invisible Tax",
+   "sub": ""
+  },
+  "line": "Next on the walk through the archive: MEV, the invisible tax."
+ }
+]

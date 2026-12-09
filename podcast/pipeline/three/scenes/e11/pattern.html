@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · pattern</title>
+<!-- Two platform lamps, each with a board under it. The left lamp strikes, stutters and dies, leaving its board
+     in half-dark over an empty bench; the right one comes on and stays on, over a bench with luggage waiting. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, fonts, night, platformTex, wallTex, sign, enamel, fit, mono, words, glow, metal, box, cyl, strip, motes, flick } from "./_B-kit.js";
+
+const S = { kicker: "What the log shows", hot: ["years", "weeks"],
+  L: ["Printed years ahead:", "almost always", "missed."], R: ["Printed weeks ahead:", "almost always", "kept."] };
+await fonts();
+const { scene, camera, composer } = night({ fov: 32 });
+scene.add(new THREE.HemisphereLight("#3c404b", "#101010", 0.5));
+const m = metal();
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 10), new THREE.MeshStandardMaterial({ map: wallTex({ boards: 12, dado: 0.26 }), roughness: 0.92 }));
+wall.material.map.wrapS = THREE.RepeatWrapping; wall.material.map.repeat.set(5, 1); wall.position.set(0, 5, -2.6); scene.add(wall);
+const fl = strip(9, 60, platformTex({ lineAt: 0.7, coping: 0.93 })); fl.position.set(0, 0, 1.9); scene.add(fl);
+
+const BW = 7.4, BH = 3.5, BY = 3.7;
+function side(sx, lines) {
+  const g = new THREE.Group(); scene.add(g);
+  const px = sx * 7.95, cx = sx * 3.95;
+  const post = cyl(0.1, 0.14, 7.0, m, 14); post.position.set(px, 3.5, 0); g.add(post);
+  const foot = cyl(0.24, 0.3, 0.5, m, 14); foot.position.set(px, 0.25, 0); g.add(foot);
+  const arm = box(4.6, 0.12, 0.12, m); arm.position.set(px - sx * 2.2, 6.6, 0); g.add(arm);
+  const brace = box(0.08, 1.9, 0.08, m); brace.position.set(px - sx * 0.7, 5.95, 0); brace.rotation.z = sx * 0.8; g.add(brace);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.32, 20, 1, true), new THREE.MeshStandardMaterial({ color: "#1b1b1d", side: THREE.DoubleSide })); shade.position.set(cx, 6.42, 0.1); g.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshBasicMaterial({ color: P.ivory })); bulb.position.set(cx, 6.24, 0.1); g.add(bulb);
+  const halo = glow(P.ivory, 3.6, 0); halo.position.set(cx, 6.2, 0.2); g.add(halo);
+  const pl = new THREE.PointLight(P.ivory, 0, 20, 2); pl.position.set(cx, 5.9, 1.2); g.add(pl);
+  const swing = new THREE.Group(); swing.position.set(cx, 6.54, 0); g.add(swing);
+  const board = sign(BW, BH, 170, (c, u, W, H) => {
+    enamel(c, W, H, u);
+    const s = Math.min(...lines.map((l) => fit(c, l, TW, 0.66 * u, (BW - 0.95) * u)));
+    c.font = `${s}px ${TW}`; lines.forEach((l, i) => words(c, l, 0.48 * u, (1.12 + i * 0.84) * u, S.hot));
+  });
+  board.position.set(0, BY - 6.54, 0.05); swing.add(board);
+  const back = box(BW + 0.1, BH + 0.1, 0.08, m); back.position.set(0, BY - 6.54, 0); swing.add(back);
+  for (const dx of [-2.9, 2.9]) { const r = cyl(0.025, 0.025, 6.54 - BY - BH / 2, m, 6); r.position.set(dx, -(6.54 - BY - BH / 2) / 2, 0); swing.add(r); }
+  // bench under the board
+  const wood = new THREE.MeshStandardMaterial({ color: "#4a4038", roughness: 0.8 });
+  for (let i = 0; i < 3; i++) { const sl = box(3.6, 0.06, 0.17, wood); sl.position.set(cx, 0.62, -1.3 + i * 0.21); g.add(sl); const bk = box(3.6, 0.17, 0.05, wood); bk.position.set(cx, 0.86 + i * 0.23, -1.42); g.add(bk); }
+  for (const dx of [-1.6, 1.6]) { const leg = box(0.08, 1.32, 0.62, m); leg.position.set(cx + dx, 0.66, -1.15); g.add(leg); }
+  return { g, board, halo, pl, bulb, swing, cx };
+}
+const A = side(-1, S.L), B = side(1, S.R);
+// luggage waits on the right only
+for (const [x, w, h, d, col, ry] of [[2.9, 1.3, 0.85, 0.5, "#5e4a34", 0.2], [4.6, 0.9, 1.25, 0.45, "#4a4038", -0.15], [5.5, 1.1, 0.6, 0.55, "#6a5238", 0.3]]) {
+  const b = box(w, h, d, new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 })); b.position.set(x, h / 2, -0.35); b.rotation.y = ry; scene.add(b);
+}
+const kp = sign(4.0, 0.58, 200, (c, u, W, H) => { enamel(c, W, H, u, { r: 0.08, inset: 0.06, bolts: false }); mono(c, S.kicker, W / 2, 0.37 * u, 0.2 * u, P.orange, { weight: 700, align: "center" }); });
+kp.position.set(0, 6.95, 0.1); scene.add(kp);
+const kr = cyl(0.02, 0.02, 3, m, 5); kr.position.set(0, 8.7, 0.08); scene.add(kr);
+const mo = motes(70, [B.cx, 5.7, 0.6], [3.4, 1.8, 1.6], P.ivory, 0.05, 1.3); scene.add(mo);
+
+const bump = (t, c, w) => Math.exp(-Math.pow((t - c) / w, 2));
+function left(t) {                                              // strikes, stutters, dies; a spark now and then
+  if (t < 0.45) return 0;
+  if (t < 0.95) return Math.sin(t * 58) > -0.2 ? 0.9 : 0.15;
+  if (t < 2.9) return flick(t, 3, 0.07);
+  if (t < 3.7) return Math.max(0.07, (1 - (t - 2.9) / 0.8) * (Math.sin(t * 47) > -0.35 ? 1 : 0.2));
+  return 0.07 + 0.03 * Math.sin(t * 9) + 0.75 * bump(t, 5.05, 0.07) + 0.5 * bump(t, 5.3, 0.05) + 0.8 * bump(t, 7.0, 0.08);
+}
+const right = (t) => clamp((t - 1.25) / 0.1) * flick(t, 8, 0.03);
+function renderAt(t) {
+  const l = left(t), r = right(t);
+  for (const [o, k, floorK] of [[A, l, 0.5], [B, r, 0.24]]) {
+    o.halo.material.opacity = Math.min(1, k); o.pl.intensity = 170 * k; o.bulb.material.color.set(P.ivory).multiplyScalar(0.08 + 0.92 * Math.min(1, k));
+    o.board.material.color.setScalar(Math.min(1, floorK + (1 - floorK) * k));
+  }
+  A.swing.rotation.z = 0.014 * Math.sin(t * 1.25); A.swing.rotation.x = 0.02 * Math.sin(t * 0.9 + 1);
+  B.swing.rotation.z = 0.005 * Math.sin(t * 1.0 + 2);
+  mo.material.opacity = 0.8 * r; mo.update(t);
+  camera.position.set(-0.22 + 0.05 * t, 3.1 + 0.02 * t, 16.5 + 0.15 * t);
+  camera.lookAt(-0.22 + 0.05 * t, 3.12 + 0.02 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

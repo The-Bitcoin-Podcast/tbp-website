@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>allocators</title>
+<!-- Plan view of a ten-stud selector: the wiper sweeps six studs (orange), then three (brass), and leaves one dark. Each line slides out from the dial as its studs light. Camera looks straight down and slowly rolls. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  #veil { background: linear-gradient(270deg, rgba(13,12,11,.88) 0%, rgba(13,12,11,.74) 40%, rgba(13,12,11,0) 60%); }
+  #col { left: 1010px; top: 128px; width: 800px; }
+  .big { font-size: 104px; white-space: nowrap; }
+  .small { font-size: 60px; white-space: nowrap; margin-top: 4px; }
+  #b1 { margin-top: 34px; } #b2 { margin-top: 40px; }
+  .sw { display: inline-block; width: 26px; height: 26px; margin-right: 18px; vertical-align: middle; position: relative; top: -8px; border-radius: 50%; }
+  #who { margin-top: 40px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="veil" id="veil"></div>
+<div class="col" id="col">
+  <div class="kick" id="kicker"></div>
+  <div id="b1"><div class="t12 big" id="a1"></div><div class="t12 small" id="a2"></div></div>
+  <div id="b2"><div class="t12 big" id="c1"></div><div class="t12 small" id="c2"></div></div>
+  <div class="attr" id="who"></div>
+</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, start, whenLoaded, workbench, mats, glow, M, box, cyl, ball, grp, inlays, place, tint, words, P } from "./_D-kit.js";
+whenLoaded(() => {
+
+// `when` carries an unverified [DATA] marker, so it is not shown
+const spec = { kicker: "Where the debt sits now", text: "Six-tenths: credit to allocators. Three-tenths: a reserve of USDC.",
+  hot: ["allocators.", "USDC."], who: "Sky dashboard" };
+
+const st = workbench({ fov: 30, shift: -0.23, lamp: [-7, 13, -6], aim: [0, 0, 0], glow: [0.2, 0.1], power: 400, cone: 0.5, benchRot: 0.9, motesAt: [0, 4, 0] });
+const { scene, camera, composer } = st;
+const m = mats();
+const D = Math.PI / 180;
+
+const G = grp(scene);
+cyl(3.15, 0.36, m.slate, G, 0, 0.18, 0, "y", 72);
+M(new THREE.TorusGeometry(3.15, 0.07, 10, 90), m.brass, G, 0, 0.36, 0).rotation.x = Math.PI / 2;
+const RS = 2.3, ang = (i) => (252 - 36 * i) * D;
+const studGlow = [];
+for (let i = 0; i < 10; i++) {
+  const a = ang(i), x = RS * Math.cos(a), z = -RS * Math.sin(a);
+  cyl(0.34, 0.3, m.brass, G, x, 0.5, z);
+  const g = glow(i < 6 ? P.orange : P.brass, 0); studGlow.push(g);
+  cyl(0.27, 0.05, g, G, x, 0.67, z);
+  cyl(0.07, 0.1, m.steel, G, x * 1.24, 0.4, z * 1.24, "y", 6);
+}
+// a ring of tiles outside the studs that records the sweep
+const NT = 100, tiles = inlays(NT, new THREE.BoxGeometry(0.2, 0.03, 0.15), G);
+for (let i = 0; i < NT; i++) { const a = (270 - 3.6 * i - 1.8) * D; place(tiles, i, 2.88 * Math.cos(a), 0.375, -2.88 * Math.sin(a), 0, a + Math.PI / 2, 0); }
+// the wiper
+const Wp = grp(G, 0, 0, 0);
+cyl(0.62, 0.34, m.brass, G, 0, 0.5, 0);
+box(2.75, 0.1, 0.42, m.copper, Wp, 1.3, 0.78, 0);
+box(0.5, 0.16, 0.56, m.copper, Wp, 2.3, 0.76, 0);
+box(1.3, 0.1, 0.42, m.copper, Wp, -0.55, 0.78, 0);
+cyl(0.2, 0.5, m.bakelite, Wp, -1.05, 1.05, 0);
+cyl(0.42, 0.3, m.bakelite, Wp, 0, 0.95, 0);
+cyl(0.16, 0.1, m.brass, Wp, 0, 1.13, 0, "y", 6);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("who").textContent = spec.who;
+const [s1, s2] = spec.text.split(/(?<=\.)\s+/);
+const cut = (s) => { const i = s.indexOf(":") + 1; return [s.slice(0, i), s.slice(i).trim()]; };
+const [h1, r1] = cut(s1), [h2, r2] = cut(s2);
+$("a1").textContent = h1; words($("a2"), r1, spec.hot);
+$("c1").textContent = h2; words($("c2"), r2, spec.hot);
+
+function renderAt(t) {
+  st.live(t);
+  // wiper position in studs: 0 -> 5 (six lit), a beat, then -> 8 (three more)
+  const pi = 5 * ease((t - 0.5) / 1.0) + 3 * ease((t - 1.8) / 0.6);
+  const quiver = t > 2.4 ? 0.012 * Math.sin(t * 1.9) : 0;
+  Wp.rotation.y = (252 - 36 * pi) * D + quiver;
+  const breathe = 0.86 + 0.14 * Math.sin(t * 2.4);
+  for (let i = 0; i < 9; i++) studGlow[i].emissiveIntensity = clamp((pi - i) * 5 + 1) * clamp((t - 0.35) / 0.2) * (i < 6 ? 1.9 : 1.5) * breathe;
+  const swept = (pi * 36 + 36) / 3.6 * clamp((t - 0.35) / 0.2);
+  for (let i = 0; i < NT; i++) tint(tiles, i, "#2b2823", i < 60 ? P.orange : P.brass, clamp(swept - i) * (i < 90 ? 1 : 0), 1.15);
+
+  const roll = -0.16 + 0.03 * t, hgt = 18.4 - 0.2 * t;
+  camera.position.set(0.3 * Math.sin(t * 0.3), hgt, 2.6);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.lookAt(0, 0, 0.75);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.4);
+  const A = ease((t - 0.55) / 0.8), B = ease((t - 1.8) / 0.6);
+  for (const [el, a] of [[$("b1"), A], [$("b2"), B]]) {
+    el.style.opacity = clamp(a * 3); el.style.transform = `translateX(${(1 - a) * -110}px)`;
+    el.style.clipPath = `inset(-10% -5% -10% ${(1 - a) * 60}%)`;
+  }
+  const w = ease((t - 2.4) / 0.4); $("who").style.opacity = w;
+}
+start(renderAt);
+});
+</script>
+</body>
+</html>

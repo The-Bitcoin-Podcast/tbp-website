@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Giga Watt filing</title>
+<!--
+  Ep 12 · C (switch room). The main breaker: its long lever drops from on to tripped, the room's warm light dies, the row of feeder lamps goes out one after another, and a single sweep of work-light crosses the engraved panel beside it, leaving the notice lit. Camera follows the lever down, then settles on the panel.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import { stage, M, box, cyl, plate, wall, words, wrap, small, mix, rgba, lamp, knifeSwitch, insulator, bolts, fit, runs, runsW, VERD, ORANGE, PAPER, MUTED, D } from "./_C-kit.js";
+const spec = params({ kicker: "U.S. Bankruptcy Court, Eastern District of Washington · case 18-03197", date: "November 19, 2018",
+  headline: "Giga Watt files for Chapter 11", sub: "16 months after the episode" });
+const S = stage({ glows: [[0.15, 0.3, 900, "247,147,26", 0.1], [0.9, 0.0, 1000, "127,209,174", 0.08]], keyI: 2.2, key: [-6, 8, 12] });
+const { scene, camera, composer } = S;
+scene.add(wall(40, 18, { y: 0.6, z: -0.5, seams: 6.1, tints: [[0.26, 0.4, ORANGE, 0.1, 0.35], [0.72, 0.3, VERD, 0.1, 0.4]] }));
+
+// the breaker
+const BX = -6.55, BY = 0.9;
+scene.add(box(3.3, 6.6, 1.0, M.steel({ color: "#2a2f2d" }), BX, BY, 0.1), box(3.6, 0.3, 1.1, M.steel(), BX, BY + 3.4, 0.1), box(3.6, 0.3, 1.1, M.steel(), BX, BY - 3.4, 0.1));
+scene.add(box(0.7, 4.4, 0.1, M.flat("#050606"), BX, BY, 0.62), bolts(4, BX - 1.35, BX + 1.35, BY + 2.95, 0.62, 0.08), bolts(4, BX - 1.35, BX + 1.35, BY - 2.95, 0.62, 0.08));
+const lever = new THREE.Group(); lever.position.set(BX, BY, 0.55); scene.add(lever);
+lever.add(box(0.24, 0.24, 2.5, M.steel({ roughness: 0.3 }), 0, 0, 1.25), cyl(0.22, 1.25, M.bakelite(), "x", 0, 0, 2.5, 18), cyl(0.3, 0.5, M.steel(), "x", 0, 0, 0, 16));
+const flag = lamp(0.2, "#ff5a4a"); flag.position.set(BX + 1.05, BY + 2.35, 0.62); scene.add(flag);
+const live = lamp(0.2, VERD); live.position.set(BX - 1.05, BY + 2.35, 0.62); scene.add(live);
+for (const dx of [-0.9, 0, 0.9]) scene.add(cyl(0.16, 4, M.bakelite(), "y", BX + dx, BY + 5.4, 0.1, 10));
+const warm = new THREE.PointLight("#ff9a3a", 60, 30, 1.4); warm.position.set(-2, 3, 6); scene.add(warm);
+const work = new THREE.PointLight(VERD, 0, 26, 1.3); work.position.set(2, 2, 5); scene.add(work);
+
+// feeder lamps under the panel
+const feeders = []; for (let i = 0; i < 16; i++) { const l = lamp(0.1, VERD); l.position.set(-3.55 + i * 0.79, -1.42, -0.3); scene.add(l); feeders.push(l); }
+scene.add(box(12.6, 0.5, 0.2, M.steel({ color: "#1e2221" }), 2.4, -1.42, -0.45));
+
+// the engraved panel
+const PX0 = -3.9, PX1 = 8.5, PY0 = -0.85, PY1 = 4.3;
+scene.add(box(PX1 - PX0 + 0.3, PY1 - PY0 + 0.3, 0.2, M.steel({ color: "#222726" }), (PX0 + PX1) / 2, (PY0 + PY1) / 2, -0.32));
+const P = plate(PX1 - PX0, PY1 - PY0); P.mat.transparent = false; P.mesh.position.set((PX0 + PX1) / 2, (PY0 + PY1) / 2, -0.2); scene.add(P.mesh);
+const TRIP = 0.95;
+let kick, head;
+function drawPanel(g, w, h, t) {
+  g.fillStyle = "#0b0e0d"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = rgba(VERD, 0.35); g.lineWidth = 2; g.strokeRect(12, 12, w - 24, h - 24);
+  const sweep = -200 + (w + 500) * clamp((t - TRIP - 0.05) / 0.95), breath = ((t - 3) % 4.5) / 4.5 * (w + 600) - 300;
+  const paint = (a) => {
+    g.globalAlpha = a;
+    kick.forEach((ln, i) => small(g, ln, 56, 70 + i * 36, { size: 26 }));
+    g.font = "50px TBPTwelve"; g.fillStyle = VERD; g.fillText(spec.date, 54, 196);
+    g.font = head.font; head.lines.forEach((ln, i) => { g.fillStyle = i ? ORANGE : PAPER; g.fillText(ln, 52, 300 + i * 108); });
+    g.font = "600 44px InterTight"; g.fillStyle = PAPER; g.fillText(spec.sub, 56, 478);
+    g.globalAlpha = 1;
+  };
+  paint(0.07);
+  g.save(); g.beginPath(); g.rect(0, 0, Math.max(0, sweep), h); g.clip(); paint(1); g.restore();
+  for (const [x, a] of [[sweep, t < TRIP + 1.1 ? 0.5 : 0], [breath, t > 3 ? 0.07 : 0]]) if (a > 0) {
+    const gr = g.createLinearGradient(x - 220, 0, x + 40, 0); gr.addColorStop(0, rgba(VERD, 0)); gr.addColorStop(0.85, rgba(VERD, a)); gr.addColorStop(1, rgba(VERD, 0));
+    g.fillStyle = gr; g.fillRect(x - 220, 14, 260, h - 28);
+  }
+}
+
+const P0 = new THREE.Vector3(-4.2, 2.9, 8.6), T0 = new THREE.Vector3(-6.2, 2.7, 1.2), P1 = new THREE.Vector3(-0.2, 0.9, D + 0.3), T1 = new THREE.Vector3(0, 0, 0), _p = new THREE.Vector3(), _t = new THREE.Vector3();
+function renderAt(t) {
+  if (!kick) { kick = spec.kicker.split(" · "); const k = spec.headline.indexOf(" for "), lines = [spec.headline.slice(0, k), spec.headline.slice(k + 1)];
+    const widest = lines.reduce((a, b) => (a.length > b.length ? a : b)); head = { lines, font: fit(P.g, widest, "104px TBPTwelve", P.w - 120) }; }
+  const drop = easeIn((t - 0.6) / 0.35), tau = Math.max(0, t - TRIP), dark = ease(tau / 0.35);
+  lever.rotation.x = -0.85 + 1.7 * drop - (t > TRIP ? 0.12 * Math.exp(-tau * 6) * Math.abs(Math.sin(tau * 16)) : 0) + 0.006 * Math.sin(t * 1.3);
+  S.key.intensity = 2.2 - 1.5 * dark; S.hemi.intensity = 0.55 - 0.2 * dark; warm.intensity = 60 * (1 - dark);
+  work.intensity = 26 * ease((tau - 0.1) / 0.8) * (0.92 + 0.08 * Math.sin(t * 1.1));
+  live.set(1 - dark); flag.set(dark * (0.65 + 0.35 * Math.sin(tau * 5)));
+  feeders.forEach((l, i) => l.set((1 - clamp((tau - 0.05 - i * 0.055) / 0.08)) * (0.75 + 0.15 * Math.sin(t * 3 + i))));
+  P.draw(Math.round(t * 240), (g, w, h) => drawPanel(g, w, h, t));
+  const m = ease((t - 0.62) / 1.35);
+  _p.lerpVectors(P0, P1, m); _t.lerpVectors(T0, T1, m);
+  camera.position.set(_p.x + 0.035 * t, _p.y - 0.25 * drop * (1 - m), _p.z - 0.05 * t); camera.lookAt(_t.x + 0.02 * t, _t.y - 2.6 * drop * (1 - m), _t.z);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

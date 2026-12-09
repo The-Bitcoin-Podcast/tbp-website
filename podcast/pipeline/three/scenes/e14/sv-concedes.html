@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sv-concedes</title>
+<!-- Ep 14 · A (the tree chart): one entry splits into twin entries side by side. On the right twin the old name
+     is struck through in red ink and the new one is written beneath it. The headline bleeds into the paper
+     like wet ink coming into focus. The camera swings in an arc around the twins. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, rect, elbow, ghostChain, wrap, words, fit, font, label, nib, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "About eleven days in", date: "Late November 2018",
+  headline: "The other twin takes a new name: Bitcoin SV, BSV.", sub: "Its backers stop contesting “Bitcoin Cash.”" });
+const OLD = "Bitcoin Cash", NEW = "BSV";   // both as written in the spec
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1440, units: 32, seed: 34 });
+
+const NX = 1280, NY = 150;
+const LB = [500, 225, 660, 215], RB = [1400, 225, 660, 215];
+let H = null, ss;
+function layout() {
+  H = wrap(S.g, spec.headline, { size: 78, fam: "InterTight", weight: "800", maxW: 1320, lh: 1.1 });
+  ss = fit(S.g, spec.sub, 46, 1500, "InterTight", "600");
+}
+
+function renderAt(t) {
+  if (!H) layout();
+  const g = S.begin(1280 + 260 * Math.sin(t * 0.3), 420, 1600);
+  // the line above and the generations below
+  ghostChain(g, NX, -230, 0, 290, 2, 5, { bw: 220, bh: 90, alpha: 0.35 });
+  ghostChain(g, 830, 920, 0, 300, 2, 15, { bw: 220, bh: 90, alpha: 0.25 });
+  ghostChain(g, 1730, 920, 0, 300, 2, 25, { bw: 220, bh: 90, alpha: 0.25 });
+  ink(g, [[830, LB[1] + LB[3]], [830, 875]], 1, { color: K.muted, width: 2.5, alpha: 0.3 });
+  ink(g, [[1730, RB[1] + RB[3]], [1730, 875]], 1, { color: K.muted, width: 2.5, alpha: 0.3 });
+  ink(g, [[NX, 105], [NX, NY]], 1, { color: K.muted, width: 2.5, alpha: 0.4 });
+  // the split into twins
+  g.save(); g.fillStyle = K.cobalt; g.beginPath(); g.arc(NX, NY, 11, 0, 7); g.fill(); g.restore();
+  const pe = ease(t / 0.6);
+  ink(g, elbow(NX, NY, 830, LB[1], 0.55), pe, { color: K.cobalt, width: 5 });
+  ink(g, elbow(NX, NY, 1730, RB[1], 0.55), pe, { color: K.cobalt, width: 5 });
+  ink(g, rect(...LB), ease((t - 0.35) / 0.6), { color: K.cobalt, width: 5 });
+  ink(g, rect(...RB), ease((t - 0.35) / 0.6), { color: K.cobalt, width: 5 });
+  label(g, spec.kicker, 470, 118, { size: 30, color: K.orange, alpha: ease((t - 0.2) / 0.5) });
+  // left twin keeps its name; right twin: date, old name struck, new name written
+  g.save(); g.textAlign = "center"; g.font = font(64); g.fillStyle = K.paper; g.globalAlpha = ease((t - 0.6) / 0.4);
+  g.fillText(OLD, 830, 352); g.restore();
+  label(g, spec.date, 1730, 272, { size: 28, color: K.muted, align: "center", alpha: ease((t - 0.7) / 0.4) });
+  g.save(); g.textAlign = "center"; g.font = font(52); g.fillStyle = K.muted; g.globalAlpha = ease((t - 0.6) / 0.4);
+  g.fillText(OLD, 1730, 340); const ow = g.measureText(OLD).width; g.restore();
+  const st = ink(g, [[1730 - ow / 2 - 20, 326], [1730 + ow / 2 + 20, 318]], ease((t - 0.95) / 0.35), { color: K.red, width: 7 });
+  ink(g, [[1730 - ow / 2 - 14, 336], [1730 + ow / 2 + 14, 330]], ease((t - 1.1) / 0.3), { color: K.red, width: 4, alpha: 0.8 });
+  if (t > 0.95 && t < 1.45) nib(g, st[0], st[1], 0.9, "255,90,74");
+  g.save(); g.textAlign = "center"; g.font = font(76); const nw = g.measureText(NEW).width;
+  const wp = clamp((t - 1.3) / 0.55);
+  g.beginPath(); g.rect(1730 - nw / 2 - 6, 340, (nw + 12) * wp, 100); g.clip();
+  g.fillStyle = K.orange; g.fillText(NEW, 1730, 420); g.restore();
+  if (wp > 0 && wp < 1) nib(g, 1730 - nw / 2 + nw * wp, 395, 1);
+  // headline bleeds in: blurred and spread, settling sharp
+  const hb = easeOut((t - 0.25) / 1.6);
+  if (hb > 0) {
+    g.save(); g.filter = hb < 1 ? `blur(${(1 - hb) * 16}px)` : "none"; g.globalAlpha = Math.min(1, hb * 1.6);
+    g.translate(1280, 560); const sc = 1 + 0.06 * (1 - hb); g.scale(sc, sc);
+    words(g, H, 0, 0, { align: "center" }); g.restore();
+  }
+  g.save(); g.font = font(ss, "InterTight", "600"); g.fillStyle = K.muted; g.textAlign = "center"; g.globalAlpha = ease((t - 1.7) / 0.6);
+  g.fillText(spec.sub, 1280, 560 + H.lh * (H.lines.length - 1) + 92); g.restore();
+  S.end();
+
+  // swing in an arc around the twins
+  const u = t / 8.5;
+  frame(camera, S, 1280, 520 + 10 * Math.sin(t * 0.4), 21.2 - 0.6 * u, { yaw: -0.24 + 0.36 * ease(u), pitch: 0.1 + 0.03 * Math.sin(t * 0.5) });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

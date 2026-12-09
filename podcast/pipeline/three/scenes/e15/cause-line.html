@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>cause-line</title>
+<!-- The desk telephone, receiver left off its hook: the dead tone spreads from the earpiece in green rings
+     across the desk, and each ring that crosses the message sheet leaves another line of it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, deskTop, sheet, flow, type, label, fit, edges, aimDown, canvas, tex } from "./_B-kit.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const spec = { kicker: "Cause of death, as given by the Diem Association · January 31, 2022",
+  text: "It nevertheless became clear from our dialogue with federal regulators that the project could not move ahead.", hot: ["could", "not", "move", "ahead."] };
+await fonts();
+const { scene, camera, composer } = room({ key: [3, 14, 4], target: [1, 0, 0], keyI: 3.0, keyAngle: 0.78, glow: [0.92, 0.2], warm: [0.05, 0.95], rim: [-9, 5, -6], rimI: 1.3 });
+deskTop(scene);
+const drift = motes(scene, 130, [22, 6, 12], [0, 5, 0]);
+
+const SW = 1270, SH = 610, CX = -2.25, CZ = -1.05;
+const sh = sheet(SW, SH, { s: 1.4 });
+sh.mesh.rotation.x = -Math.PI / 2; sh.mesh.rotation.z = 0.025; sh.mesh.position.set(CX, 0.03, CZ); scene.add(sh.mesh);
+const g = sh.g;
+const q = flow(g, spec.text, { font: "700 %px InterTight", size: 68, x: 176, y: 196, maxW: 1030, lh: 1.19, hot: spec.hot });
+
+// the telephone
+const iron = mat.iron("#262827"), ph = new THREE.Group(); ph.position.set(6.7, 0, -2.0); ph.rotation.y = -0.3; scene.add(ph);
+const body = new THREE.Mesh(new RoundedBoxGeometry(3.5, 0.95, 3.0, 4, 0.2), iron); body.position.y = 0.48; body.castShadow = true; edges(body, K.green, 0.5, 50); ph.add(body);
+const upper = new THREE.Mesh(new RoundedBoxGeometry(2.7, 0.9, 2.0, 4, 0.22), iron); upper.position.set(0, 1.15, -0.35); upper.rotation.x = -0.12; upper.castShadow = true; ph.add(upper);
+for (const x of [-1.05, 1.05]) for (const z of [-0.75, 0.05]) { const pr = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.22), mat.steel()); pr.position.set(x, 1.78, z - 0.35); ph.add(pr); }
+const dc = canvas(256, 256), dq = dc.getContext("2d");
+dq.fillStyle = "#0c0d0c"; dq.beginPath(); dq.arc(128, 128, 126, 0, 7); dq.fill();
+dq.strokeStyle = "rgba(245,243,238,0.6)"; dq.lineWidth = 4; dq.beginPath(); dq.arc(128, 128, 122, 0, 7); dq.stroke();
+for (let i = 0; i < 10; i++) { const a = 0.9 + i * 0.52; dq.fillStyle = "#2f312f"; dq.beginPath(); dq.arc(128 + 86 * Math.cos(a), 128 + 86 * Math.sin(a), 19, 0, 7); dq.fill(); dq.strokeStyle = "rgba(245,243,238,0.5)"; dq.lineWidth = 2; dq.stroke(); }
+dq.fillStyle = K.green; dq.beginPath(); dq.arc(128, 128, 40, 0, 7); dq.fill();
+const dial = new THREE.Mesh(new THREE.CircleGeometry(0.92, 48), new THREE.MeshBasicMaterial({ map: tex(dc) })); dial.rotation.x = -Math.PI / 2 + 0.55; dial.position.set(0, 1.14, 1.08); ph.add(dial);
+const dialB = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.16, 40), mat.steel("#8d9290")); dialB.rotation.x = 0.55; dialB.position.set(0, 1.0, 0.98); ph.add(dialB);
+// the receiver, lying on the desk
+const hs = new THREE.Group(); hs.position.set(5.0, 0, 2.05); hs.rotation.y = 0.42; scene.add(hs);
+const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 2.5, 6, 14), iron); grip.rotation.z = Math.PI / 2; grip.position.y = 0.62; grip.castShadow = true; hs.add(grip);
+for (const sx of [-1, 1]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.5, 0.55, 28), iron); cup.position.set(sx * 1.5, 0.3, 0); cup.castShadow = true; edges(cup, K.green, 0.5, 40); hs.add(cup); }
+const earG = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 32), new THREE.MeshBasicMaterial({ color: K.green, side: THREE.DoubleSide })); earG.rotation.x = -Math.PI / 2; earG.position.set(-1.5, 0.59, 0); hs.add(earG);
+hs.updateMatrixWorld(true);
+const EAR = new THREE.Vector3(-1.5, 0.05, 0).applyMatrix4(hs.matrixWorld), MOUTH = new THREE.Vector3(1.5, 0.3, 0).applyMatrix4(hs.matrixWorld);
+// the coiled cord from the set to the mouthpiece
+const path = new THREE.CatmullRomCurve3([new THREE.Vector3(7.9, 0.4, -0.75), new THREE.Vector3(8.5, 0.14, 0.6), new THREE.Vector3(8.0, 0.14, 2.3), new THREE.Vector3(7.1, 0.16, 2.9), MOUTH.clone().add(new THREE.Vector3(0.45, 0, 0.25))]);
+const cp = [], fr = path.computeFrenetFrames(700, false);
+for (let i = 0; i <= 700; i++) { const p = path.getPointAt(i / 700), a = i * 0.72; cp.push(p.addScaledVector(fr.normals[i], 0.13 * Math.cos(a)).addScaledVector(fr.binormals[i], 0.13 * Math.sin(a))); }
+const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 1400, 0.032, 5), mat.rubber("#1c1c1c")); cord.castShadow = true; scene.add(cord);
+// the tone
+const circ = []; for (let i = 0; i < 160; i++) { const a = i / 160 * 6.2832; circ.push(Math.cos(a), 0, Math.sin(a)); }
+const NR = 5, PER = 0.42, rings = Array.from({ length: NR }, () => { const l = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(circ, 3)),
+  new THREE.LineBasicMaterial({ color: K.green, transparent: true, opacity: 0 })); l.position.set(EAR.x, 0.07, EAR.z); scene.add(l); return l; });
+
+function renderAt(t) {
+  rings.forEach((r, k) => { const p = (((t - 0.3) / (PER * NR) + k / NR) % 1 + 1) % 1; r.scale.setScalar(0.3 + 12.5 * p); r.material.opacity = t < 0.3 ? 0 : 0.75 * Math.pow(1 - p, 1.4); });
+  earG.material.color.set(K.green).multiplyScalar(0.7 + 0.3 * Math.sin(t * 2 * Math.PI / PER));
+  hs.rotation.x = 0.025 * Math.sin(t * 1.7);
+  sh.paint((g) => {
+    label(g, spec.kicker, 70, 76, { size: 26, track: 0.035 });
+    g.fillStyle = "rgba(245,243,238,0.22)"; g.fillRect(70, 100, SW - 140, 2);
+    g.font = "800 230px InterTight"; g.fillStyle = K.orange; g.globalAlpha = ease(seg(t, 0.2, 0.6)); g.fillText("“", 58, 330); g.globalAlpha = 1;
+    for (let l = 0; l < q.lines; l++) {
+      const p = ease(seg(t, 0.45 + PER * l, 0.9 + PER * l)); if (p <= 0) continue;
+      const ws = q.words.filter((w) => w.line === l), y = ws[0].y;
+      g.save(); g.beginPath(); g.rect(170, y - 70, (ws[0].lw + 16) * p, 96); g.clip();
+      type(g, { ...q, words: ws }); g.restore();
+      if (p < 1) { g.fillStyle = K.green; g.fillRect(170 + (ws[0].lw + 16) * p, y - 58, 4, 70); }
+    }
+  }, t < 3.6 ? t : 9);
+  const e = ease(t / 8.5), az = mix(0.1, -0.03, e), el = 1.2, D = mix(21.2, 20.2, e), tx = 0.3, tz = -0.1;
+  aimDown(camera, [tx + D * Math.sin(az) * Math.cos(el), D * Math.sin(el), tz + D * Math.cos(az) * Math.cos(el)], [tx, 0, tz], -az);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>pardon</title>
+<!-- Commuters cross a lit square as silhouettes; one figure stands still, lit orange, waiting. The answer switches on along the far wall above them. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #blk { position: absolute; left: 0; top: 0; transform-origin: 0 0; white-space: nowrap; color: #f5f3ee; }
+  #blk > div { opacity: 0; }
+  #kicker { font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+  .ql { font: 104px/1.04 TBPTwelve; text-shadow: 0 0 34px rgba(167,139,250,.35), 0 3px 20px rgba(0,0,0,.8); }
+  #q1 { margin-top: 22px; }
+  .mark { color: #f7931a; font: 800 150px/0.5 InterTight; vertical-align: -0.34em; margin-right: 10px; }
+  .hot { color: #f7931a; }
+  #who { margin-top: 20px; font: 500 30px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f5f3ee; }
+  #when { margin-top: 8px; font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #a78bfa; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="blk"><div id="kicker"></div><div class="ql" id="q1"></div><div class="ql" id="q2"></div><div id="who"></div><div id="when"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { night, glowTex, canvasTex, norm, toScreen, flick } from "./_E-kit.js";
+
+const spec = params({ kicker: "Asked about a pardon for Keonne Rodriguez", text: "I've heard about it. I'll look at it.", hot: ["look"],
+  who: "President Donald Trump", when: "December 15, 2025 · no pardon or commutation found since", mark: true });
+const { scene, camera, composer } = night({ fov: 32, shift: 0, bloom: [0.5, 0.7, 0.6] });
+
+const WZ = -6;
+// the far wall of the square: glass panels with light pooled low
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 24), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 512, (g, w, h) => {
+  const k = g.createLinearGradient(0, h, 0, 0);
+  k.addColorStop(0, "#9a8fd0"); k.addColorStop(0.06, "#7468b4"); k.addColorStop(0.16, "#2d2850"); k.addColorStop(0.3, "#131220"); k.addColorStop(0.5, "#0b0b0e");
+  g.fillStyle = k; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(0,0,0,.35)"; for (let i = 0; i < 30; i++) g.fillRect(i * (w / 30), 0, 2, h);
+  g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(0, h * 0.82, w, 2);
+}) }));
+wall.position.set(0, 12, WZ); scene.add(wall);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), new THREE.MeshBasicMaterial({ map: canvasTex(64, 512, (g, w, h) => {
+  const k = g.createLinearGradient(0, 0, 0, h);
+  k.addColorStop(0, "#8d82c6"); k.addColorStop(0.25, "#4b437c"); k.addColorStop(0.7, "#1a1830"); k.addColorStop(1, "#0b0b0e");
+  g.fillStyle = k; g.fillRect(0, 0, w, h);
+}) }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, WZ + 15); scene.add(ground);
+
+// people: coat, head, two legs, two arms, and a long shadow thrown toward us
+const black = new THREE.MeshBasicMaterial({ color: "#040405" });
+const shadowMat = new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.42, depthWrite: false });
+const gCoat = new THREE.CylinderGeometry(0.17, 0.29, 1.0, 10), gHead = new THREE.SphereGeometry(0.135, 14, 10);
+const gLeg = new THREE.BoxGeometry(0.13, 0.7, 0.13), gArm = new THREE.BoxGeometry(0.09, 0.62, 0.09), gBag = new THREE.BoxGeometry(0.34, 0.24, 0.1);
+const gHat = new THREE.CylinderGeometry(0.15, 0.17, 0.1, 10), gSh = new THREE.PlaneGeometry(0.55, 5);
+function person(mat, i) {
+  const g = new THREE.Group();
+  const coat = new THREE.Mesh(gCoat, mat); coat.position.y = 1.12; coat.scale.z = 0.62; g.add(coat);
+  const head = new THREE.Mesh(gHead, mat); head.position.y = 1.79; g.add(head);
+  if (rnd(i, 11) > 0.6) { const hat = new THREE.Mesh(gHat, mat); hat.position.y = 1.92; g.add(hat); }
+  const limbs = [];
+  for (const [geo, y, len, sgn] of [[gLeg, 0.7, 0.35, 1], [gLeg, 0.7, 0.35, -1], [gArm, 1.52, 0.31, -1], [gArm, 1.52, 0.31, 1]]) {
+    const p = new THREE.Group(); p.position.y = y;
+    const m = new THREE.Mesh(geo, mat); m.position.y = -len; p.add(m);
+    g.add(p); limbs.push([p, sgn]);
+  }
+  if (rnd(i, 12) > 0.55) { const bag = new THREE.Mesh(gBag, mat); bag.position.set(0, -0.72, 0); limbs[2][0].add(bag); }
+  const sh = new THREE.Mesh(gSh, shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.01, 2.6); g.add(sh);
+  g.userData = { limbs, head };
+  scene.add(g); return g;
+}
+const N = 30, crowd = [];
+for (let i = 0; i < N; i++) crowd.push(person(black, i));
+// the one who waits
+const amber = new THREE.MeshBasicMaterial({ color: "#f7931a" });
+const waiter = person(amber, 99); waiter.position.set(3.25, 0, 10); waiter.scale.setScalar(1.0);
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: glowTex(128), color: "#f7931a", transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+pool.rotation.x = -Math.PI / 2; pool.position.set(3.25, 0.02, 10); scene.add(pool);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const hs = new Set(spec.hot.map(norm));
+const sents = spec.text.match(/[^.!?]+[.!?]+/g).map((s) => s.trim());
+const html = (s) => s.split(/\s+/).map((w) => hs.has(norm(w)) ? `<span class="hot">${w}</span>` : w).join(" ");
+$("q1").innerHTML = (spec.mark ? `<span class="mark">“</span>` : "") + html(sents[0]);
+$("q2").innerHTML = html(sents.slice(1).join(" "));
+$("who").textContent = spec.who; $("when").textContent = spec.when;
+const AX = -11.2, AY = 8.1;                                  // where the block is fixed on the wall
+
+function renderAt(t) {
+  camera.position.set(0.25 * Math.sin(t * 0.25), 1.95, 20 - 0.14 * t);
+  camera.lookAt(0, 2.18, WZ);
+  crowd.forEach((g, i) => {
+    const dir = rnd(i, 1) > 0.5 ? 1 : -1, v = 1.1 + rnd(i, 2) * 0.9;
+    const x = ((rnd(i, 3) * 36 + dir * v * t) % 36 + 36) % 36 - 18;
+    const z = 2.5 + rnd(i, 4) * 10.5;
+    g.position.set(x, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI;
+    const s = 0.9 + rnd(i, 5) * 0.11; g.scale.setScalar(s);
+    const ph = t * v * 3.3 + i * 2.1;
+    g.userData.limbs.forEach(([p, sgn], k) => { p.rotation.z = sgn * Math.sin(ph) * (k < 2 ? 0.52 : 0.36); });
+    g.position.y = Math.abs(Math.cos(ph)) * 0.035;
+  });
+  // the waiting figure: shifts weight, checks the time
+  waiter.rotation.z = 0.025 * Math.sin(t * 0.9);
+  waiter.userData.limbs[2][0].rotation.z = -0.06 * Math.sin(t * 0.5);
+  waiter.userData.limbs[3][0].rotation.z = 0.08 * Math.sin(t * 0.7);
+  waiter.userData.head.position.x = 0.03 * Math.sin(t * 0.6);
+  pool.material.opacity = 0.42 + 0.08 * Math.sin(t * 1.7);
+  composer.render();
+
+  // the words are fixed to the far wall, so they grow with the push-in
+  const [x0, y0] = toScreen(camera, AX, AY, WZ), [x1] = toScreen(camera, AX + 1, AY, WZ);
+  $("blk").style.transform = `translate(${x0}px, ${y0}px) scale(${(x1 - x0) / 72.4})`;
+  $("kicker").style.opacity = ease(t / 0.5);
+  $("q1").style.opacity = flick(t - 0.5); $("q2").style.opacity = flick(t - 1.3);
+  $("who").style.opacity = flick(t - 1.9); $("when").style.opacity = flick(t - 2.1);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>portfolio</title>
+<!-- Ep 5 / C: a pinned programme drum turns under a brass comb; each tine it plucks sends a word up off the comb. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  #kick { left: 120px; top: 118px; }
+  #q { left: 120px; top: 176px; width: 1560px; font-size: 86px; line-height: 1.1; }
+  #q .w { opacity: 0; }
+  #who { left: 120px; top: 0; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="abs mono" id="kick"></div>
+<div class="abs it sh" id="q"></div>
+<div class="abs mono dim" id="who"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, bench, brass, steel, mesh, words, $, clamp, ease, rnd, ring, snap } from "./_C-kit.js";
+
+const spec = { kicker: "The next version, as pitched", text: "Many collaterals, managed like a portfolio: gold, shares, unpaid invoices.",
+  hot: ["portfolio:", "invoices."], who: "Nik Kunkel, paraphrased", when: "2019" };
+const { scene, camera, composer, tick } = bench({ glow: [0.82, -0.05], lamp: [7, 12, 9], aim: [0, 1.5, -1], floorY: -2.7, power: 1.1, spotAngle: 0.5 });
+
+const R = 2.2, K = 40, SPAN = 11.6, OM = 0.5, AP = -0.07;
+const drum = new THREE.Group(); scene.add(drum);
+const body = mesh(new THREE.CylinderGeometry(R, R, SPAN + 1.4, 72, 1), brass({ color: "#7d6220", roughness: 0.42 })); body.rotation.z = Math.PI / 2; drum.add(body);
+for (const s of [-1, 1]) {
+  const cap = mesh(new THREE.CylinderGeometry(R + 0.25, R + 0.25, 0.3, 72), steel({ color: "#3b3936" }), s * (SPAN / 2 + 0.85)); cap.rotation.z = Math.PI / 2; drum.add(cap);
+  const ax = mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.4, 20), steel(), s * (SPAN / 2 + 2)); ax.rotation.z = Math.PI / 2; drum.add(ax);
+  scene.add(mesh(new THREE.BoxGeometry(0.5, 3.2, 1.6), steel({ color: "#2a2826" }), s * (SPAN / 2 + 2.4), -1.2, 0));
+}
+const pinAng = [];
+let total = 0;
+for (let k = 0; k < K; k++) { const n = 4 + Math.floor(rnd(k, 3) * 4), a = []; for (let j = 0; j < n; j++) a.push(((j + 0.15 + 0.7 * rnd(k * 9 + j, 5)) / n) * Math.PI * 2); pinAng.push(a); total += n; }
+const pins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.065, 0.075, 0.34, 8), brass({ color: "#f2c84b", roughness: 0.22 }), total);
+pins.castShadow = true;
+const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), one = new THREE.Vector3(1, 1, 1), p3 = new THREE.Vector3();
+const tx = (k) => (k / (K - 1) - 0.5) * SPAN;
+let n = 0;
+for (let k = 0; k < K; k++) for (const a of pinAng[k]) {
+  q4.setFromAxisAngle(X, a); m4.compose(p3.set(tx(k), (R + 0.15) * Math.cos(a), (R + 0.15) * Math.sin(a)), q4, one); pins.setMatrixAt(n++, m4);
+}
+drum.add(pins);
+
+// the comb: tips in a line over the drum, bases on a slanted brass bar
+const tgeo = new THREE.BoxGeometry(0.2, 0.06, 1); tgeo.translate(0, 0, 0.5);
+const tines = new THREE.InstancedMesh(tgeo, brass({ color: "#e3bb49", roughness: 0.28 }), K);
+tines.castShadow = true; tines.receiveShadow = true; tines.frustumCulled = false; scene.add(tines);
+const tl = (k) => 3.5 - 1.5 * (k / (K - 1)), sc3 = new THREE.Vector3();
+const bar = mesh(new THREE.BoxGeometry(SPAN + 1.6, 0.5, 1.5), brass({ color: "#9a7a28", roughness: 0.4 }), 0, R + 0.4, -3.5); bar.rotation.y = Math.atan(1.5 / SPAN); scene.add(bar);
+const screws = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 12), steel(), 7); screws.castShadow = true;
+for (let i = 0; i < 7; i++) { m4.makeTranslation((i / 6 - 0.5) * SPAN, R + 0.7, -3.5 - (i / 6 - 0.5) * 1.5); screws.setMatrixAt(i, m4); }
+scene.add(screws);
+
+$("kick").textContent = spec.kicker;
+const ws = words($("q"), spec.text, spec.hot);
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+let placed = false;
+
+function renderAt(t) {
+  const phi = 0.4 + OM * t;
+  drum.rotation.x = phi;
+  for (let k = 0; k < K; k++) {
+    let s = 1e9;
+    for (const a of pinAng[k]) { let d = (phi - (AP - a)) % (Math.PI * 2); if (d < 0) d += Math.PI * 2; s = Math.min(s, d / OM); }
+    const L = tl(k);
+    q4.setFromAxisAngle(X, -0.06 * ring(s, 34, 3.2));
+    m4.compose(p3.set(tx(k), R + 0.36, -0.15 - L), q4, sc3.set(1, 1, L)); tines.setMatrixAt(k, m4);
+  }
+  tines.instanceMatrix.needsUpdate = true;
+  const az = -0.3 + 0.062 * t;
+  camera.position.set(17 * Math.sin(az), 7.6 + 0.06 * t, 17 * Math.cos(az));
+  camera.lookAt(0, 3.55, 0);
+  tick(t);
+  composer.render();
+
+  if (!placed) { $("who").style.top = `${$("q").offsetTop + $("q").offsetHeight + 22}px`; placed = true; }
+  $("kick").style.opacity = ease(t / 0.5);
+  ws.forEach((e, i) => {
+    const s = t - 0.35 - 0.16 * i, p = snap(s / 0.5);
+    e.style.opacity = clamp(s / 0.14);
+    e.style.transform = `translateY(${(1 - p) * 170 + 5 * ring(s - 0.5, 30, 5)}px)`;
+  });
+  $("who").style.opacity = ease((t - 2.2) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

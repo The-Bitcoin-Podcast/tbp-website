@@ -1,0 +1,11 @@
+/* Family D (the controls), Ep 5 */
+.d { position: absolute; color: #f5f3ee; text-shadow: 0 2px 16px rgba(0,0,0,.8), 0 0 3px rgba(0,0,0,.6); }
+.col { position: absolute; display: flex; flex-direction: column; align-items: flex-start; color: #f5f3ee; text-shadow: 0 2px 16px rgba(0,0,0,.8), 0 0 3px rgba(0,0,0,.6); }
+.kick { font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; white-space: nowrap; }
+.date { font: 700 32px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #f2c84b; white-space: nowrap; }
+.t12 { font-family: TBPTwelve, InterTight; font-weight: 400; line-height: 1.06; letter-spacing: .005em; }
+.sub { font: 600 34px/1.3 Inter; color: #ddd8cd; }
+.attr { font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #9b978d; }
+.hot { color: #f7931a; }
+.brass { color: #f2c84b; }
+.veil { position: absolute; inset: 0; pointer-events: none; }

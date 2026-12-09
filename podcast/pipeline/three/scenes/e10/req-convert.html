@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e10 req-convert</title>
+<!-- A sloped type case with every compartment bare, running up and away. The words are slabs of wood type that slide down the slope and knock to a stop against the rails, NOBODY largest and orange in the middle. The camera creeps forward low over the empty compartments while a teal light crosses them. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k chip" id="kicker" style="left:120px;top:48px">Requirement</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, makeStage, show, pin, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { K, box, setLine, typeBlock, textPlane, textCanvas, tex, woodMat, steelMat, leadMat, brassMat, flatMat, lights, orbit, lift, caseGrid, sorts, drawer, labelHolder, backdrop, fit, fade } = D;
+await D.loadFonts();
+const $ = (id) => document.getElementById(id);
+const stage = makeStage({ fov: 32, shift: 0, bloom: [0.35, 0.5, 0.8] });
+const { scene, camera, composer } = stage;
+backdrop(scene, { gx: 0.5, gy: 0.0, a: 0.2, wa: 0.0 });
+const L = lights(stage, { key: 2.7, pos: [-9, 16, 10], r: 24, rim: 0.5 });
+const G = new THREE.Group(); G.rotation.x = 0.6; scene.add(G);
+const sweep = new THREE.PointLight(K.teal, 30, 13, 1.6); G.add(sweep);
+const wm = woodMat(91, "#553b27", { repeat: [3, 0.25] }), fl = woodMat(92, "#1d1510", { repeat: [4, 4] }), thin = woodMat(93, "#47311f", { repeat: [0.2, 3] });
+const CW = 46, WH = 0.42, DP = 0.6;
+G.add(box(CW, 0.2, 36, fl, 0, -0.1, -7));
+for (let i = -11; i <= 10; i++) G.add(box(0.09, WH, 36, thin, i * 2.15 + 1.07, WH / 2, -7));
+const rows = [["By default,", 1.12, false, [0.25, 0.42], -3.55], ["nobody", 2.0, true, [0.85], -0.55], ["converts for you.", 1.12, false, [1.25, 1.4, 1.55], 2.65]];
+const railZ = [];
+const mats = [woodMat(94, "#6b4a30"), woodMat(95, "#74523a"), woodMat(96, "#5f4129")];
+const words = [];
+rows.forEach(([s, h, hot, ts, zc], r) => {
+  const l = setLine(s, { h, depth: DP, perWord: true, space: 0.16, mats, glow: 0.62, hot: () => hot, seed: 6 + r, padX: 0.16 });
+  const hh = l.items[0].mesh.userData.h;
+  railZ.push(zc + hh / 2 + 0.2);
+  l.items.forEach((it, i) => {
+    it.mesh.rotation.x = -Math.PI / 2; it.mesh.position.set(it.x, WH + DP, zc); G.add(it.mesh);
+    words.push({ m: it.mesh, t0: ts[i], zc, hot, i: words.length });
+  });
+});
+for (let z = -24.5; z < 11; z += 3.05) if (!railZ.some((q) => Math.abs(q - z) < 2.2)) G.add(box(CW, 0.75, 0.3, wm, 0, 0.375, z));
+railZ.forEach((z) => G.add(box(CW, 1.05, 0.4, wm, 0, 0.52, z)));
+lift(camera, 150);
+
+function renderAt(t) {
+  const v = t / 8.5;
+  orbit(camera, [0, 0.5, 0], 21.8 - 1.8 * v, 0.44 - 0.06 * ease(v), 0.15 - 0.24 * ease(v));
+  words.forEach((w) => {
+    const p = (t - w.t0) / 0.8;
+    w.m.visible = p > 0;
+    const z = p < 1 ? -15 * (1 - p) * (1 - p) : -0.4 * Math.abs(Math.sin((p - 1) * 5.5)) * Math.exp(-(p - 1) * 3.2);
+    w.m.position.z = w.zc + z;
+    w.m.rotation.y = p < 1 ? (rnd(w.i, 3) - 0.5) * 0.25 * (1 - p) : 0;
+    w.m.userData.face.emissiveIntensity = 0.5 + (w.hot ? 0.14 + 0.1 * Math.sin(t * 1.8) : 0.06 * Math.sin(t * 1.2 + w.i));
+  });
+  sweep.position.set(17 * Math.sin(t * 0.42 - 1.2), 1.4, -8 + 5 * Math.sin(t * 0.3));
+  sweep.intensity = 22 + 8 * Math.sin(t * 0.7);
+  L.key.position.set(-9 + 3 * Math.sin(t * 0.25), 16, 10);
+  composer.render();
+  fade($("kicker"), ease((t - 0.2) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

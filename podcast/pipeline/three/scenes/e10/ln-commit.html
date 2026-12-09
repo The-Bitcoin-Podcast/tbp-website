@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ln-commit</title>
+<!-- The forme, dry: an ink roller crosses it left to right on its bearers and the type comes up inked behind it.
+     The camera rides low beside the roller, then lifts to read the whole forme. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, shop, fonts, canvas, tex, type, fit, salt, box, cyl, flat, mat, seg, mix, ease, rnd, ready } from "./_B-kit.js";
+await fonts();
+const { scene, camera, composer, renderer, key } = shop({ keyPos: [-3, 10, 6], keyI: 1.5, env: 0.7 });
+renderer.localClippingEnabled = true;
+
+const TW = 2800, TH = 1200, FW = 14, FD = 6;
+function forme(mode) {                       // "dry" | "inked" | "rm" (roughness/metalness)
+  const c = canvas(TW, TH), g = c.getContext("2d");
+  if (mode === "rm") { g.fillStyle = "rgb(0,150,70)"; g.fillRect(0, 0, TW, TH); }
+  else {
+    g.fillStyle = "#1b1d1d"; g.fillRect(0, 0, TW, TH);
+    // furniture and leads between the lines
+    for (let i = 0; i < 90; i++) {
+      const x = rnd(i, 1) * TW, y = Math.floor(rnd(i, 2) * 12) * 100, w = 200 + rnd(i, 3) * 700;
+      g.fillStyle = `rgba(${150 + rnd(i, 4) * 60},${160 + rnd(i, 4) * 60},${160 + rnd(i, 4) * 60},${0.03 + rnd(i, 5) * 0.05})`;
+      g.fillRect(x, y, w, 100);
+      g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 2; g.strokeRect(x, y, w, 100);
+    }
+    g.strokeStyle = "#3d4141"; g.lineWidth = 26; g.strokeRect(40, 40, TW - 80, TH - 80);      // the chase
+    g.strokeStyle = "#090909"; g.lineWidth = 4; g.strokeRect(56, 56, TW - 112, TH - 112);
+  }
+  const face = (col) => mode === "rm" ? "rgb(0,45,0)" : mode === "inked" ? col : "#4f5352";
+  const put = (text, x, y, size, o, col = K.paper) => {
+    if (mode !== "rm") type(g, text, x + (o.align === "right" ? 5 : 5), y + 8, size, { ...o, color: "#030303" });
+    type(g, text, x, y, size, { ...o, color: face(col) });
+  };
+  put("Added · commit c8923af", 170, 225, 62, { font: "JetBrainsMono", weight: 600 }, K.teal);
+  put("February 25, 2018", TW - 170, 228, 84, { align: "right" });
+  const l1 = "“Lightning Network", l2 = "support implementation”";
+  const s = Math.min(fit(g, l1, TW - 340, 290), fit(g, l2, TW - 340, 290));
+  put(l1, 160, 520, s, {}); put(l2, 160, 520 + s * 1.02, s, {});
+  put("+2,577 lines", 170, 1090, 150, {}, K.orange);
+  if (mode === "inked") salt(g, TW, TH, 3000, "rgba(20,20,20,0.5)");
+  return c;
+}
+const rm = tex(forme("rm"), false);
+const clipInk = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), clipDry = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+const mk = (mode, clip, emi) => new THREE.MeshStandardMaterial({ map: tex(forme(mode)), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1,
+  clippingPlanes: [clip], ...(emi ? { emissiveMap: emi, emissive: "#ffffff", emissiveIntensity: 0.55 } : {}) });
+const inkedMat = mk("inked", clipInk); inkedMat.emissiveMap = inkedMat.map; inkedMat.emissive.set("#ffffff"); inkedMat.emissiveIntensity = 0.5;
+
+const bed = new THREE.Group(); scene.add(bed);
+box(bed, 40, 0.4, 26, mat.felt("#0c0c0c"), 0, -1.5, 0);
+box(bed, 25, 1.1, 8.6, mat.iron(), 1.5, -0.6, 0);
+flat(bed, FW, FD, inkedMat, 0, 0.01, 0);
+flat(bed, FW, FD, mk("dry", clipDry), 0, 0.01, 0);
+flat(bed, 5.2, FD, mat.steel("#565b5b", { roughness: 0.35 }), 9.7, 0.01, 0);        // ink plate at the end of the run
+for (const sz of [-1, 1]) box(bed, 25, 0.5, 0.34, mat.steel("#7c8282"), 1.5, 0.2, sz * 3.55);   // bearers
+
+// roller: paper-white ink, with a band of orange at the near end for the last line
+const rc = canvas(512, 512), rg = rc.getContext("2d");
+rg.fillStyle = "#dedad0"; rg.fillRect(0, 0, 512, 512);
+rg.fillStyle = K.orange; rg.fillRect(0, 512 * 0.8, 512, 512 * 0.2);
+const band = rg.createLinearGradient(0, 512 * 0.74, 0, 512 * 0.82); band.addColorStop(0, "rgba(222,218,208,1)"); band.addColorStop(1, "rgba(247,147,26,0)");
+rg.fillStyle = band; rg.fillRect(0, 512 * 0.7, 512, 512 * 0.12);
+for (let i = 0; i < 80; i++) {
+  const v = rnd(i, 3) * 512, x = rnd(i, 5) * 512, w = 80 + rnd(i, 6) * 420, h = 1 + rnd(i, 7) * 3;
+  rg.globalAlpha = 0.06 + rnd(i, 8) * 0.22; rg.fillStyle = rnd(i, 9) > 0.3 ? "#0c0c0c" : "#ffffff";
+  rg.fillRect(x, v, w, h); rg.fillRect(x - 512, v, w, h);
+}
+for (let i = 0; i < 9; i++) {                      // bare patches where the film has thinned
+  const v = rnd(i, 13) * 512, x = rnd(i, 15) * 512;
+  rg.globalAlpha = 0.5; rg.fillStyle = "#151515"; rg.beginPath(); rg.ellipse(x, v, 30 + rnd(i, 16) * 60, 4 + rnd(i, 17) * 7, 0, 0, 7); rg.fill();
+}
+rg.globalAlpha = 1;
+const rt = tex(rc); rt.wrapS = rt.wrapT = THREE.RepeatWrapping;
+const R = 0.62, roller = new THREE.Group(); scene.add(roller);
+const drum = cyl(roller, R, 6.6, new THREE.MeshStandardMaterial({ map: rt, roughness: 0.22, metalness: 0.1 }), "z", 0, 0, 0, 64);
+cyl(roller, 0.13, 8.6, mat.steel(), "z");
+for (const sz of [-1, 1]) {
+  box(roller, 0.9, 0.5, 0.5, mat.iron("#2a2c2c"), 0, 0, sz * 3.75);
+  box(roller, 0.12, 0.12, 0.52, mat.glow(K.teal, 0.8), 0, 0.27, sz * 3.75);
+}
+const sheen = new THREE.PointLight(0xfff2e0, 60, 0, 2); scene.add(sheen);
+
+function renderAt(t) {
+  let rx = mix(-9.2, 7.95, ease(seg(t, 0.35, 2.25)));
+  rx += 0.28 * Math.sin((t - 2.25) * 0.9) * seg(t, 2.25, 3.2);
+  roller.position.set(rx, R + 0.03, 0);
+  drum.rotation.z = -rx / R;
+  clipInk.constant = rx; clipDry.constant = -rx;
+  const d = Math.max(0, t - 2.4), e = ease(seg(t, 0.95, 2.4));
+  camera.position.set(mix(rx - 1.6, 0.5, e) - 0.07 * d, mix(2.3, 11.1, e) - 0.13 * d, mix(7, 9.75, e) - 0.09 * d);
+  camera.lookAt(mix(rx + 0.6, 0.5, e) - 0.055 * d, 0, mix(0.4, 1.45, e));
+  const lx = -9 + ((t * 2.1 + 3) % 20);
+  sheen.position.set(lx, 3.2, 2.5 + Math.sin(t * 0.7));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

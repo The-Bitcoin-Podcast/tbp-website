@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tual</title>
+<!--
+  Spinning front page: a curved broadsheet whirls in out of the dark (the old newsreel move) and slaps to a stop
+  facing camera; the headline is printed on it. Then a slow push in with a slight roll; two stray sheets tumble behind.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, makeStage, dust, ready } from "../stage.js";
+import { fonts, setup, canvas, ctex, stock, greek, layout, lights, sheet, spaced } from "./_e-kit.js";
+
+const S = params({ kicker: "The story turns ugly", date: "June 2016",
+  headline: "Slock.it's Stephen Tual says Sirer knew about the bug.",
+  sub: "Anonymous trolls go further, and call him the hacker." });
+await fonts();
+const { renderer, scene, camera, composer, bloom } = makeStage({ fov: 34, shift: 0 });
+setup(renderer, bloom, 0);
+lights(scene, { pos: [-9, 12, 16], i: 3.0, hemi: 1.45, size: 14 });
+dust(scene, 900, 26, 70);
+
+// the front page: 14 x 18 units, 128 px per unit
+const PW = 14, PH = 18, PX = 128, [c, g] = canvas(PW * PX, PH * PX);
+g.drawImage(stock(c.width, c.height, { base: "#e9e4d6", seed: 4, age: 0.28 }), 0, 0);
+const M = 110, ink = "#141312";
+g.font = "700 40px JetBrainsMono"; g.letterSpacing = "5px";
+const kw = g.measureText(S.kicker.toUpperCase()).width; g.letterSpacing = "0px";
+g.fillStyle = "#f7931a"; g.fillRect(M - 14, 48, kw + 24, 62);
+g.fillStyle = ink; spaced(g, S.kicker.toUpperCase(), M, 96, 5);
+spaced(g, S.date.toUpperCase(), c.width - M, 96, 5, "right");
+g.fillRect(M, 122, c.width - 2 * M, 9); g.fillRect(M, 142, c.width - 2 * M, 3);
+g.font = "800 148px InterTight"; g.letterSpacing = "-3px";
+const hl = layout(g, S.headline, M, 300, c.width - 2 * M, 150);
+for (const w of hl) g.fillText(w.w, w.x, w.y);
+g.letterSpacing = "0px";
+const subY = hl[hl.length - 1].y + 112;
+g.font = "500 62px InterTight"; g.fillStyle = "#3b3833";
+const sl = layout(g, S.sub, M, subY, c.width - 2 * M, 74);
+for (const w of sl) g.fillText(w.w, w.x, w.y);
+const ruleY = sl[sl.length - 1].y + 52;
+g.fillStyle = ink; g.fillRect(M, ruleY, c.width - 2 * M, 3);
+// photo block (halftone) and columns of greeked copy below the fold of the headline
+const colW = (c.width - 2 * M - 2 * 50) / 3, top = ruleY + 40;
+g.fillStyle = "#2c2a27"; g.fillRect(M, top, colW * 2 + 50, 640);
+for (let y = top + 8; y < top + 640; y += 14) for (let x = M + 8; x < M + colW * 2 + 50; x += 14) {
+  const v = 0.5 + 0.5 * Math.sin(x * 0.006 + y * 0.004) * Math.cos(y * 0.009 - x * 0.002);
+  g.fillStyle = "rgba(233,228,214,0.55)"; g.beginPath(); g.arc(x, y, 1 + 4.5 * v, 0, 7); g.fill();
+}
+for (let k = 0; k < 3; k++) greek(g, M + k * (colW + 50), k < 2 ? top + 680 : top, colW, 1400, 40, 10 + k);
+const paperTex = ctex(c);
+const paper = sheet(PW, PH, paperTex, { segX: 40, segY: 4 });
+{ // a gentle curl across the width
+  const p = paper.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, -0.012 * x * x - 0.01 * (y - 9) * (y - 9) * 0.2); }
+  paper.geometry.computeVertexNormals();
+}
+const pivot = new THREE.Group(); pivot.add(paper); paper.position.y = -5.1; scene.add(pivot);
+
+// two stray sheets tumbling far behind
+const strays = [0, 1].map((k) => {
+  const [c2, g2] = canvas(512, 660);
+  g2.drawImage(stock(512, 660, { base: "#cfcabc", seed: 20 + k, age: 0.4 }), 0, 0);
+  greek(g2, 30, 40, 452, 600, 22, 30 + k, "rgba(30,28,24,0.35)");
+  const m = sheet(5, 6.4, ctex(c2)); m.material.color.setScalar(0.45); scene.add(m); return m;
+});
+
+function renderAt(t) {
+  // the spin-in: 3.5 turns from far away, settling at 1.9 s
+  const p = easeOut(t / 1.9), q = 1 - p;
+  pivot.position.set(1.5 * q, 0.3 - 2.0 * q, -70 * Math.pow(q, 1.4));
+  pivot.rotation.set(-0.35 * q, 0.25 * q, -Math.PI * 7 * Math.pow(q, 1.15) - 0.018);
+  // a tiny overshoot thump on landing
+  const k = clamp((t - 1.75) / 0.6);
+  pivot.position.z += 0.35 * Math.sin(k * Math.PI) * (1 - k);
+  // camera: slow push in with a slight roll
+  const d = 21.2 - 0.15 * t;
+  camera.position.set(0.6 - 0.12 * t, -1.2 + 0.04 * t, d);
+  camera.up.set(Math.sin(0.012 - 0.004 * t), 1, 0).normalize();
+  camera.lookAt(0.2, -1.4 + 0.02 * t, 0);
+  strays.forEach((m, i) => {
+    m.position.set(i ? 16 - 0.5 * t : -17 + 0.4 * t, i ? 6 - 0.3 * t : -2 + 0.25 * t, -34 - 6 * i);
+    m.rotation.set(0.4 * t + i, 0.3 * t + 2 * i, 0.2 * t);
+  });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

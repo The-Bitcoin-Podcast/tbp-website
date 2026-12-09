@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>may-calendar</title>
+<!-- Ep 14 · C · the register: macro on the date column of a register page — "Every May 15th", then ditto marks
+     ticking down the rows; the 2023 entry glides along its row into place. The camera starts at a grazing angle
+     along the rows, then rises and swings round to look down on the page. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+
+const spec = params({ kicker: "Bitcoin Cash keeps its calendar", date: "Every May 15th", headline: "2023: tokens issued on the chain itself.", sub: "The upgrade its developers call CashTokens." });
+await K.fonts();
+const S = K.study({ fov: 26, lamp: [-6, 18, 6], target: [0, 0, 0], lampI: 2.15, amb: 0.8 });
+const { scene, camera, composer } = S;
+
+const PW = 16, PD = 10, CW = 2400, CH = 1500, RH = 130, Y0 = 210, XD = 800;
+const [cB, gB] = K.canvas(CW, CH);
+K.paper(gB, CW, CH, 41, K.PAGE, 0.2);
+const gut = gB.createLinearGradient(0, 0, 160, 0); gut.addColorStop(0, "rgba(70,45,20,0.45)"); gut.addColorStop(1, "rgba(70,45,20,0)");
+gB.fillStyle = gut; gB.fillRect(0, 0, 160, CH);
+K.label(gB, spec.kicker.toUpperCase(), 150, 150, "500 54px JetBrainsMono", "#2b3566", "left", 3);
+K.rules(gB, 120, CW - 80, 184, 192, 8, 0.65, 3);
+K.rules(gB, 120, CW - 80, Y0 + RH, CH - 40, RH, 0.3, 2);
+K.vrule(gB, XD - 24, 192, CH - 40, 0.6, 3); K.vrule(gB, XD - 12, 192, CH - 40, 0.6, 2);
+// older entries in the rows the 2023 entry does not use
+const HEAD_ROW = 3, ROWS = Math.floor((CH - Y0) / RH);
+for (let r = 0; r < ROWS; r++) if (r < HEAD_ROW || r > HEAD_ROW + 3) K.scribble(gB, XD + 30, Y0 + r * RH + RH - 34, 600 + 700 * rnd(r, 3), 80 + r, 0.42, 2.6);
+const [c, g] = K.canvas(CW, CH);
+const HL = K.layout(g, spec.headline, "124px TBPTwelve", CW - XD - 140, RH, []);
+const SB = K.layout(g, spec.sub, "600 66px InterTight", CW - XD - 140, RH, []);
+const tP = K.tex(c);
+function ditto(g, x, y, a) {
+  g.save(); g.globalAlpha = a; g.strokeStyle = "#3e57d6"; g.lineWidth = 7; g.lineCap = "round";
+  for (const dx of [0, 26]) { g.beginPath(); g.moveTo(x + dx + 6, y - 50); g.lineTo(x + dx - 4, y - 20); g.stroke(); }
+  g.restore();
+}
+let last = -1;
+function paint(t) {
+  const key = t >= 2.8 ? 2.8 : Math.round(t * 60) / 60; if (key === last) return; last = key; t = key;
+  g.drawImage(cB, 0, 0);
+  K.label(g, spec.date, 150, Y0 + RH - 32, "84px TBPTwelve", `rgba(22,23,29,${ease((t - 0.15) / 0.35)})`);
+  for (let r = 1; r < ROWS; r++) ditto(g, 410, Y0 + r * RH + RH - 30, ease((t - 0.3 - r * 0.09) / 0.2));
+  // the 2023 entry glides in along its rows from the right-hand margin
+  const by = Y0 + HEAD_ROW * RH + RH - 26;
+  g.save(); g.font = HL.font; g.textBaseline = "alphabetic";
+  let i = 0;
+  for (const ln of HL.lines) for (const it of ln.items) {
+    const a = ease((t - 0.9 - i * 0.09) / 0.7); i++;
+    if (a <= 0) continue;
+    g.globalAlpha = clamp(a * 1.5); g.fillStyle = K.WINK;
+    g.fillText(it.w, XD + 40 + it.x + (1 - a) * 700, by + ln.y);
+  }
+  g.font = SB.font;
+  for (const ln of SB.lines) for (const it of ln.items) {
+    const a = ease((t - 1.25 - (i - 7) * 0.05) / 0.55); i++;
+    if (a <= 0) continue;
+    g.globalAlpha = clamp(a * 1.5); g.fillStyle = "#34343a";
+    g.fillText(it.w, XD + 44 + it.x + (1 - a) * 500, by + HL.height + ln.y);
+  }
+  g.restore();
+  // an orange marker line in the margin of the 2023 rows
+  const m = ease((t - 0.8) / 0.6);
+  g.fillStyle = "rgba(247,147,26,0.95)"; g.fillRect(XD - 4, Y0 + HEAD_ROW * RH + 12, 12, (HL.height - 10) * m);
+  tP.needsUpdate = true;
+}
+paint(0);
+
+// the register under the page
+scene.add(K.box(PW + 0.8, 0.18, PD + 0.6, K.leather(), 0.2, 0.09, 0));
+scene.add(K.box(PW, 1.0, PD - 0.05, K.mat("#d9cfb9", { map: K.edgeTex(), roughness: 0.9 }), 0, 0.68, 0));
+const page = K.sheet(PW, PD, tP, { cockle: 0.6 }); page.position.y = 1.2; scene.add(page);
+
+const sph = (az, el, r, c) => new THREE.Vector3(c.x + r * Math.cos(el) * Math.sin(az), c.y + r * Math.sin(el), c.z + r * Math.cos(el) * Math.cos(az));
+function renderAt(t) {
+  S.tick(t);
+  paint(t);
+  const p = ease(t / 2.4), d = t / 8.5;
+  const az = -1.25 * (1 - p) + 0.06 * d, el = 0.16 + (1.08 - 0.16) * p, r = 15 + 10.6 * p - 1.2 * d;
+  const tgt = new THREE.Vector3(0.6 - 1.6 * (1 - p) + 0.3 * d, 1.2, 1.15 + 0.2 * d);
+  camera.position.copy(sph(az, el, r, tgt));
+  camera.lookAt(tgt);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

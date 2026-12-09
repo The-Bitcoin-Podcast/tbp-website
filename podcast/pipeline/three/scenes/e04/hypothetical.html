@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hypothetical</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// hypothetical: seen from up in the air, a harvest sheet is rolled out under a loaded bough. The line is printed on the sheet; leaves come down, the fruit never does.
+import { THREE, P, clamp, ease, rnd, ready, fonts, stage, ground, canvasTex, decal, layout, paint, leafFall, canopyGeo, leafMat, fruitSpots, fruitMat, basket, lam, IT, MONO, lerp } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "A hypothetical", text: "Buyers depending on a team's efforts, with nothing in the code to force them.", hot: ["force"] };
+const { scene, camera, composer } = stage({ fov: 20, sun: [-12, 16, -9], shadow: 20, key: 2.8, hemi: 1.5, fill: 1.2 });
+scene.fog = null;
+ground(scene, { furrow: 2 });
+
+// the bough overhead (we only see its underside along the top of the frame) and its trunk
+const cfg = { n: 16, R: 5, squash: 0.35 }, bough = new THREE.Group(); bough.position.set(0, 5.3, -3.9); bough.scale.x = 2.3; scene.add(bough);
+const can = new THREE.Mesh(canopyGeo(9, cfg), leafMat()); can.castShadow = true; bough.add(can);
+const fm = fruitMat(0.9), fg = new THREE.SphereGeometry(0.36, 14, 10);
+const fruit = fruitSpots(9, 46, { ...cfg, front: 0.92 }).map((p) => { const m = new THREE.Mesh(fg, fm); m.position.copy(p); m.scale.x = 1 / 2.3; bough.add(m); return m; });
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 6, 10), lam(P.bark)); trunk.position.set(0.6, 3, -5.6); scene.add(trunk);
+
+// the sheet
+const TWD = 17, TDP = 7.6, RES = 150, clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), -9);
+const cloth = new THREE.Mesh(new THREE.PlaneGeometry(TWD, TDP), new THREE.MeshLambertMaterial({ clippingPlanes: [clip], map: canvasTex(1275, 570, (g, w, h) => {
+  g.fillStyle = "#4a4234"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = rnd(i, 1) > 0.5 ? `rgba(0,0,0,${rnd(i, 2) * 0.1})` : `rgba(255,240,200,${rnd(i, 2) * 0.05})`; g.fillRect(rnd(i, 3) * w, rnd(i, 4) * h, 1 + rnd(i, 5) * 22, 1.5); }
+  for (let i = 0; i < 9; i++) { const x = rnd(i, 6) * w; const gr = g.createLinearGradient(x - 26, 0, x + 26, 0); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.45, "rgba(0,0,0,.2)"); gr.addColorStop(0.55, "rgba(255,240,200,.09)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - 26, 0, 52, h); }
+  g.strokeStyle = "rgba(0,0,0,.4)"; g.lineWidth = 5; g.strokeRect(13, 13, w - 26, h - 26);
+  for (const [x, y] of [[30, 30], [w - 30, 30], [30, h - 30], [w - 30, h - 30], [w / 2, 30], [w / 2, h - 30]]) { g.fillStyle = "#8f8a7c"; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.fillStyle = "#17120d"; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
+}) }));
+cloth.rotation.x = -Math.PI / 2; cloth.position.set(0, 0.04, 0.6); cloth.receiveShadow = true; scene.add(cloth);
+const words = decal(TWD, TDP, canvasTex(TWD * RES, TDP * RES, (g, w, h) => {
+  g.fillStyle = P.orange; g.font = MONO(60, 700); g.letterSpacing = "5px"; g.textBaseline = "alphabetic"; g.fillText(S.kicker.toUpperCase(), 150, 170); g.letterSpacing = "0px";
+  const L = layout(g, S.text, (p) => IT(p, 800), w - 300, 800, { maxLines: 3, lh: 1.16, max: 200 });
+  paint(g, L, 150, 250 + (800 - L.px * (0.78 + L.lh * (L.lines.length - 1))) / 2, { hot: S.hot });
+}), { clippingPlanes: [clip] });
+words.rotation.x = -Math.PI / 2; words.position.set(0, 0.07, 0.6); scene.add(words);
+const roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, TDP + 0.2, 18), lam("#55503f")); roll.rotation.x = Math.PI / 2; roll.castShadow = true; scene.add(roll);
+// empty baskets waiting at either end, stones on the corners
+[[-9.9, -1.4], [10.0, 2.4]].forEach(([x, z]) => { const b = basket(1.0, 1.25); b.position.set(x, 0, z); scene.add(b); });
+const fall = leafFall(scene, { n: 9, center: [0, 2.4, 0.4], box: [15, 4.8, 6], size: 0.5, fall: 0.8 });
+
+function renderAt(t) {
+  const u = ease((t - 0.25) / 1.6), xr = lerp(-TWD / 2, TWD / 2, u), r = lerp(0.6, 0.16, u);
+  clip.constant = xr; roll.position.set(xr, r, 0.6); roll.scale.set(r, 1, r);
+  bough.rotation.z = 0.006 * Math.sin(t * 0.8); bough.rotation.x = 0.012 * Math.sin(t * 0.6 + 1);
+  fm.emissiveIntensity = 0.9 + 0.35 * Math.sin(t * 1.6);
+  const p = t / 8.5, az = lerp(-0.045, 0.045, p), R = lerp(21.6, 20.2, p), h = lerp(27.4, 24.6, ease(p));
+  camera.position.set(Math.sin(az) * R, h, 2.6 + Math.cos(az) * R); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 2.6);
+  fall(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

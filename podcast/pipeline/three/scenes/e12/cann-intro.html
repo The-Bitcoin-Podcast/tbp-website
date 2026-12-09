@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>cann-intro</title>
+<!-- A window envelope: the statement is pushed down into it and the customer's name comes to rest behind the glassine window. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, seg, lerp, ring, ready, fonts, office, aim, sheet, leaf, tex, INK, OR, PRINT, VG } from "./_B-kit.js";
+
+const spec = { kicker: "Customer reference", date: "The Bitcoin Podcast #317 · August 17, 2020", headline: "Russell Cann, Core Scientific",
+  sub: "Data centres in North Carolina, Georgia and Kentucky" };
+await fonts();
+const { scene, camera, composer, spot, key } = office({ lightAt: [-9, 9, 22] });
+
+const EW = 16.8, EH = 8.2, ECY = 0.75, ENV = "#8b877c";
+const WX = 1.7, WY = 2.5, WW = 12.6, WH = 4.2;      // the window, in envelope coordinates (from its top-left)
+const top = ECY + EH / 2;
+
+// the back of the envelope and its open flap, lined with a security tint
+const backP = sheet(EW, EH, { base: "#6f6c63" }); backP.tint(0, 0, EW, EH, { color: "rgba(127,209,174,.5)", pitch: 0.16 });
+const backM = leaf(backP); backM.position.set(0, ECY, 0.004); scene.add(backM);
+const flapP = sheet(4, 4, { base: "#6f6c63" }); flapP.tint(0, 0, 4, 4, { color: "rgba(127,209,174,.5)", pitch: 0.16 });
+const flapT = tex(flapP.c); flapT.wrapS = flapT.wrapT = THREE.RepeatWrapping; flapT.repeat.set(0.25, 0.25);
+const fs = new THREE.Shape(); fs.moveTo(-EW / 2, 0); fs.lineTo(EW / 2, 0); fs.lineTo(EW / 2 - 2.6, 3.3); fs.lineTo(-EW / 2 + 2.6, 3.3); fs.closePath();
+const flapG = new THREE.Group(); flapG.position.set(0, top, 0.004); scene.add(flapG);
+const flap = new THREE.Mesh(new THREE.ShapeGeometry(fs), new THREE.MeshStandardMaterial({ map: flapT, roughness: 0.9, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));
+flap.castShadow = flap.receiveShadow = true; flapG.add(flap);
+
+// the statement that goes inside
+const IW = 13.4, IH = 5.9, IY0 = WY - 0.5;   // insert: its top edge sits half a unit above the window when seated
+const ins = sheet(IW, IH);
+ins.bars(0, 0, IW, 0.5, 1);
+ins.text(spec.date, 0.75, 1.12, { font: "JetBrainsMono", weight: 500, size: 0.28, ls: 0.02 });
+ins.line(0.75, 1.42, IW - 0.75, 1.42, PRINT, 0.02);
+ins.text(spec.headline, 0.72, 2.78, { font: "TBPTwelve", weight: 400, size: 1.02, maxW: WW - 1.1 });
+ins.text(spec.sub, 0.75, 3.72, { weight: 600, size: 0.44, maxW: WW - 1.1 });
+ins.bars(0, 4.55, IW, 1.35, 3).greek(0.75, 4.72, IW - 1.5, 3, 0.45, 6);
+const insM = leaf(ins); scene.add(insM);
+const insX = -EW / 2 + WX + WW / 2, insSeat = top - IY0 - IH / 2;
+
+// the face of the envelope, with the window cut out of it
+const face = sheet(EW, EH, { base: ENV });
+face.band(spec.kicker, WX, 1.3, { size: 0.3, h: 0.58 });
+face.line(WX, 2.12, WX + 5.2, 2.12, "rgba(15,15,15,.5)", 0.014);
+face.box(EW - 3.4, 0.6, 2.2, 1.5, "rgba(15,15,15,.45)", 0.016);                       // where the stamp would go
+for (let i = 0; i < 4; i++) face.line(EW - 6.6, 0.85 + i * 0.26, EW - 4.0, 0.85 + i * 0.26, "rgba(15,15,15,.3)", 0.02);
+face.g.globalCompositeOperation = "destination-out"; face.g.fillStyle = "#000"; face.g.beginPath();
+face.g.roundRect(WX * face.s, WY * face.s, WW * face.s, WH * face.s, 0.22 * face.s); face.g.fill(); face.g.globalCompositeOperation = "source-over";
+face.g.strokeStyle = "rgba(15,15,15,.35)"; face.g.lineWidth = 0.03 * face.s; face.g.beginPath();
+face.g.roundRect((WX - 0.02) * face.s, (WY - 0.02) * face.s, (WW + 0.04) * face.s, (WH + 0.04) * face.s, 0.24 * face.s); face.g.stroke();
+const faceM = leaf(face, { cut: true }); faceM.position.set(0, ECY, 0.06); scene.add(faceM);
+// the glassine: a faint sheen over the window
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshStandardMaterial({ color: "#ffffff", transparent: true, opacity: 0.06, roughness: 0.42, metalness: 0, depthWrite: false }));
+glass.position.set(insX, top - WY - WH / 2, 0.052); scene.add(glass);
+
+function renderAt(t) {
+  // pushed down in two shoves, then it seats
+  const s = 0.55 * easeOut(seg(t, 0.25, 0.95)) + 0.45 * easeOut(seg(t, 1.05, 1.9));
+  insM.position.set(insX + 0.05 * (1 - s), insSeat + 6.4 * (1 - s) + ring(t, 1.9, 0.05, 18, 6), 0.03);
+  insM.rotation.z = 0.012 * (1 - s);
+  flapG.rotation.x = 0.16 + 0.1 * ease(seg(t, 1.9, 3.4)) + 0.02 * Math.sin(t * 0.7);
+  glass.material.opacity = 0.06 + 0.025 * Math.sin(t * 0.6 + 1);
+  const p = 0.72 * easeOut(seg(t, 0, 2.7)) + 0.28 * (t / 8.5);
+  aim(camera, lerp(-4.2, 2.4, p), lerp(-5.6, -3.0, p), lerp(17.4, 20.0, p), lerp(-0.6, 0.1, p), lerp(0.9, 0.45, p), 0, lerp(-0.03, 0.006, p));
+  spot.intensity = key * (0.6 + 0.4 * easeOut(seg(t, 0, 1.2)));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

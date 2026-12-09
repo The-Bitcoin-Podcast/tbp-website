@@ -1,0 +1,100 @@
+<!doctype html><html><head><meta charset="utf-8"><title>litecoin-lockin</title>
+<!-- A signal lamp is struck in a dark room: its green beam finds the wall, opens out, and the headline exists only
+     where the light falls. The camera pulls back until the lamp itself comes into frame. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, grit, glowTex, words, mono, col, sstep, mix, std, box, cyl, G, O, P } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "Litecoin", date: "May 10, 2017 · Block 1,201,536", headline: "SegWit goes live on Litecoin first." };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.6, 0.6, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#040505", glows: [] });
+
+const U = { spot: { value: new THREE.Vector2() }, R: { value: 0.1 }, gain: { value: 0 } };
+const vs = `varying vec2 vUv; varying vec3 wp; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const wt = grit("#55605a", { n: 16000, seams: 5, a: 0.12 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.ShaderMaterial({
+  uniforms: { map: { value: wt }, ...U }, vertexShader: vs,
+  fragmentShader: `uniform sampler2D map; uniform vec2 spot; uniform float R, gain; varying vec2 vUv; varying vec3 wp;
+    void main(){ float d = distance(wp.xy, spot); float m = smoothstep(R, R * 0.35, d) * gain;
+      vec3 b = texture2D(map, vUv * vec2(5.0, 2.5)).rgb;
+      gl_FragColor = vec4(b * (0.035 + m * vec3(0.16, 0.42, 0.25)), 1.0); }` }));
+scene.add(wall);
+const lit = (w) => w.parts.forEach((p) => {
+  p.mesh.material = new THREE.ShaderMaterial({ uniforms: { map: { value: p.mesh.material.map }, ...U }, vertexShader: vs, transparent: true, depthWrite: false,
+    fragmentShader: `uniform sampler2D map; uniform vec2 spot; uniform float R, gain; varying vec2 vUv; varying vec3 wp;
+      void main(){ vec4 c = texture2D(map, vUv); float d = distance(wp.xy, spot);
+        gl_FragColor = vec4(c.rgb, c.a * smoothstep(R * 0.86, R * 0.6, d) * min(gain * 1.4, 1.0)); }` });
+});
+const X0 = -6.0;
+const kick = mono(spec.kicker, { size: 0.31 }); kick.group.position.set(X0, 4.35, 0.02); scene.add(kick.group); lit(kick);
+const head = words("SegWit goes live\non Litecoin first.", { size: 0.95, lineH: 1.1, split: "line" }); head.group.position.set(X0, 3.35, 0.02); scene.add(head.group); lit(head);
+const date = mono(spec.date, { color: P, size: 0.3 }); date.group.position.set(X0, 3.35 - head.step - 0.95, 0.02); scene.add(date.group); lit(date);
+
+// the lamp (seen from behind) on its stand
+const LP = new THREE.Vector3(3.3, 0.55, 4.6), lamp = new THREE.Group(); lamp.position.copy(LP); scene.add(lamp);
+scene.add(new THREE.AmbientLight("#9fd9b6", 0.45)); const kl = new THREE.DirectionalLight("#cfe0d6", 0.9); kl.position.set(2, 3, 10); scene.add(kl);
+const rim = new THREE.PointLight("#7fe3a0", 0, 0, 1.6); scene.add(rim);
+const hm = std("#2a302d", 0.45, 0.7);
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.38, 1.05, 28), hm); body.rotation.x = -Math.PI / 2; lamp.add(body);
+const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.22, 28, 1, true), std("#161a18", 0.5, 0.6, { side: THREE.DoubleSide })); hood.rotation.x = -Math.PI / 2; hood.position.z = -0.6; lamp.add(hood);
+const capb = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), hm); capb.rotation.x = Math.PI / 2; capb.position.z = 0.52; capb.scale.z = 0.5; lamp.add(capb);
+const lensM = new THREE.MeshBasicMaterial({ color: "#000" });
+const lens = new THREE.Mesh(new THREE.CircleGeometry(0.47, 28), lensM); lens.rotation.y = Math.PI; lens.position.z = -0.5; lamp.add(lens);
+const stand = new THREE.Group(); stand.position.copy(LP); scene.add(stand);
+const yk = box(1.3, 0.07, 0.12, hm); yk.position.y = -0.72; stand.add(yk);
+for (const s of [-1, 1]) { const a = box(0.07, 0.8, 0.12, hm); a.position.set(s * 0.62, -0.35, 0); stand.add(a); }
+const post = cyl(0.06, 5, hm, 10); post.position.y = -3.2; stand.add(post);
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: G, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); scene.add(halo);
+
+// beam cone and the dust in it
+const SEG = 40, cg = new THREE.BufferGeometry(), cp = new Float32Array((SEG + 1) * 2 * 3), cc = new Float32Array((SEG + 1) * 2 * 3), ci = [];
+for (let i = 0; i < SEG; i++) ci.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+for (let i = 0; i <= SEG; i++) { cc.set([0.5, 0.9, 0.63], i * 6); cc.set([0.05, 0.09, 0.06], i * 6 + 3); }
+cg.setAttribute("position", new THREE.BufferAttribute(cp, 3)); cg.setAttribute("color", new THREE.BufferAttribute(cc, 3)); cg.setIndex(ci);
+const coneM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const cone = new THREE.Mesh(cg, coneM); cone.frustumCulled = false; scene.add(cone);
+const DN = 320, dp = new Float32Array(DN * 3), dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+const dustM = new THREE.PointsMaterial({ color: "#b8f5cf", size: 0.035, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const motes = new THREE.Points(dg, dustM); motes.frustumCulled = false; scene.add(motes);
+
+const tgt = new THREE.Vector3(), ax = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), tip = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+function renderAt(t) {
+  const strike = t < 0.3 ? 0 : t < 0.62 ? (rnd(Math.floor(t * 40), 2) > 0.4 ? 1 : 0.2) : 1;
+  const mv = ease((t - 0.45) / 1.15), open = ease((t - 1.2) / 1.05);
+  const R = mix(mix(0.9, 2.4, mv), 7.6, open) + 0.25 * Math.sin(t * 0.9);
+  tgt.set(mix(2.6, -1.9, mv) + 0.35 * Math.sin(t * 0.45), mix(0.9, 2.75, mv) + 0.2 * Math.sin(t * 0.6 + 1), 0);
+  U.spot.value.set(tgt.x, tgt.y); U.R.value = R; U.gain.value = strike * (0.93 + 0.07 * Math.sin(t * 7.1) * Math.sin(t * 2.3));
+  lamp.lookAt(tgt); lamp.rotateY(Math.PI);                 // -z of the lamp points at the wall
+  ax.copy(tgt).sub(LP).normalize(); tip.copy(LP).addScaledVector(ax, 0.52);
+  e1.crossVectors(ax, up).normalize(); e2.crossVectors(e1, ax);
+  for (let i = 0; i <= SEG; i++) {
+    const a = (i / SEG) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    cp.set([tip.x + 0.46 * (e1.x * c + e2.x * s), tip.y + 0.46 * (e1.y * c + e2.y * s), tip.z + 0.46 * (e1.z * c + e2.z * s)], i * 6);
+    cp.set([tgt.x + R * 0.8 * c, tgt.y + R * 0.8 * s, 0.03], i * 6 + 3);
+  }
+  cg.attributes.position.needsUpdate = true; coneM.opacity = 0.2 * strike * (1 - 0.72 * open);
+  for (let i = 0; i < DN; i++) {
+    const s = (rnd(i, 1) + t * (0.015 + 0.03 * rnd(i, 2))) % 1, a = rnd(i, 3) * 6.283 + t * 0.2 * (rnd(i, 4) - 0.5), rr = Math.sqrt(rnd(i, 5)) * mix(0.44, R * 0.78, s);
+    const bx = mix(tip.x, tgt.x, s), by = mix(tip.y, tgt.y, s), bz = mix(tip.z, 0, s), c = Math.cos(a) * rr, sn = Math.sin(a) * rr;
+    dp.set([bx + mix(e1.x, 1, s) * c + mix(e2.x, 0, s) * sn, by + mix(e1.y, 0, s) * c + mix(e2.y, 1, s) * sn, bz + (1 - s) * (e1.z * c + e2.z * sn)], i * 3);
+  }
+  dg.attributes.position.needsUpdate = true; dustM.opacity = 0.75 * strike;
+  lensM.color.copy(col(G)).multiplyScalar(2.2 * strike);
+  halo.position.copy(tip); halo.scale.setScalar(1.5 * strike + 0.001);
+  rim.position.copy(tip).addScaledVector(ax, 0.3); rim.intensity = 5 * strike;
+
+  const q = t / 8.5, pb = ease(q) * 0.45 + q * 0.55;
+  camera.position.set(mix(-1.25, 0.35, pb), mix(1.5, 1.3, pb), mix(11.4, 14.6, pb));
+  camera.lookAt(mix(-1.25, 0.35, pb) * 0.85, 1.55, 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

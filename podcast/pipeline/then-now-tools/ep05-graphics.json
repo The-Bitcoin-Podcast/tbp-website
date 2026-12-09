@@ -1,0 +1,880 @@
+[
+ {
+  "id": "n-80m",
+  "section": "Cover Off",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Spring 2019 · Nik Kunkel on Hashing It Out",
+   "value": 80,
+   "prefix": "",
+   "suffix": "M",
+   "decimals": 0,
+   "label": "Dai in existence",
+   "note": "One collateral: ether",
+   "seed": 51
+  },
+  "line": "At the time, Kunkel said, about 80 million Dai existed, all of it backed by one kind of collateral: ether."
+ },
+ {
+  "id": "tn-supply",
+  "section": "Cover Off",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Dollars the machine stands behind",
+   "then": {
+    "value": 0.08,
+    "prefix": "$",
+    "suffix": "B",
+    "decimals": 2,
+    "label": "May 2019 · Dai"
+   },
+   "now": {
+    "value": 6.0,
+    "prefix": "$",
+    "suffix": "B",
+    "decimals": 1,
+    "label": "as we record · Dai + USDS [DATA]"
+   },
+   "scale": "log",
+   "note": "About 75 times"
+  },
+  "line": "As we record, the same core contracts stand behind about 6 billion dollars of coins. That is roughly 75 times as much."
+ },
+ {
+  "id": "renamed",
+  "section": "Cover Off",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "A new nameplate",
+   "date": "August 27, 2024",
+   "headline": "MakerDAO becomes Sky.",
+   "sub": "Dai gets a successor, USDS. MKR gets one too: SKY."
+  },
+  "line": "Along the way it was rebuilt, piece by piece, and in 2024 it was renamed Sky."
+ },
+ {
+  "id": "skeptic",
+  "section": "Cover Off",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "A host, at the end of part two",
+   "text": "Came in a pure skeptic. Left 75 percent of the way there.",
+   "hot": [
+    "skeptic.",
+    "75"
+   ],
+   "who": "HIO host, paraphrased",
+   "when": "Hashing It Out #48 · 2019",
+   "mark": false
+  },
+  "line": "One of our hosts closed those two hours by saying he had walked in a pure skeptic and was walking out 75 percent of the way there."
+ },
+ {
+  "id": "method",
+  "section": "Cover Off",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "The method",
+   "text": "How did its builder describe it? What broke? What is bolted in there today?",
+   "hot": [
+    "describe",
+    "broke?",
+    "today?"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "So this episode does what a mechanic would. Cover off, and the parts on the bench, one at a time. For each one: how did its builder describe it in 2019? What broke, or got swapped out? And what is bolted in there today?  Seven parts. This is TBP's: Then to Now, from The Bitcoin Podcast archive."
+ },
+ {
+  "id": "vault-math",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "Part one · the vault",
+   "date": "2019",
+   "headline": "Lock $150 of ether. Create up to 100 Dai.",
+   "sub": "A loan with no lender on the other side."
+  },
+  "line": "First part out of the case: the vault. You lock ether inside a contract, and the contract lets you create Dai against it, up to a limit. A host worked the arithmetic on air. Put in 150 dollars of ether, take out at most 100 Dai. And there is no lender on the other side of that loan. Kunkel was firm about it:"
+ },
+ {
+  "id": "ceiling-100m",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The 2019 machine",
+   "date": "May 2019",
+   "headline": "One fuel: ether. Ceiling: 100 million Dai.",
+   "sub": "About 80 million Dai in existence, by Kunkel's count."
+  },
+  "line": "The 2019 machine burned a single fuel. Ether only, with a hard ceiling of 100 million Dai."
+ },
+ {
+  "id": "portfolio",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 11,
+   "kicker": "The next version, as pitched",
+   "text": "Many collaterals, managed like a portfolio: gold, shares, unpaid invoices.",
+   "hot": [
+    "portfolio:",
+    "invoices."
+   ],
+   "who": "Nik Kunkel, paraphrased",
+   "when": "2019",
+   "mark": false
+  },
+  "line": "The next version, he said, would accept many kinds of collateral, and token holders would manage them like a portfolio. He floated tokenized gold, shares of Amazon, and a pilot for borrowing against unpaid invoices."
+ },
+ {
+  "id": "mcd-live",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "The rebuild",
+   "date": "November 18, 2019",
+   "headline": "Multi-Collateral Dai goes live.",
+   "sub": "The old coin is renamed Sai."
+  },
+  "line": "That version, Multi-Collateral Dai, went live on November 18th, 2019."
+ },
+ {
+  "id": "usdc-added",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 11,
+   "kicker": "A collateral nobody pitched",
+   "date": "March 17, 2020",
+   "headline": "Holders approve USDC.",
+   "sub": "A dollar token issued by a company, Circle."
+  },
+  "line": "On March 17th, 2020, in the middle of a crisis we'll get to, holders approved a collateral nobody had pitched on the show. USDC: a dollar token issued by a company, Circle."
+ },
+ {
+  "id": "treasuries",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 16,
+   "kicker": "Real-world collateral",
+   "date": "October 2022 → June 2023",
+   "headline": "$500 million into Treasuries and bonds. Then $1.2 billion.",
+   "sub": "Not a toy maker's invoice. The debt of the United States government."
+  },
+  "line": "In October 2022, Maker began moving 500 million dollars into short-term U.S. Treasuries and corporate bonds. By June 2023, The Block reported, its Treasury holdings had reached 1.2 billion. So real-world collateral did arrive. Mostly it was not a toy maker's invoice. It was the debt of the United States government."
+ },
+ {
+  "id": "eth-share",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "The original fuel · as we record",
+   "value": 5,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of the machine's debt is borrowed against ether",
+   "note": "About $367 million [DATA]",
+   "seed": 52
+  },
+  "line": "And the original fuel? As we record, loans against ether in the core vaults come to about 367 million dollars. That is a little over 5 percent of the machine's debt."
+ },
+ {
+  "id": "ba-labs",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "BA Labs, Sky's risk adviser",
+   "date": "November 12, 2026",
+   "headline": "Close the ether vaults to new borrowing.",
+   "sub": "On chain today, their ceilings read zero."
+  },
+  "line": "On November 12th, 2026, Sky's risk adviser, BA Labs, recommended closing those vaults to new borrowing altogether. On the chain today, their ceilings read zero."
+ },
+ {
+  "id": "allocators",
+  "section": "Part One: The Vault",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Where the debt sits now",
+   "text": "Six-tenths: credit to allocators. Three-tenths: a reserve of USDC.",
+   "hot": [
+    "allocators.",
+    "USDC."
+   ],
+   "who": "Sky dashboard",
+   "when": "Nov 29, 2026 [DATA]",
+   "mark": false
+  },
+  "line": "About six-tenths of the debt is now credit extended to a handful of allocators, the largest being the lending protocol Spark. Another three-tenths is a reserve of USDC. Remember that reserve. It comes back twice.  ---"
+ },
+ {
+  "id": "blind",
+  "section": "Part Two: The Price Feed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Part two · the price feed",
+   "text": "A blockchain cannot see a market. Something has to tell it.",
+   "hot": [
+    "cannot",
+    "see"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "Second part: the price feed. A vault is only safe if the machine knows what the collateral is worth, and a blockchain cannot see a market. Something has to tell it. Builders call that something an oracle."
+ },
+ {
+  "id": "one-hour",
+  "section": "Part Two: The Price Feed",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The safety catch",
+   "date": "Oracle Security Module",
+   "headline": "Every price waits one hour.",
+   "sub": "Time for vault owners, and governance, to react."
+  },
+  "line": "The rebuilt machine also has a safety catch. It acts on a price one hour after the feeds report it, which gives vault owners and governance time to react."
+ },
+ {
+  "id": "hop-now",
+  "section": "Part Two: The Price Feed",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "The ether feed's delay · read on chain as we record",
+   "value": 3600,
+   "prefix": "",
+   "suffix": " s",
+   "decimals": 0,
+   "label": "one hour",
+   "note": "PIP_ETH · hop() [DATA]",
+   "seed": 53
+  },
+  "line": "And the safety catch? We read it off the ether feed's contract as we record. 3,600 seconds. One hour.   ---"
+ },
+ {
+  "id": "trigger",
+  "section": "Part Three: The Auction",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Part three · the auction",
+   "text": "When a vault runs short, the machine seizes the collateral and sells it.",
+   "hot": [
+    "seizes",
+    "sells"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "Third part: the one that fires when a vault runs short. If your ether falls until it no longer covers your Dai with room to spare, the machine seizes the collateral and sells it."
+ },
+ {
+  "id": "three-percent",
+  "section": "Part Three: The Auction",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "The sale, early 2019",
+   "date": "Single-Collateral Dai",
+   "headline": "A fixed price: 3% under the feed.",
+   "sub": "First come, first served. An auction was about to replace it."
+  },
+  "line": "In early 2019 that sale was crude: a fixed price, 3 percent under the feed, to whoever got there first. Kunkel said an auction was about to replace it, and he explained why:"
+ },
+ {
+  "id": "who-shows-up",
+  "section": "Part Three: The Auction",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "A host, on the spot",
+   "text": "It does depend on the nature of the participants in the auction.",
+   "hot": [
+    "participants"
+   ],
+   "who": "HIO host",
+   "when": "Hashing It Out #47 · 2019",
+   "mark": true
+  },
+  "line": "Perfect price discovery, in theory. A host answered on the spot that an auction depends on the nature of the people taking part in it. And near the end of part two, asked for his favorite moment at Maker, Kunkel gave the machine's safety record:"
+ },
+ {
+  "id": "black-thursday",
+  "section": "Part Three: The Auction",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Nine months later",
+   "date": "March 12, 2020",
+   "headline": "Black Thursday.",
+   "sub": "Ether: $194 to $111 in one day. Down 43%."
+  },
+  "line": "Nine months after that episode: March 12th, 2020. Traders named it Black Thursday."
+ },
+ {
+  "id": "n-1462",
+  "section": "Part Three: The Auction",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 12,
+   "kicker": "March 12–13, 2020 · Whiterabbit's count",
+   "value": 1462,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "of 3,994 liquidations went for zero Dai",
+   "note": "About $8.3 million of ether",
+   "seed": 54
+  },
+  "line": "One analysis of the chain data counted 3,994 liquidations across March 12th and 13th. 1,462 of them, more than a third, went for nothing. About 8.3 million dollars of ether left the machine that way."
+ },
+ {
+  "id": "record-over",
+  "section": "Part Three: The Auction",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Maker's own review · April 1, 2020",
+   "text": "A collateral auction shortfall amounting to approximately 5.4M+ Dai.",
+   "hot": [
+    "5.4M+"
+   ],
+   "who": "Maker Foundation",
+   "when": "April 1, 2020",
+   "mark": true
+  },
+  "line": "Maker put the hole at more than 5.4 million Dai with no collateral behind it. The record Kunkel described on air was over. The auction had failed on the very point our host raised. It depended on who showed up, and almost nobody could."
+ },
+ {
+  "id": "liq2",
+  "section": "Part Three: The Auction",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "The replacement · Liquidations 2.0",
+   "date": "April 19, 2021",
+   "headline": "Start high. Drop the price until someone buys.",
+   "sub": "A Dutch auction: it needs one buyer, not a crowd."
+  },
+  "line": "So the part was torn out. On April 19th, 2021, its replacement went to a vote. In the new design the machine names a high price and lowers it on a schedule until somebody takes the deal. Engineers call that a Dutch auction. It doesn't need a crowd. It needs one buyer.  ---"
+ },
+ {
+  "id": "mkr-role",
+  "section": "Part Four: The Backstop",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Part four · the backstop",
+   "text": "MKR holders set the dials and collect the fees. They also stand behind the losses.",
+   "hot": [
+    "losses."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "Fourth part: the one that pays when an auction comes up short. In 2019 that was a token called MKR. Its holders voted on the machine's settings and collected its fees. In exchange, they stood behind its losses."
+ },
+ {
+  "id": "debt-auction",
+  "section": "Part Four: The Backstop",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "The backstop fires",
+   "date": "March 19–28, 2020",
+   "headline": "20,980 new MKR sold for 5.3 million Dai.",
+   "sub": "106 auctions. Paradigm won 72 of them, per The Block."
+  },
+  "line": "On March 19th, 2020, it fired. Over the next ten days the machine created 20,980 new MKR and sold them in 106 auctions, raising 5.3 million Dai. The Block reported that a single venture firm, Paradigm, won 72 of them."
+ },
+ {
+  "id": "who-paid",
+  "section": "Part Four: The Backstop",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Who paid",
+   "text": "Dai holders: nothing. MKR holders: dilution. Vault owners whose ether sold for zero: the most.",
+   "hot": [
+    "nothing.",
+    "dilution.",
+    "most."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "People holding Dai did not pay for the hole. MKR holders did, through dilution, the way the drawing said they would. The ones who took the worst of it were the vault owners whose ether had sold for nothing."
+ },
+ {
+  "id": "sky-token",
+  "section": "Part Four: The Backstop",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "A new nameplate on the backstop",
+   "date": "Since September 2024",
+   "headline": "1 MKR = 24,000 SKY.",
+   "sub": "About 82,600 MKR not yet traded in, as we record [DATA]"
+  },
+  "line": "This part has a new nameplate as well. Since the 2024 rename the backstop token is SKY, exchanged at 24,000 for each MKR. As we record, about 82,600 MKR have still not been traded in."
+ },
+ {
+  "id": "tn-cushion",
+  "section": "Part Four: The Backstop",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 16,
+   "kicker": "Backstop token value per dollar issued",
+   "then": {
+    "value": 8.1,
+    "prefix": "$",
+    "suffix": "",
+    "decimals": 2,
+    "label": "2019 · MKR ~$650M behind 80M Dai"
+   },
+   "now": {
+    "value": 0.18,
+    "prefix": "$",
+    "suffix": "",
+    "decimals": 2,
+    "label": "as we record · SKY ~$1.1B behind $6.0B [DATA]"
+   },
+   "scale": "log",
+   "note": "Collateral is the first line of defense. This is the last."
+  },
+  "line": "Now measure the cushion. In 2019, Kunkel said, MKR was worth about 650 million dollars and stood behind 80 million Dai. That is about 8 dollars of backstop for every dollar issued. As we record, SKY is worth about 1.1 billion dollars and stands behind 6 billion. About 18 cents.  Collateral is the first line of defense, and this token is the last. The last line is thinner than it was.  ---"
+ },
+ {
+  "id": "one-lever",
+  "section": "Part Five: The Peg",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "Part five · the peg",
+   "date": "May 2019",
+   "headline": "One lever: the borrowing rate. 0.5% → 19.5%.",
+   "sub": "Dai had been trading at 96 to 98 cents."
+  },
+  "line": "Fifth part: the one that holds a Dai at a dollar. In 2019 the machine had a single lever for that, the interest rate charged to borrowers. Raise it, people repay, Dai gets scarcer, and its price comes up. When Kunkel came on the show, Dai had been trading at 96 to 98 cents, and holders had pushed that rate from half a percent to 19 and a half."
+ },
+ {
+  "id": "bank-pitch",
+  "section": "Part Five: The Peg",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "The other design",
+   "text": "Keep real dollars in a bank. Issue tokens against them.",
+   "hot": [
+    "bank."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "There was another way to hold a peg: keep real dollars in a bank and issue tokens against them. One of our hosts had just heard that pitch at a meetup in Boston. He was not buying:"
+ },
+ {
+  "id": "psm",
+  "section": "Part Five: The Peg",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "Bolted on",
+   "date": "December 2020",
+   "headline": "The Peg Stability Module.",
+   "sub": "Dai for USDC, one for one, either direction, while the reserve lasts."
+  },
+  "line": "In December 2020, Maker bolted on a part called the Peg Stability Module. It swaps Dai for USDC, the company-issued token, one for one, in either direction. As a peg, it works. Above a dollar, anyone can mint more Dai with USDC. Below, anyone can cash out at par, for as long as the reserve lasts."
+ },
+ {
+  "id": "svb",
+  "section": "Part Five: The Peg",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "The cost",
+   "date": "March 11, 2023",
+   "headline": "USDC: about 87 cents. Dai: about 88.",
+   "sub": "$3.3 billion of USDC's reserves sat at Silicon Valley Bank."
+  },
+  "line": "The cost showed up on March 11th, 2023. Circle disclosed that 3.3 billion dollars of USDC's reserves sat at the failed Silicon Valley Bank. USDC fell to about 87 cents. More than half of Dai's collateral was USDC by then, and Dai went to about 88 cents with it."
+ },
+ {
+  "id": "outflow",
+  "section": "Part Five: The Peg",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "The run",
+   "date": "November 19–20, 2026",
+   "headline": "$1.69 billion of USDC leaves the reserve in hours.",
+   "sub": "USDS supply: $5.2B to $3.2B in two days. ChainCatcher; DefiLlama."
+  },
+  "line": "Holders did not wait for the argument to finish. Within hours, by ChainCatcher's count, 1.69 billion dollars of USDC had left the reserve. On DefiLlama, the supply of USDS, the machine's newer dollar, went from 5.2 billion on November 18th to 3.2 billion two days later."
+ },
+ {
+  "id": "held",
+  "section": "Part Five: The Peg",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "USDS at its low · November 19, 2026 · CoinGecko hourly",
+   "value": 0.996,
+   "prefix": "$",
+   "suffix": "",
+   "decimals": 3,
+   "label": "The peg held.",
+   "note": "Everyone who left was paid at a dollar",
+   "seed": 56
+  },
+  "line": "And the price? On CoinGecko's hourly data, the low was 99.6 cents. The part did the job it was built for. It paid people out at a dollar."
+ },
+ {
+  "id": "pocket-now",
+  "section": "Part Five: The Peg",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 7,
+   "kicker": "The reserve · as we record",
+   "value": 2.0,
+   "prefix": "$",
+   "suffix": "B",
+   "decimals": 1,
+   "label": "USDC at one Ethereum address",
+   "note": "0x3730…7341 [DATA]",
+   "seed": 57
+  },
+  "line": "As we record, the reserve is back to about 2 billion USDC.   ---"
+ },
+ {
+  "id": "six-percent",
+  "section": "Part Six: The Savings Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "The 2019 pitch",
+   "text": "Why don't we like give people 6% interest annually just for holding Dai?",
+   "hot": [
+    "6%"
+   ],
+   "who": "Nik Kunkel",
+   "when": "Hashing It Out #48 · 2019",
+   "mark": true
+  },
+  "line": "His working example was 6 percent a year, paid out of what borrowers were charged."
+ },
+ {
+  "id": "dsr-launch",
+  "section": "Part Six: The Savings Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Dai Savings Rate",
+   "date": "November 2019 → March 2020",
+   "headline": "Launched at 2%. Cut to zero in the crisis.",
+   "sub": ""
+  },
+  "line": "The Dai Savings Rate shipped with the 2019 rebuild, at 2 percent. In the March 2020 crisis, holders voted it down to zero."
+ },
+ {
+  "id": "dsr-eight",
+  "section": "Part Six: The Savings Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Its moment",
+   "date": "August 2023 · March 2024",
+   "headline": "As high as 8%. Then, for a while, 15%.",
+   "sub": "Once Treasury bills started paying."
+  },
+  "line": "Its moment came when ordinary interest rates rose and those Treasury bills started paying. In August 2023 the rate went as high as 8 percent. In March 2024 it was set, for a while, at 15."
+ },
+ {
+  "id": "who-funds",
+  "section": "Part Six: The Savings Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Where the interest comes from",
+   "text": "2019 drawing: people borrowing against ether. 2023: mostly government debt.",
+   "hot": [
+    "ether.",
+    "government",
+    "debt."
+   ],
+   "who": "2023 per Blockworks",
+   "when": "",
+   "mark": false
+  },
+  "line": "Notice who was paying. In the 2019 drawing, savers were paid by people borrowing against ether. According to Blockworks, for most of 2023 the machine's biggest earner was its portfolio of government debt."
+ },
+ {
+  "id": "hard-to-see",
+  "section": "Part Seven: The Off Switch",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Part seven · the off switch",
+   "text": "Who can stop this machine, or change it?",
+   "hot": [
+    "stop",
+    "change"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "Last part, and the hardest one to see: who can stop this machine, or change it. Kunkel's answer in 2019 came in two halves."
+ },
+ {
+  "id": "turnout-2019",
+  "section": "Part Seven: The Off Switch",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Biggest vote so far · May 2019, per Kunkel",
+   "value": 185000,
+   "prefix": "",
+   "suffix": " MKR",
+   "decimals": 0,
+   "label": "of 1,000,000 voted",
+   "note": "The venture funds had not started voting",
+   "seed": 58
+  },
+  "line": "In 2019, Kunkel said the biggest vote so far had drawn 185,000 MKR out of a million."
+ },
+ {
+  "id": "esm-now",
+  "section": "Part Seven: The Off Switch",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Emergency shutdown trigger · read on chain as we record",
+   "value": 0,
+   "prefix": "",
+   "suffix": "∞",
+   "decimals": 0,
+   "label": "MKR needed to trigger it: set to the maximum",
+   "note": "ESM · min() = 2^256 − 1 [DATA]",
+   "seed": 59
+  },
+  "line": "We read the contract as we record. The trigger is set to the largest number it can hold."
+ },
+ {
+  "id": "circle-switch",
+  "section": "Part Seven: The Off Switch",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 16,
+   "kicker": "Back to part five",
+   "text": "Circle can freeze that address. It cannot freeze only a portion of it. It has not done so.",
+   "hot": [
+    "freeze",
+    "not"
+   ],
+   "who": "CoinDesk",
+   "when": "Nov 19, 2026",
+   "mark": false
+  },
+  "line": "Now go back to part five. That reserve of USDC sits at a single address. As CoinDesk's report pointed out, Circle can freeze that address, and cannot freeze just a portion of it. Circle has not done so. So the dollar with no freeze switch leans on a dollar that has one."
+ },
+ {
+  "id": "fall-in-love",
+  "section": "Part Seven: The Off Switch",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "On regulators · 2019",
+   "text": "I think they're going to fall in love with it.",
+   "hot": [
+    "fall",
+    "in",
+    "love"
+   ],
+   "who": "Nik Kunkel",
+   "when": "Hashing It Out #48 · 2019",
+   "mark": true
+  },
+  "line": "Kunkel expected regulators to come around. Once they saw how transparent a system like this was, he said, \"I think they're going to fall in love with it.\""
+ },
+ {
+  "id": "recap-a",
+  "section": "Cover Back On",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 16,
+   "kicker": "Back in the case · 1, 2, 3",
+   "text": "Vault: ether is a sliver. Feed: the 2019 design. Auction: replaced.",
+   "hot": [
+    "sliver.",
+    "replaced."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "The vault is there, with ether a sliver of what's inside. The price feed keeps its 2019 design. The auction was torn out and replaced."
+ },
+ {
+  "id": "recap-b",
+  "section": "Cover Back On",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Back in the case · 4, 5, 6",
+   "text": "Backstop: fired once, thinner now. Peg: someone else's dollars. Savings rate: as drawn.",
+   "hot": [
+    "thinner",
+    "someone",
+    "else's"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "The backstop fired once, did its job, and is thinner now. The peg rests on a reserve of someone else's dollars. The savings rate runs as drawn."
+ },
+ {
+  "id": "recap-c",
+  "section": "Cover Back On",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Back in the case · 7",
+   "text": "The old off switch is disconnected. A different one, at Circle, sits within reach of the reserve.",
+   "hot": [
+    "disconnected.",
+    "Circle,"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "And the old off switch has been disconnected, while a different one, at Circle, sits within reach of the reserve."
+ },
+ {
+  "id": "last-quarter",
+  "section": "Cover Back On",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "The host who left 75 percent convinced",
+   "text": "I always leave that little bit extra, because I got more to learn.",
+   "hot": [
+    "more",
+    "to",
+    "learn."
+   ],
+   "who": "HIO host, lightly condensed",
+   "when": "Hashing It Out #48 · 2019",
+   "mark": false
+  },
+  "line": "The host who left three-quarters convinced in 2019 kept the last quarter back because, he said, he had more to learn. Seven years on, that still looks like a sensible margin."
+ },
+ {
+  "id": "one-line",
+  "section": "Cover Back On",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "One piece of advice",
+   "text": "Know what stands behind your dollar token. Know who can switch it off.",
+   "hot": [
+    "behind",
+    "off."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "One piece of advice. Whatever dollar token you hold, know what stands behind it, and know who can switch it off."
+ },
+ {
+  "id": "notes",
+  "section": "Cover Back On",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Sources",
+   "date": "In the show notes",
+   "headline": "Every figure, with a link.",
+   "sub": "Next time: Ethereum's rollups."
+  },
+  "line": "Every figure in this teardown has its source listed in the show notes. Both Hashing It Out episodes are linked there too. Next time, we open up Ethereum's rollups."
+ }
+]

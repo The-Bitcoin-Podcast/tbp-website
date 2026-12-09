@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>prong-money</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// prong-money: a roadside fruit stand; its hand-painted board swings down on two chains and settles over the fruit.
+import { THREE, P, clamp, ease, rnd, ready, fonts, stage, ground, grove, canvasTex, plank, box, rod, decal, layout, paint, wear, motes, cam, fruitMat, swing, TW, MONO, lerp } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Prong one", text: "Ether counts as money.", hot: ["money."] };
+const { scene, camera, composer } = stage({ sunU: 0.8, sun: [14, 10, -20] });
+ground(scene, {});
+const spots = [];
+for (let r = 0; r < 2; r++) for (let k = 0; k < 13; k++) spots.push({ x: -39 + k * 6.5 + r * 3, z: -11 - r * 7.5, s: 1.25 + rnd(k + r * 30, 2) * 0.3 });
+const G = grove(scene, spots, { per: 12 });
+const mote = motes(scene, { n: 50, center: [0, 5, -5], box: [40, 8, 14], color: P.magenta, size: 0.2 });
+
+// the stand
+const stand = new THREE.Group(); scene.add(stand);
+stand.add(plank(14, 2.2, 3.2, P.stain, 2, [0, 1.1, -1.2]), plank(14.8, 0.22, 3.8, P.wood, 3, [0, 2.31, -1.2]));
+for (let i = 0; i < 8; i++) stand.add(plank(0.14, 2.2, 0.08, P.bark, 1, [-7 + i * 2, 1.1, 0.43]));
+for (const x of [-7.1, 7.1]) stand.add(plank(0.42, 9.2, 0.42, P.bark, 4, [x, 4.6, 0.75]), plank(0.36, 9.9, 0.36, P.bark, 4, [x, 4.95, -2.9]));
+stand.add(plank(15.2, 0.8, 0.5, P.stain, 5, [0, 9.05, 0.75]));
+const fascia = decal(5, 0.8, canvasTex(1000, 160, (g, w, h) => { g.fillStyle = P.orange; g.font = MONO(64, 700); g.letterSpacing = "6px"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(S.kicker.toUpperCase(), w / 2, h / 2 + 4); }));
+fascia.position.set(0, 9.05, 1.02); stand.add(fascia);
+const roof = plank(16.6, 0.16, 5.6, P.stain, 6, [0, 9.75, -1.0]); roof.rotation.x = 0.17; stand.add(roof);
+
+// three tilted trays of oranges
+const og = new THREE.SphereGeometry(0.37, 16, 12), om = fruitMat(0.5), M = new THREE.Matrix4();
+for (const c of [-1, 0, 1]) {
+  const tray = new THREE.Group(); tray.position.set(c * 4.55, 3.12, -1.0); tray.rotation.x = 0.55; stand.add(tray);
+  tray.add(plank(4.1, 0.3, 2.8, P.wood, 7 + c, [0, 0.15, 0]), plank(4.1, 0.5, 0.12, P.wood, 8, [0, 0.45, 1.4]), plank(4.1, 0.9, 0.12, P.wood, 8, [0, 0.6, -1.4]));
+  const im = new THREE.InstancedMesh(og, om, 23); let n = 0;
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { M.makeTranslation((i - 2) * 0.76, 0.66, (j - 1) * 0.8); im.setMatrixAt(n++, M); }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { M.makeTranslation((i - 1.5) * 0.76, 1.2, (j - 0.5) * 0.8); im.setMatrixAt(n++, M); }
+  im.castShadow = true; tray.add(im);
+}
+
+
+
+// the hanging board
+const sign = new THREE.Group(); sign.position.set(0, 8.62, 0.75); scene.add(sign);
+const chain = new THREE.MeshLambertMaterial({ color: "#77736b" });
+sign.add(rod([-5, 0, 0], [-5, -0.95, 0], 0.045, chain), rod([5, 0, 0], [5, -0.95, 0], 0.045, chain));
+sign.add(plank(12, 1.24, 0.18, P.stain, 11, [0, -1.57, 0]), plank(12, 1.24, 0.18, P.stain, 12, [0, -2.83, 0]));
+const words = decal(12, 2.5, canvasTex(2400, 500, (g, w, h) => {
+  const L = layout(g, S.text, TW, w - 220, 300, { maxLines: 1, max: 300 });
+  paint(g, L, 0, (h - L.px * 0.78) / 2 + 6, { hot: S.hot, align: "center", boxW: w }); wear(g, w, h, 5, 500);
+}));
+words.position.set(0, -2.2, 0.1); sign.add(words);
+
+function renderAt(t) {
+  sign.rotation.x = -1.95 * swing((t - 0.3) / 1.0, 7.5, 3.3) + 0.022 * Math.sin(t * 1.3) * clamp(t - 1.5);
+  sign.rotation.z = 0.008 * Math.sin(t * 0.9 + 1);
+  for (let i = 0; i < G.count; i++) G.glow(i, 0.45 + 0.3 * Math.sin(t * 1.7 + i * 2.3));
+  G.flush();
+  const cx = lerp(-3, 3, t / 8.5);
+  cam(camera, [cx, 4.5, 21.5], [cx * 0.35, 4.45, 0]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

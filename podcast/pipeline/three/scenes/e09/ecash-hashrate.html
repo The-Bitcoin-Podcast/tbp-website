@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>eCash hashrate</title>
+<!-- Ep 9 / D: a show of hands. One raised hand on the left for the new chain; 1003 silhouettes rise in a wave on the right, and the figure counts with them. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #top { position: absolute; inset: 0 0 auto 0; height: 520px; background: linear-gradient(180deg, rgba(11,15,18,.92) 0%, rgba(11,15,18,.75) 60%, rgba(11,15,18,0) 100%); }
+  .t { position: absolute; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 16px rgba(0,0,0,.9); white-space: nowrap; }
+  #kick { left: 120px; top: 62px; font: 500 26px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #5ee7ff; }
+  #thenV { left: 120px; top: 150px; font: 96px/1 TBPTwelve; color: #f7931a; }
+  #thenL { left: 120px; top: 262px; font: 500 27px JetBrainsMono; color: #f5f3ee; }
+  #note { left: 120px; top: 318px; font: 34px TBPTwelveCut; color: #f7931a; }
+  #nowV { right: 120px; top: 112px; font: 176px/1 TBPTwelve; text-align: right; }
+  #nowL { right: 120px; top: 300px; font: 500 30px JetBrainsMono; color: #5ee7ff; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="top"></div>
+<div class="t" id="kick"></div>
+<div class="t" id="thenV"></div><div class="t" id="thenL"></div><div class="t" id="note"></div>
+<div class="t" id="nowV"></div><div class="t" id="nowL"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import * as K from "./_D-kit.js";
+
+const spec = { kicker: "Mining power, exahashes per second",
+  then: { value: 0.94, suffix: " EH/s", label: "eCash, first week (press count)" },
+  now: { value: 1003, suffix: " EH/s", label: "Bitcoin, as we record" }, note: "Under a tenth of one percent" };
+await K.fonts();
+const st = makeStage({ fov: 35, shift: 0, bloom: [0.3, 0.5, 0.8] });
+const { scene, camera, composer } = st;
+K.backdrop(st, { gx: 0.6, gy: 0.75, ga: 0.07 });
+camera.setViewOffset(1920, 1080, 0, 150, 1920, 1080);
+K.lights(scene);
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker; $("thenV").textContent = spec.then.value + spec.then.suffix; $("thenL").textContent = spec.then.label;
+$("note").textContent = spec.note; $("nowL").textContent = spec.now.label;
+
+// a raised hand in silhouette: sleeve, palm, fingers
+const sh = new THREE.Shape();
+const P = [[-0.27, 0], [0.27, 0], [0.23, 1.5], [0.37, 1.78], [0.39, 2.68], [0.33, 2.76], [0.26, 2.76], [0.22, 2.68], [0.21, 2.38], [0.2, 2.9], [0.14, 2.97], [0.07, 2.97], [0.03, 2.9],
+  [0.02, 2.4], [0.01, 2.98], [-0.05, 3.05], [-0.12, 3.05], [-0.16, 2.98], [-0.17, 2.4], [-0.18, 2.86], [-0.24, 2.93], [-0.31, 2.93], [-0.35, 2.86], [-0.36, 2.2],
+  [-0.56, 2.42], [-0.66, 2.4], [-0.68, 2.28], [-0.44, 1.82], [-0.3, 1.62], [-0.23, 1.5]];
+P.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+const hg = new THREE.ShapeGeometry(sh);
+const COLS = 59, ROWS = 17, N = COLS * ROWS;                 // 1003 hands exactly
+const fillM = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: "#ffffff" }), N);
+const rimM = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: "#ffffff" }), N);
+scene.add(rimM, fillM);
+const hands = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const i = r * COLS + c;
+  hands.push({ x: -19 + c * 0.98 + (r % 2) * 0.49 + (rnd(i, 1) - 0.5) * 0.3, z: -r * 1.75 + (rnd(i, 2) - 0.5) * 0.5,
+    h: 0.86 + 0.3 * rnd(i, 3), at: 0.55 + 1.45 * (0.62 * c / COLS + 0.38 * r / ROWS) + 0.12 * rnd(i, 4), ph: rnd(i, 5) * 6.28, flip: rnd(i, 6) > 0.5 ? -1 : 1 });
+}
+const front = new THREE.Color("#12303a"), back = new THREE.Color("#0b161b"), rimF = new THREE.Color(K.CY), rimB = new THREE.Color("#1d5a68"), col = new THREE.Color();
+hands.forEach((h, i) => { const d = -h.z / (ROWS * 1.75); fillM.setColorAt(i, col.copy(front).lerp(back, d)); rimM.setColorAt(i, col.copy(rimF).lerp(rimB, Math.min(1, d * 1.15))); });
+// the one hand
+const lone = new THREE.Group(); lone.position.set(-23.5, 0, -1.5); scene.add(lone);
+const loneRim = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ color: "#ffd9a0" })); loneRim.scale.set(1.14, 1.03, 1); loneRim.position.z = -0.02;
+const loneFill = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ color: K.OR }));
+lone.add(loneRim, loneFill);
+const lonePool = K.pool(3.2, "247,147,26", 0.35); lonePool.rotation.x = -Math.PI / 2; lonePool.position.set(-23.5, 0.03, -1.5); scene.add(lonePool);
+scene.add(K.floorGrid(140, 3.5, 0, K.CY, 0.1));
+const motes = K.motes(scene, 240, [80, 16, 30], [0, 8, -10], K.CY, 0.1, 0.35);
+
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+function renderAt(t) {
+  const p = ease(t / 2.8);
+  camera.position.set(-19 + 23 * p + 0.25 * t, 3.5 + 13.5 * p + 0.22 * t, 28 + 28 * p + 0.3 * t);
+  camera.lookAt(-8 + 13.5 * p, 10.5 - 1.5 * p, -8);
+  let up = 0;
+  for (let i = 0; i < N; i++) {
+    const h = hands[i], a = easeOut((t - h.at) / 0.42); if (a > 0.5) up++;
+    e.set(0, 0, 0.07 * Math.sin(t * 1.5 + h.ph) + 0.03 * Math.sin(t * 2.7 + h.ph * 2));
+    q.setFromEuler(e); const g = Math.max(a, 0.0001); v.set(h.x, 0, h.z); s.set(h.flip, h.h * g, 1);
+    fillM.setMatrixAt(i, m4.compose(v, q, s));
+    v.z -= 0.03; v.y -= 0.02; s.set(h.flip * 1.16, h.h * 1.025 * g, 1); rimM.setMatrixAt(i, m4.compose(v, q, s));
+  }
+  fillM.instanceMatrix.needsUpdate = true; rimM.instanceMatrix.needsUpdate = true;
+  const la = easeOut((t - 0.25) / 0.5);
+  lone.scale.y = Math.max(la, 0.0001); lone.rotation.z = 0.05 * Math.sin(t * 1.3);
+  lonePool.material.opacity = la * (0.8 + 0.2 * Math.sin(t * 2));
+  motes(t);
+  composer.render();
+
+  show($("kick"), ease((t - 0.1) / 0.4), 0);
+  show($("thenV"), ease((t - 0.35) / 0.4), 30); show($("thenL"), ease((t - 0.55) / 0.4), 0);
+  $("nowV").textContent = Math.round(up / N * spec.now.value) + spec.now.suffix;
+  $("nowV").style.opacity = ease((t - 0.55) / 0.3); show($("nowL"), ease((t - 1.9) / 0.4), 0);
+  show($("note"), ease((t - 2.15) / 0.4), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Same shape</title>
+<!--
+  A two-layer stack: a dense, solid base plate of blocks with a slow light wave crossing it, and
+  above it a sparse wireframe layer that trembles and keeps shedding cells, which fall past the
+  base. Camera: a dolly zoom (moving in while the lens widens), so the stack holds its size while
+  the perspective deepens. Text: the first line's letters stack up from below like bricks; the
+  second line's letters drop in from above with a wobble, and "fragile" never quite settles.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .ln { position: absolute; left: 120px; font: 400 104px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap;
+        text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+  .ln span { display: inline-block; opacity: 0; }
+  .ln span.hot { color: #f7931a; }
+  #l1 { top: 250px; } #l2 { top: 378px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ln" id="l1"></div>
+<div class="ln" id="l2"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, easeIn, rnd, params, makeStage, dust, ready } from "../stage.js";
+
+const spec = params({ kicker: "Every major failure since", text: "A sound base layer. A fragile layer on top.", hot: ["sound", "fragile"] });
+const { scene, camera, composer } = makeStage({ fov: 16, shift: 0.22, bloom: [0.6, 0.5, 0.35] });
+dust(scene, 1400, 40, 110);
+
+const G = 10, P = 1.0, S = 0.94, TOPY = 3.4;
+// base: solid blocks, instanced, with one merged edge mesh
+const base = new THREE.InstancedMesh(new THREE.BoxGeometry(S, 0.9, S), new THREE.MeshBasicMaterial({ color: "#fff" }), G * G);
+const m4 = new THREE.Matrix4(), col = new THREE.Color();
+const bp = [];
+const eBase = new THREE.EdgesGeometry(new THREE.BoxGeometry(S, 0.9, S)).attributes.position.array;
+const ePos = [];
+for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+  const x = (i - (G - 1) / 2) * P, z = (j - (G - 1) / 2) * P;
+  m4.makeTranslation(x, 0, z); base.setMatrixAt(i * G + j, m4); bp.push([x, z]);
+  for (let k = 0; k < eBase.length; k += 3) ePos.push(eBase[k] + x, eBase[k + 1], eBase[k + 2] + z);
+}
+scene.add(base);
+const baseEdges = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(ePos, 3)),
+  new THREE.LineBasicMaterial({ color: C.paper.clone().multiplyScalar(0.6) }));
+scene.add(baseEdges);
+
+// fragile top layer: thin wire cells
+const thin = new THREE.EdgesGeometry(new THREE.BoxGeometry(S * 0.9, 0.08, S * 0.9));
+const top = [];
+for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+  const k = i * G + j;
+  if (rnd(k, 1) < 0.22) continue;
+  const m = new THREE.LineBasicMaterial({ color: C.orange.clone(), transparent: true, opacity: 0.9 });
+  const l = new THREE.LineSegments(thin, m);
+  const home = new THREE.Vector3((i - (G - 1) / 2) * P, TOPY, (j - (G - 1) / 2) * P);
+  l.position.copy(home); scene.add(l);
+  top.push({ l, m, home, k, drop: rnd(k, 2) < 0.3 ? 1.6 + rnd(k, 3) * 6.2 : 99, spin: (rnd(k, 4) - 0.5) * 4 });
+}
+// thin struts between the layers
+const sp = [];
+for (const [x, z] of [[-4.5, -4.5], [4.5, -4.5], [-4.5, 4.5], [4.5, 4.5], [0, 0]]) sp.push(x, 0.45, z, x, TOPY, z);
+scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)),
+  new THREE.LineDashedMaterial({ color: "#6d6a62", dashSize: 0.15, gapSize: 0.12 })).computeLineDistances());
+
+// --- overlay
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+const hot = new Set(spec.hot.map(norm));
+const parts = spec.text.match(/[^.?!]+[.?!]/g).map((s) => s.trim());
+const letters = [[], []];
+[["l1", parts[0]], ["l2", parts[1]]].forEach(([id, text], li) => {
+  text.split(" ").forEach((w, wi, arr) => {
+    const h = hot.has(norm(w));
+    for (const ch of (wi < arr.length - 1 ? w + " " : w)) {
+      const s = document.createElement("span"); s.textContent = ch === " " ? " " : ch;
+      if (h && ch !== " ") s.className = "hot";
+      $(id).appendChild(s); letters[li].push({ s, shaky: li === 1 && h });
+    }
+  });
+});
+const back = (p) => { p = clamp(p); const c = 2.2; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+
+function renderAt(t) {
+  // dolly zoom: move in while widening, so the stack keeps its size
+  const d = 52 - 3.6 * t, K = 52 * Math.tan(THREE.MathUtils.degToRad(8));
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(K / d));
+  camera.updateProjectionMatrix();
+  const dir = new THREE.Vector3(0.75 + 0.03 * t, 0.62, 1).normalize();
+  camera.position.copy(dir.multiplyScalar(d)).add(new THREE.Vector3(0, 1.3, 0));
+  camera.lookAt(-0.6, 2.6, 0);
+
+  // base: a slow light wave crossing solid blocks
+  bp.forEach(([x, z], n) => {
+    const w = Math.exp(-Math.pow(((x + z) * 0.5 - (t * 1.6 - 7)) * 0.6, 2));
+    col.set("#1c1b19").lerp(C.paper, 0.025 + 0.16 * w);
+    base.setColorAt(n, col);
+  });
+  base.instanceColor.needsUpdate = true;
+  // top: trembling, flickering, shedding
+  for (const o of top) {
+    const k = t - o.drop, q = Math.floor(t * 14);
+    o.l.position.copy(o.home);
+    o.l.position.x += 0.05 * (rnd(q, o.k) - 0.5); o.l.position.z += 0.05 * (rnd(q, o.k + 300) - 0.5);
+    o.l.position.y += 0.08 * Math.sin(t * 3 + o.k);
+    o.l.rotation.set(0.06 * Math.sin(t * 2 + o.k), 0, 0.06 * Math.cos(t * 2.3 + o.k));
+    const flick = rnd(q, o.k + 700) < 0.06 ? 0.25 : 1;
+    if (k > 0) {
+      o.l.position.y -= 5 * k * k; o.l.rotation.x += o.spin * k; o.l.rotation.z += o.spin * 0.5 * k;
+      o.m.color.copy(C.orange).lerp(C.red, clamp(k / 0.3));
+      o.m.opacity = 0.9 * (1 - clamp((k - 0.9) / 0.4));
+    } else { o.m.opacity = 0.9 * flick; o.m.color.copy(C.orange); }
+    o.l.scale.setScalar(easeOut((t - 0.9 - (o.k % 10) * 0.05) / 0.6) || 0.0001);
+  }
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  letters[0].forEach((o, i) => {
+    const a = easeOut((t - 0.3 - i * 0.04) / 0.45);
+    o.s.style.opacity = clamp(a * 2); o.s.style.transform = `translateY(${(1 - a) * 70}px)`;
+  });
+  const sq = Math.floor(t * 16);
+  letters[1].forEach((o, i) => {
+    const p = (t - 1.2 - i * 0.04) / 0.55, a = back(p);
+    o.s.style.opacity = clamp(p * 3);
+    let dx = 0, dy = (1 - a) * 90, rot = (1 - clamp(p)) * -12;
+    if (o.shaky && p >= 1) { dx = (rnd(sq, i) - 0.5) * 3; dy = (rnd(sq, i + 50) - 0.5) * 3; rot = (rnd(sq, i + 99) - 0.5) * 3; }
+    o.s.style.transform = `translate(${dx}px, ${-dy}px) rotate(${rot}deg)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

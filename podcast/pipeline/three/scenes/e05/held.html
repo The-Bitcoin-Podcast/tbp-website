@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>held</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// A heavy enamel plate hangs by a cord from one wooden peg on the rail. The work lamp swings onto it out of the
+// dark; the cord takes the strain, the figure ticks down to its low, dust falls from the peg, and the peg holds.
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, DIST, stage, workLamp, plate, redraw, font, grain, mats, rod, shadowAll } from "./_E-kit.js";
+
+const spec = { kicker: "USDS at its low · November 19, 2026 · CoinGecko hourly", value: 0.996, prefix: "$", decimals: 3,
+  label: "The peg held.", note: "Everyone who left was paid at a dollar" };
+
+const { scene, camera, composer } = stage({ bloom: [0.24, 0.6, 0.85] });
+const lamp = workLamp(scene, { pos: [5, 10, 14], target: [0, 1, 0], intensity: 4.0, angle: 0.5, penumbra: 0.9, fill: 0.5 });
+const M = mats();
+let built = false, sign, face, pegG, dustPts, last = null;
+const PW = 11.8, PH = 4.95, PEG_Y = 4.55, TOP = 3.2;
+
+function drawFace(g, w, h, v, la, na) {
+  g.fillStyle = "#141311"; g.fillRect(0, 0, w, h); grain(g, w, h, 1200, 6, "255,235,200", 0.045);
+  g.strokeStyle = P.brass; g.lineWidth = 5; g.strokeRect(14, 14, w - 28, h - 28);
+  g.strokeStyle = "rgba(242,200,75,.35)"; g.lineWidth = 1.5; g.strokeRect(26, 26, w - 52, h - 52);
+  for (const x of [150, w - 150]) { g.fillStyle = P.brass; g.beginPath(); g.arc(x, 44, 15, 0, 6.3); g.fill(); g.fillStyle = "#050403"; g.beginPath(); g.arc(x, 44, 7, 0, 6.3); g.fill(); }
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  font(g, 26, "JetBrainsMono", "600"); g.letterSpacing = "1.5px"; g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), w / 2, 92);
+  g.letterSpacing = "0px"; font(g, 232); g.fillStyle = P.paper; g.fillText(`${spec.prefix}${v.toFixed(spec.decimals)}`, w / 2, 312);
+  g.globalAlpha = la; font(g, 70); g.fillStyle = P.orange; g.fillText(spec.label, w / 2, 398 + (1 - la) * 10);
+  g.globalAlpha = na; font(g, 26, "JetBrainsMono", "500"); g.letterSpacing = "1.5px"; g.fillStyle = "#b9b5aa"; g.fillText(spec.note.toUpperCase(), w / 2, 452);
+  g.globalAlpha = 1; g.letterSpacing = "0px"; g.textAlign = "left";
+}
+
+function build() {
+  const boards = M.wood(7, "#19120c", "#35241a"); boards.map.repeat.set(3, 5);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(64, 36), boards); wall.position.z = -0.6; wall.receiveShadow = true; scene.add(wall);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(40, 0.95, 0.22), M.wood(2, "#3a2716", "#6b4a2a")); rail.position.set(0, PEG_Y, -0.48); scene.add(shadowAll(rail));
+  const pegWood = M.wood(11, "#5b3f24", "#8f6a3f");
+  for (const x of [-15, -7.5, 0, 7.5, 15]) {
+    const g = new THREE.Group(); g.position.set(x, PEG_Y, -0.4);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 1.15, 16), pegWood); shaft.rotation.x = Math.PI / 2; shaft.position.z = 0.57; g.add(shaft);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), pegWood); knob.position.z = 1.2; knob.scale.z = 0.7; g.add(knob);
+    scene.add(shadowAll(g)); if (x === 0) pegG = g;
+  }
+  // the plate, hung from the centre peg by a cord through two eyelets
+  sign = new THREE.Group(); sign.position.set(0, PEG_Y, 0.25); scene.add(sign);
+  const ex = PW / 2 - 1.5, ey = TOP - PEG_Y - 0.44;
+  sign.add(rod(new THREE.Vector3(0, 0.12, 0), new THREE.Vector3(-ex, ey, 0), 0.03, M.string));
+  sign.add(rod(new THREE.Vector3(0, 0.12, 0), new THREE.Vector3(ex, ey, 0), 0.03, M.string));
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.1), M.iron); slab.position.set(0, TOP - PEG_Y - PH / 2, -0.06); sign.add(slab);
+  face = plate(PW, PH, (g, w, h) => drawFace(g, w, h, 1, 0, 0), { ppu: 150, glow: 0.0 });
+  face.position.set(0, TOP - PEG_Y - PH / 2, 0); sign.add(face);
+  shadowAll(sign); face.castShadow = false;
+  // dust shaken off the peg
+  const N = 90, pos = new Float32Array(N * 3); const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  dustPts = new THREE.Points(geo, new THREE.PointsMaterial({ color: "#f2c84b", size: 0.055, transparent: true, opacity: 0.8, depthWrite: false })); scene.add(dustPts);
+}
+
+const JOLT = 1.55;
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  // the lamp swings onto the plate out of the dark
+  const s = easeOut((t - 0.2) / 1.25);
+  lamp.spot.target.position.set(-22 * (1 - s) + 0.6 * Math.sin(t * 0.5), 1 + 0.25 * Math.sin(t * 0.7), 0);
+  lamp.hemi.intensity = 0.06 + 0.44 * s;
+  face.material.emissiveIntensity = 0.46 * ease((t - 0.75) / 0.6);
+  // the cord takes the strain: a drop, a bounce, then it hangs steady
+  const tau = t - JOLT, steps = clamp(Math.floor(tau / 0.09) + 1, 0, 4);
+  const sag = tau > 0 ? 0.26 * (1 - Math.exp(-7 * tau) * Math.cos(16 * tau)) : 0;
+  sign.position.y = PEG_Y - sag;
+  sign.rotation.z = (tau > 0 ? 0.03 * Math.exp(-1.2 * tau) * Math.sin(6 * tau) : 0) + 0.006 * Math.sin(t * 0.9);
+  sign.rotation.y = 0.035 * Math.sin(t * 0.6 + 1);
+  pegG.rotation.x = 0.35 * sag + (tau > 0 ? 0.02 * Math.exp(-5 * tau) * Math.sin(40 * tau) : 0);
+  const v = 1 - 0.001 * steps, la = ease((t - 2.0) / 0.3), na = ease((t - 2.25) / 0.4);
+  const key = `${steps}|${Math.round(la * 30)}|${Math.round(na * 30)}`;
+  if (key !== last) { redraw(face, (g, w, h) => drawFace(g, w, h, steps === 4 ? spec.value : v, la, na)); last = key; }
+  const pos = dustPts.geometry.attributes.position.array;
+  for (let i = 0; i < 90; i++) {
+    const d = tau - rnd(i, 1) * 0.5, live = d > 0;
+    pos[i * 3] = (rnd(i, 2) - 0.5) * 1.6 + 0.3 * Math.sin(d * 1.5 + i); pos[i * 3 + 1] = live ? PEG_Y - 0.2 - d * (0.5 + rnd(i, 3) * 0.7) - 0.25 * d * d * 0.2 : 99; pos[i * 3 + 2] = 0.5 + rnd(i, 4) * 1.2;
+  }
+  dustPts.geometry.attributes.position.needsUpdate = true;
+  dustPts.material.opacity = 0.8 * clamp(1 - (tau - 3.5) / 3);
+  // low, looking up at the peg, arcing slowly round it
+  const k = t / 8.5, a = -0.16 + 0.32 * ease(k);
+  camera.position.set(Math.sin(a) * (DIST + 0.3), -3.6 + 0.8 * k, Math.cos(a) * (DIST + 0.3) - 0.7 * k);
+  camera.lookAt(0, -0.05, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

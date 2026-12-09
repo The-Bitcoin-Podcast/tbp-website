@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>todd-scale</title>
+<!-- Dozens of small pegged plots; as the camera cranes up, a line from every one is drawn in to a single ranging
+     pole. The quote's letters close up as the lines converge. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #shade2 { position: absolute; left: 0; top: 0; width: 1300px; height: 640px;
+    background: radial-gradient(ellipse at 30% 42%, rgba(8,12,14,.86) 0%, rgba(8,12,14,.6) 45%, rgba(8,12,14,0) 72%); }
+  #kicker { left: 120px; top: 122px; }
+  .ln { left: 120px; font-size: 70px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade2"></div>
+<div class="k" id="kicker"></div>
+<div class="tw ln" style="top:176px">“…an obvious economy</div>
+<div class="tw ln" style="top:254px">of scale that will</div>
+<div class="tw ln" style="top:332px">significantly <span id="hot">centralize</span></div>
+<div class="tw ln" style="top:410px">mining.”</div>
+<script type="module">
+import { THREE, V, CY, OR, PAPER, clamp, ease, easeOut, rnd, start, site, strand, span, std, flat, cyl, look, $ } from "./_B-kit.js";
+
+const spec = { kicker: "Peter Todd · October 13, 2023", text: "“…an obvious economy of scale that will significantly centralize mining.”", hot: ["centralize"] };
+
+start(() => {
+  const { scene, camera, composer } = site({ fov: 36, key: [8, 10, 6], keyI: 2.2, fog: [22, 60], span: 18 });
+  $("kicker").textContent = spec.kicker;
+  const HUB = V(3.4, 0, -3.2), TOP = V(3.4, 3.5, -3.2);
+  // the plots
+  const plots = [];
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) {
+    const x = -9.6 + c * 2.7 + (r % 2) * 0.5, z = -11.5 + r * 2.5;
+    if (Math.hypot(x - HUB.x, z - HUB.z) < 1.3) continue;
+    plots.push({ x, z, w: 0.75 + rnd(r * 9 + c, 1) * 0.25, d: 0.6 + rnd(r * 9 + c, 2) * 0.2, dist: Math.hypot(x - HUB.x, z - HUB.z) });
+  }
+  const NPL = plots.length;
+  const dmax = Math.max(...plots.map((p) => p.dist));
+  plots.forEach((p, i) => { p.t0 = 0.7 + (p.dist / dmax) * 2.6 + rnd(i, 3) * 0.3; });
+  const o = new THREE.Object3D();
+  const pegs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.5, 0.07), std("#cdb88f"), NPL * 4); pegs.castShadow = true;
+  const edges = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.025, 0.025), new THREE.MeshBasicMaterial({ color: "#ffffff" }), NPL * 4);
+  plots.forEach((p, i) => {
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], k) => {
+      o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.position.set(p.x + sx * p.w, 0.25, p.z + sz * p.d); o.updateMatrix(); pegs.setMatrixAt(i * 4 + k, o.matrix);
+      const horiz = k % 2 === 0;
+      o.position.set(p.x + (horiz ? 0 : sx * p.w), 0.44, p.z + (horiz ? sz * p.d : 0)); o.rotation.y = horiz ? 0 : Math.PI / 2; o.scale.set(horiz ? p.w * 2 : p.d * 2, 1, 1);
+      o.updateMatrix(); edges.setMatrixAt(i * 4 + k, o.matrix);
+    });
+  });
+  scene.add(pegs, edges);
+  const cCy = new THREE.Color(CY), cDim = new THREE.Color("#2c5560"), cc = new THREE.Color(), cOr = new THREE.Color(OR);
+  // the ranging pole, banded
+  for (let k = 0; k < 7; k++) { const s = cyl(0.075, 0.5, std(k % 2 ? PAPER : OR, { emissive: k % 2 ? "#000000" : OR, emissiveIntensity: 0.5 }), 12); s.position.set(HUB.x, 0.25 + k * 0.5, HUB.z); scene.add(s); }
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), flat(OR)); cap.position.copy(TOP); scene.add(cap);
+  const lines = plots.map(() => { const s = strand(OR, 0.014); scene.add(s); return s; });
+  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), flat("#ffd9a0"), NPL); scene.add(beads);
+  const a = V(0, 0, 0), b = V(0, 0, 0);
+
+  const lns = [...document.querySelectorAll(".ln")];
+  return (t) => {
+    let done = 0;
+    plots.forEach((p, i) => {
+      const q = ease((t - p.t0) / 0.55); done += q;
+      a.set(p.x, 0.46, p.z); span(lines[i], a, TOP, q);
+      cc.copy(cCy).lerp(cDim, q); for (let k = 0; k < 4; k++) edges.setColorAt(i * 4 + k, cc);
+      const u = (t * 0.33 + rnd(i, 7)) % 1;
+      b.lerpVectors(a, TOP, u); o.position.copy(b); o.rotation.set(0, 0, 0); o.scale.setScalar(q > 0.99 ? 1 : 0); o.updateMatrix(); beads.setMatrixAt(i, o.matrix);
+    });
+    edges.instanceColor.needsUpdate = true; beads.instanceMatrix.needsUpdate = true;
+    const k = done / NPL;
+    cap.scale.setScalar(1 + 1.3 * k + 0.12 * Math.sin(t * 3));
+    look(camera, [-3.6 + 0.12 * t, 2.1 + 0.6 * t, 12.4 - 0.05 * t], [1.6, 1.5 - 0.06 * t, -3.2]);
+    composer.render();
+
+    $("kicker").style.opacity = ease(t / 0.5);
+    lns.forEach((el, i) => { const p = easeOut((t - 0.25 - i * 0.28) / 0.9); el.style.opacity = clamp(p * 2.2); el.style.letterSpacing = `${(1 - p) * 0.42}em`; });
+    cc.set(PAPER).lerp(cOr, ease((t - 1.9) / 0.5)); $("hot").style.color = `#${cc.getHexString()}`;
+  };
+});
+</script>
+</body>
+</html>

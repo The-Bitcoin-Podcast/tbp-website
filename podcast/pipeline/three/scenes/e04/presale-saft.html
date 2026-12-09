@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>presale-saft</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// presale-saft: a developer's billboard over an empty lot. Its slats turn over in a wave, from a torn fairground poster to the promise; below, only pegs and string.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, lights, tex, fitPx, line, grime, signMat, panel, box, tubes, ground, weeds, motes, look, TW, CUT, MONO, lerp } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "The presale", l1: "SAFT:", l2: "a simple agreement", l3: "for future tokens.", hot: ["future"] };
+const { scene, camera, composer } = stage({ fov: 35, bloom: [0.25, 0.5, 0.85], sky: { hy: 0.56, gx: 0.3, k: 1.15 }, fog: [30, 90] });
+lights(scene, { amb: 1.3, sky: "#a8a0c0", gnd: "#4a3a2c", key: [-10, 8, 12], keyI: 1.1, keyColor: "#ffc9a0" });
+ground(scene, { map: tex(1024, 1024, (g, w, h) => { g.fillStyle = "#5a4e42"; g.fillRect(0, 0, w, h); grime(g, w, h, 5000, 0.12, 2);
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(20,15,10,${0.15 + 0.2 * rnd(i, 5)})`; g.beginPath(); g.ellipse(rnd(i, 6) * w, rnd(i, 7) * h, 4 + rnd(i, 8) * 16, 3 + rnd(i, 9) * 8, 0, 0, 7); g.fill(); } }), rep: 14 }).material.map.wrapS = THREE.RepeatWrapping;
+scene.children[scene.children.length - 1].material.map.wrapT = THREE.RepeatWrapping;
+
+// the board: 14 slats, message on one face, an old poster on the other
+const N = 14, BW = 14, BH = 5.2, BY = 6.8, TWD = 2800, THT = 1040;
+const msg = tex(TWD, THT, (g, w, h) => {
+  g.fillStyle = "#131211"; g.fillRect(0, 0, w, h); grime(g, w, h, 500, 0.03, 4);
+  g.strokeStyle = P.magenta; g.lineWidth = 8; g.strokeRect(36, 36, w - 72, h - 72);
+  line(g, S.l1, 120, 360, CUT, 330, { color: P.orange });
+  const px = Math.min(fitPx(g, S.l2, TW, w - 260, 250), fitPx(g, S.l3, TW, w - 260, 250));
+  line(g, S.l2, 120, 640, TW, px, { color: P.paper });
+  line(g, S.l3, 120, 900, TW, px, { color: P.paper, hot: S.hot });
+});
+const old = tex(TWD / 2, THT / 2, (g, w, h) => {
+  g.fillStyle = "#3a2330"; g.fillRect(0, 0, w, h);
+  g.save(); g.translate(w / 2, h / 2); g.rotate(-0.5);
+  for (let i = -14; i < 14; i++) { g.fillStyle = i % 2 ? "rgba(255,111,181,.55)" : "rgba(245,243,238,.35)"; g.fillRect(i * 120, -h * 2, 60, h * 4); } g.restore();
+  for (let i = 0; i < 70; i++) { g.fillStyle = "#231c1c"; g.beginPath(); g.ellipse(rnd(i, 1) * w, rnd(i, 2) * h, 20 + rnd(i, 3) * 90, 10 + rnd(i, 4) * 50, rnd(i, 5) * 3, 0, 7); g.fill(); }
+  grime(g, w, h, 1500, 0.14, 7);
+});
+const slats = [];
+for (let i = 0; i < N; i++) {
+  const f = msg.clone(); f.repeat.set(1 / N, 1); f.offset.set(i / N, 0); f.needsUpdate = true;
+  const b = old.clone(); b.repeat.set(1 / N, 1); b.offset.set((N - 1 - i) / N, 0); b.needsUpdate = true;
+  const m = panel(BW / N - 0.035, BH, f, { d: 0.07, glow: 0.62, back: signMat(b, 0.3), edge: "#0c0c0c" });
+  m.position.set(-BW / 2 + (i + 0.5) * BW / N, BY, 0); scene.add(m); slats.push(m);
+}
+const fr = "#2c2a28";
+for (const [x, y, w, h] of [[0, BY + BH / 2 + 0.14, BW + 0.6, 0.28], [0, BY - BH / 2 - 0.14, BW + 0.6, 0.28], [-BW / 2 - 0.16, BY, 0.3, BH + 0.56], [BW / 2 + 0.16, BY, 0.3, BH + 0.56]]) { const m = box(w, h, 0.5, fr); m.position.set(x, y, -0.05); scene.add(m); }
+const backing = box(BW, BH, 0.1, "#0b0b0b"); backing.position.set(0, BY, -0.35); scene.add(backing);
+for (const x of [-4.4, 4.4]) { const p = box(0.5, BY - BH / 2, 0.5, "#3a3734"); p.position.set(x, (BY - BH / 2) / 2, -0.4); scene.add(p); }
+scene.add(tubes([[[-4.4, 0.2, -0.4], [4.4, 3.9, -0.4]], [[4.4, 0.2, -0.4], [-4.4, 3.9, -0.4]]], { r: 0.06, color: "#4a4743" }));
+// catwalk with two floodlights
+const cat = box(BW + 0.6, 0.1, 1.1, "#252321"); cat.position.set(0, BY - BH / 2 - 0.45, 0.7); scene.add(cat);
+scene.add(tubes([[[-7.2, 3.8, 1.2], [7.2, 3.8, 1.2]], ...[-7, -3.5, 0, 3.5, 7].map((x) => [[x, 3.75, 1.2], [x, 4.55, 1.2]]), [[-7.2, 4.55, 1.2], [7.2, 4.55, 1.2]]], { r: 0.03, color: "#6a665f" }));
+const floods = [-3.6, 3.6].map((x) => {
+  const h = box(0.5, 0.3, 0.35, "#1a1a1a"); h.position.set(x, 3.95, 1.5); h.rotation.x = -0.7; scene.add(h);
+  const l = new THREE.SpotLight("#ffe0b8", 3, 0, 0.9, 0.8, 0); l.position.set(x, 3.9, 2.4); l.target.position.set(x * 0.8, BY + 0.5, 0); scene.add(l, l.target); return l;
+});
+// header plate: the kicker
+const head = panel(5.2, 0.72, tex(1040, 144, (g, w, h) => { g.fillStyle = "#1a1817"; g.fillRect(0, 0, w, h);
+  const px = fitPx(g, S.kicker.toUpperCase(), (p) => MONO(p, 700), w - 90, 84); line(g, S.kicker.toUpperCase(), w / 2, h / 2 + px * 0.36, (p) => MONO(p, 700), px, { color: P.orange, align: "center", ls: 6 }); }), { d: 0.12, glow: 0.8 });
+head.position.set(-BW / 2 + 2.6, BY + BH / 2 + 0.68, 0); scene.add(head);
+
+// the lot: pegs and string where a building would go, ribbons on the pegs, weeds
+const pegs = [[-6.5, 4], [6.5, 4], [6.5, 12], [-6.5, 12], [0, 4], [0, 12], [-6.5, 8], [6.5, 8]];
+scene.add(tubes(pegs.map(([x, z]) => [[x, 0, z], [x, 0.95, z]]), { r: 0.05, color: "#b9a888", metal: 0 }));
+const strMat = new THREE.MeshBasicMaterial({ color: P.magenta });
+const strs = tubes([[[-6.5, 0.8, 4], [6.5, 0.8, 4]], [[6.5, 0.8, 4], [6.5, 0.8, 12]], [[6.5, 0.8, 12], [-6.5, 0.8, 12]], [[-6.5, 0.8, 12], [-6.5, 0.8, 4]], [[0, 0.8, 4], [0, 0.8, 12]], [[-6.5, 0.8, 8], [6.5, 0.8, 8]]], { r: 0.022 }); strs.material = strMat; scene.add(strs);
+const ribs = pegs.map(([x, z], i) => { const g = new THREE.PlaneGeometry(0.7, 0.16, 6, 1); g.translate(0.35, 0, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: i % 3 ? P.magenta : P.orange, side: THREE.DoubleSide })); m.position.set(x, 0.93, z); scene.add(m); return m; });
+const spots = []; for (let i = 0; i < 46; i++) spots.push([(rnd(i, 1) - 0.5) * 34, 1 + rnd(i, 2) * 15, 5 + Math.floor(rnd(i, 3) * 7), 0.5 + rnd(i, 4) * 0.9, 0.5]);
+const weed = weeds(scene, spots);
+// far skyline: a few bare frames that never got further
+for (let i = 0; i < 7; i++) { const w = 3 + rnd(i, 21) * 5, h = 4 + rnd(i, 22) * 10, m = box(w, h, 3, "#17161a"); m.position.set(-44 + i * 14 + rnd(i, 23) * 5, h / 2, -40 - rnd(i, 24) * 20); scene.add(m); }
+const mote = motes(scene, { n: 220, box: [34, 12, 16], at: [0, 6, 6], opacity: 0.4 });
+
+function renderAt(t) {
+  const p = t / 8.5;
+  slats.forEach((m, i) => { const a = easeOut((t - 0.45 - i * 0.085) / 0.6); m.rotation.y = Math.PI * (1 - a) + 0.02 * Math.sin(t * 1.1 + i * 0.6) * a; });
+  floods.forEach((l, i) => { l.intensity = 3 * (0.92 + 0.08 * Math.sin(t * (5 + i * 1.7) + i)) * (rnd(Math.floor(t * 12), 9 + i) > 0.97 ? 0.5 : 1); });
+  ribs.forEach((m, i) => { const pa = m.geometry.attributes.position; for (let v = 0; v < pa.count; v++) { const x = pa.getX(v); pa.setZ(v, 0.12 * x * Math.sin(x * 7 - t * 6 + i)); } pa.needsUpdate = true; m.rotation.y = -0.4 + 0.3 * Math.sin(t * 0.9 + i); });
+  weed(t); mote(t);
+  const a = lerp(-0.3, 0.17, ease(p * 0.5) * 0.5 + p * 0.5), d = lerp(22.5, 19, p);
+  look(camera, [Math.sin(a) * d, lerp(0.75, 3.0, ease(p)), Math.cos(a) * d], [0, lerp(5.6, 5.95, p), 0]);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

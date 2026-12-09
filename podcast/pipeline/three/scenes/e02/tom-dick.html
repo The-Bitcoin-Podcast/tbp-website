@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tom-dick</title>
+<!-- The chalkboard behind the counter: the worry is chalked up letter by letter over three empty cups. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready, cafe, counter, shadow, cup, textTex, norm, softTex, fonts, ORANGE, VOLT } from "./_A-kit.js";
+await fonts;
+const spec = params({ kicker: "A host's worry · 2016", text: "How are Tom, Dick and Harry gonna have a chance?", hot: ["chance?"], who: "TBP83", when: "2016" });
+const hot = new Set(spec.hot.map(norm));
+
+const { scene, camera, composer, key, hemi, rim } = cafe({ fov: 30, bloom: [0.4, 0.6, 0.7], top: "#0d0b09", bottom: "#070605", glows: [] });
+hemi.intensity = 0.3; key.intensity = 1.5; key.position.set(3, 8, 9); rim.intensity = 0.5;
+counter(scene, { w: 40, d: 5, z: 0.6 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshStandardMaterial({ color: "#3a2c20", roughness: 0.95 }));
+wall.position.set(0, 6, -2.0); wall.receiveShadow = true; scene.add(wall);
+
+// board
+const BW = 8.4, BH = 3.1, CW = 2048, CH = Math.round(2048 * BH / BW), BY = 3.25;
+const bg = document.createElement("canvas"); bg.width = CW; bg.height = CH;
+{ const g = bg.getContext("2d"); g.fillStyle = "#1b201d"; g.fillRect(0, 0, CW, CH);
+  for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(235,235,225,${0.012 + rnd(i, 1) * 0.03})`; g.lineWidth = 8 + rnd(i, 2) * 50;
+    g.beginPath(); const y = rnd(i, 3) * CH, x = rnd(i, 4) * CW; g.moveTo(x, y); g.lineTo(x + 200 + rnd(i, 5) * 500, y + (rnd(i, 6) - 0.5) * 90); g.stroke(); } }
+const grain = document.createElement("canvas"); grain.width = CW; grain.height = CH;
+{ const g = grain.getContext("2d"); for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(0,0,0,${0.25 + rnd(i, 7) * 0.6})`; g.fillRect(rnd(i, 8) * CW, rnd(i, 9) * CH, 1 + rnd(i, 10) * 2.6, 1 + rnd(i, 11) * 2); } }
+const ink = document.createElement("canvas"); ink.width = CW; ink.height = CH; const ig = ink.getContext("2d");
+
+// lay the words out in three chalked lines
+const words = spec.text.split(/\s+/), per = Math.ceil(words.length / 3);
+const lines = [words.slice(0, per), words.slice(per, 2 * per - (words.length % 3 === 1 ? 1 : 0)), words.slice(2 * per - (words.length % 3 === 1 ? 1 : 0))].filter((l) => l.length);
+let size = 150; ig.font = `${size}px TBPTwelve`;
+const widest = Math.max(...lines.map((l) => ig.measureText(l.join(" ")).width));
+size = Math.min(size, size * 1780 / widest); const lh = size * 1.1;
+const glyphs = []; ig.font = `${size}px TBPTwelve`;
+const y0 = CH * 0.5 - (lines.length * lh) / 2 + size * 0.82 + 12;
+lines.forEach((l, li) => { const s = l.join(" "); let x0 = CW / 2 - ig.measureText(s).width / 2, pos = 0;
+  l.forEach((w) => { [...w].forEach((ch, ci) => { glyphs.push({ ch, x: x0 + ig.measureText(s.slice(0, pos + ci)).width, y: y0 + li * lh + (rnd(glyphs.length, 12) - 0.5) * 7, w: ig.measureText(ch).width, hot: hot.has(norm(w)) }); }); pos += w.length + 1; }); });
+const who = [spec.who, spec.when].filter(Boolean).join(" · ");
+let drawn = -1;
+const tex = textTex(CW, CH, null);
+function chalk(p, head, foot) {            // p = glyphs written so far (fractional)
+  const key2 = Math.round(p * 20) + 1e4 * Math.round(head * 20) + 1e6 * Math.round(foot * 20);
+  if (key2 === drawn) return; drawn = key2;
+  ig.clearRect(0, 0, CW, CH); ig.textBaseline = "alphabetic";
+  ig.font = `500 40px JetBrainsMono`; ig.fillStyle = ORANGE; ig.globalAlpha = head; ig.letterSpacing = "3px";
+  ig.fillText(spec.kicker.toUpperCase(), 110, 96);
+  ig.fillStyle = "#b9b4a8"; ig.globalAlpha = foot; ig.textAlign = "right"; ig.fillText(who.toUpperCase(), CW - 110, CH - 58); ig.textAlign = "left";
+  ig.globalAlpha = 1; ig.letterSpacing = "0px"; ig.font = `${size}px TBPTwelve`;
+  glyphs.forEach((gl, i) => { const a = clamp(p - i); if (a <= 0) return;
+    ig.save(); ig.beginPath(); ig.rect(gl.x - 4, gl.y - size, (gl.w + 8) * a, size * 1.4); ig.clip();
+    ig.fillStyle = gl.hot ? "#ffa230" : "#f2efe6"; ig.fillText(gl.ch, gl.x, gl.y); ig.restore(); });
+  ig.globalCompositeOperation = "destination-out"; ig.drawImage(grain, 0, 0); ig.globalCompositeOperation = "source-over";
+  tex.redraw((g) => { g.drawImage(bg, 0, 0); g.drawImage(ink, 0, 0); });
+}
+const board = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.22 }));
+board.position.set(0, BY, -1.9); scene.add(board);
+const wood = new THREE.MeshStandardMaterial({ color: "#6b4424", roughness: 0.55 });
+[[0, BH / 2 + 0.11, BW + 0.44, 0.22], [0, -BH / 2 - 0.11, BW + 0.44, 0.22], [-BW / 2 - 0.11, 0, 0.22, BH], [BW / 2 + 0.11, 0, 0.22, BH]].forEach(([x, y, w, h]) => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.18), wood); b.position.set(x, BY + y, -1.85); shadow(b); scene.add(b); });
+// chalk ledge, a stick of chalk, a picture lamp
+const ledge = new THREE.Mesh(new THREE.BoxGeometry(BW * 0.5, 0.06, 0.3), wood); ledge.position.set(0, BY - BH / 2 - 0.2, -1.7); shadow(ledge); scene.add(ledge);
+const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 12), new THREE.MeshStandardMaterial({ color: "#f3efe6", roughness: 0.9 }));
+stick.rotation.z = Math.PI / 2; scene.add(stick);
+const lampLight = new THREE.SpotLight("#ffbf80", 0, 14, 1.0, 0.8, 1.2); lampLight.position.set(0, BY + BH / 2 + 1.6, 1.2); lampLight.target = board; scene.add(lampLight);
+const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 20), new THREE.MeshStandardMaterial({ color: "#b87333", roughness: 0.3, metalness: 0.9 }));
+shade.rotation.z = Math.PI / 2; shade.position.set(0, BY + BH / 2 + 0.75, -1.2); scene.add(shade);
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(128, 0), color: "#ffb060", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+glow.scale.set(6.5, 1.3, 1); glow.position.set(0, BY + BH / 2 + 0.62, -1.15); scene.add(glow);
+
+// Tom, Dick and Harry: three empty cups waiting on the counter
+const cups = [-2.5, 0, 2.5].map((x, i) => { const c = cup({ color: ["#efe9dd", "#d9c9a8", "#efe9dd"][i], fill: 0 }); c.userData.liquid.visible = false;
+  c.scale.setScalar(0.62); c.position.set(x, 0, 1.3); c.rotation.y = [-0.7, 0.4, 2.3][i]; scene.add(c); return c; });
+// chalk dust falling from where the chalk is
+const dustTex = softTex(64, 0), motes = [];
+for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: "#f4efe4", transparent: true, opacity: 0, depthWrite: false })); scene.add(s); motes.push(s); }
+const toWorld = (x, y) => new THREE.Vector3((x / CW - 0.5) * BW, BY + (0.5 - y / CH) * BH, -1.86);
+
+function renderAt(t) {
+  const rise = ease(t / 3.2);
+  camera.position.set(-0.9 + 0.2 * t, 1.5 + 1.25 * rise + 0.03 * t, 12.3 - 0.11 * t);
+  camera.lookAt(0, 2.2 + 0.45 * rise, 0);
+  const on = t < 0.15 ? 0 : (t < 0.9 ? (rnd(Math.floor(t * 24), 5) > 0.35 ? 1 : 0.25) : 1);
+  lampLight.intensity = 60 * on * (0.94 + 0.06 * Math.sin(t * 9)); glow.material.opacity = 0.75 * on;
+  const p = clamp((t - 0.55) / 1.75) * glyphs.length;
+  chalk(p, ease((t - 0.25) / 0.5), ease((t - 2.35) / 0.5));
+  const gi = Math.min(glyphs.length - 1, Math.floor(p)), gl = glyphs[gi], writing = t > 0.55 && p < glyphs.length;
+  const tip = writing ? toWorld(gl.x + gl.w * (p - gi), gl.y - size * 0.35) : new THREE.Vector3(1.2, BY - BH / 2 - 0.135, -1.62);
+  stick.position.copy(tip); if (writing) { stick.position.z += 0.2; stick.rotation.set(0.9, 0, 0.6 + 0.3 * Math.sin(t * 30)); } else stick.rotation.set(0, 0, Math.PI / 2);
+  motes.forEach((s, i) => {
+    const born = 0.6 + rnd(i, 21) * 1.7, age = t - born, src = glyphs[Math.floor(rnd(i, 22) * glyphs.length)];
+    const loop = age > 0 ? age % 4.5 : -1, o = toWorld(src.x, src.y);
+    s.position.set(o.x + Math.sin(loop * 1.3 + i) * 0.12, o.y - 0.22 * loop * loop * 0.35 - 0.1 * loop, o.z + 0.05 + 0.03 * loop);
+    const sc = 0.035 + 0.03 * rnd(i, 23); s.scale.set(sc, sc, 1);
+    s.material.opacity = loop < 0 ? 0 : 0.55 * clamp(loop * 4) * clamp(1 - loop / 4.2);
+  });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

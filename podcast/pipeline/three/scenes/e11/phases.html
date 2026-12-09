@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · phases</title>
+<!-- A folded pocket timetable stands on the counter and opens panel by panel, cover first, one phase to a panel, as the camera tracks along the unfolding edge. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "The new timetable · 2018", date: "32 ETH per validator", headline: "Phase 0 · Phase 1 · Phase 2",
+  sub: "Beacon chain · shard chains that carry data · shards that run programs" });
+await D.fonts();
+const heads = S.headline.split(" · "), subs = S.sub.split(" · ");
+
+const st = D.stageD({ fov: 30, glow: [0.2, 0.0, 0.11] });
+const { scene, camera, composer } = st;
+const L = D.lamp(scene, { pos: [-4, 10, 9], at: [0, 1.5, 0], key: 2.7, angle: 0.62, hemi: 0.42 });
+D.counter(scene, { seed: 6 });
+const dust = D.motes(scene, { at: [0, 3, 4], box: [16, 6, 6], n: 170 });
+
+const PW = 2.55, PH = 3.95, PPU = 240, CW = PW * PPU, CH = PH * PPU;
+const canv = [];
+{ // the cover
+  const [c, g] = D.cv(CW, CH);
+  D.paperTex(g, CW, CH, { base: "#ec8c18", seed: 2, edge: 0.18 });
+  g.strokeStyle = K.print; g.lineWidth = 5; g.strokeRect(30, 30, CW - 60, CH - 60); g.lineWidth = 1.5; g.strokeRect(44, 44, CW - 88, CH - 88);
+  const parts = S.kicker.split(" · ");
+  const ls = D.wrap(g, parts[0], "100px TBPTwelve", CW - 130);
+  ls.forEach((ln, i) => D.T(g, ln, 70, 250 + i * 112, { px: 100, color: K.print, maxW: CW - 136 }));
+  let y = 250 + ls.length * 112;
+  D.rule(g, 70, y - 54, CW - 70, y - 54, K.print, 4);
+  if (parts[1]) D.T(g, "· " + parts.slice(1).join(" · "), 70, y + 66, { px: 100, color: K.print, maxW: CW - 136 });
+  for (let i = 0; i < 3; i++) { g.fillStyle = K.print; g.fillRect(70 + i * 44, 640, 26, 26); }
+  D.rule(g, 70, 800, CW - 70, 800, K.print, 2);
+  D.T(g, S.date, 70, 862, { px: 47, font: "InterTight", weight: "800", color: K.print, maxW: CW - 136 });
+  canv.push(c);
+}
+heads.forEach((hd, i) => { // one phase to a panel
+  const [c, g] = D.cv(CW, CH);
+  D.paperTex(g, CW, CH, { base: K.dark, dark: true, seed: 5 + i, edge: 0.3 });
+  g.strokeStyle = "rgba(255,233,176,.55)"; g.lineWidth = 3; g.strokeRect(30, 30, CW - 60, CH - 60);
+  const sp = hd.lastIndexOf(" "), word = hd.slice(0, sp), num = hd.slice(sp + 1);
+  for (let k = 0; k < 12; k++) { g.fillStyle = k <= i * 4 + 3 ? K.ivory : "rgba(255,233,176,.25)"; g.fillRect(64 + k * 41, 84, 22, 8); }
+  D.T(g, word, 62, 216, { px: 112, color: K.ivory });
+  D.T(g, num, 50, 590, { px: 440, color: K.orange });
+  D.rule(g, 62, 648, CW - 62, 648, K.ivory, 3);
+  D.wrap(g, subs[i] || "", "700 47px InterTight", CW - 124).forEach((ln, j) => D.T(g, ln, 62, 724 + j * 60, { px: 47, font: "InterTight", weight: "700", color: K.paper }));
+  canv.push(c);
+});
+const [bc, bg] = D.cv(306, 474); D.paperTex(bg, 306, 474, { base: "#22201b", dark: true, seed: 12 });
+
+const NP = canv.length, ZIG = 12 * D.RAD;
+const root = new THREE.Group(); root.rotation.y = -ZIG; root.position.set(-(NP * PW * Math.cos(ZIG)) / 2, 0.01, 0); scene.add(root);
+const hinge = []; let parent = root;
+canv.forEach((cc, i) => {
+  const grp = new THREE.Group(); grp.position.x = i ? PW : 0; parent.add(grp);
+  const f = D.sheet(PW, PH, cc, { emis: 0.34 }); f.position.set(PW / 2, PH / 2, 0);
+  const b = D.sheet(PW, PH, bc, { emis: 0.1 }); b.rotation.y = Math.PI; b.position.set(PW / 2, PH / 2, -0.006);
+  grp.add(f, b); hinge.push(grp); parent = grp;
+});
+
+function renderAt(t) {
+  for (let i = 1; i < NP; i++) {
+    const u = ease((t - (0.3 + 0.45 * (i - 1))) / 0.85), sgn = i % 2 ? 1 : -1;
+    hinge[i].rotation.y = sgn * (D.lerp(176, 24, u) + 1.5 * Math.sin(t * 0.9 + i) * u) * D.RAD;
+  }
+  root.rotation.y = -ZIG - 0.75 * D.RAD * Math.sin(t * 0.9 + 1);
+  const c2 = ease((t - 0.2) / 2.1), k = Math.max(0, t - 2.3);
+  const pos = D.mix3([-3.9, 2.9, 8.2], [-0.2, 3.0, 12.75], c2), at = D.mix3([-3.7, 2.0, 0], [-0.1, 1.98, 0.25], c2);
+  pos[0] += 0.085 * k; at[0] += 0.03 * k;
+  D.look(camera, pos, at);
+  L.flick(t); dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

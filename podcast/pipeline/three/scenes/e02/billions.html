@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>billions: the power line</title>
+<!-- A line of pylons running to the horizon at night. The quote waits as unlit outline lettering; a surge runs
+     down the wires and charges each line of it, then the wires fill with traffic. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; }
+  #k { left: 120px; top: 96px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #q { position: absolute; left: 120px; top: 176px; }
+  .ln { position: relative; width: max-content; font: 800 74px/1.12 InterTight; letter-spacing: -.01em; }
+  .ln.big { font: 236px/0.98 TBPTwelve; letter-spacing: 0; margin: 6px 0 2px -6px; }
+  .ghost { color: transparent; -webkit-text-stroke: 1.5px #5f5c55; }
+  .big .ghost { -webkit-text-stroke: 2px #6a4a1e; }
+  .fill { position: absolute; left: 0; top: 0; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  .big .fill { color: #f7931a; }
+  #spark { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, #fff 0%, rgba(160,205,255,.85) 9%, rgba(111,183,255,.3) 30%, rgba(111,183,255,0) 62%); mix-blend-mode: screen; }
+  #who { left: 124px; top: 640px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #9b978d; text-shadow: 0 2px 12px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a" id="k"></div>
+<div id="q"></div>
+<div id="spark"></div>
+<div class="a" id="who"></div>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, makeStage, ready } from "../stage.js";
+import { V, $, frac, night, Beams, softPoints, fit } from "./_C-kit.js";
+
+const spec = params({ kicker: "The white paper · Jan 14, 2016", text: "Bitcoin \"can scale to billions of transactions per day.\"",
+  hot: ["billions"], who: "Joseph Poon & Thaddeus Dryja", when: "2016" });
+$("k").textContent = spec.kicker;
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+const hw = spec.hot[0], hi = spec.text.indexOf(hw);
+const parts = [[spec.text.slice(0, hi).trim(), ""], [hw, "big"], [spec.text.slice(hi + hw.length).trim(), ""]];
+const lines = parts.map(([txt, cls]) => {
+  const d = document.createElement("div"); d.className = "ln " + cls;
+  const g = document.createElement("span"); g.className = "ghost"; g.textContent = txt;
+  const f = document.createElement("span"); f.className = "fill"; f.textContent = txt;
+  d.append(g, f); $("q").append(d);
+  return { d, g, f };
+});
+
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.85, 0.6, 0.3] });
+night(scene, [[1160, 590, 620, "247,147,26", 0.2], [1160, 540, 1400, "111,183,255", 0.09]]);
+scene.fog = new THREE.Fog(0x0c0d11, 70, 330);
+
+const LX = 7, SPAN = 24, Z0 = 10, SAG = 1.7;
+const steel = new THREE.MeshBasicMaterial({ color: "#2a3038" });
+const beams = new Beams(scene, 520, steel);
+for (let p = 0; p < 15; p++) {
+  const z = Z0 - p * SPAN, th = 0.16;
+  const base = [[-1.7, -1.2], [1.7, -1.2], [1.7, 1.2], [-1.7, 1.2]], mid = [[-0.45, -0.35], [0.45, -0.35], [0.45, 0.35], [-0.45, 0.35]];
+  const lv = (k, f) => V(LX + base[k][0] + (mid[k][0] - base[k][0]) * f, 10 * f, z + base[k][1] + (mid[k][1] - base[k][1]) * f);
+  for (let k = 0; k < 4; k++) { beams.add(lv(k, 0), lv(k, 1), th); beams.add(lv(k, 1), V(LX, 14.6, z), th * 0.8); }
+  for (let s = 0; s < 3; s++) for (const [a, b] of [[0, 1], [3, 2]]) {
+    beams.add(lv(a, s / 3), lv(b, (s + 1) / 3), th * 0.6); beams.add(lv(b, s / 3), lv(a, (s + 1) / 3), th * 0.6);
+  }
+  for (const [y, hw2] of [[9.9, 4.2], [12.3, 3]]) {
+    beams.add(V(LX - hw2, y, z), V(LX + hw2, y, z), th);
+    beams.add(V(LX - hw2, y, z), V(LX - 0.3, y + 1.4, z), th * 0.6); beams.add(V(LX + hw2, y, z), V(LX + 0.3, y + 1.4, z), th * 0.6);
+  }
+}
+const ATT = [[-4.2, 9.5], [4.2, 9.5], [-3, 11.9], [3, 11.9], [0, 14.6]];
+const wireY = (ya, z) => { const f = frac((Z0 - z) / SPAN); return ya - SAG * (1 - (2 * f - 1) ** 2); };
+for (const [dx, ya] of ATT) {
+  const pts = [];
+  for (let i = 0; i <= 700; i++) { const z = 40 - i * 0.52; pts.push(V(LX + dx, wireY(ya, z), z)); }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#5d6875" })));
+}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ color: "#07080a" }));
+ground.rotation.x = -Math.PI / 2; ground.position.z = -200; scene.add(ground);
+const town = softPoints(scene, 260, 3.2, false);
+for (let i = 0; i < 260; i++) {
+  town.pos.set([-52 + rnd(i, 1) * 230, 0.3 + rnd(i, 2) * 2.2, -318], i * 3);
+  const b = 0.25 + 0.5 * rnd(i, 3), w = rnd(i, 4) > 0.8;
+  town.col.set(w ? [0.44 * b, 0.72 * b, b] : [b, 0.62 * b, 0.25 * b], i * 3);
+}
+town.flush();
+const PN = 3200, pul = softPoints(scene, PN, 0.62);
+
+let inited = false;
+function renderAt(t) {
+  if (!inited) { fit(lines[1].d, 1000); inited = true; }
+  const cz = 30 - 1.5 * t;
+  camera.position.set(0.15 * Math.sin(t * 0.5), 5.2 + 0.06 * t, cz);
+  camera.lookAt(camera.position.x - 5, 5.7, cz - 40);
+  const dens = 0.05 + 0.95 * ease((t - 0.9) / 2.4);
+  for (let i = 0; i < PN; i++) {
+    const w = ATT[i % 5];
+    if (rnd(i, 3) > dens) { pul.pos.set([0, -999, 0], i * 3); continue; }
+    const z = 34 - frac(rnd(i, 1) + t * (0.085 + 0.05 * rnd(i, 2))) * 340;
+    let boost = 0;
+    for (let k = 0; k < 4; k++) { const zs = 30 - (t - 0.5 - 2.3 * k) * 120; boost += Math.exp(-(((z - zs) / 9) ** 2)); }
+    const b = (0.45 + 0.55 * rnd(i, 5)) * (1 + 3 * boost), hot = rnd(i, 6) > 0.72;
+    pul.pos.set([LX + w[0], wireY(w[1], z) + 0.02, z], i * 3);
+    pul.col.set(hot ? [b, 0.9 * b, 0.75 * b] : [b, 0.56 * b, 0.1 * b], i * 3);
+  }
+  pul.flush();
+  for (let i = 0; i < 260; i++) { const b = (0.25 + 0.5 * rnd(i, 3)) * (0.8 + 0.2 * Math.sin(t * (1 + 3 * rnd(i, 7)) + i)); const w = rnd(i, 4) > 0.8;
+    town.col.set(w ? [0.44 * b, 0.72 * b, b] : [b, 0.62 * b, 0.25 * b], i * 3); }
+  town.geo.attributes.color.needsUpdate = true;
+  composer.render();
+
+  $("k").style.opacity = ease(t / 0.4);
+  const win = [[0.5, 1.15], [1.05, 1.75], [1.65, 2.3]];
+  let sx = 0, sy = 0, sa = 0;
+  lines.forEach((L, i) => {
+    const p = clamp((t - win[i][0]) / (win[i][1] - win[i][0]));
+    L.g.style.opacity = ease((t - 0.15) / 0.35) * (1 - 0.75 * p);
+    L.f.style.clipPath = `inset(-20% ${100 - 100 * p}% -20% -3%)`;
+    const glowA = clamp(1 - (t - win[i][1]) / 0.8) * (p > 0 ? 1 : 0);
+    L.f.style.filter = `brightness(${1 + 0.6 * glowA})`;
+    if (p > 0 && p < 1) { const r = L.d.getBoundingClientRect(); sx = r.left + r.width * p; sy = r.top + r.height * 0.52; sa = Math.sin(Math.PI * Math.min(1, p * 6) / 2) * (0.75 + 0.25 * rnd(Math.floor(t * 30), 9)); }
+  });
+  const sp = $("spark"); sp.style.opacity = sa; sp.style.left = sx + "px"; sp.style.top = sy + "px";
+  sp.style.transform = `scale(${0.8 + 0.5 * rnd(Math.floor(t * 30), 4)})`;
+  $("who").style.opacity = ease((t - 2.2) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

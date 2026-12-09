@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e04 tn-bancor: two coin towers and one coin still circling</title>
+<!-- Two towers are stacked at the same rate, a coin per million: one stops at 20, the other climbs to 153, and
+     each figure rides up on top of its tower. A last coin rolls in and keeps circling the short one while the
+     camera trucks sideways at table height. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  .scrim { background: radial-gradient(ellipse at 30% 30%, rgba(12,11,11,.5) 0%, rgba(12,11,11,0) 60%); }
+  #kicker { left: 120px; top: 104px; }
+  .rid { position: absolute; opacity: 0; white-space: nowrap; text-shadow: 0 2px 18px rgba(0,0,0,.8); color: #f5f3ee; }
+  .rid .h { font: 400 40px TBPTwelveCut; color: #9b978d; letter-spacing: .04em; }
+  .rid .v { font: 400 150px/1 TBPTwelve; }
+  .rid .l { font: 700 38px/1.1 InterTight; margin-top: 6px; }
+  #then { text-align: right; transform: translate(-100%, 0); }
+  #now .v { color: #f7931a; }
+  #note { opacity: 0; margin-top: 8px; font: 500 28px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #ff6fb5; white-space: nowrap; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="scrim"></div>
+<div class="d dk" id="kicker">Bancor: raised vs. worth today</div>
+<div class="rid" id="then"><div class="h">Then</div><div class="v tw" id="tv"></div><div class="l">raised, June 2017</div></div>
+<div class="rid" id="now"><div class="h">Now</div><div class="v tw" id="nv"></div><div id="note">Not dead. Circling.</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, start, cashStage, table, blob, coinGeo, coinMats, P, put, $, W, H } from "./_D-kit.js";
+
+start(() => {
+  const { scene, camera, composer, key } = cashStage({ fov: 30, up: 0, bloom: [0.3, 0.5, 0.88], key: 1.8,
+    glows: [[0.5, 0.2, 620, "247,147,26", 0.1], [0.92, 0.7, 480, "255,111,181", 0.13]] });
+  table(scene, { size: 110, pool: "#3a312b" });
+
+  const R = 0.85, CH = 0.078, NT = 153, NS = 20, XT = -2.4, XS = 6.6;
+  const cm = coinMats({ top: "ring", bottom: "bars" });
+  const coins = new THREE.InstancedMesh(coinGeo(30, R, CH), cm, NT + NS); coins.frustumCulled = false; scene.add(coins);
+  blob(scene, XT, 0, 1.5, 1.5, 0.75); blob(scene, XS, 0, 1.5, 1.5, 0.75);
+  const roller = new THREE.Mesh(coinGeo(40, R, CH), cm); roller.rotation.order = "YXZ"; scene.add(roller);
+  const rShadow = blob(scene, 0, 0, 0.9, 0.3, 0.6);
+  // loose change far back, for the truck to slide past
+  const bgc = coinGeo(20, 0.6, 0.07), dim = coinMats({ base: "#8f6a2c", dark: "#4a3210" });
+  for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(bgc, dim); m.position.set((rnd(i, 1) - 0.5) * 60, 0.035, -8 - rnd(i, 2) * 26); m.rotation.y = rnd(i, 3) * 6; scene.add(m); }
+
+  const o = new THREE.Object3D(), v = new THREE.Vector3();
+  const T0 = 0.3, RATE = NT / 1.85;   // coins per second, the same for both towers
+  const place = (el, x, y, dx, dy) => { v.set(x, y, 0).project(camera); el.style.left = `${(v.x * 0.5 + 0.5) * W + dx}px`; el.style.top = `${(-v.y * 0.5 + 0.5) * H + dy}px`; };
+
+  return function renderAt(t) {
+    let nT = 0, nS = 0;
+    for (let i = 0; i < NT + NS; i++) {
+      const tall = i < NT, k = tall ? i : i - NT, t0 = T0 + k / RATE, p = clamp((t - t0) / 0.16), f = easeIn(p);
+      const sway = tall ? 0.0013 * k * Math.sin(t * 0.9) * clamp((t - 2.2) / 2) : 0;
+      o.position.set((tall ? XT : XS) + (rnd(i, 1) - 0.5) * 0.09 + sway, CH / 2 + k * CH + (1 - f) * 1.4, (rnd(i, 2) - 0.5) * 0.09);
+      o.rotation.set(0, rnd(i, 3) * 6.28, 0); o.scale.setScalar(p > 0 ? 1 : 0.0001); o.updateMatrix(); coins.setMatrixAt(i, o.matrix);
+      if (p >= 1) tall ? nT++ : nS++;
+    }
+    coins.instanceMatrix.needsUpdate = true;
+
+    // the coin that is still going round
+    const enter = easeOut((t - 1.6) / 1.2), rad = 2.6 + (1 - enter) * 9, ang = 0.4 + 1.25 * t;
+    const lean = 0.3;
+    roller.visible = t > 1.6;
+    roller.position.set(XS + rad * Math.cos(ang), R * Math.cos(lean), rad * Math.sin(ang) * 0.999);
+    roller.rotation.y = -ang; roller.rotation.x = Math.PI / 2 - lean; roller.rotation.z = -(rad * ang) / R;
+    rShadow.visible = roller.visible; rShadow.position.set(roller.position.x, 0.012, roller.position.z); rShadow.rotation.z = -ang + Math.PI / 2;
+    key.position.set(5 + 2 * Math.sin(t * 0.5), 9, 6);
+
+    const cx = -3.2 + 0.62 * t;
+    camera.position.set(cx, 1.5 + 0.1 * t, 48 - 0.3 * t);
+    camera.lookAt(1.4 + 0.12 * t, 4.3, 0);
+    composer.render();
+
+    put($("kicker"), ease(t / 0.5));
+    $("tv").textContent = `$${nT}M`; $("nv").textContent = `$${nS}M`;
+    place($("then"), XT - R, nT * CH, -34, -24); place($("now"), XS + R, Math.max(nS * CH, 0.2), 34, -262);
+    $("then").style.opacity = ease((t - 0.3) / 0.35); $("now").style.opacity = ease((t - 0.3) / 0.35);
+    const n = ease((t - 2.1) / 0.45); $("note").style.opacity = n; $("note").style.clipPath = `inset(0 ${(1 - n) * 100}% 0 0)`;
+  };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ln-then-now</title>
+<!-- Ep 14 · A (the tree chart): a genealogist's fan chart, its rings spaced by powers of ten. Two cells fill
+     outward from the centre as the figures count up: the left cell to the then figure, the right to the now
+     figure. The camera rises from a low angle over the desk until it looks straight down at the fan. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, arcPts, fit, font, label, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "Bitcoin held in Lightning channels",
+  then: { value: 17, suffix: " BTC", label: "May 2018, by Ver's count" },
+  now: { value: 3054, suffix: " BTC", label: "as we record" }, scale: "log", note: "Lightning's own story is Episode 2" });
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1440, units: 32, seed: 13 });
+
+const CX = 1280, CY = 1250;                                   // the fan's centre, low on the chart
+const R = (v) => 140 + 190 * Math.log10(Math.max(v, 1));      // log rings: 1, 10, 100, 1000, 10000
+const fmt = (v, d) => (d.prefix || "") + Math.round(v).toLocaleString("en-US") + (d.suffix || "");
+const LX = 430, RX = 2130, FY = 330;                          // figure columns (left edge / right edge)
+let fs;
+function layout() {
+  const g = S.g;
+  fs = Math.min(fit(g, fmt(spec.now.value, spec.now), 128, 700), fit(g, fmt(spec.then.value, spec.then), 128, 700));
+}
+// one fan cell: radial hatching between angles a0..a1 out to radius r
+function cell(g, a0, a1, r, color, alpha) {
+  if (r <= 140) return;
+  g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = 3;
+  g.beginPath();
+  for (let a = a0; a <= a1 + 1e-6; a += (a1 - a0) / 26) { g.moveTo(CX + 140 * Math.cos(a), CY - 140 * Math.sin(a)); g.lineTo(CX + r * Math.cos(a), CY - r * Math.sin(a)); }
+  g.stroke();
+  g.globalAlpha = 0.16 * alpha / 0.6; g.fillStyle = color; g.beginPath();
+  g.arc(CX, CY, r, -a1, -a0); g.arc(CX, CY, 140, -a0, -a1, true); g.closePath(); g.fill();
+  g.restore();
+  ink(g, arcPts(CX, CY, r, a0, a1, 40), 1, { color, width: 6 });
+  ink(g, [[CX + 140 * Math.cos(a0), CY - 140 * Math.sin(a0)], [CX + r * Math.cos(a0), CY - r * Math.sin(a0)]], 1, { color, width: 3 });
+  ink(g, [[CX + 140 * Math.cos(a1), CY - 140 * Math.sin(a1)], [CX + r * Math.cos(a1), CY - r * Math.sin(a1)]], 1, { color, width: 3 });
+}
+
+function renderAt(t) {
+  if (!fs) layout();
+  const g = S.begin(1280, 900 - 80 * Math.sin(t * 0.4), 1750);
+  // the fan: rings and spokes, faint
+  const fr = ease(t / 0.8);
+  for (let k = 0; k <= 4; k++) ink(g, arcPts(CX, CY, 140 + 190 * k, 0, Math.PI, 90), fr, { color: K.muted, width: 2, alpha: 0.4 });
+  for (let k = 0; k <= 12; k++) { const a = (k * Math.PI) / 12; ink(g, [[CX + 140 * Math.cos(a), CY - 140 * Math.sin(a)], [CX + 900 * Math.cos(a), CY - 900 * Math.sin(a)]], fr, { color: K.muted, width: 1.5, alpha: 0.28 }); }
+  // the two cells grow with the count (log: the radius follows the figure)
+  const pt = easeOut((t - 0.5) / 1.4), pn = easeOut((t - 0.7) / 1.7);
+  const vt = Math.pow(spec.then.value, pt), vn = Math.pow(spec.now.value, pn);
+  const aT0 = Math.PI * 7 / 12, aT1 = Math.PI * 11 / 12, aN0 = Math.PI / 12, aN1 = Math.PI * 5 / 12;
+  cell(g, aT0, aT1, R(vt), K.cobalt, 0.6);
+  cell(g, aN0, aN1, R(vn), K.orange, 0.6);
+  // leaders from figures to their cells
+  const tipT = [CX + R(vt) * Math.cos(Math.PI * 0.75), CY - R(vt) * Math.sin(Math.PI * 0.75)];
+  const tipN = [CX + R(vn) * Math.cos(Math.PI * 0.25), CY - R(vn) * Math.sin(Math.PI * 0.25)];
+  ink(g, [[LX + 20, FY + 120], [LX + 20, tipT[1]], tipT], ease((t - 0.6) / 0.6), { color: K.cobalt, width: 2, alpha: 0.7, dash: [6, 10] });
+  ink(g, [[RX - 20, FY + 120], [RX - 20, tipN[1]], tipN], ease((t - 0.8) / 0.6), { color: K.orange, width: 2, alpha: 0.7, dash: [6, 10] });
+  // figures and their labels
+  g.save(); g.font = font(fs); g.globalAlpha = ease((t - 0.45) / 0.3); g.fillStyle = K.paper; g.textAlign = "left";
+  g.fillText(fmt(vt, spec.then), LX, FY); g.restore();
+  g.save(); g.font = font(fs); g.globalAlpha = ease((t - 0.65) / 0.3); g.fillStyle = K.orange; g.textAlign = "right";
+  g.fillText(fmt(vn, spec.now), RX, FY); g.restore();
+  label(g, spec.then.label, LX, FY + 62, { size: 32, color: K.cobalt, alpha: ease((t - 0.8) / 0.5) });
+  label(g, spec.now.label, RX, FY + 62, { size: 32, color: K.cobalt, align: "right", alpha: ease((t - 1.0) / 0.5) });
+  label(g, spec.kicker, 1280, 165, { size: 32, color: K.orange, align: "center", alpha: ease((t - 0.2) / 0.5) });
+  label(g, spec.note, LX, FY + 118, { size: 26, color: K.muted, alpha: ease((t - 2.3) / 0.5) });
+  S.end();
+
+  // rise from a low angle to looking straight down
+  const r = easeOut(t / 2.6);
+  frame(camera, S, 1280 + 30 * Math.sin(t * 0.3), 610 - 20 * r, 21.8 - 1.4 * r - 0.08 * t, { pitch: 0.72 - 0.62 * r - 0.012 * t, yaw: 0.03 * Math.sin(t * 0.35) });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

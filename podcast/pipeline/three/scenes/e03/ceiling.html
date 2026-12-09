@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ceiling</title>
+<!-- Two brick stacks built course by course under a hung steel beam: 0.48 and 0.78 of the way to the 1 MB ceiling. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  .val { font-size: 80px; }
+  .yr { font-size: 44px; color: #9b978d; margin-top: 2px; }
+  #note { font-size: 42px; color: #7fe3a0; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, easeIn, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, bricks, box, tube, steel, motes, el, at, rnd } from "./_B-kit.js";
+await fonts();
+
+const spec = { kicker: "Average block size", then: { value: 0.48, suffix: " MB", label: "2015" }, now: { value: 0.78, suffix: " MB", label: "2016" }, note: "The limit: 1 MB" };
+const { scene, camera, composer, spot } = yard({ fov: 20, lift: 105, fog: [90, 220], key: 4.2 });
+spot.position.set(-10, 27, 26); spot.target.position.set(0, 4, 0); spot.angle = 0.4;
+const fill = new THREE.PointLight(0x7fe3a0, 20, 40, 1.1); fill.position.set(13, 9, 6); scene.add(fill);
+
+// two brick stacks: every course is 0.02 MB, the beam's underside is 1 MB (50 courses up)
+const BW = 0.6, BH = 0.2, BD = 0.3, CEIL = 10;
+const stacks = [{ x: -4.2, n: Math.round(spec.then.value / 0.02), v: spec.then }, { x: 4.2, n: Math.round(spec.now.value / 0.02), v: spec.now }];
+const items = [];
+stacks.forEach((s, si) => { for (let k = 0; k < s.n; k++) for (let c = 0; c < 5; c++) for (let r = 0; r < 2; r++) items.push({ si, k, x: s.x + (c - 2) * BW + ((k % 2) - 0.5) * BW * 0.5, y: k * BH + BH / 2, z: (r - 0.5) * BD }); });
+const mesh = bricks(items.length, [BW, BH, BD]); scene.add(mesh);
+const col = new THREE.Color();
+items.forEach((it, i) => { if (it.si === 1 && it.k >= stacks[0].n) { const a = rnd(i, 3); mesh.setColorAt(i, col.setRGB(0.8 + 0.15 * a, 0.3 + 0.08 * a, 0.04)); } });
+mesh.instanceColor.needsUpdate = true;
+
+// the ceiling: a steel beam hung on cables, its underside marked in green
+const st = new THREE.MeshStandardMaterial({ color: 0x565c5f, roughness: 0.6, metalness: 0.15 });
+box(scene, st, 25, 0.8, 0.7, 0, CEIL + 0.4, 0);
+for (let i = -6; i <= 6; i++) box(scene, st, 0.5, 0.92, 0.82, i * 2, CEIL + 0.4, 0);
+for (const s of [-1, 1]) tube(scene, steel(0x222423), [s * 10, CEIL + 0.9, 0], [s * 10, 40, 0], 0.035);
+const markMat = new THREE.MeshBasicMaterial({ color: 0x7fe3a0, transparent: true });
+box(scene, markMat, 25, 0.045, 0.04, 0, CEIL - 0.03, 0.56, false);
+
+const kicker = el(spec.kicker, "kick l"), note = el(spec.note, "t12 r"); note.id = "note";
+const vals = stacks.map((s, i) => el(`<div class="val t12 ${i ? "hot" : ""}"></div><div class="yr t12">${s.v.label}</div>`, i ? "l" : "r", i ? "" : "text-align:right"));
+const dustAt = motes(scene, 320, [26, 12, 8], [0, 6, 2]);
+const m4 = new THREE.Matrix4(), T0 = 0.3, DT = 0.046;
+
+function renderAt(t) {
+  const q = t / 8.5;
+  look(camera, -1.6 + 3.2 * q, 5.3 + 0.5 * q, 63 - 6 * q, -0.4 + 0.8 * q, 5, 0);
+  spot.position.x = -10 + 1.6 * Math.sin(t * 0.55);
+  items.forEach((it, i) => {
+    const d = clamp((t - T0 - it.k * DT - 0.02 * rnd(i, 1)) / 0.24);
+    if (d <= 0) m4.makeScale(0, 0, 0); else m4.makeTranslation(it.x, it.y + 3.2 * (1 - easeIn(d)), it.z);
+    mesh.setMatrixAt(i, m4);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  markMat.opacity = 0.7 + 0.3 * Math.sin(t * 2.2);
+  dustAt(t);
+  composer.render();
+
+  at(kicker, camera, -12.4, CEIL + 1.75, 0); at(note, camera, 12.4, CEIL + 1.75, 0);
+  kicker.style.opacity = ease(t / 0.5); note.style.opacity = ease((t - 0.5) / 0.6);
+  stacks.forEach((s, i) => {
+    const landed = clamp((t - T0 - 0.24) / DT, 0, s.n);
+    vals[i].firstChild.textContent = ((landed / s.n) * s.v.value).toFixed(2) + s.v.suffix;
+    at(vals[i], camera, s.x + (i ? 1 : -1) * 1.95, Math.max(landed * BH, 1.1), 0, (i ? 1 : -1) * 20, 0);
+    vals[i].style.opacity = ease((t - 0.3) / 0.4);
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

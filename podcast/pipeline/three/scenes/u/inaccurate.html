@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Factually inaccurate</title>
+<!-- Designer C. Set in TBPTwelveCut and split along the cut: each letter's foot slides in from the left, its body
+     from the right, along hairline registration rails. "Factually" locks into register; "inaccurate." never quite
+     does, its two halves keep slipping. The camera hangs at a dutch angle that drifts but never comes level. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #who { top: 650px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">The response</div>
+<div class="ov" id="who">Toby Hoenisch</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+import { loadFonts, letters, wordGeo, mats, lightRig, CAP, XH } from "./_c_kit.js";
+
+const F = await loadFonts();
+const { renderer, scene, camera, composer } = makeStage({ fov: 36, shift: 0, bloom: [0.4, 0.4, 0.8] });
+renderer.localClippingEnabled = true;
+const rig = lightRig(scene, { key: [5, 6, 12] });
+const motes = dust(scene, 900, 18, 60);
+
+// clipped material pairs, cached per (colour, half, cut height)
+const mcache = new Map();
+function halfMats(kind, lower, cutY) {
+  const k = `${kind}|${lower}|${cutY.toFixed(3)}`;
+  if (mcache.has(k)) return mcache.get(k);
+  const plane = lower ? new THREE.Plane(new THREE.Vector3(0, -1, 0), cutY) : new THREE.Plane(new THREE.Vector3(0, 1, 0), -cutY);
+  const m = mats(kind, kind === "paper" ? 0.1 : 0.22).map((x) => { x.clippingPlanes = [plane]; return x; });
+  mcache.set(k, m); return m;
+}
+// the Cut face breaks at 222-258/1000 on capitals and 160-196/1000 on small caps
+const GAP_CAP = 0.240, GAP_XH = 0.178;
+function build(str, size, y, kind) {
+  const out = [];
+  for (const l of letters(F.cut, str, size, 0.5)) {
+    if (!l.geo) continue;
+    const isCap = l.ch !== l.ch.toLowerCase();
+    const cutY = y + size * (isCap ? GAP_CAP : GAP_XH);
+    const lo = new THREE.Mesh(l.geo, halfMats(kind, true, cutY));
+    const hi = new THREE.Mesh(l.geo, halfMats(kind, false, cutY));
+    scene.add(lo, hi);
+    out.push({ lo, hi, x: l.x, y });
+  }
+  return out;
+}
+const L1 = build("Factually", 1.4, 2.0, "paper");
+const L2 = build("inaccurate.", 1.8, 0.1, "orange");
+// registration rails at each cut
+const railMat = new THREE.MeshBasicMaterial({ color: "#6b675f", transparent: true });
+const rails = [[2.0 + 1.4 * GAP_XH, 0.012], [0.1 + 1.8 * GAP_XH, 0.016]].map(([y, h]) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(30, h), railMat); m.position.set(0, y, -0.4); scene.add(m); return m;
+});
+const mark = new THREE.Mesh(wordGeo(F.solid, "“", 1.7, 0.4, { cy: false }), mats("orange", 0.3));
+mark.position.set(L1[0].x - 1.0, 2.0, 0); scene.add(mark);
+
+function renderAt(t) {
+  const slide = (it, k, t0, slip) => {
+    const p = easeOut((t - t0 - k * 0.05) / 1.0);
+    it.lo.position.set(it.x - 16 * (1 - p) - slip, it.y, 0);
+    it.hi.position.set(it.x + 16 * (1 - p) + slip, it.y, 0);
+  };
+  L1.forEach((it, k) => slide(it, k, 0.2, 0));
+  // "inaccurate." keeps slipping out of register
+  const slip = clamp((t - 2.2) / 0.8) * (0.07 + 0.06 * Math.sin(t * 1.3));
+  L2.forEach((it, k) => slide(it, k, 0.55, slip * (0.6 + 0.4 * Math.sin(k * 1.7))));
+  railMat.opacity = 0.6;
+  rails.forEach((r, i) => { r.scale.x = easeOut((t - 0.05 - i * 0.2) / 0.7); });
+  mark.scale.setScalar(Math.max(easeOut((t - 1.0) / 0.6), 0.001));
+  mark.rotation.y = 0.2 * Math.sin(t * 0.6);
+  // dutch angle: drifting toward level, never arriving
+  const roll = -0.06 + 0.03 * ease(t / 8.5) + 0.01 * Math.sin(t * 0.7);
+  camera.position.set(0.6 - 0.15 * t, 1.0 + 0.03 * t, 17.4 - 0.08 * t);
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  camera.lookAt(-0.1, 1.05, 0);
+  rig.key.position.set(5 + 3 * Math.sin(t * 0.5), 6, 12);
+  motes.rotation.z = t * 0.015;
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+  show(document.getElementById("who"), ease((t - 2.0) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

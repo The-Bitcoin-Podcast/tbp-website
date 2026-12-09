@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bits-set</title>
+<!-- A meter board with three hundred small meters, one per block. Their windows come alight column by column while
+     the figure stencilled above counts them; six stay dark. The camera cranes up from under the board. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, rnd, ready, office, plate, board, mesh, std, flat, wrap, drawLines,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Blocks 977,848 – 978,147 · mempool.space", value: 294, suffix: " of 300",
+  label: "recent blocks with the BIP 320 bits set", note: "The better pickaxe is now the standard pickaxe." };
+const TOTAL = Number(S.suffix.replace(/\D/g, ""));
+
+const st = office({ lift: 150, key: 2.3 }), { scene, camera, composer } = st;
+const wall = board(70, 36, { tone: "#131817", seed: 9 }); wall.position.set(0, 0, -0.6); scene.add(wall);
+
+const COLS = 30, ROWS = 10, CWD = 0.565, CHT = 0.425, GX0 = -(COLS - 1) / 2 * CWD, GY0 = 0.0;
+const dud = new Set(); for (let i = 0; dud.size < TOTAL - S.value; i++) dud.add(Math.floor(rnd(i, 41) * TOTAL));
+const rank = new Int16Array(TOTAL); { let r = 0; for (let c = 0; c < COLS; c++) for (let w = 0; w < ROWS; w++) { const j = c * ROWS + w; rank[j] = dud.has(j) ? -1 : r++; } }
+const bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(0.48, 0.35, 0.2), std("#1c201f", 0.5, 0.15), TOTAL);
+const wins = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.36, 0.17), new THREE.MeshBasicMaterial(), TOTAL);
+const marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.17), new THREE.MeshBasicMaterial({ color: "#0b0b0b" }), TOTAL);
+const caps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.06, 0.22), std("#3b403e", 0.4, 0.6), TOTAL);
+const m4 = new THREE.Matrix4(), pos = [];
+for (let c = 0; c < COLS; c++) for (let w = 0; w < ROWS; w++) {
+  const j = c * ROWS + w, x = GX0 + c * CWD, y = GY0 - w * CHT; pos.push([x, y]);
+  bodies.setMatrixAt(j, m4.makeTranslation(x, y, -0.4)); wins.setMatrixAt(j, m4.makeTranslation(x, y + 0.04, -0.295));
+  caps.setMatrixAt(j, m4.makeTranslation(x, y - 0.13, -0.39));
+}
+scene.add(bodies, wins, marks, caps);
+for (let w = 0; w < ROWS; w++) mesh(new THREE.BoxGeometry(COLS * CWD + 0.6, 0.05, 0.08), std("#3b403e", 0.5, 0.6), 0, GY0 - w * CHT + 0.2, -0.52, scene);
+
+let fig = null, lastN = -1;
+function drawFig(n) {
+  fig.userData.redraw((g, w, h, s) => {
+    g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.font = `${1.95 * s}px TBPTwelve`; g.fillStyle = ORANGE; const nw = g.measureText(String(S.value)).width;
+    g.textAlign = "right"; g.fillText(String(n), nw + 0.02 * s, 1.75 * s); g.textAlign = "left";
+    g.fillStyle = PAPER; g.fillText(S.suffix, nw + 0.02 * s, 1.75 * s);
+  });
+}
+function build() {
+  fig = plate(11.5, 2.0, null, { res: 150, transparent: true }); fig.position.set(-8.45 + 5.75, 1.3 + 1.75 - 1.0, -0.55); scene.add(fig);
+  const small = plate(17, 3.4, (g, w, h, s) => {
+    g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillStyle = ORANGE; g.font = `500 ${0.27 * s}px JetBrainsMono`; g.letterSpacing = `${0.016 * s}px`; g.fillText(S.kicker.toUpperCase(), 0, 0.4 * s);
+    g.fillStyle = PAPER; g.font = `600 ${0.31 * s}px JetBrainsMono`; g.letterSpacing = `${0.018 * s}px`; g.fillText(S.label.toUpperCase(), 0, 2.72 * s);
+    g.letterSpacing = "0px";
+    const f = `600 ${0.37 * s}px InterTight`, lines = wrap(g, S.note, 4.9 * s, f);
+    g.fillStyle = VERD; g.fillRect(11.6 * s, 1.18 * s, 0.05 * s, lines.length * 0.47 * s);
+    drawLines(g, lines, 11.9 * s, 1.5 * s, 0.47 * s, f, { color: PAPER });
+  }, { res: 150, transparent: true });
+  small.position.set(-8.45 + 8.5, 3.3 - 1.7, -0.56); scene.add(small);
+}
+const lamp = new THREE.PointLight("#ffe7c8", 30, 30, 2); scene.add(lamp);
+const cA = new THREE.Color(VERD), cHot = new THREE.Color("#ffffff"), cDark = new THREE.Color("#070808"), cc = new THREE.Color();
+
+function renderAt(t) {
+  if (!fig) build();
+  const p = clamp((t - 0.35) / 1.85), nf = S.value * (1 - Math.pow(1 - p, 2)), n = Math.round(nf);
+  if (n !== lastN) { drawFig(n); lastN = n; }
+  for (let j = 0; j < TOTAL; j++) {
+    const [x, y] = pos[j], r = rank[j], on = r >= 0 && r < nf;
+    if (on) {
+      const flash = Math.exp(-(nf - r) / 9) * (p < 1 ? 1 : Math.exp(-(t - 2.2) * 4));
+      const breathe = 0.82 + 0.18 * Math.sin(t * 1.4 + rnd(j, 3) * 6.28);
+      cc.copy(cA).multiplyScalar(breathe).lerp(cHot, flash * 0.8);
+    } else cc.copy(cDark);
+    wins.setColorAt(j, cc);
+    const ph = rnd(j, 5) * 6.28 + (on ? t * (2.0 + rnd(j, 6) * 1.6) : 0.6), front = Math.cos(ph) > 0 ? 1 : 0;
+    m4.makeTranslation(x + Math.sin(ph) * 0.15, y + 0.04, -0.29); if (!front) m4.scale(new THREE.Vector3(0, 1, 1));
+    marks.setMatrixAt(j, m4);
+  }
+  wins.instanceColor.needsUpdate = true; marks.instanceMatrix.needsUpdate = true;
+  const c = ease(t / 2.3);
+  camera.position.set(lerp(-3.2, -0.3, c) + 0.07 * t, lerp(-7.2, 0.1, c) + 0.05 * t, lerp(12.5, 20, c) - 0.05 * t);
+  camera.lookAt(lerp(-2.2, 0, c) + 0.04 * t, lerp(1.0, 0, c) + 0.02 * t, 0);
+  lamp.position.set(-6 + 12 * ((t * 0.12) % 1), 2, 4);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

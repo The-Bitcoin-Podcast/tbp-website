@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bsv-block</title>
+<!-- Ep 14 · C · the register: a rocker blotter rolls across a fresh register slip; the figure counts up and dries
+     into the paper behind it. The camera arcs a quarter way round the desk. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+
+const spec = params({ kicker: "One Bitcoin SV block · number 977,728", value: 43, prefix: "", suffix: " MB", decimals: 0,
+  label: "holding 3,846 transactions, about 11 kilobytes apiece", note: "Market value of the whole branch: about $285 million" });
+await K.fonts();
+const S = K.study({ fov: 30, lamp: [-7, 15, 7], target: [0, 0, 0], lampI: 2.2 });
+const { scene, camera, composer } = S;
+
+// a blotter pad under the slip: cobalt blotting paper in leather corners
+const pad = new THREE.Group();
+const [cp, gp] = K.canvas(1024, 640);
+gp.fillStyle = "#3d4a78"; gp.fillRect(0, 0, 1024, 640);
+for (let i = 0; i < 4000; i++) { gp.fillStyle = `rgba(${rnd(i, 1) > 0.5 ? "150,170,255" : "10,14,30"},${0.05 + 0.08 * rnd(i, 2)})`; gp.fillRect(rnd(i, 3) * 1024, rnd(i, 4) * 640, 2, 2); }
+for (let i = 0; i < 26; i++) { // old blots, mirror-ghosts of past entries (no letters)
+  gp.strokeStyle = `rgba(12,16,36,${0.18 + 0.2 * rnd(i, 5)})`; gp.lineWidth = 2; gp.beginPath();
+  const x = rnd(i, 6) * 900, y = 40 + rnd(i, 7) * 560; gp.moveTo(x, y);
+  for (let s = 0; s < 160; s += 6) gp.lineTo(x + s, y + 5 * Math.sin(s * 0.3 + i));
+  gp.stroke();
+}
+const padM = new THREE.Mesh(new THREE.BoxGeometry(17, 0.12, 10.6), [K.mat("#2a1810"), K.mat("#2a1810"), K.mat("#3d4a78", { map: K.tex(cp), roughness: 0.95 }), K.mat("#2a1810"), K.mat("#2a1810"), K.mat("#2a1810")]);
+padM.position.y = 0.06; padM.receiveShadow = true; pad.add(padM);
+scene.add(pad);
+
+// the slip
+const SW = 10.6, SD = 6.4, CW = 2048, CH = Math.round(CW * SD / SW);
+const [cB, gB] = K.canvas(CW, CH);
+K.paper(gB, CW, CH, 31, "#f0e9da", 0.2);
+K.rules(gB, 90, CW - 90, 190, 196, 6, 0.6, 3);
+K.label(gB, spec.kicker.toUpperCase(), 120, 160, "500 50px JetBrainsMono", "#2b3566", "left", 2);
+K.rules(gB, 90, CW - 90, 660, CH - 80, 120, 0.22);
+const [c, g] = K.canvas(CW, CH);
+const LB = K.layout(g, spec.label, "600 74px InterTight", CW - 260, 88, []);
+const tS = K.tex(c);
+let last = "";
+function paint(rev, val) {
+  const key = `${rev}|${val}`; if (key === last) return; last = key;
+  g.drawImage(cB, 0, 0);
+  g.save(); g.beginPath(); g.rect(0, 200, rev, CH); g.clip();
+  const fig = `${spec.prefix}${val.toFixed(spec.decimals)}`;
+  g.font = "400px TBPTwelve"; g.fillStyle = K.WINK; g.textBaseline = "alphabetic";
+  g.fillText(fig, 120, 600);
+  const fw = g.measureText(fig).width;
+  g.font = "220px TBPTwelve"; g.lineWidth = 7; g.strokeStyle = "rgba(20,14,8,0.9)"; g.strokeText(spec.suffix.trim(), 120 + fw + 50, 600);
+  g.fillStyle = K.ORANGE; g.fillText(spec.suffix.trim(), 120 + fw + 50, 600);
+  K.drawLayout(g, LB, 124, 740, { ink: "#2c2c30" });
+  K.label(g, spec.note, 124, 740 + LB.height + 70, "500 48px JetBrainsMono", "#4a4a50");
+  g.restore();
+  tS.needsUpdate = true;
+}
+paint(0, 0);
+const slip = K.sheet(SW, SD, tS, { cockle: 0.5 });
+const holder = new THREE.Group(); holder.add(slip); slip.position.y = 0.16;
+holder.rotation.y = 0.2; holder.position.set(-0.4, 0, -0.9);
+scene.add(holder);
+
+// the rocker blotter: curved base dressed in blotting paper, a flat top plate, a turned knob
+const rocker = new THREE.Group();
+const R = 3.2, A = 0.42, sh = new THREE.Shape();
+sh.moveTo(-R * Math.sin(A), R - R * Math.cos(A));
+for (let i = 1; i <= 24; i++) { const a = -A + 2 * A * i / 24; sh.lineTo(R * Math.sin(a), R - R * Math.cos(a)); }
+sh.lineTo(R * Math.sin(A), 0.75); sh.lineTo(-R * Math.sin(A), 0.75); sh.closePath();
+const base = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 3.6, bevelEnabled: false, curveSegments: 24 }), [K.wood("#9a6a3e"), K.mat("#b7c3f2", { roughness: 0.95 })]);
+base.position.z = -1.8; rocker.add(base);
+rocker.add(K.box(2.5, 0.12, 3.7, K.wood("#7a4f2c"), 0, 0.81, 0));
+rocker.add(K.box(2.62, 0.05, 3.62, K.mat("#b7c3f2", { roughness: 0.95 }), 0, 0.73, 0));
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.6, 20), K.wood("#2a1a10")); neck.position.y = 1.15; rocker.add(neck);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 16), K.wood("#2a1a10")); knob.position.y = 1.6; knob.scale.set(1.5, 0.8, 1.5); rocker.add(knob);
+rocker.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+holder.add(rocker);
+const xOfPx = (px) => (px / CW - 0.5) * SW;
+
+function renderAt(t) {
+  S.tick(t);
+  // rolls left to right across the slip (0.3-2.2), then keeps rocking at the right-hand edge
+  const p = ease((t - 0.3) / 1.9);
+  const px = -150 + p * (CW + 120);
+  const rockA = 0.16 * Math.sin(t * 2.2) * clamp((t - 2.0) / 0.6) + (p > 0 && p < 1 ? -0.1 * Math.sin(p * Math.PI) : 0);
+  rocker.position.set(xOfPx(px) + 1.0 - rockA * R * 0.6, 0.2, 0.55 + 0.05 * Math.sin(t));
+  rocker.rotation.z = rockA;
+  paint(Math.max(0, Math.round(px - 90)), Math.round(spec.value * clamp(p * 1.05)));
+  // camera: a quarter arc around the desk
+  const k = ease(t / 8.5), yaw = -0.18 + 0.5 * k, Rr = 13.4 - 0.6 * k;
+  const c = new THREE.Vector3(-0.5, 0, -0.9);
+  camera.position.set(c.x + Math.sin(yaw) * Rr, 13.6 - 0.8 * k, c.z + Math.cos(yaw) * Rr);
+  camera.lookAt(c);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

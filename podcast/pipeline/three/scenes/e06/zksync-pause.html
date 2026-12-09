@@ -1,0 +1,130 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>zksync-pause</title>
+<!-- Ep 6 / C: the referee in silhouette against the hard white light; his arm goes up, palm open, and everything in flight stops dead. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,8,9,.86) 0%, rgba(8,8,9,.6) 40%, rgba(8,8,9,0) 62%); }
+  #kicker { top: 128px; }
+  #date { top: 176px; font: 44px/1 TBPTwelveCut; color: #ff3b5c; letter-spacing: .02em; }
+  .w { position: absolute; font: 116px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+  .w.hot { color: #f7931a; }
+  #sub { top: 536px; font: 600 40px/1.2 InterTight; color: #f5f3ee; }
+  #stop { position: absolute; left: 120px; top: 506px; height: 5px; width: 0; background: #ff3b5c; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">ZKsync Era · incident log</div>
+<div class="ov" id="date">July 30, 2025</div>
+<div class="w" style="left:120px;top:250px">Proof</div>
+<div class="w" style="left:120px;top:250px">system</div>
+<div class="w" style="left:120px;top:372px">paused</div>
+<div class="w hot" style="left:120px;top:372px">by</div>
+<div class="w hot" style="left:120px;top:372px">hand.</div>
+<div id="stop"></div>
+<div class="ov" id="sub">“Due to a vulnerability,” per ETHBEAT.</div>
+<script type="module">
+import { THREE, P, $, W, H, clamp, ease, easeOut, lerp, seg, rnd, show, ready, fonts, stage, glow, motes, crowd } from "./_C-kit.js";
+await fonts();
+const { scene, camera, composer } = stage({ fov: 30, bloom: [0.7, 0.7, 0.62], env: 0,
+  glows: [[0.74, 0.3, 900, "255,255,255", 0.2], [0.74, 0.3, 380, "255,255,255", 0.25]] });
+const sun = glow(scene, { size: 15, opacity: 0.95 }); sun.position.set(4.6, 2.2, -4);
+const halo = glow(scene, { color: "#ffe9d0", size: 30, opacity: 0.25 }); halo.position.set(4.6, 2.2, -4.5);
+const moteUp = motes(scene, { n: 240, box: [14, 11, 5], center: [4, 1, -1.5], size: 0.09, opacity: 0.65 });
+const crowdUp = crowd(scene, { z: -32, y0: -7, width: 110, rows: 9, rise: 1.5, flashes: 20 });
+
+// the referee, cut from black: torso, head, the arm at his side, and the arm that goes up
+function ref(mat) {
+  const g = new THREE.Group();
+  const add = (geo, x, y, parent = g, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, 0); m.rotation.z = rz; parent.add(m); return m; };
+  const torso = new THREE.Shape();
+  torso.moveTo(-1.75, -8); torso.lineTo(-1.95, -1.1); torso.quadraticCurveTo(-1.9, -0.25, -0.75, 0.05); torso.lineTo(-0.36, 0.35); torso.lineTo(0.36, 0.35);
+  torso.lineTo(0.75, 0.05); torso.quadraticCurveTo(1.9, -0.25, 1.95, -1.1); torso.lineTo(1.75, -8); torso.closePath();
+  add(new THREE.ShapeGeometry(torso, 16), 0, 0);
+  add(new THREE.CircleGeometry(0.74, 40), 0, 1.12).scale.set(0.92, 1.06, 1);
+  add(new THREE.CapsuleGeometry(0.4, 3.4, 6, 16), 2.0, -2.7, g, 0.1);            // arm at his side
+  const arm = new THREE.Group(); arm.position.set(-1.55, -0.55, 0); g.add(arm);    // shoulder pivot
+  add(new THREE.CapsuleGeometry(0.42, 1.9, 6, 16), 0, 1.0, arm);
+  add(new THREE.CapsuleGeometry(0.33, 1.7, 6, 16), 0, 2.95, arm);
+  const hand = new THREE.Group(); hand.position.set(0, 4.1, 0); arm.add(hand);
+  const palm = new THREE.Shape(); palm.moveTo(-0.42, 0); palm.lineTo(-0.5, 0.75); palm.lineTo(0.5, 0.82); palm.lineTo(0.42, 0); palm.closePath();
+  add(new THREE.ShapeGeometry(palm), 0, 0, hand);
+  [[-0.38, 0.62, 0.09], [-0.13, 0.82, 0.03], [0.13, 0.8, -0.03], [0.37, 0.62, -0.1]].forEach(([x, len, rz]) => add(new THREE.CapsuleGeometry(0.105, len, 4, 10), x - rz * 4 * 0.1, 0.8 + len / 2, hand, rz));
+  add(new THREE.CapsuleGeometry(0.115, 0.5, 4, 10), 0.68, 0.38, hand, -0.75);     // thumb
+  g.userData.arm = arm;
+  return g;
+}
+const who = new THREE.Group(); who.position.set(4.9, -2.3, 0); scene.add(who);
+const rimC = ref(new THREE.MeshBasicMaterial({ color: P.crimson })); rimC.position.set(-0.07, 0.03, -0.02); who.add(rimC);
+const rimW = ref(new THREE.MeshBasicMaterial({ color: "#fff7ea" })); rimW.position.set(0.045, 0.03, -0.01); who.add(rimW);
+const body = ref(new THREE.MeshBasicMaterial({ color: "#050505" })); who.add(body);
+const tie = new THREE.Shape(); tie.moveTo(0, 0); tie.lineTo(-0.42, 0.2); tie.lineTo(-0.42, -0.2); tie.lineTo(0, 0); tie.lineTo(0.42, 0.2); tie.lineTo(0.42, -0.2); tie.closePath();
+const bow = new THREE.Mesh(new THREE.ShapeGeometry(tie), new THREE.MeshBasicMaterial({ color: P.crimson })); bow.position.set(0, 0.08, 0.02); who.add(bow);
+
+// what was in flight: dashes streaming left to right, at three depths
+const N = 84, dashes = [];
+const quad = new THREE.PlaneGeometry(1, 1);
+for (let i = 0; i < N; i++) {
+  const hotd = rnd(i, 31) < 0.2;
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ color: hotd ? P.orange : P.paper, transparent: true, opacity: 0.25 + 0.55 * rnd(i, 32), depthWrite: false }));
+  m.userData = { x: (rnd(i, 33) - 0.5) * 34, y: -4.5 + rnd(i, 34) * 10, z: -7 + rnd(i, 35) * 12, len: 0.5 + rnd(i, 36) * 2.4, v: 9 + rnd(i, 37) * 9, hot: hotd };
+  m.scale.set(m.userData.len, 0.045 + 0.05 * rnd(i, 38), 1);
+  scene.add(m); dashes.push(m);
+}
+const HALT = [0.95, 1.4];                       // the palm reaches the top and the stream stops
+const flown = (t) => { const u = seg(t, HALT[0], HALT[1]); return Math.min(t, HALT[0]) + (HALT[1] - HALT[0]) * (u - u * u / 2); };
+const cPaper = new THREE.Color(P.paper), cOr = new THREE.Color(P.orange), cCr = new THREE.Color(P.crimson);
+
+// words ride in with the stream and stop with it
+const words = [...document.querySelectorAll(".w")];
+let laid = false;
+function layout() {
+  let x = 120, top = null;
+  for (const w of words) { if (w.style.top !== top) { x = 120; top = w.style.top; } w.style.left = `${x}px`; x += w.getBoundingClientRect().width + 34; }
+  laid = true;
+}
+
+function renderAt(t) {
+  if (!laid) layout();
+  const p = t / 8.5;
+  camera.position.set(lerp(-1.0, 1.0, p), 0.1 * Math.sin(t * 0.4), lerp(20, 18.6, ease(p)));
+  camera.lookAt(camera.position.x * 0.55, 0, 0);
+  const up = easeOut(seg(t, 0.45, 1.05));
+  for (const g of [body, rimC, rimW]) g.userData.arm.rotation.z = lerp(2.55, 0.1, up) + 0.012 * Math.sin(t * 1.3);
+  who.rotation.z = 0.006 * Math.sin(t * 0.9);
+  const f = flown(t), stopped = seg(t, HALT[0], HALT[1] + 0.3);
+  for (const m of dashes) {
+    const u = m.userData;
+    m.position.set(((u.x + u.v * f + 17) % 34 + 34) % 34 - 17, u.y, u.z);
+    m.material.color.copy(u.hot ? cOr : cPaper).lerp(cCr, stopped * (u.hot ? 0 : 0.75));
+  }
+  sun.scale.setScalar(15 + 0.5 * Math.sin(t * 1.4)); sun.material.opacity = 0.9 + 0.06 * Math.sin(t * 2.3);
+  halo.scale.setScalar(30 + 2.5 * Math.sin(t * 0.8));
+  moteUp(t * (1 - 0.7 * stopped) + 0.7 * stopped * HALT[1] + t * 0.12); crowdUp(t);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.4), 0);
+  show($("date"), ease((t - 0.15) / 0.4), 0);
+  words.forEach((w, i) => {
+    const a = 0.3 + i * 0.1, b = 1.02 + i * 0.085, u = seg(t, a, b);
+    const k = u < 0.82 ? u * 0.94 / 0.82 : 0.94 + 0.06 * (1 - Math.pow(1 - (u - 0.82) / 0.18, 2));
+    w.style.opacity = seg(u, 0, 0.25);
+    w.style.transform = `translateX(${-(1 - k) * 1500}px) skewX(${-16 * (1 - k)}deg)`;
+  });
+  $("stop").style.width = `${760 * easeOut(seg(t, HALT[1], HALT[1] + 0.35))}px`;
+  show($("sub"), ease((t - 1.7) / 0.45), 0);
+  $("sub").style.letterSpacing = `${lerp(0.12, 0, easeOut(seg(t, 1.7, 2.3)))}em`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

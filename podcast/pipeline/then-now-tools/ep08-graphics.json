@@ -1,0 +1,769 @@
+[
+ {
+  "id": "no-receipt",
+  "section": "Preamble: A Tax Nobody Voted For",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Assessment",
+   "text": "Charged between the moment a transaction is sent and the moment it is written into a block.",
+   "hot": [
+    "sent",
+    "written"
+   ],
+   "mark": false
+  },
+  "line": "It is assessed in the moment between a transaction being sent and that transaction being written into a block. Most of the people who pay it are never told."
+ },
+ {
+  "id": "devoured",
+  "section": "Preamble: A Tax Nobody Voted For",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Dan Robinson and Georgios Konstantopoulos · August 28, 2020",
+   "text": "The monsters had devoured us.",
+   "hot": [
+    "devoured"
+   ],
+   "mark": true
+  },
+  "line": "The 12,000 dollars went to the program. That payment has a name. It is called M-E-V."
+ },
+ {
+  "id": "schedule-cover",
+  "section": "Preamble: A Tax Nobody Voted For",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "TBP's: Then to Now · from The Bitcoin Podcast archive",
+   "date": "2020 → 2026",
+   "headline": "Schedule of an unlegislated tax.",
+   "sub": "Taxed · Payer · Collector · Rate · Rebates · Loopholes · Reforms"
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. Between 2020 and 2024, guests on our shows described this tax while it was still being designed. What follows is the schedule, read into the record. What is taxed. Who pays. Who collects. At what rate. Who gets a rebate. Where the loopholes are. And which reforms are on file. Each entry is checked against the figures as they stand on November 29th, 2026."
+ },
+ {
+  "id": "block-is-a-list",
+  "section": "Section 1. What Is Taxed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Section 1 · Definitions",
+   "text": "A block is a list. Whoever assembles it decides the order. On an exchange, order is money.",
+   "hot": [
+    "list.",
+    "order",
+    "money."
+   ],
+   "mark": false
+  },
+  "line": "A block is a list. Whoever assembles the list decides what goes on it, and in what order. On an exchange, order is money. The trade that goes first gets the better price."
+ },
+ {
+  "id": "reddit-2014",
+  "section": "Section 1. What Is Taxed",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "r/ethereum · thread 2d84yv",
+   "date": "August 11, 2014",
+   "headline": "“Miners Frontrunning”",
+   "sub": "Filed 353 days before Ethereum launched."
+  },
+  "line": "The objection was filed before Ethereum existed. On August 11th, 2014, nearly a year before the network launched, a thread on Ethereum's Reddit forum, titled \"Miners Frontrunning,\" asked what would stop a miner from jumping the line in any marketplace built on it."
+ },
+ {
+  "id": "tbp361-question",
+  "section": "Section 1. What Is Taxed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "TBP host · The Bitcoin Podcast #361 · July 26, 2021",
+   "text": "how much value can the miners extract from the users?",
+   "hot": [
+    "extract",
+    "users?"
+   ],
+   "mark": true
+  },
+  "line": "In July 2021, a host of The Bitcoin Podcast put the definition as a question: \"how much value can the miners extract from the users?\""
+ },
+ {
+  "id": "m-for-maximal",
+  "section": "Section 1. What Is Taxed",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Amendment to the title",
+   "date": "2019 → 2021",
+   "headline": "Miner Extractable Value → Maximal Extractable Value",
+   "sub": "Miners retired September 15, 2022. The tax stayed."
+  },
+  "line": "By then the M was being restated as \"maximal.\" In September 2022 Ethereum retired its miners altogether. The tax stayed."
+ },
+ {
+  "id": "event-arbitrage",
+  "section": "Section 1. What Is Taxed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Taxable event 1",
+   "text": "Arbitrage. Two markets disagree on a price. A bot closes the gap and keeps the difference.",
+   "hot": [
+    "Arbitrage.",
+    "difference."
+   ],
+   "mark": false
+  },
+  "line": "One. Arbitrage. Two markets disagree on a price, and a bot closes the gap and keeps the difference. No user is billed directly."
+ },
+ {
+  "id": "event-liquidation",
+  "section": "Section 1. What Is Taxed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Taxable event 2",
+   "text": "Liquidation. A loan falls below its collateral. The first bot to close it is paid a bonus.",
+   "hot": [
+    "Liquidation.",
+    "first"
+   ],
+   "mark": false
+  },
+  "line": "Two. Liquidation. A loan slips below its required collateral. The first bot to close it out is paid a bonus."
+ },
+ {
+  "id": "payer-one",
+  "section": "Section 2. Who Pays",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "Section 2 · Who pays",
+   "date": "",
+   "headline": "First payer: the trader in the middle.",
+   "sub": ""
+  },
+  "line": "First payer: the trader in the middle of the sandwich."
+ },
+ {
+  "id": "sixty-million",
+  "section": "Section 2. Who Pays",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Sandwich losses on Ethereum · EigenPhi via Cointelegraph, Dec 4, 2025",
+   "value": 60,
+   "prefix": "~$",
+   "suffix": "M",
+   "decimals": 0,
+   "label": "a year lost by traders",
+   "note": "Monthly take: ~$10M in late 2024 → ~$2.5M in October 2025",
+   "seed": 1
+  },
+  "line": "The analytics firm EigenPhi counts these on Ethereum. By its figures, published by Cointelegraph on December 4th, 2025, traders were losing about 60 million dollars a year. The monthly take fell over that period, from nearly 10 million dollars in late 2024 to about 2.5 million in October 2025."
+ },
+ {
+  "id": "jared",
+  "section": "Section 2. Who Pays",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "jaredfromsubway.eth · EigenPhi via Cointelegraph",
+   "value": 70,
+   "prefix": "~",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of sandwich attacks linked to one operator",
+   "note": "Average profit per sandwich: just over $3",
+   "seed": 2
+  },
+  "line": "One operator, known by the name jaredfromsubway.eth, was associated with roughly 70 percent of the attacks. The average profit on a sandwich was just over three dollars. This is, for the most part, a tax collected in small change."
+ },
+ {
+  "id": "march-12",
+  "section": "Section 2. Who Pays",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "One swap on Uniswap · March 12, 2025 · EigenPhi",
+   "then": {
+    "value": 220800,
+    "prefix": "",
+    "suffix": " USDC",
+    "label": "sent"
+   },
+   "now": {
+    "value": 5273,
+    "prefix": "",
+    "suffix": " USDT",
+    "label": "received"
+   },
+   "scale": "log",
+   "note": "Visible in the public mempool. No minimum price set."
+  },
+  "line": "There are exceptions. On March 12th, 2025, a trader sent 220,800 dollars of one dollar-pegged token through Uniswap, to be exchanged for another. By EigenPhi's account the order was visible to the public and carried no minimum price."
+ },
+ {
+  "id": "twelve-cents",
+  "section": "Section 2. Who Pays",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "One winning arbitrage on Base · Flashbots, June 2025",
+   "value": 0.12,
+   "prefix": "$",
+   "suffix": "",
+   "decimals": 2,
+   "label": "earned",
+   "note": "~350 failed attempts · ~132 million gas · about four Ethereum blocks of capacity",
+   "seed": 3
+  },
+  "line": "One winning trade it examined earned twelve cents. To land it, the bot sent roughly 350 attempts that failed, and consumed about 132 million units of gas. That is about four full Ethereum blocks of capacity, spent to collect twelve cents. Capacity is not free. The other users of the chain carry it.  ---"
+ },
+ {
+  "id": "collectors-2020",
+  "section": "Section 3. Who Collects",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Section 3 · Who collects",
+   "date": "2020",
+   "headline": "Collectors: anonymous bots.",
+   "sub": "Miners were paid by accident, through the fees the bots bid."
+  },
+  "line": "In 2020 the collectors were anonymous bots. The miners, who actually built the blocks, were paid only by accident. Robinson described the arrangement, and said where he expected it to go:"
+ },
+ {
+  "id": "four-links",
+  "section": "Section 3. Who Collects",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "The chain of collection since September 15, 2022 · MEV-Boost",
+   "text": "Searcher → Builder → Relay → Validator",
+   "hot": [
+    "Builder",
+    "Validator"
+   ],
+   "mark": false
+  },
+  "line": "Collection now has four links. Searchers find the opportunities. Builders pack them into complete blocks. Relays pass along whichever block pays the most. And the validator whose turn it is signs for it, sight unseen."
+ },
+ {
+  "id": "titan-kept",
+  "section": "Section 3. Who Collects",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Titan Builder · last 12 months · DefiLlama",
+   "value": 110,
+   "prefix": "~$",
+   "suffix": "M",
+   "decimals": 0,
+   "label": "kept after payments to validators",
+   "note": "DefiLlama's definition: fees and MEV collected, minus what was paid to validators",
+   "seed": 4
+  },
+  "line": "By DefiLlama's accounting, Titan kept about 110 million dollars over the past twelve months, after its payments to validators."
+ },
+ {
+  "id": "six-sandwiches",
+  "section": "Section 3. Who Collects",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Blocks 22,029,746 – 22,029,771 · EigenPhi",
+   "date": "March 12, 2025",
+   "headline": "Six sandwiches. Five minutes. $714,000 lost.",
+   "sub": "One searcher. One builder."
+  },
+  "line": "For the division of a single haul, return to March 12th, 2025. EigenPhi traced six sandwiches that landed inside five minutes. The six victims lost about 714,000 dollars between them."
+ },
+ {
+  "id": "split-bot",
+  "section": "Section 3. Who Collects",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Division of $714,000 · EigenPhi's accounting",
+   "text": "Bot: ~$29,000. Builder: ~$427,000. Validators: ~$194,000.",
+   "hot": [
+    "~$29,000.",
+    "~$427,000."
+   ],
+   "mark": false
+  },
+  "line": "The bot that did the work cleared about 29,000. The builder that carried its trades kept about 427,000. The validators who signed the blocks received about 194,000."
+ },
+ {
+  "id": "four-percent",
+  "section": "Section 3. Who Collects",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Share kept by the party that did the taking",
+   "value": 4,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "the rest was paid upward, for inclusion",
+   "note": "$29K of $714K",
+   "seed": 5
+  },
+  "line": "The party that did the taking kept four percent. The rest was paid upward, for the right to be included.  ---"
+ },
+ {
+  "id": "mev-explore",
+  "section": "Section 4. The Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Section 4 · The rate · Flashbots MEV-Explore (retired)",
+   "value": 675,
+   "prefix": "~$",
+   "suffix": "M",
+   "decimals": 0,
+   "label": "taken on Ethereum, January 2020 – September 2022",
+   "note": "Described by Flashbots as a lower bound",
+   "seed": 6
+  },
+  "line": "Flashbots' own dashboard, since retired, counted about 675 million dollars taken on Ethereum between January 2020 and the switch to validators in September 2022. It described its figures as a lower bound."
+ },
+ {
+  "id": "hundredth",
+  "section": "Section 4. The Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Sandwich losses ÷ all DEX trading on Ethereum · 2025",
+   "value": 0.01,
+   "prefix": "<",
+   "suffix": "%",
+   "decimals": 2,
+   "label": "the average rate",
+   "note": "~$60M a year against $65B to $100B+ of trading a month",
+   "seed": 7
+  },
+  "line": "For sandwiches alone, there is EigenPhi's 60 million dollars a year. Monthly trading on Ethereum's decentralized exchanges ran between about 65 billion and more than 100 billion dollars during 2025. Spread across all of that, the rate is under one hundredth of one percent."
+ },
+ {
+  "id": "big-blocks",
+  "section": "Section 4. The Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Single-block payments to one validator",
+   "then": {
+    "value": 689,
+    "suffix": " ETH",
+    "label": "April 2023"
+   },
+   "now": {
+    "value": 584,
+    "suffix": " ETH",
+    "label": "July 30, 2023 · Curve exploit"
+   },
+   "scale": "linear",
+   "note": "Lanski, 2024: “blocks with 400 and 500” ether"
+  },
+  "line": "The record supports him. Cointelegraph reported a payment of 689 ether in April 2023. Another, of 584 ether, arrived on July 30th, 2023, in the middle of an attack on the exchange Curve."
+ },
+ {
+  "id": "solana-tips",
+  "section": "Section 4. The Rate",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 12,
+   "kicker": "Jito tips on Solana · DefiLlama",
+   "then": {
+    "value": 24.4,
+    "prefix": "$",
+    "suffix": "M",
+    "label": "one day: January 20, 2025"
+   },
+   "now": {
+    "value": 3.3,
+    "prefix": "$",
+    "suffix": "M",
+    "label": "the last 30 days"
+   },
+   "scale": "log",
+   "note": "$1.44 billion since January 2023"
+  },
+  "line": "The tax is not confined to Ethereum. On Solana, the equivalent payments are tips, routed through a company called Jito. DefiLlama counts 1.44 billion dollars of them since January 2023.  On the busiest day, January 20th, 2025, they came to about 24 million dollars. Over the past thirty days they came to 3.3 million.   ---"
+ },
+ {
+  "id": "timeboost",
+  "section": "Section 5. Rebates and Credits",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Arbitrum · Timeboost",
+   "date": "April 2025 – June 2026",
+   "headline": "A fast lane, sold at auction.",
+   "sub": "About $7.5 million to the treasury in fourteen months."
+  },
+  "line": "The closest thing to Floersch's design ran on a competitor. In April 2025, the Arbitrum network began auctioning a fast lane, called Timeboost, with the proceeds paid to its treasury. In fourteen months it raised about 7.5 million dollars."
+ },
+ {
+  "id": "april-2023",
+  "section": "Section 5. Rebates and Credits",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Section 5 · Rebates",
+   "date": "April 2023",
+   "headline": "MEV-Share and MEV Blocker open.",
+   "sub": "Send privately. Bots bid to trade behind you. Most of the bid comes back."
+  },
+  "line": "In April 2023 two services opened on that principle: MEV-Share, from Flashbots, and MEV Blocker, from the exchange CoW Swap and two partners. A user's transaction goes to them privately. Bots bid for the right to trade directly behind it. Most of the winning bid is sent back to the user."
+ },
+ {
+  "id": "median-mean",
+  "section": "Section 5. Rebates and Credits",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Smooth · 11,253 blocks since November 15, 2023",
+   "then": {
+    "value": 0.019,
+    "suffix": " ETH",
+    "label": "median block"
+   },
+   "now": {
+    "value": 0.05,
+    "suffix": " ETH",
+    "label": "average block"
+   },
+   "scale": "linear",
+   "note": "The top 1% of blocks carried 27% of the money"
+  },
+  "line": "The median block paid 0.019 ether. The average block paid 0.050 ether, about two and a half times as much. The top one percent of blocks carried 27 percent of the money. That is the gap he was describing."
+ },
+ {
+  "id": "smooth-ledger",
+  "section": "Section 5. Rebates and Credits",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Smooth's books, as we record",
+   "text": "Largest block: 13.8 ETH. Subscribed validators: 457. Paid out: 565 ETH. 400-ETH blocks received: 0.",
+   "hot": [
+    "13.8",
+    "0."
+   ],
+   "mark": false
+  },
+  "line": "The largest block the pool has received paid 13.8 ether. As we record, 457 validators are subscribed, and 565 ether has been paid out in all. The 400-ether block has not arrived.  ---"
+ },
+ {
+  "id": "one-promise",
+  "section": "Section 6. Loopholes",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Section 6 · Loopholes",
+   "text": "The validator commits to a block before seeing what is inside it.",
+   "hot": [
+    "before"
+   ],
+   "mark": false
+  },
+  "line": "The whole arrangement rests on one promise. The validator commits to a block before seeing what is inside it."
+ },
+ {
+  "id": "twenty-million",
+  "section": "Section 6. Loopholes",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Slot 6,137,846 · April 2, 2023 · Flashbots post mortem",
+   "value": 20,
+   "prefix": "~$",
+   "suffix": "M",
+   "decimals": 0,
+   "label": "lost by sandwich bots to one validator",
+   "note": "The government later put it at $25 million, in twelve seconds",
+   "seed": 8
+  },
+  "line": "Flashbots, which maintained the relay software, put the bots' losses at about 20 million dollars, and patched it."
+ },
+ {
+  "id": "indictment",
+  "section": "Section 6. Loopholes",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "Southern District of New York · 24-CR-293",
+   "date": "May 2024",
+   "headline": "United States v. Anton and James Peraire-Bueno",
+   "sub": "Wire fraud · conspiracy to commit wire fraud · conspiracy to commit money laundering"
+  },
+  "line": "In May 2024, federal prosecutors in Manhattan charged two brothers, Anton and James Peraire-Bueno, with wire fraud, conspiracy to commit wire fraud, and conspiracy to commit money laundering. Both had studied at MIT. The government's figure was 25 million dollars, taken in twelve seconds."
+ },
+ {
+  "id": "order-quote-1",
+  "section": "Section 6. Loopholes",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026",
+   "text": "The question before the Court is not whether the Peraire-Buenos' conduct was right or moral",
+   "hot": [
+    "not",
+    "right",
+    "moral"
+   ],
+   "mark": true
+  },
+  "line": "The question, she wrote, was \"not whether the Peraire-Buenos' conduct was right or moral,\" but only whether the evidence could support the charges."
+ },
+ {
+  "id": "order-quote-2",
+  "section": "Section 6. Loopholes",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026",
+   "text": "the Government failed to prove that the Peraire-Buenos made any material misrepresentations",
+   "hot": [
+    "failed",
+    "material",
+    "misrepresentations"
+   ],
+   "mark": true
+  },
+  "line": "Her finding was that the government \"failed to prove that the Peraire-Buenos made any material misrepresentations.\" The order has a line for the other side as well. The bots' operators, it says, \"engaged in a controversial practice,\" sandwich trading, which let them \"profit off of others.\" The clerk of court was directed to close the case. For the record, then: a 25 million dollar collection, made from the collectors themselves, was not, on that evidence, wire fraud."
+ },
+ {
+  "id": "jito-mempool",
+  "section": "Section 6. Loopholes",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Solana · Jito Labs",
+   "date": "March 8, 2024",
+   "headline": "Jito shuts its public mempool.",
+   "sub": "“…a cat-and-mouse game with MEV searchers”"
+  },
+  "line": "A second loophole, on Solana. On March 8th, 2024, Jito shut down its public waiting room for transactions, saying its attempts to block sandwiches had become a game of cat and mouse."
+ },
+ {
+  "id": "private-rooms",
+  "section": "Section 6. Loopholes",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Sandwich bots on Solana · Ghostlogs estimate, May 2025",
+   "value": 370,
+   "prefix": "$",
+   "suffix": "–500M",
+   "decimals": 0,
+   "label": "made in sixteen months",
+   "note": "After the public mempool closed, through private channels",
+   "seed": 9
+  },
+  "line": "The sandwiches moved to private channels. At a Solana conference in May 2025, researchers from the firm Ghostlogs estimated that sandwich bots there had made between 370 and 500 million dollars in sixteen months.  ---"
+ },
+ {
+  "id": "two-schools",
+  "section": "Section 7. Reforms on File",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Section 7 · Reforms on file",
+   "date": "Cornell Tech",
+   "headline": "School one: democratize it. School two: reduce it.",
+   "sub": "Philip Daian co-founded Flashbots. Ari Juels preferred the other road."
+  },
+  "line": "Reform comes in two schools, and both came out of the same laboratory. Ari Juels of Cornell Tech co-wrote the 2019 paper. Its lead author, Philip Daian, was his student. In August 2022, Juels described the split on Hashing It Out:"
+ },
+ {
+  "id": "sanctions",
+  "section": "Section 7. Reforms on File",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "US Treasury · Office of Foreign Assets Control",
+   "date": "August 8, 2022",
+   "headline": "Tornado Cash is sanctioned.",
+   "sub": "MEV-Boost goes live five weeks later. Its most-used relays filter."
+  },
+  "line": "On August 8th, 2022, the US Treasury placed Tornado Cash, a service that obscures the trail of transactions, on its sanctions list. Five weeks later, MEV-Boost went live. Its most-used relays declined to carry blocks that touched the sanctioned addresses."
+ },
+ {
+  "id": "seventy-nine",
+  "section": "Section 7. Reforms on File",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Blocks through relays that filtered · MEV Watch",
+   "then": {
+    "value": 79,
+    "suffix": "%",
+    "label": "November 21, 2022"
+   },
+   "now": {
+    "value": 27,
+    "suffix": "%",
+    "label": "May 2023"
+   },
+   "scale": "linear",
+   "note": "Validators moved to relays that did not filter"
+  },
+  "line": "On November 21st, 2022, by the tracker MEV Watch, 79 percent of Ethereum's blocks were coming through relays that filtered. Validators moved to relays that did not. By May 2023 the share was 27 percent."
+ },
+ {
+  "id": "treasury-delist",
+  "section": "Section 7. Reforms on File",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "US Treasury",
+   "date": "March 21, 2025",
+   "headline": "Tornado Cash sanctions withdrawn.",
+   "sub": "After a federal appeals court ruled against them in November 2024."
+  },
+  "line": "A federal appeals court ruled against the sanctions in November 2024. The Treasury withdrew them on March 21st, 2025.  The second school, reducing the tax at the source, is mostly still on file."
+ },
+ {
+  "id": "hegota",
+  "section": "Section 7. Reforms on File",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "EIP-7805 · FOCIL · ethereum.org roadmap",
+   "date": "Hegotá · expected 2027",
+   "headline": "A committee of validators can force a transaction in.",
+   "sub": "Scheduled for the upgrade after Glamsterdam."
+  },
+  "line": "A companion rule, known as FOCIL, would let a committee of validators require that a transaction be included, whether the builder wants it or not. It is assigned to the upgrade after that one, expected in 2027."
+ },
+ {
+  "id": "buildernet",
+  "section": "Section 7. Reforms on File",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "BuilderNet · opened November 26, 2024 · relayscan.io, last 7 days",
+   "value": 12,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of blocks built by a jointly operated builder",
+   "note": "Titan: 54%",
+   "seed": 10
+  },
+  "line": "And on November 26th, 2024, Flashbots and partners opened BuilderNet, a builder operated jointly by several parties. Over the past week it assembled 12 percent of the blocks.  ---"
+ },
+ {
+  "id": "summary-taxed",
+  "section": "Closing Entry",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Schedule, as it stands · November 29, 2026",
+   "text": "Taxed: order. Payer: whoever shows a hand in public. Collectors: a short list of builders, and the validator whose turn it is.",
+   "hot": [
+    "order.",
+    "public.",
+    "builders,"
+   ],
+   "mark": false
+  },
+  "line": "The schedule, then, as it stands. The thing taxed is order. The payer is whoever shows a hand in public. The collectors are a short list of builders, and whichever validator has the turn."
+ },
+ {
+  "id": "summary-rate",
+  "section": "Closing Entry",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Schedule, as it stands · November 29, 2026",
+   "text": "Rate: whatever the block will bear. Rebates: available, to those who know to ask. Reform: pending.",
+   "hot": [
+    "bear.",
+    "ask.",
+    "pending."
+   ],
+   "mark": false
+  },
+  "line": "The rate is whatever the block will bear. Rebates are available, to those who know to ask. Reform is pending."
+ },
+ {
+  "id": "one-note",
+  "section": "Closing Entry",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Note to the schedule",
+   "text": "Before sending a large trade, find out who will see it first, and set the lowest price you will accept.",
+   "hot": [
+    "first,",
+    "lowest"
+   ],
+   "mark": false
+  },
+  "line": "One practical note, and it is the only one in this document. Before sending a large trade, find out who will see it first, and set the lowest price you will accept."
+ },
+ {
+  "id": "end-of-schedule",
+  "section": "Closing Entry",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "Then / Now · Episode 8",
+   "date": "November 29, 2026",
+   "headline": "End of schedule.",
+   "sub": "Nothing here is investment advice."
+  },
+  "line": "End of schedule."
+ }
+]

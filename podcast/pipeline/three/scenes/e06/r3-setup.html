@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>r3-setup</title>
+<!-- Ep 6 / arena: seen from a seat in the crowd. The two LED ribbon boards that run round the balcony
+     fronts carry the line in from opposite ends like a ticker, and lock. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { position: absolute; left: 120px; top: 64px; font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #f7931a;
+    text-transform: uppercase; opacity: 0; text-shadow: 0 2px 14px #000, 0 0 3px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, col, loadFonts, tex, backdrop, people, lights, glow } from "./_E-kit.js";
+
+const spec = { kicker: "A rollup's biggest bill", text: "Rent: the price of parking its data on Ethereum.", hot: ["Rent:", "data"] };
+await loadFonts();
+document.getElementById("kicker").textContent = spec.kicker;
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 32, shift: 0, bloom: [0.32, 0.6, 0.72] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, [[0, "#030303"], [0.5, "#070707"], [1, "#0c0a09"]]);
+
+// split the line in two at the middle space
+const words = spec.text.split(" "); let cut = 1, best = 1e9;
+for (let i = 1; i < words.length; i++) {
+  const d = Math.abs(words.slice(0, i).join(" ").length - words.slice(i).join(" ").length);
+  if (d < best) { best = d; cut = i; }
+}
+const halves = [words.slice(0, cut), words.slice(cut)];
+const R = 30, ARC = 1.5, TW = 4096, TH = 274, RH = 3.0;
+function ribbonTex(ws) {
+  return tex(TW, TH, (g) => {
+    g.fillStyle = "#000"; g.fillRect(0, 0, TW, TH);
+    let s = 222; const line = ws.join(" ");
+    for (; s > 60; s -= 4) { g.font = `${s}px TBPTwelve`; if (g.measureText(line).width <= 3180) break; }
+    g.textBaseline = "alphabetic";
+    let x = (TW - g.measureText(line).width) / 2; const sp = g.measureText(" ").width;
+    for (const w of ws) {
+      g.fillStyle = spec.hot.includes(w) ? HEX.orange : HEX.paper;
+      g.fillText(w, x, TH / 2 + s * 0.35); x += g.measureText(w).width + sp;
+    }
+  });
+}
+function ribbon(ws, y) {
+  const geo = new THREE.CylinderGeometry(R, R, RH, 96, 1, true, Math.PI - ARC / 2, ARC);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: ribbonTex(ws) }, uOff: { value: 1 }, uT: { value: 0 }, uCrim: { value: col(HEX.crimson) } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uOff; uniform float uT; uniform vec3 uCrim; varying vec2 vUv;
+      void main(){ float u = 1.0 - vUv.x + uOff; vec3 c = vec3(0.0);
+        if (u > 0.0 && u < 1.0) c = texture2D(map, vec2(u, vUv.y)).rgb;
+        vec2 g = vec2(vUv.x * 465.0, vUv.y * 31.0); float d = smoothstep(0.62, 0.28, length(fract(g) - 0.5));
+        c *= 0.72 + 0.28 * d;
+        float band = exp(-pow((fract(vUv.x - uT * 0.11) - 0.5) * 12.0, 2.0));
+        c *= 1.0 + 0.3 * band; c += vec3(0.02, 0.019, 0.018) * d * (1.0 + 2.0 * band);
+        float edge = step(vUv.y, 0.05) + step(0.95, vUv.y);
+        c = mix(c, uCrim * (0.55 + 0.45 * band), edge);
+        gl_FragColor = vec4(c, 1.0); }`,
+    side: THREE.BackSide,
+  });
+  const m = new THREE.Mesh(geo, mat); m.position.y = y; scene.add(m);
+  return mat;
+}
+const rib1 = ribbon(halves[0], 7.5), rib2 = ribbon(halves[1], 1.9);
+
+// the stands: risers and rows of heads following the curve
+const rows = [];
+for (let k = 0; k < 7; k++) rows.push({ r: 30.9 + k * 0.9, y: 9.85 + k * 0.78 });      // upper deck
+for (let k = 0; k < 4; k++) rows.push({ r: 30.7 + k * 0.85, y: 4.15 + k * 0.66 });     // between the boards
+for (let k = 0; k < 9; k++) rows.push({ r: 29.2 - k * 1.05, y: 0.05 - k * 0.78 });     // lower bowl
+rows.forEach((rw, i) => {
+  const g = new THREE.CylinderGeometry(rw.r + 0.35, rw.r + 0.35, 0.8, 72, 1, true, Math.PI - 0.85, 1.7);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: i % 2 ? "#12110f" : "#0e0d0c", side: THREE.BackSide }));
+  m.position.y = rw.y - 0.72; scene.add(m);
+});
+const seats = [];
+rows.forEach((rw, ri) => { const n = Math.floor(1.64 * rw.r / 1.22);
+  for (let j = 0; j < n; j++) if (rnd(ri * 97 + j, 8) > 0.06) seats.push({ rw, a: -0.82 + 1.64 * (j + 0.5 + (rnd(ri * 97 + j, 1) - 0.5) * 0.3) / n, i: ri * 97 + j }); });
+scene.add(people(seats.length, (i) => { const s = seats[i];
+  return { x: s.rw.r * Math.sin(s.a), y: s.rw.y + (rnd(s.i, 2) - 0.5) * 0.14, z: -s.rw.r * Math.cos(s.a), ry: -s.a, s: 1.0 + rnd(s.i, 3) * 0.14 }; }, "#040404"));
+const lit = seats.filter((s) => rnd(s.i, 5) < 0.05);
+const phones = lights(lit.length, (i) => { const s = lit[i];
+  return { x: (s.rw.r - 0.3) * Math.sin(s.a), y: s.rw.y + 0.5, z: -(s.rw.r - 0.3) * Math.cos(s.a), c: col(HEX.paper), k: 0.5 + rnd(s.i, 6) * 0.5 }; }, 12);
+scene.add(phones);
+// spill from the boards onto the house
+const sp1 = glow(HEX.paper, 46, 0.05); sp1.position.set(0, 7.4, -27); scene.add(sp1);
+const sp2 = glow(HEX.orange, 40, 0.05); sp2.position.set(0, 1.8, -27); scene.add(sp2);
+
+// the row in front of us
+const FRONT = [-4.4, -2.5, -0.5, 1.5, 3.4, 5.3];
+scene.add(people(FRONT.length, (i) => ({ x: FRONT[i] + (rnd(i, 1) - 0.5) * 0.3, y: -0.78 + rnd(i, 2) * 0.24, z: 2 + rnd(i, 3) * 0.6, s: 1.3 }), "#000000"));
+const held = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.36), new THREE.MeshBasicMaterial({ color: "#d9d6cf" }));
+held.position.set(2.45, 0.02, 2.2); held.rotation.z = -0.12; scene.add(held);
+
+function renderAt(t) {
+  rib1.uniforms.uOff.value = 0.95 * (1 - easeOut((t - 0.25) / 1.75));
+  rib2.uniforms.uOff.value = -0.95 * (1 - easeOut((t - 0.55) / 1.75));
+  rib1.uniforms.uT.value = t; rib2.uniforms.uT.value = t + 3.1; phones.material.uniforms.uT.value = t;
+  sp1.material.opacity = 0.05 * ease((t - 0.6) / 1.2); sp2.material.opacity = 0.05 * ease((t - 0.9) / 1.2);
+  held.position.y = 0.02 + 0.03 * Math.sin(t * 1.3);
+  camera.position.set(-1.4 + 0.33 * t, 1.2 + 0.02 * t, 9 - 0.06 * t);
+  camera.lookAt(0, 1.35, -30);
+  composer.render();
+  document.getElementById("kicker").style.opacity = ease((t - 0.2) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

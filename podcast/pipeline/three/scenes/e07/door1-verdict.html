@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>door1-verdict</title>
+<!-- Two windows. Left: slats snap shut one at a time, the verdict printed across them. Right: slats swing open onto a lit pane. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { color: #a78bfa; top: 84px; left: 150px; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Door one · for the record</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { stageA, haloTex, cv, night, pxPlane, bar, slatBank, motes, UVC, OR, PAPER, MUTED, INK } from "./_A-kit.js";
+
+const { scene, camera, composer, dist } = stageA({ fov: 30, bloom: [0.3, 0.7, 0.82] });
+night(scene, [[420, 300, 900, "167,139,250", 0.07], [1500, 420, 900, "247,147,26", 0.05]]);
+const WY = 170, WH = 448, WW = 740, LX = 150, RX = 1030, N = 14;
+let P = null;
+
+function build() {
+  P = {};
+  const glass = (dark) => cv(WW, WH, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "#f2b45c"); l.addColorStop(1, "#ee9a2c"); g.fillStyle = l; g.fillRect(0, 0, w, h);
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, 520); r.addColorStop(0, "rgba(255,225,170,.5)"); r.addColorStop(1, "rgba(120,60,10,.35)"); g.fillStyle = r; g.fillRect(0, 0, w, h);
+    if (!dark) { g.fillStyle = INK; g.textAlign = "center"; g.font = "132px TBPTwelve"; g.fillText("Zcash", w / 2, 218);
+      g.font = "44px TBPTwelve"; g.fillText("open, wider than ever", w / 2, 312); }
+  });
+  P.lg = pxPlane(glass(true), LX, WY, WW, WH, -0.16); P.rg = pxPlane(glass(false), RX, WY, WW, WH, -0.16); scene.add(P.lg, P.rg);
+  const haloT = haloTex("247,150,40", 0.4);
+  P.lh = pxPlane(haloT, LX - 380, WY - 360, WW + 760, WH + 720, -0.6, { blending: THREE.AdditiveBlending, depthWrite: false });
+  P.rh = pxPlane(haloT, RX - 380, WY - 360, WW + 760, WH + 720, -0.6, { blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(P.lh, P.rh);
+  const strip = (g, w, h) => { const sh = h / N; for (let i = 0; i < N; i++) { const l = g.createLinearGradient(0, i * sh, 0, (i + 1) * sh);
+    l.addColorStop(0, "#3a3a40"); l.addColorStop(0.12, "#1f1f24"); l.addColorStop(1, "#141417"); g.fillStyle = l; g.fillRect(0, i * sh, w, sh); } };
+  const lt = cv(WW, WH, (g, w, h) => { strip(g, w, h); g.textAlign = "center";
+    g.fillStyle = PAPER; g.font = "132px TBPTwelve"; g.fillText("Monero", w / 2, 218);
+    g.fillStyle = UVC; g.font = "44px TBPTwelve"; g.fillText("closing,", w / 2, 300); g.fillText("one counter at a time", w / 2, 352); });
+  const rt = cv(WW, WH, (g, w, h) => strip(g, w, h));
+  P.L = slatBank({ tex: lt, x: LX, y: WY, w: WW, h: WH, n: N, z: 0 });
+  P.R = slatBank({ tex: rt, x: RX, y: WY, w: WW, h: WH, n: N, z: 0 });
+  scene.add(P.L.group, P.R.group);
+  const fc = "#18181b";
+  for (const x of [LX, RX]) {
+    [[x - 24, WY - 24, WW + 48, 24], [x - 24, WY, 24, WH], [x + WW, WY, 24, WH], [x - 24, WY + WH, WW + 48, 20]].forEach((b) => scene.add(bar(...b, fc, 0.25)));
+    scene.add(bar(x + 60, WY - 4, 2, WH + 4, "#55524a", 0.12)); scene.add(bar(x + WW - 62, WY - 4, 2, WH + 4, "#55524a", 0.12));  // ladder cords
+  }
+  // the counter both windows sit on
+  scene.add(bar(96, WY + WH + 20, 1728, 14, "#27272b", 0.3));
+  scene.add(bar(96, WY + WH + 34, 1728, 3, OR, 0.3, 0.7));
+  P.note = pxPlane(cv(900, 70, (g) => { g.fillStyle = MUTED; g.textAlign = "center"; g.font = "40px TBPTwelve"; g.fillText("The exchange counter", 450, 50); }), 510, WY + WH + 50, 900, 70, 0.3);
+  scene.add(P.note);
+  P.motes = motes(scene, 160, [0.4, 8.4, -1.4, 4, 0.3, 2], "#ffd9a0", 0.03, 0.45);
+}
+
+function renderAt(t) {
+  if (!P) build();
+  const OPEN = 1.42, SHUT = 0.1;
+  let shut = 0;
+  P.L.slats.forEach((s, i) => {           // one at a time, top to bottom, each with a small rebound
+    const u = clamp((t - 0.35 - i * 0.125) / 0.3), c = 1 - Math.exp(-4 * u) * Math.cos(6 * u) * (1 - u);
+    const a = OPEN + (SHUT - OPEN) * clamp(c, 0, 1.08) + 0.012 * Math.sin(t * 1.7 + i * 0.9);
+    s.rotation.x = a; s.material.color.setScalar(0.25 + 0.75 * Math.cos(a) + 0.12 * Math.max(0, Math.sin(t * 1.1 - i * 0.45)) * u);
+    shut += u / N;
+  });
+  P.R.slats.forEach((s, i) => {
+    const u = ease((t - 0.5 - (N - 1 - i) * 0.04) / 0.8);
+    const a = SHUT + (1.4 - SHUT) * u + 0.025 * Math.sin(t * 1.3 + i * 0.6) * u;
+    s.rotation.x = -a; s.material.color.setScalar(0.3 + 0.7 * Math.cos(a));
+  });
+  const ro = ease((t - 0.5) / 1.2);
+  P.lg.material.color.setScalar(1 - 0.75 * shut); P.lh.material.opacity = (1 - shut) * 0.36;
+  P.rg.material.color.setScalar(0.5 + 0.5 * ro + 0.025 * Math.sin(t * 2.3));
+  P.rh.material.opacity = 0.4 * (0.15 + 0.85 * ro) * (0.93 + 0.07 * Math.sin(t * 1.9));
+  P.rh.scale.setScalar(1 + 0.12 * ro + 0.02 * Math.sin(t * 0.9));
+  const n = ease((t - 1.6) / 0.6); P.note.material.opacity = n;
+  P.motes(t);
+  camera.position.set(0.25 * Math.sin(t * 0.35), -0.3 + 0.05 * t, dist + 1.3 - 0.13 * t);
+  camera.lookAt(0, 0.25, 0);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

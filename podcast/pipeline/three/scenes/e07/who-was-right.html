@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>who-was-right</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .c { position: absolute; left: 0; width: 1920px; text-align: center; color: #f5f3ee; white-space: nowrap; perspective: 1400px; }
+  #kick { top: 84px; font: 500 27px JetBrainsMono; letter-spacing: .1em; text-transform: uppercase; color: #a78bfa; }
+  #l1 { top: 132px; font: 100px/1 TBPTwelve; } #l2 { top: 246px; font: 100px/1 TBPTwelve; }
+  .w { display: inline-block; text-shadow: 0 3px 24px rgba(0,0,0,.9); }
+  .w.hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="c" id="kick"></div><div class="c" id="l1"></div><div class="c" id="l2"></div>
+<script type="module">
+// who-was-right: two mirrors facing each other, seen at an angle: one figure, and behind it the same figure again and
+// again down a corridor of frames. The reflections arrive one at a time, eight of them. The words turn round out of mirror-writing.
+import { THREE, P, clamp, ease, easeOut, seg, lerp, rnd, fonts, stage, bustShape, words, fit, mergeGeometries, ready, $ } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Read back", text: "Privacy needs a crowd. The crowd took eight years to arrive.", hot: ["crowd.", "eight", "years"] };
+const [t1, t2] = S.text.split(/(?<=\.)\s+/);
+
+const { scene, camera, composer } = stage({ fov: 34, bloom: [0.6, 0.6, 0.5], glows: [[0.7, 0.5, 900, "167,139,250", 0.10], [0.1, 0.9, 800, "247,147,26", 0.06]] });
+scene.fog = new THREE.FogExp2("#0a0a0d", 0.022);
+
+const NF = 9, FW = 6.2, FH = 3.5, DZ = 2.5, SX = 1.25;
+const bustG = new THREE.ShapeGeometry(bustShape(), 32);
+const cU = new THREE.Color(P.uv), cP = new THREE.Color("#d9d5cc"), cO = new THREE.Color(P.orange), c = new THREE.Color(), c2 = new THREE.Color();
+// the whole corridor is four instanced meshes: frames, panes, figures and the light on their edges
+const bar = (w, h, x, y) => { const g = new THREE.PlaneGeometry(w, h); g.translate(x, y, 0); return g; };
+const frames = new THREE.InstancedMesh(mergeGeometries([bar(FW, 0.045, 0, FH / 2), bar(FW, 0.045, 0, -FH / 2), bar(0.045, FH, -FW / 2, 0), bar(0.045, FH, FW / 2, 0)]),
+  new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), NF);
+const panes = new THREE.InstancedMesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshBasicMaterial({ color: "#1a1730", transparent: true, opacity: 0.2, depthWrite: false }), NF);
+const rims = new THREE.InstancedMesh(bustG, new THREE.MeshBasicMaterial({ color: "#ffffff" }), NF);
+const busts = new THREE.InstancedMesh(bustG, new THREE.MeshBasicMaterial({ color: "#141219" }), NF);
+for (const m of [panes, frames, rims, busts]) { m.frustumCulled = false; scene.add(m); }
+const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), SC = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), Q0 = new THREE.Quaternion();
+const cells = [...Array(NF)].map((_, k) => ({ x: -1.1 + SX * k, z: -DZ * k, born: k === 0 ? 0.25 : 0.75 + 0.42 * k }));
+cells.forEach((cl, k) => { frames.setMatrixAt(k, M4.compose(V.set(cl.x, 0, cl.z), Q0, ONE)); panes.setMatrixAt(k, M4.compose(V.set(cl.x, 0, cl.z - 0.02), Q0, ONE)); });
+
+$("kick").textContent = S.kicker;
+const w1 = words($("l1"), t1, S.hot), w2 = words($("l2"), t2, S.hot);
+fit($("l1"), 1640); fit($("l2"), 1640);
+const all = [...w1.map((w, i) => [w, 0.35 + 0.1 * i]), ...w2.map((w, i) => [w, 1.1 + 0.1 * i])];
+
+function renderAt(t) {
+  const d = t / 8.5;
+  camera.position.set(-0.3 + 0.7 * d, 0.5 + 0.12 * Math.sin(t * 0.5), 13.4 - 1.3 * d);
+  camera.lookAt(2.3 + 0.6 * d, 0.2, -8);
+  const sweep = ((t - 5.2) / 0.16);                        // after they have all arrived, a light runs down the corridor
+  cells.forEach((cl, k) => {
+    const a = easeOut(seg(t, cl.born, cl.born + 0.5)), fl = Math.exp(-Math.max(0, t - cl.born) * 2.2) * (t > cl.born ? 1 : 0);
+    const run = Math.exp(-(((((sweep % 22) + 22) % 22) - k) ** 2) / 1.2) * (t > 5.2 ? 1 : 0);
+    frames.setColorAt(k, c.copy(cU).lerp(cO, Math.min(1, fl + 0.7 * run)).multiplyScalar((0.16 + 0.5 * a + 0.3 * run) * (1 - k * 0.05)));
+    c2.copy(k === 0 ? cP : c.copy(cP).lerp(cU, 0.55)).lerp(cO, Math.min(1, fl * 1.2 + 0.8 * run)).multiplyScalar(a * (0.9 - k * 0.04));
+    rims.setColorAt(k, c2);
+    const sway = 0.07 * Math.sin(t * 0.9 - k * 0.55), y = -FH / 2 - (1 - a) * 0.6, s = a > 0.001 ? 2.5 : 0.0001;
+    Q.setFromEuler(E.set(0, 0, -sway * 0.25));
+    rims.setMatrixAt(k, M4.compose(V.set(cl.x + sway, y, cl.z + 0.3), Q, SC.set(s * 1.05, s * 1.03, 1)));
+    busts.setMatrixAt(k, M4.compose(V.set(cl.x + sway, y, cl.z + 0.32), Q, SC.set(s, s, 1)));
+  });
+  for (const m of [rims, busts]) m.instanceMatrix.needsUpdate = true;
+  frames.instanceColor.needsUpdate = true; rims.instanceColor.needsUpdate = true;
+  composer.render();
+
+  $("kick").style.opacity = ease(seg(t, 0.1, 0.6));
+  for (const [w, a] of all) {
+    const p = ease(seg(t, a, a + 0.55));
+    w.style.opacity = seg(t, a, a + 0.12);
+    w.style.transform = `rotateY(${(1 - p) * 180}deg)`;
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

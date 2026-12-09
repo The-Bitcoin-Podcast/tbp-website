@@ -1,0 +1,146 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>eip999-vote</title>
+<!-- Instrument: a beam balance. Weights drop onto both pans in turn, 11 against and 8 for (5 points each, so
+     55% vs 39%, rounded to the weight); the beam tips toward "against" and keeps swaying gently. The camera
+     rises on a pedestal move; the counter drops in from above and settles with a bounce. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 0; width: 1920px; text-align: center; top: 112px; }
+  #num { left: 0; width: 1920px; text-align: center; top: 180px; font: 128px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #num b { color: #f7931a; font-weight: normal; }
+  #label { left: 0; width: 1920px; text-align: center; top: 322px; font: 700 44px/1.1 InterTight; letter-spacing: -.01em; }
+  .tag { font: 500 26px JetBrainsMono; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div class="ov" id="label"></div>
+<div class="tag orange" id="tA"></div>
+<div class="tag muted" id="tF"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, pin, ready } from "../stage.js";
+
+const spec = { kicker: "EIP-999 coin vote · April 2018", to: 55, label: "voted no to a second fork to unfreeze the Parity ether",
+  share: 0.55, share_label: "55% against", rest_label: "39% for" };
+const { scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.5, 0.45, 0.45] });
+dust(scene, 1000, 20, 60);
+
+const BEAM = 9, HANG = 2.4, PIV_Y = 0;
+const S = new THREE.Group(); S.position.y = -2.3; scene.add(S);
+// stand
+const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 4.4, 20), new THREE.MeshBasicMaterial({ color: "#3d3b36" }));
+post.position.y = -2.2; S.add(post);
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, 0.3, 40), new THREE.MeshBasicMaterial({ color: "#1b1a18" }));
+foot.position.y = -4.4; S.add(foot);
+const fe = new THREE.LineSegments(new THREE.EdgesGeometry(foot.geometry, 30), new THREE.LineBasicMaterial({ color: "#55524b" })); fe.position.copy(foot.position); S.add(fe);
+// pointer dial at the fulcrum
+const arcG = new THREE.RingGeometry(0.95, 1.0, 48, 1, Math.PI * 0.32, Math.PI * 0.36);
+const arc = new THREE.Mesh(arcG, new THREE.MeshBasicMaterial({ color: "#55524b" })); arc.position.set(0, 0.0, -0.05); S.add(arc);
+// beam
+const beam = new THREE.Group(); beam.position.y = PIV_Y; S.add(beam);
+const bar = new THREE.Mesh(new THREE.BoxGeometry(BEAM, 0.16, 0.2), new THREE.MeshBasicMaterial({ color: "#8a857a" })); beam.add(bar);
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.3, 24), new THREE.MeshBasicMaterial({ color: "#d0cbbf" }));
+hub.rotation.x = Math.PI / 2; beam.add(hub);
+const pointer = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 0.04), new THREE.MeshBasicMaterial({ color: C.orange }));
+pointer.position.y = 0.55; beam.add(pointer);
+const ends = [];
+for (const sx of [-1, 1]) {
+  const e = new THREE.Object3D(); e.position.x = sx * BEAM / 2; beam.add(e); ends.push(e);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10), new THREE.MeshBasicMaterial({ color: "#d0cbbf" })); e.add(knob);
+}
+// pans hang straight down from the beam ends (they stay level)
+function makePan(color) {
+  const g = new THREE.Group();
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.0, 0.22, 40, 1, true), new THREE.MeshBasicMaterial({ color: "#2b2a26", side: THREE.DoubleSide }));
+  g.add(dish);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.035, 8, 48), new THREE.MeshBasicMaterial({ color })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.11; g.add(rim);
+  const bottom = new THREE.Mesh(new THREE.CircleGeometry(1.0, 40), new THREE.MeshBasicMaterial({ color: "#1c1b18" })); bottom.rotation.x = -Math.PI / 2; bottom.position.y = -0.1; g.add(bottom);
+  const pts = [];
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.5; pts.push(1.3 * Math.cos(a), 0.11, 1.3 * Math.sin(a), 0, HANG, 0); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: "#77736a" })));
+  S.add(g); return g;
+}
+const panA = makePan(C.orange), panF = makePan(new THREE.Color("#9b978d"));
+// weights: 11 on "against", 8 on "for"
+const NA = 11, NF = 8, WH = 0.17;
+const wGeo = new THREE.CylinderGeometry(0.62, 0.62, WH * 0.9, 32);
+const weights = [];
+for (let i = 0; i < NA + NF; i++) {
+  const against = i % 2 === 0 ? (i / 2 < NA) : false;
+  weights.push(null);
+}
+const seq = [];
+let a = 0, f = 0;
+while (a < NA || f < NF) { if (a < NA) seq.push(["A", a++]); if (f < NF) seq.push(["F", f++]); }
+seq.forEach(([side, n], j) => {
+  const m = new THREE.Mesh(wGeo, new THREE.MeshBasicMaterial({ color: side === "A" ? (n % 2 ? "#c06d0c" : "#e8850f") : (n % 2 ? "#5d5a53" : "#77736a") }));
+  m.userData = { side, n, t0: 0.3 + j * 0.085 };
+  (side === "A" ? panA : panF).add(m); weights[j] = m;
+});
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label;
+$("tA").textContent = spec.share_label; $("tF").textContent = spec.rest_label;
+const wp = new THREE.Vector3();
+const TILT = 0.2;
+
+function renderAt(t) {
+  const k = t / 8.5;
+  const camY = -3.2 + 3.4 * ease(k), yaw = -0.16 + 0.3 * k, d = 18;
+  camera.position.set(d * Math.sin(yaw), camY, d * Math.cos(yaw));
+  camera.lookAt(0, -1.55 + 0.25 * k, 0);
+
+  // weights land: count landed on each side, beam angle follows the imbalance with a damped swing
+  let la = 0, lf = 0, lastLand = 0;
+  for (const w of weights) {
+    const u = (t - w.userData.t0) / 0.32;
+    const stackY = -0.1 + WH * 0.5 + w.userData.n * WH;
+    const dropY = stackY + 4.5 * (1 - easeIn2(clamp(u)));
+    w.visible = u > 0;
+    w.position.y = dropY;
+    w.rotation.y = w.userData.n * 0.7;
+    if (u >= 1) { if (w.userData.side === "A") la++; else lf++; lastLand = Math.max(lastLand, w.userData.t0 + 0.32); }
+  }
+  const imb = (la - lf) / (NA - NF) * TILT;
+  const since = t - lastLand;
+  const target = (NA - NF) * TILT / (NA - NF);
+  let angle = imb;
+  // settle with a damped swing after the last weight, then a gentle living sway
+  angle += lastLand > 0 ? -0.06 * Math.exp(-since * 1.6) * Math.cos(since * 6) : 0;
+  angle += 0.012 * Math.sin(t * 1.3) * ease((t - 2.5) / 1);
+  beam.rotation.z = angle;   // positive tips the left end (against) down
+  for (let i = 0; i < 2; i++) ends[i].getWorldPosition(wp);
+  ends[0].getWorldPosition(wp); S.worldToLocal(wp); panA.position.set(wp.x, wp.y - HANG, 0);
+  ends[1].getWorldPosition(wp); S.worldToLocal(wp); panF.position.set(wp.x, wp.y - HANG, 0);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  const p = easeOut((t - 0.4) / 1.6);
+  $("num").innerHTML = `<b>${Math.round(spec.to * p)}%</b> against`;
+  const dIn = clamp((t - 0.25) / 0.55);
+  const bounce = dIn < 1 ? -90 * Math.pow(1 - dIn, 2) : 10 * Math.exp(-(t - 0.8) * 7) * Math.sin((t - 0.8) * 22);
+  $("num").style.opacity = ease(dIn * 2);
+  $("num").style.transform = `translateY(${bounce}px)`;
+  $("label").style.opacity = ease((t - 1.0) / 0.6);
+  // tags ride above each pan's hanger point
+  ends[0].getWorldPosition(wp); pin($("tA"), camera, wp, 0, -62);
+  ends[1].getWorldPosition(wp); pin($("tF"), camera, wp, 0, -62);
+  $("tA").style.opacity = ease((t - 1.6) / 0.4);
+  $("tF").style.opacity = ease((t - 1.8) / 0.4);
+}
+function easeIn2(p) { return p * p; }
+ready(renderAt);
+</script>
+</body>
+</html>

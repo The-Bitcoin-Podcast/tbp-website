@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>usdc-added</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// A parts tray seen from above: one compartment is empty until a new part drops in; the tray's label card slides
+// into its brass holder and the date is stamped on the compartment's slip.
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, DIST, stage, workLamp, plate, font, drawLines, wrap, grain, rr, mats, gearGeo, hexGeo, springGeo, shadowAll } from "./_E-kit.js";
+
+const spec = { kicker: "A collateral nobody pitched", date: "March 17, 2020", headline: "Holders approve USDC.",
+  sub: "A dollar token issued by a company, Circle." };
+
+const { scene, camera, composer } = stage({ bloom: [0.22, 0.6, 0.85] });
+const lamp = workLamp(scene, { pos: [-10, 9, 10], target: [0, 1.5, 0], intensity: 3.6, angle: 0.8, fill: 0.5 });
+const M = mats();
+let built = false, card, stamp, newPart, NEW;
+
+function build() {
+  // bench top
+  const wood = M.wood(4, "#22170f", "#4a3320"); wood.map.repeat.set(2, 2);
+  const bench = new THREE.Mesh(new THREE.PlaneGeometry(50, 30), wood); bench.position.z = -0.14; bench.receiveShadow = true; scene.add(bench);
+
+  // tray: base and walls
+  const X0 = -8.4, X1 = 8.4, Y1 = 4.05, Y0 = 0.3, COLS = 5, ROWS = 2, WH = 0.5, WT = 0.09;
+  const steel = new THREE.MeshStandardMaterial({ color: "#3b3a37", metalness: 0.55, roughness: 0.5 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, Y1 - Y0, 0.1), new THREE.MeshStandardMaterial({ color: "#1c1b19", metalness: 0.3, roughness: 0.7 }));
+  base.position.set(0, (Y0 + Y1) / 2, -0.05); base.receiveShadow = true; scene.add(base);
+  const cw = (X1 - X0) / COLS, ch = (Y1 - Y0) / ROWS;
+  for (let i = 0; i <= COLS; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(WT, Y1 - Y0 + WT, WH), steel); w.position.set(X0 + i * cw, (Y0 + Y1) / 2, WH / 2); scene.add(shadowAll(w)); }
+  for (let j = 0; j <= ROWS; j++) { const w = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0 + WT, WT, WH), steel); w.position.set(0, Y0 + j * ch, WH / 2); scene.add(shadowAll(w)); }
+
+  // parts in every compartment but one
+  const cell = (c, r) => new THREE.Vector3(X0 + (c + 0.5) * cw, Y1 - (r + 0.5) * ch, 0);
+  NEW = cell(3, 0);
+  const fills = {
+    gears: (o, k) => { for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(gearGeo(0.3 + rnd(i, k) * 0.22, 10 + i * 2, 0.1, 0.25), i % 2 ? M.steel : M.brass);
+      m.position.set(o.x + (rnd(i, k + 1) - 0.5) * 2.2, o.y + (rnd(i, k + 2) - 0.5) * 0.9 + 0.12, 0.06 + i * 0.03); m.rotation.z = rnd(i, k + 3) * 6; scene.add(shadowAll(m)); } },
+    nuts: (o, k) => { for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(hexGeo(0.17 + rnd(i, k) * 0.05, 0.13, 0.5), i % 3 ? M.steel : M.brass);
+      m.position.set(o.x + (rnd(i, k + 1) - 0.5) * 2.6, o.y + (rnd(i, k + 2) - 0.5) * 1.0 + 0.12, 0.07 + rnd(i, k + 4) * 0.1); m.rotation.z = rnd(i, k + 3) * 6; scene.add(shadowAll(m)); } },
+    springs: (o, k) => { for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(springGeo(0.13, 1.1, 9, 0.022), M.steel);
+      m.position.set(o.x + (rnd(i, k + 1) - 0.5) * 1.8 - 0.4, o.y + (i - 1.5) * 0.3 + 0.14, 0.14); m.rotation.z = Math.PI / 2 + (rnd(i, k + 3) - 0.5) * 0.5; scene.add(shadowAll(m)); } },
+    pins: (o, k) => { for (let i = 0; i < 11; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.9 + rnd(i, k) * 0.7, 8), i % 4 ? M.steel : M.brass);
+      m.position.set(o.x + (rnd(i, k + 1) - 0.5) * 2.0, o.y + (rnd(i, k + 2) - 0.5) * 1.0 + 0.12, 0.05 + rnd(i, k + 5) * 0.08); m.rotation.z = Math.PI / 2 + (rnd(i, k + 3) - 0.5) * 0.7; scene.add(shadowAll(m)); } },
+    washers: (o, k) => { for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.16 + rnd(i, k) * 0.08, 0.05, 6, 20), i % 2 ? M.brass : M.steel);
+      m.position.set(o.x + (rnd(i, k + 1) - 0.5) * 2.5, o.y + (rnd(i, k + 2) - 0.5) * 1.0 + 0.12, 0.05 + rnd(i, k + 4) * 0.07); m.scale.z = 0.5; scene.add(shadowAll(m)); } },
+  };
+  const plan = [["gears", "pins", "springs", null, "nuts"], ["washers", "nuts", "gears", "pins", "springs"]];
+  plan.forEach((row, r) => row.forEach((kind, c) => { if (kind) fills[kind](cell(c, r), 10 + r * 50 + c * 7); }));
+  // blank slips at the foot of each compartment; the new one takes the date
+  plan.forEach((row, r) => row.forEach((kind, c) => {
+    const o = cell(c, r), s = plate(2.9, 0.44, (g, w, h) => { g.fillStyle = "#12110f"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(242,200,75,.55)"; g.lineWidth = 2; g.strokeRect(3, 3, w - 6, h - 6); }, { glow: 0.3 });
+    s.position.set(o.x, o.y - ch / 2 + 0.3, 0.012); s.receiveShadow = true; scene.add(s);
+  }));
+  stamp = plate(2.9, 0.44, (g, w, h) => { font(g, 29, "JetBrainsMono", "700"); g.letterSpacing = "1.5px"; g.fillStyle = P.orange; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(spec.date.toUpperCase(), w / 2, h / 2 + 2); }, { lit: false, soft: true });
+  stamp.position.set(NEW.x, NEW.y - ch / 2 + 0.3, 0.03); scene.add(stamp);
+
+  // the new part
+  newPart = new THREE.Group();
+  const body = new THREE.Mesh(hexGeo(0.62, 0.42, 0.42), M.orange); newPart.add(body);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 8, 24), M.brass); lip.position.z = 0.22; newPart.add(lip);
+  scene.add(shadowAll(newPart));
+
+  // the label lip with a brass card holder, and the card that slides in
+  const lipM = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0 + WT, 2.1, 0.16), steel); lipM.position.set(0, Y0 - 1.05, 0.0); scene.add(shadowAll(lipM));
+  for (const [x, y, w, h] of [[0, Y0 - 0.13, 16.7, 0.07], [0, Y0 - 1.97, 16.7, 0.07], [8.33, Y0 - 1.05, 0.07, 1.9]]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), M.brass); b.position.set(x, y, 0.13); scene.add(shadowAll(b)); }
+  card = plate(16.5, 1.74, (g, w, h) => {
+    g.fillStyle = "#151412"; g.fillRect(0, 0, w, h); grain(g, w, h, 1200, 5, "255,235,200", 0.05);
+    font(g, 92); g.fillStyle = P.paper; g.textBaseline = "alphabetic";
+    const words = spec.headline.split(" "); let x = 34;
+    for (const wd of words) { g.fillStyle = /USDC/.test(wd) ? P.orange : P.paper; g.fillText(wd, x, 98); x += g.measureText(wd + " ").width; }
+    font(g, 36, "InterTight", "600"); g.fillStyle = "#d9d5cb"; g.fillText(spec.sub, 38, 150);
+    g.fillStyle = P.brass; g.fillRect(x + 14, 30, 3, 70);
+  }, { glow: 0.5 });
+  card.position.set(0, Y0 - 1.05, 0.1); card.receiveShadow = true; scene.add(card);
+
+  // kicker on a strip of tape on the bench
+  const tape = plate(6.3, 0.5, (g, w, h) => { g.fillStyle = "#2a2620"; g.fillRect(0, 0, w, h); grain(g, w, h, 300, 9, "255,235,200", 0.07);
+    font(g, 27, "JetBrainsMono", "600"); g.letterSpacing = "2px"; g.fillStyle = P.orange; g.textBaseline = "middle"; g.fillText(spec.kicker.toUpperCase(), 26, h / 2 + 2); }, { glow: 0.5 });
+  tape.position.set(-5.2, 4.62, -0.12); tape.rotation.z = 0.012; tape.receiveShadow = true; scene.add(tape);
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  // new part drops in, knocks, settles
+  const d = clamp((t - 0.45) / 0.5), fall = d * d, tau = t - 0.95;
+  const hop = tau > 0 ? 0.5 * Math.exp(-4 * tau) * Math.abs(Math.sin(9 * tau)) : 0;
+  newPart.position.set(NEW.x + 0.1, NEW.y + 0.16, 0.24 + (1 - fall) * 13 + hop);
+  newPart.rotation.z = 0.4 + 2.2 * (1 - easeOut((t - 0.45) / 1.6)) + 0.03 * Math.sin(t * 0.9);
+  newPart.rotation.x = 0.5 * (1 - easeOut((t - 0.45) / 0.9));
+  // card slides into the holder
+  const c = easeOut((t - 1.0) / 0.9);
+  card.position.x = -19 * (1 - c);
+  // date stamped
+  const s = clamp((t - 1.9) / 0.22);
+  stamp.material.opacity = s; stamp.scale.setScalar(1 + 0.7 * (1 - easeOut(s)));
+  // overhead camera: comes down while it turns
+  const k = t / 8.5, roll = -0.075 + 0.11 * ease(k);
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  const h = DIST + 3.4 * (1 - easeOut(t / 3.2)) - 0.5 * k;
+  camera.position.set(0.25 - 0.5 * k, 0.05 + 0.1 * k, h);
+  camera.lookAt(0.25 - 0.5 * k, 0.05 + 0.1 * k, 0);
+  lamp.spot.target.position.set(-2 + 4.5 * k, 1.5 + 0.4 * Math.sin(t * 0.6), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

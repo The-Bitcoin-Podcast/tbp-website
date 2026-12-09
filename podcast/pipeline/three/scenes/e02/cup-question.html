@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>cup-question</title>
+<!-- One cup slides the length of the counter, leaving its rings behind; the camera follows it and the
+     headline condenses out of its steam. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #top { position: absolute; left: 0; width: 1920px; top: 108px; text-align: center; }
+  #top .lab { position: static; display: inline-block; opacity: 1; }
+  #h { position: absolute; left: 0; width: 1920px; top: 160px; text-align: center; font: 96px/1.04 TBPTwelve; color: #f5f3ee;
+       text-shadow: 0 3px 26px rgba(0,0,0,.9); }
+  #h span { display: inline-block; white-space: pre; opacity: 0; }
+  #sub { position: absolute; left: 0; width: 1920px; top: 392px; text-align: center; font: 600 36px InterTight; color: #d9d3c6;
+       opacity: 0; text-shadow: 0 2px 16px rgba(0,0,0,.95); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="top" style="opacity:0"><span class="lab" id="kicker"></span><span class="lab muted" id="date" style="margin-left:34px"></span></div>
+<div id="h"></div>
+<div id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready, cafe, counter, bokeh, steam, shadow, cup, fonts } from "./_A-kit.js";
+await fonts;
+const spec = params({ kicker: "This episode", date: "2016 → 2026", headline: "One coffee, followed all the way.", sub: "How it was imagined, tried, stuck, and finally poured." });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const cut = spec.headline.indexOf(",") + 1;
+const hl = cut > 0 ? [spec.headline.slice(0, cut), spec.headline.slice(cut).trim()] : [spec.headline];
+$("h").innerHTML = hl.map((l) => `<div>${[...l].map((ch) => `<span>${ch}</span>`).join("")}</div>`).join("");
+const chars = [...$("h").querySelectorAll("span")];
+
+const { scene, camera, composer, key } = cafe({ fov: 30, glows: [[0.5, 0.05, "247,147,26", 0.16, 1000], [0.05, 0.5, "111,183,255", 0.07, 700]] });
+counter(scene, { w: 90, d: 12, z: -1.5 });
+const lamps = bokeh(scene, { n: 46, z: -18, y: 5.5, spread: [80, 6], size: [0.7, 2.2] });
+
+const theCup = cup({ color: "#efe9dd" }); theCup.scale.setScalar(0.92); scene.add(theCup);
+const vapour = steam(scene, { at: [0, 1.3, 0], height: 3.6, width: 0.7, n: 34, size: 1.25, op: 0.13, speed: 0.2 });
+
+// what the cup passes on its way down the counter
+const glass = new THREE.MeshStandardMaterial({ color: "#8fb6c9", roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.35 });
+const copper = new THREE.MeshStandardMaterial({ color: "#b87333", roughness: 0.3, metalness: 0.85 });
+const cream = new THREE.MeshStandardMaterial({ color: "#d8d1c2", roughness: 0.4 });
+const prop = (m, x, y, z) => { m.position.set(x, y, z); shadow(m); scene.add(m); return m; };
+for (let i = 0; i < 9; i++) {
+  const x = -15 + i * 3.4 + rnd(i, 9) * 1.2, k = i % 3;
+  if (k === 0) { prop(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.2, 32), glass), x, 0.6, -3.6); prop(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 32), copper), x, 1.26, -3.6); }
+  else if (k === 1) for (let j = 0; j < 4; j++) prop(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.16, 32), cream), x, 0.08 + j * 0.17, -3.9);
+  else prop(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.9, 24), copper), x, 0.45, -3.3);
+}
+// the rings it leaves behind
+const ringMat = () => new THREE.MeshStandardMaterial({ color: "#070302", roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0 });
+const rings = [-11.6, -9.3, -7.1, -5.0, -3.1, -1.5].map((x, i) => {
+  const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 48), ringMat()); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.006, 0.1 * Math.sin(i * 2)); scene.add(r); return r; });
+
+const cupX = (t) => -12.5 + 12.2 * easeOut(t / 3.4) + 0.2 * t;
+function renderAt(t) {
+  const x = cupX(t);
+  theCup.position.set(x, 0, 0); theCup.rotation.y = -0.5 + 0.1 * x;
+  vapour.group.position.x = x - 0.25 * clamp(1 - t / 3.4);
+  vapour(t, 0.35 + 0.65 * clamp(t / 2));
+  rings.forEach((r) => { r.material.opacity = 0.75 * clamp((x - r.position.x - 0.9) / 0.6); });
+  const cx = -12.5 + 12.2 * easeOut((t + 0.12) / 3.9) + 0.2 * t - 0.35;
+  camera.position.set(cx - 1.4 + 0.12 * t, 3.5 - 0.03 * t, 9.6 - 0.05 * t);
+  camera.lookAt(cx + 0.35, 1.2, 0);
+  key.position.set(x + 4, 9, 6); key.target.position.set(x, 0, 0);
+  lamps(t);
+  composer.render();
+
+  $("top").style.opacity = ease((t - 0.2) / 0.5);
+  chars.forEach((s, i) => {
+    const a = ease((t - 0.5 - 0.95 * rnd(i, 3) - (i > cut ? 0.25 : 0)) / 0.7);
+    s.style.opacity = a; s.style.transform = `translateY(${(1 - a) * 54}px) scale(${1 + (1 - a) * 0.25})`;
+    s.style.filter = a < 1 ? `blur(${(1 - a) * 12}px)` : "none";
+  });
+  const sa = ease((t - 2.0) / 0.6);
+  $("sub").style.opacity = sa; $("sub").style.filter = sa < 1 ? `blur(${(1 - sa) * 8}px)` : "none";
+  $("sub").style.transform = `translateY(${(1 - sa) * 26}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

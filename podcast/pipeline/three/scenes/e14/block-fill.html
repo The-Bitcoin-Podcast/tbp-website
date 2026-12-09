@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>block-fill</title>
+<!--
+  Ep 14 · E · block-fill. One lit window, close up; the camera pulls straight back and keeps pulling until
+  it is one lit window in an enormous dark mansion block of a few hundred rooms (one in ~320: a third of
+  1 percent). The figure tracks in from wide letter-spacing in the right-hand column.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(270deg, rgba(9,10,15,.92) 0%, rgba(9,10,15,.75) 36%, rgba(9,10,15,0) 52%); }
+  .r { position: absolute; left: 1030px; width: 780px; opacity: 0; }
+  #kick { top: 196px; font: 500 26px/1.35 JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+  #num { top: 268px; font: 230px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #num b { font-weight: normal; color: #f7931a; font-size: 130px; }
+  #rule { position: absolute; left: 1030px; top: 512px; height: 3px; width: 0; background: #6f8cff; }
+  #label { top: 534px; font: 600 38px/1.18 Inter; color: #f5f3ee; }
+  #note { top: 612px; font: 500 26px/1.35 JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="r" id="kick"></div>
+<div class="r" id="num"></div>
+<div id="rule"></div>
+<div class="r" id="label"></div>
+<div class="r" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { night, moon, P, segs, canvasTex } from "./_E-kit.js";
+
+const spec = { kicker: "Average Bitcoin Cash block · October 30 – November 29, 2026", value: 0.1, prefix: "", suffix: " MB", decimals: 1,
+  label: "of a 32 MB limit: about a third of 1 percent", note: "100,158 bytes on average across 4,465 blocks" };
+const { scene, camera, composer } = night({ fov: 36, shift: -0.24, bloom: [0.9, 0.55, 0.7], stars: 260, top: "#090c19", bottom: "#0f0e0d",
+  glows: [[0.25, 0.2, 0.5, "111,140,255", 0.08]] });
+moon(scene, { hemi: 0.4, key: 0.4, at: [-10, 20, 30] });
+
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+
+// the block: 16 bays x 20 floors of dark windows set in a stone face
+const COLS = 16, ROWS = 20, BX = 1.5, BY = 1.9, WW = 0.95, WH = 1.35;
+const FW = COLS * BX + 1.2, FH = ROWS * BY + 1.0;
+const face = new THREE.Mesh(new THREE.BoxGeometry(FW, FH, 1.2), new THREE.MeshStandardMaterial({ color: "#26231f", roughness: 1 }));
+face.position.set(0, FH / 2, -0.62); scene.add(face);
+// dark panes, each a slightly different night reflection
+const pane = new THREE.InstancedMesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ color: "#ffffff" }), COLS * ROWS);
+const m4 = new THREE.Matrix4(), col = new THREE.Color();
+const LIT_C = 3, LIT_R = 4;
+let n = 0;
+const wx = (c) => (c - (COLS - 1) / 2) * BX, wy = (r) => 0.9 + r * BY + BY / 2;
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, n++) {
+  m4.makeTranslation(wx(c), wy(r), 0.01); pane.setMatrixAt(n, m4);
+  const k = 0.05 + rnd(n, 3) * 0.04 + (r / ROWS) * 0.03;
+  col.setRGB(k * 0.45, k * 0.5, k * 0.85); pane.setColorAt(n, col);
+}
+scene.add(pane);
+// cobalt glazing bars, sills and a cornice
+const L = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const x = wx(c), y = wy(r), hw = WW / 2, hh = WH / 2;
+  L.push([x - hw, y - hh, 0.02, x + hw, y - hh, 0.02], [x - hw, y + hh, 0.02, x + hw, y + hh, 0.02], [x - hw, y - hh, 0.02, x - hw, y + hh, 0.02],
+    [x + hw, y - hh, 0.02, x + hw, y + hh, 0.02], [x, y - hh, 0.02, x, y + hh, 0.02], [x - hw, y + 0.12, 0.02, x + hw, y + 0.12, 0.02]);
+}
+scene.add(segs(L, P.cobalt, 0.22));
+const cornice = new THREE.Mesh(new THREE.BoxGeometry(FW + 1, 0.6, 1.8), new THREE.MeshStandardMaterial({ color: "#2f2b26", roughness: 1 }));
+cornice.position.set(0, FH + 0.3, -0.4); scene.add(cornice);
+for (let r = 0; r < ROWS; r++) { const s = new THREE.Mesh(new THREE.BoxGeometry(FW, 0.08, 0.25), new THREE.MeshStandardMaterial({ color: "#1d1b18" })); s.position.set(0, wy(r) - WH / 2 - 0.08, 0.1); scene.add(s); }
+// chimney stacks on the roofline
+for (let i = 0; i < 6; i++) { const ch = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 1.2), new THREE.MeshStandardMaterial({ color: "#1f1c19" })); ch.position.set(-FW / 2 + 2 + i * (FW - 4) / 5, FH + 1.6, -0.6); scene.add(ch); }
+
+// the one lit room: a warm interior box behind its pane, a lamp, a shelf
+const litX = wx(LIT_C), litY = wy(LIT_R);
+const interior = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: canvasTex(256, 360, (g, w, h) => {
+  const gr = g.createRadialGradient(w * 0.62, h * 0.32, 4, w * 0.62, h * 0.32, w * 0.9);
+  gr.addColorStop(0, "#ffd9a0"); gr.addColorStop(0.35, "#f39a2c"); gr.addColorStop(1, "#6b3108");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(40,18,4,.85)"; g.fillRect(w * 0.08, h * 0.62, w * 0.36, h * 0.38);        // a chair
+  g.fillRect(w * 0.55, h * 0.7, w * 0.4, h * 0.05); g.fillRect(w * 0.6, h * 0.75, w * 0.04, h * 0.25); g.fillRect(w * 0.88, h * 0.75, w * 0.04, h * 0.25); // a table
+  g.fillStyle = "rgba(60,25,5,.7)"; g.beginPath(); g.moveTo(w * 0.52, h * 0.3); g.lineTo(w * 0.72, h * 0.3); g.lineTo(w * 0.66, h * 0.2); g.lineTo(w * 0.58, h * 0.2); g.fill(); // shade
+  g.fillStyle = "rgba(30,12,3,.5)"; g.fillRect(w * 0.48 - 3, 0, 4, h); g.fillRect(0, h * 0.53, w, 5);   // glazing bars' shadow
+}) }));
+interior.position.set(litX, litY, 0.03); scene.add(interior);
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(WW * 2.6, WH * 2.2), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(247,147,26,.5)"); gr.addColorStop(1, "rgba(247,147,26,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+glow.position.set(litX, litY, 0.06); scene.add(glow);
+
+// pavement in front
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshStandardMaterial({ color: "#121110", roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.z = 50; scene.add(ground);
+
+const center = new THREE.Vector3(0, FH / 2 + 1, 0), win = new THREE.Vector3(litX, litY, 0), look = new THREE.Vector3();
+function renderAt(t) {
+  const u = clamp(t / 8.5);
+  const d = 2.6 * Math.pow(32, Math.pow(u, 0.8));     // keeps pulling all the way out
+  const k = ease(clamp((t - 0.6) / 7.4));
+  look.copy(win).lerp(center, k);
+  camera.position.set(look.x + 0.6 * k, look.y - 0.3 * k * d * 0.08, d);
+  camera.lookAt(look);
+  interior.material.color.setScalar(0.92 + 0.08 * Math.sin(t * 5.3) * Math.sin(t * 2.1));
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  const a = easeOut((t - 0.3) / 1.4);
+  $("num").style.opacity = ease((t - 0.3) / 0.6);
+  $("num").style.letterSpacing = `${(1 - a) * 0.28}em`;
+  $("num").innerHTML = `${spec.prefix}${spec.value.toFixed(spec.decimals)}<b>${spec.suffix}</b>`;
+  $("rule").style.width = `${easeOut((t - 1.0) / 1.0) * 780}px`;
+  $("label").style.opacity = ease((t - 1.3) / 0.5);
+  $("note").style.opacity = ease((t - 1.8) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>One pipe</title>
+<!-- heist-rescue: a red stream and an orange stream feed one translucent pipe; inside it they blend
+     into the same grey flow and can't be told apart. Camera dollies in on the junction. Typewriter text. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(15,15,15,.9) 0%, rgba(15,15,15,.75) 36%, rgba(15,15,15,0) 56%); }
+  #q { position: absolute; left: 120px; top: 224px; width: 1500px; font: 112px/1.08 TBPTwelve; color: #f5f3ee; }
+  #q span { visibility: hidden; }
+  #q span.hot { color: #f7931a; }
+  #cur { display: inline-block; width: 0.42em; height: 0.82em; margin-left: 6px; background: #f7931a; vertical-align: -0.04em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">The problem with “code is law”</div>
+<div id="q"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+const FOV = 36;
+const { scene, camera, composer } = makeStage({ fov: FOV, shift: 0, bloom: [0.6, 0.45, 0.3] });
+dust(scene, 1000, 24, 70);
+const uScale = 1080 / (2 * Math.tan(FOV * Math.PI / 360));
+const FS = `varying vec3 vC; varying float vA;
+  void main(){ vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vC * exp(-d * 3.0) * vA, 1.0); }`;
+
+// flow particles: (inlet 0 red / 1 orange, phase, radial seed)
+const N = 22000, p = new Float32Array(N * 3);
+for (let i = 0; i < N; i++) p.set([i % 2, rnd(i, 1), rnd(i, 2)], i * 3);
+const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+const PATH = `
+  vec3 bez(vec3 a, vec3 b, vec3 c, float s){ float u = 1.0 - s; return u*u*a + 2.0*u*s*b + s*s*c; }
+  const vec3 J = vec3(0.0, -4.4, 0.0);
+  vec3 path(float side, float s){
+    // first half: inlet curve into the junction; second half: the shared pipe heading away
+    vec3 A = side < 0.5 ? vec3(-14.0, -3.8, -7.0) : vec3(-13.0, -9.0, 4.0);
+    vec3 B = side < 0.5 ? vec3(-5.0, -3.4, -3.0) : vec3(-5.0, -7.6, 2.0);
+    if (s < 0.5) return bez(A, B, J, s * 2.0);
+    return mix(J, vec3(16.0, -3.2, -10.0), (s - 0.5) * 2.0);
+  }`;
+const flow = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uScale: { value: uScale }, uO: { value: C.orange }, uR: { value: C.red }, uM: { value: C.muted } },
+  vertexShader: `uniform float uT, uScale; uniform vec3 uO, uR, uM; varying vec3 vC; varying float vA; ${PATH}
+    void main(){
+      float side = position.x;
+      float s = fract(position.y + uT * 0.085);
+      vec3 c = path(side, s);
+      vec3 tg = normalize(path(side, min(s + 0.01, 1.0)) - path(side, max(s - 0.01, 0.0)));
+      vec3 n1 = normalize(cross(tg, vec3(0.0, 1.0, 0.0))); vec3 n2 = cross(tg, n1);
+      float inPipe = smoothstep(0.48, 0.56, s);
+      float rad = mix(0.32, 0.62, inPipe) * sqrt(position.z);
+      float ang = position.z * 97.0 + s * 26.0 * (side < 0.5 ? 1.0 : -1.0) * (1.0 - inPipe) + s * 14.0 * inPipe;
+      vec3 pp = c + (n1 * cos(ang) + n2 * sin(ang)) * rad;
+      vec3 own = side < 0.5 ? uR * 0.6 : uO * 0.6;
+      vC = mix(own, uM * 0.42, smoothstep(0.5, 0.62, s));
+      vA = smoothstep(0.0, 0.05, s) * (1.0 - smoothstep(0.9, 1.0, s));
+      vec4 mv = modelViewMatrix * vec4(pp, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = (0.05 + 0.025 * position.z) * uScale / -mv.z;
+    }`,
+  fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Points(g, flow));
+
+// pipe wall: faint rings of points along the shared section
+const R = 46, K = 70, wp = new Float32Array(R * K * 3);
+for (let r = 0; r < R; r++) for (let k = 0; k < K; k++) wp.set([r / (R - 1), k / K * 6.2832, 0], (r * K + k) * 3);
+const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.BufferAttribute(wp, 3));
+const wall = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uScale: { value: uScale }, uP: { value: C.paper } },
+  vertexShader: `uniform float uT, uScale; uniform vec3 uP; varying vec3 vC; varying float vA; ${PATH}
+    void main(){
+      float s = 0.5 + position.x * 0.5;
+      vec3 c = path(1.0, s);
+      vec3 tg = normalize(vec3(16.0, -3.2, -10.0) - J);
+      vec3 n1 = normalize(cross(tg, vec3(0.0, 1.0, 0.0))); vec3 n2 = cross(tg, n1);
+      vec3 pp = c + (n1 * cos(position.y) + n2 * sin(position.y)) * 0.85;
+      vC = uP * 0.16; vA = smoothstep(0.0, 1.0, uT * 1.5 - position.x) * (0.6 + 0.4 * sin(position.x * 60.0 - uT * 5.0));
+      vec4 mv = modelViewMatrix * vec4(pp, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = 0.04 * uScale / -mv.z;
+    }`,
+  fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Points(wg, wall));
+
+// typewriter text, one span per character so layout never shifts
+const $ = (id) => document.getElementById(id);
+const text = "The code can't tell a heist from a rescue.";
+const hot = /^(heist|rescue\.)$/;
+let html = "", chars = [];
+text.split(/(\s+)/).forEach((w) => {
+  const cls = hot.test(w) ? "hot" : "";
+  [...w].forEach((ch) => { html += `<span class="${cls}">${ch === " " ? "&nbsp;" : ch}</span>`; });
+});
+$("q").innerHTML = html.replace(/(<span class="">&nbsp;<\/span>)/g, "$1<wbr>") + `<span id="cur" style="visibility:visible"></span>`;
+const spans = [...$("q").querySelectorAll("span:not(#cur)")];
+
+scene.traverse((o) => { o.frustumCulled = false; });
+function renderAt(t) {
+  flow.uniforms.uT.value = t; wall.uniforms.uT.value = t;
+  const d = easeOut(t / 8.5);
+  camera.position.set(-3 + 2.2 * d, 1.5 - 0.8 * d, 22 - 7 * d);
+  camera.lookAt(0.5, -4.8, -2);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const n = Math.floor(clamp((t - 0.3) / 1.9) * spans.length);
+  spans.forEach((s, i) => { s.style.visibility = i < n ? "visible" : "hidden"; });
+  $("cur").style.opacity = t < 2.3 ? 1 : (Math.sin(t * 7) > 0 ? 1 : 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

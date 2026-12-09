@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>big-blocks</title>
+<!-- The line is painted on the chart itself; the hanging lamp swings across and lights it. Behind it one camp
+     shoves a brass rule (the limit) up the map. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="k">Bigger blocks</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, army, canvasTex, fit, words, sheet, rod, PIECE, HEX, mix, show } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 30, lamp: [0, 9, 0], angle: 0.78, penumbra: 0.9, power: 1.5, ambient: 0.16, mapSeed: 5 });
+const { scene, camera, composer } = R;
+R.lamp.shade.visible = false;
+
+// the words, painted on the chart
+const W = 15, D = 5.4, T = canvasTex(3000, 1080), g = T.g;
+const lines = ["Bitcoin is cash.", "Raise the limit, and let", "more people pay on-chain."];
+g.textBaseline = "alphabetic";
+let size = 300;
+for (const l of lines) size = Math.min(size, fit(g, l, "InterTight", 800, 2900, 250));
+g.font = `800 ${size}px InterTight`;
+lines.forEach((l, i) => words(g, l, 40, 300 + i * 330, ["cash.", "on-chain."], "#f5f3ee", HEX.orange));
+const text = sheet(scene, W, D, T.tex, { y: 0.03, transparent: true, emissive: 0.03 });
+text.position.set(0, 0.03, 0.2);
+
+// the limit: a brass rule across the map, and the camp pushing it
+const rule = rod(scene, "#c9a45c", 0.09, 0.05);
+rule.material.metalness = 0.7; rule.material.roughness = 0.35;
+const camp = army(scene, 26, PIECE.orange);
+
+function renderAt(t) {
+  camera.position.set(-1.3 + 0.3 * t, 13.2, 9.6);
+  camera.up.set(0, 1, 0); camera.lookAt(-0.6 + 0.1 * t, 0, 0.9);
+  // lamp: one long sweep in from the left, then a slow pendulum
+  const sw = easeOut((t - 0.2) / 1.9);
+  const tx = mix(-17, 0, sw) + 1.1 * Math.sin((t - 2.1) * 0.9) * clamp((t - 1.6) / 1.5) * Math.exp(-Math.max(0, t - 2.1) * 0.08);
+  R.lamp.set(tx * 0.35, 0, tx, 0.3, 1);
+  const push = ease((t - 1.2) / 6.8);
+  const z = mix(-3.6, -4.9, push);
+  rule.span([-8.5, 0.1, z - 0.55 + 0.12 * push], [8.5, 0.1, z - 0.55 - 0.12 * push]);
+  for (let i = 0; i < 26; i++) {
+    const col = i % 13, row = Math.floor(i / 13);
+    const a = easeOut((t - 0.3 - col * 0.04) / 1.2);
+    const x = (col - 6) * 1.25 + (row ? 0.6 : 0) + (rnd(i, 3) - 0.5) * 0.3;
+    const zz = z + row * 0.8 + 0.06 * Math.sin(t * 3 + i) * (push > 0 && push < 1 ? 1 : 0) + (1 - a) * 3 * (row + 1) * 0;
+    camp.put(i, x, zz, { ry: i, s: 0.95 * a + 0.001 });
+  }
+  camp.done();
+  R.update(t); composer.render();
+  show(document.getElementById("k"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

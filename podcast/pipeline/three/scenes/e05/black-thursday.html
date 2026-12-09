@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Black Thursday: the great wheel breaks</title>
+<!-- A wheel turning under the lamp is struck by a falling plate and splits across; the lower half slides away, teeth scatter, red shows through the break. The plate slams down from the lens; the camera jolts, then rolls off level. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "Nine months later", date: "March 12, 2020", headline: ["Black", "Thursday."], sub: ["Ether: $194 to $111 in one day.", "Down 43%."] };
+
+run(() => {
+  const { scene, camera, composer, renderer, spot } = bench({ lamp: [6, 9, 18], aim: [0, 1.5, 0], tint: "#ffcf9a", power: 3.0, tone: "#261d18", cone: 0.6 });
+  renderer.localClippingEnabled = true;
+  const drift = motes(scene, 200);
+  const G = new THREE.Vector3(0, 1.7, 0.2), R = 6.5, CA = 0.36;                 // crack angle
+  const cdir = new THREE.Vector3(Math.cos(CA), Math.sin(CA), 0), nrm = new THREE.Vector3(-Math.sin(CA), Math.cos(CA), 0);
+  const geo = extrude(gearShape({ n: 56, r: R, th: 0.42, hole: 0.4, spokes: 6, rim: 0.75, hub: 1.3, sw: 0.7 }), 0.42, 0.04);
+  const mk = () => { const pl = new THREE.Plane(); const m = shadowed(new THREE.Mesh(geo, brass({ clippingPlanes: [pl], clipShadows: true, side: THREE.DoubleSide }))); scene.add(m); return { m, pl }; };
+  const A = mk(), B = mk();
+  const hubA = arbor(0.4, 0.8); hubA.position.x = G.x; hubA.position.y = G.y; scene.add(hubA);
+
+  // red through the break
+  const gc = document.createElement("canvas"); gc.width = 64; gc.height = 256; const gg = gc.getContext("2d");
+  const gr = gg.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "rgba(255,90,74,0)"); gr.addColorStop(0.5, "rgba(255,70,50,1)"); gr.addColorStop(1, "rgba(255,90,74,0)");
+  gg.fillStyle = gr; gg.fillRect(0, 0, 64, 256);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 1.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, opacity: 0, depthWrite: false }));
+  glow.position.set(G.x, G.y, 0.03); glow.rotation.z = CA; scene.add(glow);
+  const red = new THREE.PointLight(K.red, 0, 16, 1.2); red.position.set(G.x, G.y - 0.4, 1.6); scene.add(red);
+
+  // broken teeth
+  const NF = 34, frag = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.26, 0.3), brass(), NF); frag.castShadow = true; scene.add(frag);
+  const dummy = new THREE.Object3D();
+
+  // plates
+  const hs = fit(spec.headline, { size: 146, font: "TBPTwelveCut" }, 900);
+  const mw = Math.max(...spec.headline.map((l) => widthOf(l, { size: hs, font: "TBPTwelveCut" })), 620) + 110;
+  const P = plate(mw, 96 + hs * 2 * 1.0 + 30, (g, w, h) => {
+    mono(g, spec.kicker, { x: 54, y: 32, size: 27 });
+    mono(g, spec.date, { x: w - 54, y: 32, size: 27, align: "right", color: K.muted });
+    spec.headline.forEach((l, i) => type(g, l, { x: w / 2, y: 86 + i * hs * 1.0, size: hs, font: "TBPTwelveCut", align: "center" }));
+  }, { depth: 0.2, base: "#131314", edge: "#8d8a83" });
+  const s1 = fit(spec.sub[0], { size: 46 }, 880);
+  const S = plate(Math.max(widthOf(spec.sub[0], { size: s1 }), 500) + 100, 30 + s1 * 1.25 + 62 + 30, (g, w, h) => {
+    type(g, spec.sub[0], { x: w / 2, y: 30, size: s1, align: "center" });
+    type(g, spec.sub[1], { x: w / 2, y: 30 + s1 * 1.25, size: 58, align: "center", color: K.red });
+  }, { depth: 0.16, base: "#131314", edge: "#8d8a83" });
+  scene.add(P, S);
+
+  const TI = 0.85, TS = 1.75;
+  return (t) => {
+    const tau = Math.max(0, t - TI), E = easeOut(tau / 0.45), th = 0.9 * Math.min(t, TI) + 0.3;
+    const rotA = 0.02 * E + 0.045 * tau, rotB = -0.05 * E - 0.03 * tau;
+    const dA = 0.3 * E + 0.035 * tau, dB = 0.5 * E + 0.06 * tau, drop = 1.0 * E + 0.14 * tau;
+    A.m.position.copy(G).addScaledVector(nrm, dA); A.m.rotation.z = th + rotA;
+    B.m.position.copy(G).addScaledVector(nrm, -dB).addScaledVector(cdir, drop); B.m.rotation.z = th + rotB;
+    const nA = nrm.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), rotA), nB = nrm.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), rotB).negate();
+    if (t < TI) { A.pl.set(new THREE.Vector3(0, 0, 1), 100); B.pl.set(new THREE.Vector3(0, 0, 1), -100); }   // whole wheel: A shown, B hidden
+    else { A.pl.setFromNormalAndCoplanarPoint(nA, A.m.position); B.pl.setFromNormalAndCoplanarPoint(nB, B.m.position); }
+    glow.material.opacity = E * (0.3 + 0.1 * Math.sin(5 * t) + 0.05 * Math.sin(13.7 * t)); glow.scale.y = 0.5 + 0.5 * E + 0.05 * tau;
+    red.intensity = E * (26 + 8 * Math.sin(5 * t));
+    for (let i = 0; i < NF; i++) {
+      const side = i % 2 ? 1 : -1, a0 = CA + (side > 0 ? 0 : Math.PI) + (rnd(i, 61) - 0.5) * 0.9, r0 = R - 0.3 - rnd(i, 62) * 1.2;
+      const fa = a0 + (rnd(i, 63) - 0.5) * 1.6, v = 2 + rnd(i, 64) * 7, d = v * (1 - Math.exp(-3 * tau)) / 3 + 0.05 * tau * (0.4 + rnd(i, 65));
+      dummy.position.set(G.x + r0 * Math.cos(a0) + d * Math.cos(fa), G.y + r0 * Math.sin(a0) + d * Math.sin(fa), 0.16 + 1.2 * Math.max(0, Math.sin(Math.min(tau * 4, Math.PI))) * rnd(i, 66));
+      dummy.rotation.set(rnd(i, 67) * 6 * Math.exp(-2 * tau), rnd(i, 68) * 6 * Math.exp(-2 * tau), rnd(i, 69) * 6 + (4 * (1 - Math.exp(-2 * tau)) + 0.15 * tau) * (rnd(i, 70) - 0.5));
+      dummy.scale.setScalar(t < TI ? 0.0001 : 0.7 + rnd(i, 71) * 0.7); dummy.updateMatrix(); frag.setMatrixAt(i, dummy.matrix);
+    }
+    frag.instanceMatrix.needsUpdate = true;
+
+    const fall = (t0, t1) => 13 * (1 - easeIn((t - t0) / (t1 - t0)));
+    P.position.set(0, 3.7, 0.75 + fall(0.42, TI)); P.rotation.z = -0.018 - 0.1 * (1 - ease((t - 0.42) / (TI - 0.42))); P.visible = t > 0.42;
+    S.position.set(0.35, 0.5, 0.75 + fall(TS - 0.33, TS)); S.rotation.z = 0.014 + 0.08 * (1 - ease((t - TS + 0.33) / 0.33)); S.visible = t > TS - 0.33;
+    drift(t);
+    const sh1 = t > TI ? 0.32 * Math.exp(-5.5 * (t - TI)) : 0, sh2 = t > TS ? 0.12 * Math.exp(-6 * (t - TS)) : 0, k = sh1 + sh2;
+    const roll = -0.03 * easeOut((t - TI) / 1.2) - 0.016 * Math.max(0, t - TI);
+    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+    camera.position.set(-1.6 + 0.4 * t + k * Math.sin(57 * t), -2.2 + k * Math.cos(43 * t), 20.2 + 0.3 * t + k * 0.8 * Math.sin(31 * t));
+    camera.lookAt(-0.6 + 0.15 * t + k * 0.5 * Math.sin(49 * t), 1.25 + 0.07 * t, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

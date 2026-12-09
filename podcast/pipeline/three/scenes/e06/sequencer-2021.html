@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>One sequencer at a time</title>
+<!-- From the canvas, looking up at the lamps hung over the ring: five cans on the bar and only one of them is lit.
+     It strikes, its cone comes down through the haze, and the quote is uncovered by the light spreading out from
+     that one lamp. The camera slides sideways under the bar, always looking at the lit lamp. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #blk { position: absolute; left: 124px; top: 202px; width: 1180px; padding: 30px 0; }
+  #kick { font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; margin-bottom: 22px; }
+  #q { width: 1010px; font: 800 72px/1.1 InterTight; letter-spacing: -.018em; color: #f5f3ee; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+  #q b { color: #f7931a; font-weight: 800; }
+  #q .mk { color: #f7931a; }
+  #who { margin-top: 26px; font: 500 26px JetBrainsMono; letter-spacing: .05em; color: #b3afa5; text-transform: uppercase; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="blk"><div id="kick"></div><div id="q"></div><div id="who"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_A-kit.js";
+
+const spec = params({ kicker: "The sequencer · July 2021",
+  text: "…which is currently run by Optimism. … You only have one sequencer at a time.", hot: ["currently", "one"],
+  who: "The Optimism team", when: "Hashing It Out #105 · July 8, 2021", mark: true });
+const { scene, camera, composer } = K.ringStage({ fov: 58, bloom: [0.7, 0.6, 0.7], glow: [[0.7, 0.0, 0.7, "rgba(245,243,238,0.05)"]] });
+const ring = K.buildRing(scene, { ropeEmis: "#131312" });
+K.L.uAmb.value.set("#0d0d0f");
+const tickC = K.seats(scene, { r0: 8, rows: 16, size: 0.14, dim: 0.16, rake: 0.3 });
+const tickM = K.motes(scene, { n: 700, center: [1.2, 2.8, -0.6], box: [3.2, 5.6, 3.2], size: 0.03, opacity: 0.5 });
+
+// the bar and its five cans
+const RY = 5.9, RZ = -0.6, LIT = 3, LX = [-2.6, -1.3, 0, 1.3, 2.6];
+const steel = K.lit({ color: "#3a3936", emissive: "#0b0b0b" });
+for (const dz of [-0.16, 0.16]) for (const dy of [0, 0.32]) {
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 8.4, 8), steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, RY + dy, RZ + dz); scene.add(bar);
+}
+for (let i = 0; i < 28; i++) {
+  const br = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.45, 6), steel);
+  br.position.set(-4.05 + i * 0.3, RY + 0.16, RZ + (i % 2 ? 0.16 : -0.16)); br.rotation.z = i % 4 < 2 ? 0.75 : -0.75; scene.add(br);
+}
+const lens = [], cans = [];
+LX.forEach((x, i) => {
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.55, 20, 1, true), K.lit({ color: "#2b2a28", emissive: "#090909", side: THREE.DoubleSide }));
+  can.position.set(x, RY - 0.52, RZ); scene.add(can); cans.push(can);
+  const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.02, 6, 20, Math.PI), steel); yoke.position.set(x, RY - 0.42, RZ); yoke.rotation.y = Math.PI / 2; scene.add(yoke);
+  const l = new THREE.Mesh(new THREE.CircleGeometry(0.235, 28), new THREE.MeshBasicMaterial({ color: "#1b1a19", side: THREE.DoubleSide }));
+  l.rotation.x = Math.PI / 2; l.position.set(x, RY - 0.78, RZ); scene.add(l); lens.push(l);
+});
+const beam = K.cone(scene, { h: RY - 0.78, top: 0.085, pow: 1.7 });
+const lampPos = new THREE.Vector3(LX[LIT], RY - 0.78, RZ), v = new THREE.Vector3();
+
+const $ = (id) => document.getElementById(id);
+const isHot = K.hotTest(spec.hot);
+$("kick").textContent = spec.kicker;
+$("q").innerHTML = (spec.mark ? '<span class="mk">“</span>' : "") + spec.text.split(/\s+/).map((w) => isHot(w) ? `<b>${w}</b>` : w).join(" ") + (spec.mark ? '<span class="mk">”</span>' : "");
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+
+function renderAt(t) {
+  const q = t / 8.5, cx = -1.0 + 1.5 * ease(q);
+  camera.position.set(cx, 0.42, 3.15 - 0.25 * ease(q));
+  camera.lookAt(0.15 + 0.25 * ease(q), 3.05, RZ);
+  // the one lamp strikes: two false starts, then steady, with the mains hum in it
+  const u = t - 0.3;
+  let on = u < 0 ? 0 : u < 0.07 ? 0.8 : u < 0.16 ? 0.08 : u < 0.22 ? 0.9 : u < 0.3 ? 0.25 : 1;
+  on *= 1 + 0.035 * Math.sin(t * 13) + 0.03 * Math.sin(t * 2.1);
+  lens.forEach((l, i) => l.material.color.set(i === LIT ? "#fff6e6" : "#1b1a19").multiplyScalar(i === LIT ? 0.06 + on * 2.4 : 1 + 0.5 * on));
+  cans.forEach((c, i) => c.material.uniforms.uEmis.value.set(i === LIT ? "#3a2f22" : "#0c0c0c").multiplyScalar(i === LIT ? on : 1 + on));
+  steel.uniforms.uEmis.value.set("#0b0b0b").multiplyScalar(1 + 1.6 * on);
+  const sway = 0.06 * Math.sin(t * 0.7);
+  K.L.uLampH.value = RY - 0.78;
+  K.pool(0, LX[LIT] + sway, RZ, 2.5, 1.25 * on, "#fff3df", 0.5);
+  K.pool(1, -2.2, 0.5, 3.5, 0.1 * on, "#ffffff", 0.9);
+  beam.put(LX[LIT] + sway, RZ, 2.5, 0.5 * on, "#fff3df");
+  ring.ropes[0].forEach((r, i) => r.vib(0, -0.03 + 0.006 * Math.sin(t * 5 + i), 0, 1));
+  tickC(t); tickM(t);
+  composer.render();
+  // the words are found by the light spreading from that lamp
+  v.copy(lampPos).project(camera);
+  const lx = (v.x * 0.5 + 0.5) * 1920 - 124, ly = (-v.y * 0.5 + 0.5) * 1080 - 202;
+  const R = 2300 * easeOut((t - 0.62) / 1.6) * (on > 0.5 ? 1 : 0.0);
+  const m = `radial-gradient(circle at ${lx}px ${ly}px, #000 ${Math.max(R - 160, 0)}px, transparent ${R}px)`;
+  $("blk").style.webkitMaskImage = m; $("blk").style.maskImage = m;
+  $("blk").style.opacity = 0.9 + 0.1 * Math.min(on, 1.05);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

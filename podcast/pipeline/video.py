@@ -1,9 +1,10 @@
 """Render the YouTube cut: a 1080p video of cards, charts, captions and a waveform.
 
 Each visual (section card, archive-clip card, chart) is an HTML page drawn by
-headless Chrome to a PNG. ffmpeg then shows each PNG for its stretch of the
-timeline, overlays a live waveform of the episode audio, and burns in the
-narration captions. A YouTube captions file (.srt) and chapter list are written
+headless Chrome to a PNG; b-roll cues cut in short clips built by broll.py. Each
+stretch of the timeline is encoded as its own segment with a soft fade in, the
+segments are joined, and ffmpeg overlays a live waveform of the episode audio and
+burns in the narration captions. A YouTube captions file (.srt) and chapter list are written
 alongside.
 """
 from __future__ import annotations
@@ -11,13 +12,18 @@ from __future__ import annotations
 import html
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from audio import run
 
 W, H = 1920, 1080
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-CHART_MAX = 22.0  # seconds a chart stays up before falling back to the section card
+CHART_MAX = 8.0  # seconds a chart stays up; no still holds much past ~8 s
+MIN_CARD = 1.5  # never show a fallback section card for less than this
+BROLL_MAX = 8.0  # seconds a b-roll clip stays up
+FPS = 30
+FADE = 0.35       # each new visual fades up from the background
 
 INK, PAPER, ORANGE, MUTED, LINE = "#0f0f0f", "#f5f3ee", "#f7931a", "#9b978d", "#2a2a28"
 VERDICT = {"hit": ("✓", "#22c55e"), "miss": ("✗", "#ef4444"), "mixed": ("~", "#f59e0b")}
@@ -26,7 +32,9 @@ BASE_CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=block');
 * {{ box-sizing: border-box; margin: 0; }}
 html, body {{ width: {W}px; height: {H}px; overflow: hidden; }}
-body {{ background: {INK}; color: {PAPER}; font-family: Inter, system-ui, sans-serif; position: relative; }}
+body {{ background: radial-gradient(1400px 800px at 80% -10%, rgba(247,147,26,.16), transparent 60%),
+                   radial-gradient(900px 600px at 0% 110%, rgba(247,147,26,.07), transparent 60%), {INK};
+       color: {PAPER}; font-family: Inter, system-ui, sans-serif; position: relative; }}
 .frame {{ position: absolute; inset: 0; padding: 150px 120px 260px; display: flex; flex-direction: column; }}
 .brand {{ position: absolute; top: 56px; left: 120px; font: 500 22px 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: {MUTED}; }}
 .brand b {{ color: {ORANGE}; font-weight: 500; }}
@@ -49,8 +57,10 @@ def e(s) -> str:
 
 # ─── Card templates ──────────────────────────────────────────────────────────
 
-def card_title(show: str, number: int, title: str, outro: bool = False) -> str:
+def card_title(show: str, number: int, title: str, outro: bool = False, prefix: str = "") -> str:
     sub = "Thanks for listening" if outro else f"Episode {number}"
+    if prefix:
+        sub = f"{prefix} · {sub}"
     body = f"""<div class='frame' style='justify-content:center;align-items:flex-start;padding-bottom:120px'>
       <div class='kicker'>{e(sub)}</div>
       <h1 style='font-size:220px;margin-top:18px'>{e(show)}</h1>
@@ -59,11 +69,20 @@ def card_title(show: str, number: int, title: str, outro: bool = False) -> str:
     return page(body, ".rule{display:none}")
 
 
-def card_section(brand: str, section: str, title: str) -> str:
-    body = f"""<div class='frame' style='justify-content:center'>
-      <div class='kicker'>{e(title)}</div>
-      <h1 style='margin-top:22px'>{e(section)}</h1></div>"""
-    return page(body, brand=brand)
+def card_section(brand: str, section: str, title: str, n: int = 0, total: int = 0) -> str:
+    ticks = "".join(f"<i class='{'on' if i < n else ''}'></i>" for i in range(total))
+    num = f"<div class='num'>{n:02d}</div>" if n else ""
+    part = f"Part {n} of {total} · " if n else ""
+    body = f"""<div class='frame' style='justify-content:center'>{num}
+      <div class='kicker'>{part}{e(title)}</div>
+      <h1 style='margin-top:22px;max-width:1500px'>{e(section)}</h1>
+      <div class='ticks'>{ticks}</div></div>"""
+    css = f""".num {{ position:absolute; right:110px; top:40px; font:800 420px/1 'Inter Tight'; letter-spacing:-.05em;
+                      color:transparent; -webkit-text-stroke:3px rgba(247,147,26,.35) }}
+      .ticks {{ display:flex; gap:12px; margin-top:56px }}
+      .ticks i {{ width:56px; height:8px; border-radius:4px; background:{LINE}; display:block }}
+      .ticks i.on {{ background:{ORANGE} }}"""
+    return page(body, css, brand=brand)
 
 
 def card_clip(brand: str, clip: dict) -> str:
@@ -195,12 +214,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ass.write_text(head + "\n".join(ev_lines) + "\n")
 
 
-def chapters(timeline: list[dict]) -> str:
+def chapters(timeline: list[dict], cfg: dict | None = None) -> str:
+    """YouTube chapters, using the audience-facing names from episode.yaml `sections`."""
+    names = (cfg or {}).get("sections") or {}
     out = []
     for ev in timeline:
         if ev["kind"] == "section":
             m, s = divmod(int(ev["start"]), 60)
-            out.append(f"{m}:{s:02d} {ev['title']}")
+            out.append(f"{m}:{s:02d} {(names.get(ev['title']) or {}).get('title', ev['title'])}")
     if out and not out[0].startswith("0:00"):
         out[0] = "0:00 " + out[0].split(" ", 1)[1]
     return "\n".join(out)
@@ -212,7 +233,11 @@ def render(timeline: list[dict], sentences: list[str], cfg: dict, audio: Path, w
            out_srt: Path, total: float) -> None:
     work.mkdir(parents=True, exist_ok=True)
     show, number, title = cfg.get("show", "Then / Now"), cfg.get("number", 1), cfg["title"]
-    brand = f"<b>{e(show)}</b> &nbsp;·&nbsp; Ep {number} &nbsp;·&nbsp; {e(title)}"
+    # `brand` is the on-screen wordmark (Then / Now); `show` is the full name. The part of the
+    # name before a colon ("TBP's") sits above the wordmark on the title card.
+    wordmark = cfg.get("brand", show)
+    prefix = show.split(":")[0].strip() if ":" in show and wordmark != show else ""
+    brand = f"<b>{e(wordmark)}</b> &nbsp;·&nbsp; Ep {number} &nbsp;·&nbsp; {e(title)}"
     cache: dict[str, Path] = {}
 
     def png(key: str, make) -> Path:
@@ -220,23 +245,33 @@ def render(timeline: list[dict], sentences: list[str], cfg: dict, audio: Path, w
             cache[key] = screenshot(make(), work / f"{re.sub(r'[^a-z0-9]+', '_', key.lower())}.png")
         return cache[key]
 
-    # Visual changes as (time, png, fallback_from): fallback cuts return to the
-    # section card after a clip or chart, and are dropped if something else
-    # took the screen in the meantime.
+    # Visual changes as (time, visual, fallback_from): a visual is a PNG card or a
+    # b-roll .mp4. Fallback cuts return to the section card after a clip, chart or
+    # b-roll, and are dropped if something else took the screen in the meantime.
     cuts: list[tuple[float, Path, float | None]] = []
-    section = "Cold Open"
+    names = cfg.get("sections") or {}
+    numbered = [ev["title"] for ev in timeline if ev["kind"] == "section"
+                and (names.get(ev["title"]) or {}).get("card") != "title"]
+    section, sec_n = "", 0
+    broll_dir = Path(__file__).resolve().parents[2] / cfg.get("broll_dir", "podcast/build/broll/clips")
 
     def section_card() -> Path:
-        return png(f"section {section}", lambda: card_section(brand, section, title))
+        spec = names.get(section) or {}
+        if not section or spec.get("card") == "title":  # e.g. the cold open: the episode's title card
+            return png("intro", lambda: card_title(wordmark, number, title, prefix=prefix))
+        shown = spec.get("title", section)
+        return png(f"section {sec_n} {shown}", lambda: card_section(brand, shown, title, sec_n, len(numbered)))
 
     for ev in timeline:
         k = ev["kind"]
         if k == "section":
             section = ev["title"]
+            if section in numbered:
+                sec_n += 1
             cuts.append((ev["start"], section_card(), None))
         elif k == "sting":
             outro = "OUTRO" in ev["name"]
-            cuts.append((ev["start"], png("outro" if outro else "intro", lambda: card_title(show, number, title, outro)), None))
+            cuts.append((ev["start"], png("outro" if outro else "intro", lambda: card_title(wordmark, number, title, outro, prefix=prefix)), None))
             if not outro:
                 cuts.append((ev["end"] + 0.3, section_card(), ev["start"]))
         elif k == "clip":
@@ -246,33 +281,67 @@ def render(timeline: list[dict], sentences: list[str], cfg: dict, audio: Path, w
             c = cfg["charts"][ev["chart"]]
             cuts.append((ev["start"], png(f"chart {ev['chart']}", lambda: card_chart(brand, c)), None))
             cuts.append((ev["start"] + CHART_MAX, section_card(), ev["start"]))
+        elif k == "broll":
+            clip = broll_dir / f"{ev['id']}.mp4"
+            if not clip.exists():
+                print(f"  b-roll {ev['id']}: no clip at {clip} (run broll.py); skipped", flush=True)
+                continue
+            cuts.append((ev["start"], clip, None))
+            # `hold:` in the episode.yaml entry keeps a clip up longer (a 3D scene that explains something)
+            hold = float(((cfg.get("broll") or {}).get(ev["id"]) or {}).get("hold", BROLL_MAX))
+            cuts.append((ev["start"] + hold, section_card(), ev["start"]))
     cuts.sort(key=lambda x: x[0])
     firm = [t for t, _, f in cuts if f is None]
-    kept = [(t, p) for t, p, f in cuts if f is None or not any(f < x < t for x in firm)]
+    # A fallback to the section card is dropped if something else took the screen meanwhile, or
+    # if the next visual is only moments away (the card would just flash): hold the last one.
+    kept = [(t, p) for t, p, f in cuts if f is None or not any(f < x < t + MIN_CARD for x in firm)]
     cleaned: list[tuple[float, Path]] = []
     for t, p in kept:
         if cleaned and t - cleaned[-1][0] < 0.25:
             cleaned[-1] = (cleaned[-1][0], p)
         else:
             cleaned.append((t, p))
+    if cleaned and cleaned[0][0] < 0.6:  # a first visual in the opening half-second starts at 0
+        cleaned[0] = (0.0, cleaned[0][1])
     if not cleaned or cleaned[0][0] > 0:
-        cleaned.insert(0, (0.0, png("intro", lambda: card_title(show, number, title))))
+        cleaned.insert(0, (0.0, png("intro", lambda: card_title(wordmark, number, title, prefix=prefix))))
 
-    lst = work / "slides.txt"
-    rows = []
-    for i, (t, p) in enumerate(cleaned):
+    # One segment per stretch, cut on frame boundaries so the joins stay in sync.
+    seg_dir = work / "segments"
+    seg_dir.mkdir(exist_ok=True)
+    fade = f"fade=t=in:st=0:d={FADE}:color={INK.replace('#', '0x')}"
+    enc = ["-an", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+
+    def segment(i: int) -> Path:
+        t, p = cleaned[i]
         nxt = cleaned[i + 1][0] if i + 1 < len(cleaned) else total
-        rows.append(f"file '{p.resolve()}'\nduration {max(0.04, nxt - t):.3f}\n")
-    rows.append(f"file '{cleaned[-1][1].resolve()}'\n")
-    lst.write_text("".join(rows))
+        frames = max(1, round(nxt * FPS) - round(t * FPS))
+        out = seg_dir / f"seg{i:04d}.mp4"
+        if p.suffix == ".png":
+            # a card never sits perfectly still: a slow push-in (about 3% over 10 s, up to 5%), then a
+            # slow ease back out and in again, so a long archive clip never freezes on a still card
+            src = ["-loop", "1", "-framerate", str(FPS), "-i", str(p)]
+            push = r"1+0.025*(1-cos(2*PI*on/(%d*40)))" % FPS
+            vf = (f"scale={W * 2}:{H * 2},zoompan=z={push}:x=iw/2-iw/zoom/2:y=ih/2-ih/zoom/2:d=1:s={W}x{H}:fps={FPS},"
+                  f"{fade}")
+        else:  # b-roll clip; hold its last frame if the stretch is longer
+            src = ["-i", str(p)]
+            vf = f"fps={FPS},scale={W}:{H},tpad=stop_mode=clone:stop=-1,{fade}"
+        run(["ffmpeg", "-y", "-v", "error", *src, "-vf", vf, "-frames:v", str(frames), *enc, str(out)])
+        return out
+
+    with ThreadPoolExecutor(6) as pool:
+        segs = list(pool.map(segment, range(len(cleaned))))
+    lst = work / "segments.txt"
+    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in segs))
 
     ass = work / "captions.ass"
     write_captions(timeline, sentences, out_srt, ass)
-    filt = (f"[1:a]aformat=channel_layouts=mono,showwaves=s={W - 240}x110:mode=cline:rate=30:colors=0xF7931A:scale=sqrt:draw=full,"
+    filt = (f"[1:a]aformat=channel_layouts=mono,showwaves=s={W - 240}x110:mode=cline:rate={FPS}:colors=0xF7931A:scale=sqrt:draw=full,"
             f"format=rgba,colorchannelmixer=aa=0.9[w];"
-            f"[0:v]fps=30,scale={W}:{H},format=yuv420p[bg];[bg][w]overlay=120:{H - 190}:shortest=1,"
+            f"[0:v]format=yuv420p[bg];[bg][w]overlay=120:{H - 190}:shortest=1,"
             f"ass='{ass.as_posix()}'[v]")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(audio),
          "-filter_complex", filt, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
-         "-tune", "stillimage", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+         "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
          "-movflags", "+faststart", "-shortest", str(out_mp4)])

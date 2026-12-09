@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e15 hio-openlibra</title>
+<!-- A brass salver of black-edged memorial cards on the table, seen from above. The top card lifts off the pile and stands up to face us while the camera comes down in a spiral from overhead to table height, and keeps circling. Two candles behind. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import * as Wk from "./_C-kit.js";
+const { THREE, K, rnd, clamp, ease, easeOut, V, mix } = Wk;
+await Wk.fonts();
+const spec = { kicker: "From the archive · Hashing It Out", date: "Recorded December 2019", lines: ["OpenLibra:", "Lucas Geiger", "and Zaki Manian"], sub: "A plan to run Libra's code without Facebook" };
+const st = Wk.hall({ fov: 30, lift: 172, amb: 0.5, key: 1.0, keyPos: [-3, 9, 6], rim: 0.4, fog: [10, 30] });
+const { scene, camera, composer } = st;
+Wk.floor(scene, { w: 40, d: 30, rep: [5, 4], color: "#9a9a9a", base: [26, 30, 27], rough: 0.9 });
+Wk.wall(scene, { z: -9, h: 9, w: 50, rep: [8, 1] });
+const far = Wk.farFlames(scene, [[-6, 1.6, -8], [-3.5, 2.2, -8.2], [3.8, 1.8, -8], [6.2, 2.4, -8.3], [0.8, 2.8, -8.4]], 0.9);
+// the salver
+const silver = Wk.std("#8f8676", 0.32, 0.85);
+const plate = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.05, 72), silver); plate.scale.set(2.5, 1, 1.6); plate.position.y = 0.03; scene.add(plate);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 8, 96), Wk.brass()); rim.rotation.x = Math.PI / 2; rim.scale.set(2.5, 1.6, 1.6); rim.position.y = 0.07; scene.add(rim);
+const sh = Wk.blob(6.4, 4.2, 0.7); sh.position.y = 0.004; scene.add(sh);
+// the pile
+const [pc, pg] = Wk.paper(700, 350, { tone: "#e4decf", seed: 8, border: 8 });
+pg.fillStyle = "rgba(15,15,15,.55)"; for (let r = 0; r < 4; r++) pg.fillRect(70, 90 + r * 52, 300 + 220 * rnd(r, 5), 14);
+const pt = Wk.tex(pc);
+for (let i = 0; i < 12; i++) {
+  const m = Wk.face(3.0, 1.5, pt, { glow: 0.16 }); m.rotation.x = -Math.PI / 2; m.rotation.z = (rnd(i, 1) - 0.5) * 0.5;
+  m.position.set((rnd(i, 2) - 0.5) * 0.7, 0.062 + i * 0.007, (rnd(i, 3) - 0.5) * 0.5); scene.add(m);
+}
+// the card that rises
+const CW = 3.0, CH = 1.5, S = 700, Wc = CW * S, Hc = CH * S;
+const [c, g] = Wk.paper(Wc, Hc, { tone: "#ece6d7", seed: 2, border: 14 });
+Wk.label(g, spec.kicker, 120, 168, { size: 46, color: K.ink, weight: 700 });
+Wk.label(g, spec.date, Wc - 120, 168, { size: 46, color: "#3a3833", align: "right" });
+g.fillStyle = K.green; g.fillRect(120, 200, Wc - 240, 6);
+const hs = Wk.fit(g, spec.lines, "TBPTwelve", Wc - 260, 196);
+Wk.type(g, spec.lines, { x: 124, y: 232 + hs * 0.88, size: hs, lh: 1.06, color: K.ink, hot: ["OpenLibra:"], hotBar: K.ink });
+g.font = "600 58px InterTight"; g.fillStyle = "#1c1b19"; g.fillText(spec.sub, 124, Hc - 78);
+const hero = Wk.card(CW, CH, c, { glow: 0.3 }); scene.add(hero);
+const cds = [[-3.3, -1.5, 0.95], [3.2, -1.9, 0.6], [3.75, -1.2, 0.8]].map(([x, z, h], i) => { const cd = Wk.candle({ h, r: 0.07, light: 3, dist: 10, flame: 1.5, glowSize: 1.1 }); cd.position.set(x, 0, z); scene.add(cd); return cd; });
+const mote = Wk.motes(scene, 160, [12, 5, 8], "#8f8a7c", 0.025, [0, 2, 0]);
+
+function renderAt(t) {
+  const up = ease((t - 0.45) / 1.5), e = ease((t - 0.15) / 2.3), late = clamp((t - 2.2) / 6.3);
+  const y = mix(0.155, 1.3, up) + 0.012 * Math.sin(t * 1.2) * up;
+  hero.position.set(0, y, mix(0, 0.1, up));
+  hero.rotation.x = -Math.PI / 2 * (1 - up) - 0.05 * up; hero.rotation.z = 0.2 * (1 - up) + 0.006 * Math.sin(t * 0.9) * up;
+  hero.rotation.y = 0.025 * Math.sin(t * 0.7) * up;
+  hero.userData.front.material.emissiveIntensity = 0.3 + 0.2 * up;
+  Wk.orbit(camera, [0, mix(0.2, 1.3, e), 0], mix(6.4, 4.85, e) - 0.15 * late, mix(62, 8, e) - 3 * late, mix(-20, -3, e) + 11 * late);
+  cds.forEach((cd, i) => Wk.flicker(cd, t, i * 2.3 + 0.5));
+  far(t); mote(t);
+  composer.render();
+  Wk.fadeIn(t, 0.3);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

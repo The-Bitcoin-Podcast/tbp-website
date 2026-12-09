@@ -1,0 +1,141 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>no-proofs</title>
+<!-- Ep 6 / arena: the walk-out tunnel. The backlight comes up through the haze and nobody walks out:
+     only the figure stands in the mouth, a black cut-out throwing shafts of shadow down the ramp. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .c { position: absolute; left: 0; width: 1920px; text-align: center; opacity: 0; color: #f5f3ee; }
+  #kicker { top: 54px; font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #f7931a; text-transform: uppercase; text-shadow: 0 2px 12px #000, 0 0 4px #000; }
+  #label { top: 606px; font: 58px/1 TBPTwelve; letter-spacing: .02em; text-shadow: 0 2px 20px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.8); }
+  #note { top: 688px; font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #c9c5bc; text-transform: uppercase; text-shadow: 0 2px 14px rgba(0,0,0,.95); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="c" id="kicker"></div>
+<div class="c" id="label"></div>
+<div class="c" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, col, loadFonts, tex, people, lights } from "./_E-kit.js";
+
+const spec = { kicker: "OP Mainnet · November 2021 to June 10, 2024", value: 31, suffix: " months",
+  label: "with no fraud proofs live", note: "Two years and seven months of trusting the operator" };
+await loadFonts();
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.16, 0.5, 0.9] });
+renderer.toneMapping = THREE.NoToneMapping;
+scene.background = col("#030303");
+
+// the figure, as a mask standing in the tunnel mouth
+const MW = 1024, MH = 412;
+let shown = -1;
+const mask = tex(MW, MH, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, MW, MH); }, { mip: false });
+function drawMask(n) {
+  if (n === shown) return; shown = n;
+  const g = mask.image.getContext("2d");
+  g.fillStyle = "#000"; g.fillRect(0, 0, MW, MH);
+  g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
+  let big = 340, small = 150, wn, ws;
+  for (;;) {
+    g.font = `${big}px TBPTwelve`; wn = g.measureText(String(spec.value)).width;
+    g.font = `${small}px TBPTwelve`; ws = g.measureText(spec.suffix.trim()).width;
+    if (wn + 40 + ws <= 900 || big < 100) break; big -= 8; small -= 4;
+  }
+  const x0 = (MW - (wn + 40 + ws)) / 2, base = MH / 2 + big * 0.36;
+  g.font = `${big}px TBPTwelve`; g.textAlign = "right"; g.fillText(String(n), x0 + wn, base);
+  g.font = `${small}px TBPTwelve`; g.textAlign = "left"; g.fillText(spec.suffix.trim(), x0 + wn + 40, base);
+  mask.needsUpdate = true;
+}
+drawMask(0);
+
+const haze = new THREE.Mesh(new THREE.PlaneGeometry(64, 36), new THREE.ShaderMaterial({
+  uniforms: { mask: { value: mask }, uI: { value: 0 }, uT: { value: 0 }, uCrim: { value: col(HEX.crimson) }, uWhite: { value: col("#fff3ea") } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D mask; uniform float uI; uniform float uT; uniform vec3 uCrim; uniform vec3 uWhite; varying vec2 vUv;
+    const vec2 PC = vec2(0.0, 3.0); const vec2 PH = vec2(9.2, 3.7); const vec2 LP = vec2(0.0, 0.1);
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+    float txt(vec2 p){ vec2 q = (p - PC) / PH * 0.5 + 0.5;
+      if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return 0.0; return texture2D(mask, q).r; }
+    float open(vec2 p){ vec2 q = abs(p - PC) / PH; return step(q.x, 1.0) * step(q.y, 1.0); }
+    vec3 back(vec2 p){ float d = length((p - LP) * vec2(0.5, 1.0));
+      float core = exp(-d * d / 2.2), wide = exp(-d * d / 60.0);
+      float hz = 0.7 + 0.3 * noise(p * 0.4 + vec2(uT * 0.16, -uT * 0.07)) + 0.1 * noise(p * 1.3 - vec2(uT * 0.3, 0.0));
+      // the tunnel itself: walls darken toward the mouth, ribs every few metres
+      vec2 q = abs(p - PC) / PH; float m = max(q.x, q.y);
+      float wall = mix(0.16, 1.0, smoothstep(1.0, 0.2, m));
+      float rib = 1.0 - 0.7 * (smoothstep(0.02, 0.0, abs(m - 0.93)) + smoothstep(0.016, 0.0, abs(m - 0.74)) + smoothstep(0.012, 0.0, abs(m - 0.6)) + smoothstep(0.009, 0.0, abs(m - 0.5)));
+      return (uCrim * (0.3 + 0.7 * wide) * hz * wall * rib + uWhite * core * 1.1 * (0.85 + 0.15 * hz)); }
+    void main(){
+      vec2 p = (vUv - 0.5) * vec2(64.0, 36.0);
+      float tm = txt(p);
+      vec3 direct = back(p) * open(p) * (1.0 - tm);
+      vec3 acc = vec3(0.0); float wsum = 0.0; float w = 1.0; float j = hash(gl_FragCoord.xy);
+      for (int i = 0; i < 30; i++) {
+        float f = (float(i) + j) / 30.0; vec2 s = mix(p, LP, f * 0.94);
+        acc += back(s) * open(s) * (1.0 - txt(s)) * w; wsum += w; w *= 0.93;
+      }
+      float outside = 1.0 - open(p);
+      vec3 rays = acc / wsum * exp(-length(p - LP) * mix(0.03, 0.085, outside));
+      vec3 c = (direct * 0.8 + rays * mix(0.5, 0.42, outside) * (1.0 - 0.97 * tm)) * uI;
+      c *= 1.0 - 0.9 * tm;
+      gl_FragColor = vec4(c, 1.0); }`,
+}));
+scene.add(haze);
+
+// the ramp: edge lines running to the mouth, and a few heads at the barrier
+const FY = -0.7, ln = [];
+for (const sx of [-1, 1]) { ln.push(sx * 4.6, FY, 0.2, sx * 7.4, FY - 0.3, 34); ln.push(sx * 5.4, FY, 0.2, sx * 9.6, FY - 0.3, 34); }
+for (let k = 1; k < 9; k++) { const z = k * 3.6, hw = 4.6 + 2.8 * z / 34; ln.push(-hw, FY - 0.3 * z / 34, z, hw, FY - 0.3 * z / 34, z); }
+const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(ln, 3));
+const ramp = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: HEX.crimson, transparent: true, opacity: 0 }));
+scene.add(ramp);
+scene.add(people(14, (i) => { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2);
+  return { x: s * (3.5 + k * 1.05 + rnd(i, 1) * 0.3), y: -2.9 - rnd(i, 2) * 0.35 - (k % 2) * 0.3, z: 21 - (k % 2) * 1.6, s: 1.05 + rnd(i, 3) * 0.2 }; }, "#000000"));
+const phones = lights(3, (i) => ({ x: [-6.6, 4.6, 8.8][i], y: -1.95, z: 20.6, c: col(HEX.paper), k: 0.8 }), 12);
+scene.add(phones);
+// motes in the light
+const NM = 260, mp = new Float32Array(NM * 3);
+const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.BufferAttribute(mp, 3));
+const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#ff9aa8", size: 0.07, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(motes);
+
+function lightAt(t) {
+  if (t < 0.3) return 0;
+  if (t < 0.42) return 0.55; if (t < 0.55) return 0.08; if (t < 0.66) return 0.8; if (t < 0.78) return 0.25;
+  return (0.45 + 0.55 * ease((t - 0.78) / 0.7)) * (0.96 + 0.04 * Math.sin(t * 1.9) + 0.015 * Math.sin(t * 7.3));
+}
+function renderAt(t) {
+  const I = lightAt(t);
+  drawMask(Math.round(spec.value * easeOut((t - 0.45) / 1.5)));
+  haze.material.uniforms.uI.value = I; haze.material.uniforms.uT.value = t;
+  ramp.material.opacity = 0.32 * I; motes.material.opacity = 0.7 * I; phones.material.uniforms.uT.value = t;
+  for (let i = 0; i < NM; i++) {
+    mp[i * 3] = (rnd(i, 1) - 0.5) * 26 + 0.5 * Math.sin(t * 0.3 + i);
+    mp[i * 3 + 1] = -1 + ((rnd(i, 2) * 10 + t * (0.08 + rnd(i, 4) * 0.12)) % 10);
+    mp[i * 3 + 2] = 2 + rnd(i, 3) * 24;
+  }
+  mg.attributes.position.needsUpdate = true;
+  camera.position.set(0.5 * Math.sin(t * 0.22), 0.25 * Math.sin(t * 0.3), 36 - 0.53 * t);
+  camera.lookAt(0, 0, 0);
+  composer.render();
+  $("kicker").style.opacity = clamp((t - 0.15) / 0.5);
+  const a = clamp(I * 1.1) * ease((t - 1.0) / 0.7);
+  $("label").style.opacity = a; $("note").style.opacity = a * ease((t - 1.6) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

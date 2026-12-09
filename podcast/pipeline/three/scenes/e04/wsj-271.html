@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>wsj-271</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// wsj-271: walking down the shut high street toward a banner strung across it. Red flags drop from the shopfronts one after another as the figure counts up.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, lights, tex, fitPx, line, grime, shutterTex, signMat, panel, box, tubes, ground, weeds, motes, look, TW, MONO, lerp } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "The Wall Street Journal · May 2018", value: 271, label: "of 1,450 offerings showed red flags", note: "Plagiarism, missing teams, promised returns" };
+const { scene, camera, composer } = stage({ fov: 35, bloom: [0.25, 0.5, 0.85], sky: { hy: 0.8, gx: 0.5, k: 0.85 }, fog: [22, 85] });
+lights(scene, { amb: 1.7, sky: "#a9a3c2", gnd: "#4a3c30", key: [8, 9, 14], keyI: 1.4, keyColor: "#e6d8ff" });
+const back = new THREE.DirectionalLight("#ff9a6a", 1.2); back.position.set(-4, 5, -40); scene.add(back);
+ground(scene, { map: tex(512, 512, (g, w, h) => { g.fillStyle = "#3d3a39"; g.fillRect(0, 0, w, h); grime(g, w, h, 2500, 0.12, 2); g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 2;
+  for (let i = 0; i < 9; i++) { g.beginPath(); let x = rnd(i, 3) * w, y = rnd(i, 4) * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd(i * 9 + k, 5) - 0.5) * 90; y += (rnd(i * 9 + k, 6) - 0.5) * 90; g.lineTo(x, y); } g.stroke(); } }), rep: 24 });
+scene.children[scene.children.length - 1].material.map.wrapS = scene.children[scene.children.length - 1].material.map.wrapT = THREE.RepeatWrapping;
+for (const s of [-1, 1]) { const pv = box(2.2, 0.16, 90, "#57534f"); pv.position.set(s * 5.5, 0.08, -34); scene.add(pv); }
+
+// the terraces
+const shut = [0, 1, 2].map((k) => new THREE.MeshStandardMaterial({ map: shutterTex(["#5a5855", "#4d5052", "#5c554c"][k], k * 7, 16), roughness: 0.7, metalness: 0.25 }));
+const winM = new THREE.MeshStandardMaterial({ map: tex(256, 256, (g, w, h) => { g.fillStyle = "#57504a"; g.fillRect(0, 0, w, h); grime(g, w, h, 300, 0.1, 6); for (const x of [34, 150]) { g.fillStyle = "#0d0d10"; g.fillRect(x, 50, 72, 150); g.strokeStyle = "#2a2826"; g.lineWidth = 6; g.strokeRect(x, 50, 72, 150); g.beginPath(); g.moveTo(x, 125); g.lineTo(x + 72, 125); g.stroke(); } }), roughness: 1 });
+const gS = new THREE.PlaneGeometry(3.5, 3.0), gF = new THREE.PlaneGeometry(3.8, 0.75), gW = new THREE.PlaneGeometry(3.9, 3.6);
+const flagged = [[-1, 2], [1, 3], [-1, 6], [1, 8], [-1, 11], [1, 13]];
+const flags = [];
+for (const s of [-1, 1]) for (let i = 0; i < 16; i++) {
+  const z = 6 - i * 4, k = i * 2 + (s > 0), H = 7.2 + rnd(k, 1) * 2.6, x = s * 6.6, ry = -s * Math.PI / 2;
+  const b = box(3, H, 3.95, ["#5b544e", "#4f4b4a", "#625a50", "#555"][Math.floor(rnd(k, 2) * 4)]); b.position.set(s * 8.1, H / 2, z); scene.add(b);
+  const sh = new THREE.Mesh(gS, shut[k % 3]); sh.position.set(x - s * 0.01, 1.5, z); sh.rotation.y = ry; scene.add(sh);
+  const fa = new THREE.Mesh(gF, new THREE.MeshStandardMaterial({ color: ["#3a2f2c", "#2c3336", "#3d3829", "#33302f", "#402a33"][Math.floor(rnd(k, 3) * 5)], roughness: 0.9 })); fa.position.set(x - s * 0.06, 3.42, z); fa.rotation.y = ry; scene.add(fa);
+  const wn = new THREE.Mesh(gW, winM); wn.position.set(x - s * 0.01, 5.6, z); wn.rotation.y = ry; scene.add(wn);
+  const r = flagged.findIndex(([fs, fi]) => fs === s && fi === i);
+  if (r >= 0) {
+    scene.add(tubes([[[x, 5.2, z], [x - s * 2.3, 6.9, z]]], { r: 0.05, color: "#cfc9bb" }));
+    const g = new THREE.PlaneGeometry(1.9, 1.3, 12, 1); g.translate(0, -0.65, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: P.red, side: THREE.DoubleSide })); m.position.set(x - s * 1.5, 6.3, z); m.rotation.z = s * 0.0; scene.add(m);
+    flags.push({ m, r, s });
+  }
+}
+// kerb weeds, a lamp post or two
+const spots = []; for (let i = 0; i < 40; i++) spots.push([(i % 2 ? 1 : -1) * (4.3 + rnd(i, 2) * 0.3), 5 - i * 1.5, 5, 0.45 + rnd(i, 4) * 0.5, 0.5]);
+const weed = weeds(scene, spots);
+// faded bunting further down
+const bunt = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 15; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array([-0.3, 0, 0, 0.3, 0, 0, 0, -0.7, 0]), 3)), new THREE.MeshBasicMaterial({ color: [P.magenta, "#b9b4a8", P.orange][i % 3], side: THREE.DoubleSide, transparent: true, opacity: 0.75 })); scene.add(m); bunt.push({ m, r, i }); }
+
+// the banner
+const BZ = -13, BW = 11.4, BH = 3.7, TWD = 2280, THT = 740; let pxV = 0, pxL = 0;
+function drawBanner(g, v) {
+  g.fillStyle = "#17161a"; g.fillRect(0, 0, TWD, THT); grime(g, TWD, THT, 400, 0.04, 5);
+  g.strokeStyle = "rgba(245,243,238,.7)"; g.lineWidth = 6; g.strokeRect(26, 26, TWD - 52, THT - 52);
+  line(g, S.kicker.toUpperCase(), TWD / 2, 112, (p) => MONO(p, 700), 60, { color: P.muted, align: "center", ls: 4 });
+  line(g, String(v), TWD / 2, 478, TW, pxV, { color: P.orange, align: "center" });
+  line(g, S.label, TWD / 2, 650, TW, pxL, { color: P.paper, align: "center", hot: ["red", "flags"], hotColor: P.red });
+}
+const bTex = tex(TWD, THT, (g) => { pxV = 370; pxL = fitPx(g, S.label, TW, TWD - 200, 170); drawBanner(g, 0); });
+const banner = new THREE.Group(); banner.position.set(0, 9.55, BZ); scene.add(banner);
+const cloth = panel(BW, BH, bTex, { d: 0.03, glow: 0.62, edge: "#0c0c0c" }); cloth.position.y = -BH / 2 - 0.1; banner.add(cloth);
+const strip = panel(9.8, 0.78, tex(2156, 172, (g, w, h) => { g.fillStyle = "#e9e5da"; g.fillRect(0, 0, w, h); grime(g, w, h, 150, 0.05, 2);
+  const px = fitPx(g, S.note.toUpperCase(), (p) => MONO(p, 700), w - 110, 84); line(g, S.note.toUpperCase(), w / 2, h / 2 + px * 0.36, (p) => MONO(p, 700), px, { color: P.ink, align: "center", ls: 2 }); }), { d: 0.03, glow: 0.45 });
+const stripG = new THREE.Group(); stripG.position.y = -BH - 0.12; strip.position.y = -0.62; stripG.add(strip, tubes([[[-4.3, 0, 0], [-4.3, -0.25, 0]], [[4.3, 0, 0], [4.3, -0.25, 0]]], { r: 0.015, color: "#ccc" })); banner.add(stripG);
+scene.add(tubes([[[-6.6, 9.9, BZ], [-BW / 2, 9.45, BZ]], [[6.6, 9.9, BZ], [BW / 2, 9.45, BZ]], [[-6.6, 5.4, BZ], [-BW / 2, 5.85, BZ]], [[6.6, 5.4, BZ], [BW / 2, 5.85, BZ]]], { r: 0.025, color: "#bbb" }));
+const mote = motes(scene, { n: 240, box: [14, 9, 40], at: [0, 5, -12], opacity: 0.4, wind: [0.1, 0.03, 0.5] });
+
+let last = -1;
+function renderAt(t) {
+  const v = Math.round(S.value * ease((t - 0.5) / 1.65)); if (v !== last) { bTex.userData.redraw((g) => drawBanner(g, v)); last = v; }
+  const p = t / 8.5;
+  flags.forEach(({ m, r, s }) => {
+    const a = easeOut((t - 0.6 - r * 0.27) / 0.5); m.scale.set(1, Math.max(a, 0.001), 1);
+    const pa = m.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const y = -pa.getY(i); pa.setZ(i, 0.22 * y * Math.sin(pa.getX(i) * 3 + y * 2 - t * 4.2 + r)); } pa.needsUpdate = true;
+    m.rotation.z = 0.08 * Math.sin(t * 1.6 + r);
+  });
+  bunt.forEach(({ m, r, i }) => { const u = i / 14, z = -24 - r * 11; m.position.set(-6.5 + 13 * u, 8.4 - 1.6 * Math.sin(u * Math.PI) + 0.04 * Math.sin(t * 1.4 + i), z); m.rotation.z = 0.25 * Math.sin(t * 1.8 + i + r); });
+  banner.rotation.x = 0.035 * Math.sin(t * 0.9); stripG.rotation.x = 0.09 * Math.sin(t * 1.3 + 0.8);
+  weed(t); mote(t);
+  look(camera, [lerp(-0.5, 0.35, p), lerp(1.6, 1.85, p), lerp(7.0, 3.4, ease(p) * 0.5 + p * 0.5)], [lerp(-0.1, 0.1, p), 5.35, BZ], lerp(0.008, -0.006, p));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

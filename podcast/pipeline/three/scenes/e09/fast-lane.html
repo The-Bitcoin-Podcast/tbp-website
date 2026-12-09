@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 9 · fast-lane · the road model</title>
+<!-- A model road bridging two boards. One lane is a crawling queue of card blocks; in front of it two figures on
+     opposite sides throw their blocks across to each other. Two label flags are planted on pins and unfurl. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 124px; top: 70px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #5ee7ff; opacity: 0; }
+  .flagwrap { position: absolute; }
+  .flag { background: rgba(13,17,19,.9); border: 2px solid #5ee7ff; border-left-width: 5px; padding: 16px 96px 20px 26px;
+          font: 800 64px/1.08 InterTight; letter-spacing: -.012em; color: #f5f3ee; white-space: nowrap;
+          clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 50%, 100% 100%, 0 100%); }
+  .flag .hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div>
+<div class="flagwrap" id="w1"><div class="flag" id="f1"></div></div>
+<div class="flagwrap" id="w2"><div class="flag" id="f2"></div></div>
+<script type="module">
+import { ready, pin } from "../stage.js";
+import { THREE, clamp, ease, easeOut, rnd, lerp, seg, fonts, studio, mat, box, baseboard, tree, figure, spans, fit, CYAN, ORANGE } from "./_C-kit.js";
+await fonts();
+const $ = (id) => document.getElementById(id);
+
+const spec = { kicker: "For anyone in a hurry", text: "Swap with somebody already on the other side. Leave the slow lane for final settlement.", hot: ["Swap", "slow lane"] };
+$("k").textContent = spec.kicker;
+spans($("f1"), ["Swap with somebody", "already on the other side."], spec.hot);
+spans($("f2"), ["Leave the slow lane", "for final settlement."], spec.hot);
+
+const { scene, camera, composer, setSun } = studio({ fov: 30, look: [0, 140], glow: [0.35, 0.35], range: 20 });
+baseboard(scene, 15, 10, { x: -8.5, z: -0.6 }); baseboard(scene, 15, 10, { x: 8.5, z: -0.6 });
+box(scene, 36, 0.14, 2.3, 0, 0, 0, mat.white);                                   // the road deck, bridging the gap
+const centre = new THREE.Mesh(new THREE.BoxGeometry(36, 0.01, 0.04), mat.cyan); centre.position.set(0, 0.146, 0); scene.add(centre);
+for (const x of [-1.0, 1.0]) box(scene, 0.25, 0.3, 2.0, x, 0, -0.3, mat.white);
+for (let i = 0; i < 18; i++) { const x = -16 + i * 1.9 + rnd(i, 1) * 0.5; if (Math.abs(x) < 1.6) continue; box(scene, 1.1 + rnd(i, 2) * 0.5, 0.5 + rnd(i, 3) * 0.9, 1.2, x, -3.1); }
+for (let i = 0; i < 9; i++) { const x = -15 + i * 3.6 + rnd(i, 4); if (Math.abs(x) > 1.6) tree(scene, x, -1.75, 1.0); }
+for (let i = 0; i < 6; i++) tree(scene, -9 + i * 3.7 + rnd(i, 5), 6.4 + rnd(i, 6), 2.2);   // near trees, for the tracking parallax
+// the slow lane: a queue that barely moves
+const queue = []; for (let i = 0; i < 44; i++) queue.push(box(scene, 0.5, 0.26, 0.34, 0, 0.56, 0.14, rnd(i, 7) > 0.8 ? mat.grey : mat.white));
+// the swap: figures on either side, their blocks crossing over the gap
+const LX = -5.7, RX = 4.9, SZ = 1.9;
+const pairs = [0, 1, 2].map((k) => {
+  const z = SZ + k * 0.75, l = figure(scene, LX - k * 0.5, z, 1.5), r = figure(scene, RX + k * 0.5, z, 1.5);
+  return { z, lx: LX - k * 0.5 + 0.3, rx: RX + k * 0.5 - 0.3, a: box(scene, 0.3, 0.3, 0.3, 0, 0, 0, mat.orange), b: box(scene, 0.3, 0.3, 0.3, 0, 0, 0, mat.white), l, r };
+});
+// pins for the flags
+const P1 = new THREE.Vector3(LX - 0.35, 4.5, SZ), P2 = new THREE.Vector3(0.75, 3.2, 0.0);
+const pole = (P, y0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1, 0.035), mat.cyan); m.geometry.translate(0, 0.5, 0); m.position.set(P.x, y0, P.z); m.userData.h = P.y - y0; scene.add(m); return m; };
+const pole1 = pole(P1, 0), pole2 = pole(P2, 0.14);
+fit($("f1"), 900); fit($("f2"), 780);
+
+function renderAt(t) {
+  const p = t / 8.5, cx = lerp(0.45, -0.45, p);
+  camera.position.set(cx, 5.0, 17); camera.lookAt(cx, 2.3, 0);
+  setSun(lerp(2.5, 2.0, p), lerp(0.5, 0.4, p), 3.2);
+  queue.forEach((q, i) => { q.position.x = -17 + i * 0.8 + ((t * 0.1) % 0.8); });
+  pairs.forEach((pr, k) => {
+    const u = (t - 0.7 - k * 0.85) / 2.5, n = Math.floor(u), f = ease(clamp((u - n) / 0.5)), dir = u < 0 ? 0 : (n % 2 ? 1 - f : f);
+    const arc = (v) => 0.5 + Math.sin(Math.PI * v) * (1.5 - k * 0.2);
+    pr.a.position.set(lerp(pr.lx, pr.rx, dir), arc(dir), pr.z); pr.b.position.set(lerp(pr.rx, pr.lx, dir), arc(dir) + 0.0, pr.z + 0.25);
+    pr.a.rotation.z = -dir * Math.PI; pr.b.rotation.z = dir * Math.PI;
+    pr.l.position.y = pr.r.position.y = 0.04 * Math.abs(Math.sin(t * 3 + k));
+  });
+  pole1.scale.y = Math.max(0.001, pole1.userData.h * easeOut(seg(t, 0.25, 0.85)));
+  pole2.scale.y = Math.max(0.001, pole2.userData.h * easeOut(seg(t, 0.75, 1.35)));
+  composer.render();
+
+  $("k").style.opacity = ease(seg(t, 0.2, 0.7));
+  pin($("w1"), camera, P1, -2, -2); pin($("w2"), camera, P2, -2, -2);
+  const u1 = easeOut(seg(t, 0.75, 1.5)), u2 = easeOut(seg(t, 1.3, 2.05));
+  $("w1").style.clipPath = `inset(0 ${(1 - u1) * 100}% 0 0)`; $("w2").style.clipPath = `inset(0 ${(1 - u2) * 100}% 0 0)`;
+  $("f1").style.transform = `skewY(${Math.sin(t * 1.3) * 0.25}deg)`; $("f2").style.transform = `skewY(${Math.sin(t * 1.1 + 2) * 0.25}deg)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

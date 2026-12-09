@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>basket</title>
+<!-- The emptied house: a wall where pictures hung, no two pale patches the same size. The line is written
+     into the dust of the largest one, a stroke at a time, while the window's light crosses the wall. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="p mono" id="kicker" style="color:#57d98a"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import * as K from "./_E-kit.js";
+const { THREE, ease, rnd } = K;
+const S = { kicker: "Libra white paper · June 2019",
+  text: "One Libra will not always be able to convert into the same amount of a given local currency.", hot: ["not", "always"] };
+const { scene, camera, composer } = K.stage({ voff: 150 });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = S.kicker;
+let B = null;
+
+function ghost(x, y, w, h, nail = true) {
+  const m = K.textPlane(w, 512, Math.round(512 * h / w), (g, cw, ch) => {
+    g.fillStyle = "rgba(190,215,200,0.10)"; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 6; g.strokeRect(0, 0, cw, ch);
+    g.strokeStyle = "rgba(255,255,255,0.07)"; g.lineWidth = 2; g.strokeRect(8, 8, cw - 16, ch - 16);
+  }, { fog: true });
+  m.position.set(x, y, 0.01); scene.add(m);
+  if (nail) { const n = K.box(0.07, 0.07, 0.16, "#9a9d96"); n.position.set(x, y + h / 2 + 0.28, 0.08); scene.add(n); }
+}
+
+function build() {
+  K.lamps(scene, { amb: 1.5, key: 2.2, pos: [-8, 9, 10] });
+  K.wall(scene, { z: 0 }); K.floor(scene);
+  ghost(0, 4.3, 10.2, 4.3);
+  ghost(-7.6, 5.5, 1.5, 2.1); ghost(-7.3, 2.7, 2.1, 1.3); ghost(7.2, 5.6, 1.2, 1.6); ghost(7.7, 3.3, 2.3, 1.7); ghost(-10.6, 4.2, 2.6, 3.4); ghost(10.9, 4.6, 1.9, 2.6);
+  // one empty frame left leaning on the skirting
+  const fr = new THREE.Group();
+  [[0, 1.0, 2.4, 0.16], [0, -1.0, 2.4, 0.16], [-1.12, 0, 0.16, 2.0], [1.12, 0, 0.16, 2.0]].forEach(([x, y, w, h]) => { const b = K.box(w, h, 0.12, "#5b4a38"); b.position.set(x, y, 0); fr.add(b); });
+  fr.position.set(9.3, 1.12, 0.55); fr.rotation.set(-0.22, 0, 0.05); scene.add(fr);
+  // a hanging wire on one nail
+  const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(7.2, 6.68, 0.1), new THREE.Vector3(7.05, 6.1, 0.12), new THREE.Vector3(7.12, 5.5, 0.1)]),
+    new THREE.LineBasicMaterial({ color: "#8f948c" })); scene.add(wire);
+
+  // the line, set into four rows; each row is wiped in from the left
+  const PW = 2048, PH = 820, ROW = PH / 4, hot = new Set(S.hot);
+  const [mc, mg] = K.cv(8, 8);
+  const fontOf = (w, px) => (hot.has(w.toLowerCase()) ? `${px}px TBPTwelve` : `800 ${px}px InterTight`);
+  let px = 122, rows;
+  for (;;) {
+    rows = [[]]; let x = 0; const sp = px * 0.27;
+    for (const w of S.text.split(" ")) {
+      mg.font = fontOf(w, px); const ww = mg.measureText(w).width;
+      if (x + ww > PW - 150 && rows[rows.length - 1].length) { rows.push([]); x = 0; }
+      rows[rows.length - 1].push([w, x, ww]); x += ww + sp;
+    }
+    if (rows.length <= 4) break; px -= 4;
+  }
+  const tex = K.ctex(PW, PH, (g) => {
+    g.textBaseline = "alphabetic";
+    g.font = `800 ${Math.round(px * 1.5)}px InterTight`; g.fillStyle = K.ORANGE; g.fillText("“", 0, 185);
+    rows.forEach((r, i) => r.forEach(([w, x]) => {
+      g.font = fontOf(w, px); g.fillStyle = hot.has(w.toLowerCase()) ? K.ORANGE : "#ece9e1";
+      g.fillText(w, 110 + x, i * ROW + 150);
+    }));
+  });
+  const WU = 9.4, HU = WU * PH / PW, strips = [];
+  for (let i = 0; i < 4; i++) {
+    const t = tex.clone(); t.needsUpdate = true; t.repeat.set(1, 0.25); t.offset.set(0, 1 - (i + 1) / 4);
+    const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0.5, 0, 0);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false, fog: false }));
+    m.position.set(-WU / 2, 4.3 + HU / 2 - (i + 0.5) * HU / 4, 0.03); scene.add(m);
+    strips.push({ m, t });
+  }
+  // the window's light crossing the wall, and its spill on the floor
+  const pane = K.slatLight(9, 8.5, { n: 2, shear: 0.35, opacity: 0.2 }); pane.position.set(0, 4.6, 0.02); scene.add(pane);
+  const spill = K.glow(26, 9, K.GREEN, 0.13); spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.02, 3.5); scene.add(spill);
+  const mote = K.motes(scene, 260, [0, 4.5, 4], [22, 8, 6], "#bfeed2", 0.032);
+  return { strips, WU, HU, pane, spill, mote };
+}
+
+function renderAt(t) {
+  if (!B) B = build();
+  const p = t / 8.5, cx = -1.1 + 2.2 * p;
+  K.aim(camera, [cx, 5.1 - 0.5 * p, 11.5 - 0.5 * p], [cx * 0.9, 4.5, 0]);
+  B.strips.forEach(({ m, t: tx }, i) => {
+    const q = Math.max(ease((t - 0.35 - i * 0.45) / 0.65), 0.0005);
+    m.scale.set(B.WU * q, B.HU / 4, 1); tx.repeat.x = q;
+  });
+  B.pane.position.x = -9 + 15 * p; B.pane.material.opacity = 0.17 + 0.04 * Math.sin(t * 0.9);
+  B.spill.position.x = -7 + 12 * p;
+  B.mote(t);
+  composer.render();
+  K.place($("kicker"), camera, [-5.1, 6.92, 0], ease(t / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>
