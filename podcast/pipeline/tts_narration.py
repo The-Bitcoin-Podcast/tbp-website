@@ -42,6 +42,17 @@ NUMBER_TRIES = 6     # a take that gets a number wrong gets more chances
 EXAGGERATION = 0.5    # Chatterbox defaults; calm, even delivery
 CFG_WEIGHT = 0.5
 TEMPERATURE = 0.8
+# Whisper spells some respelled names its own way. These hearings count as the right
+# reading in the speech check; anything else (e.g. "Veer" for "Vair") is retried.
+HEARD_AS = {"Vair": ("Ver", "Vare", "Vair", "Vaire", "Bear", "Fair")}
+
+
+def _heard_names(say: str, heard: str) -> str:
+    import re
+    for name, alts in HEARD_AS.items():
+        if name in say:
+            heard = re.sub(r"\b(" + "|".join(alts) + r")\b", name, heard)
+    return heard
 
 
 def narration_blocks(script: Path) -> list[list[str]]:
@@ -121,7 +132,7 @@ def speak(episode: Path, voice: Path, out: Path, device: str = "cuda") -> dict:
                     segs, _ = whisper.transcribe(audio if sr == 16000 else _resample(audio, sr, 16000),
                                                  language="en", condition_on_previous_text=False)
                     heard = " ".join(s.text for s in segs).strip()
-                    score = SequenceMatcher(None, tokens(say), tokens(spoken(heard, lex)), autojunk=False).ratio()
+                    score = SequenceMatcher(None, tokens(say), tokens(spoken(_heard_names(say, heard), lex)), autojunk=False).ratio()
                     nums_ok = number_words(heard, lex) == want_nums
                     clean = not _babble(say, heard, lex)
                     rank = (nums_ok, clean, score)
