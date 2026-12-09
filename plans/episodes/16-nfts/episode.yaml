@@ -1,0 +1,152 @@
+# Production data for Episode 16, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker draws, and every [BROLL] cue.
+# [DATA] values were pulled 2026-12-09 ~23:50 UTC: refresh them on recording day.
+
+title: "NFTs: From CryptoArt to Ordinals"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 16
+broll_dir: podcast/build/broll/ep16
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP171": tbp/264-tbp171-the-future-of-giving
+  "TBP278": tbp/706-the-bitcoin-podcast-278-benny-giang-cheeze-wizards
+  "TBP320": tbp/813-the-bitcoin-podcast-320-devin-finzer-opensea
+  "TBP343": tbp/843-the-bitcoin-podcast-343-vinay-gupta-of-mattereum
+  "TBP365": tbp/871-the-bitcoin-podcast-365-the-only-good-kanye-is
+  "HIOSR": hio/106-superrare-nft-marketplace
+  "TBP397": tbp/941-the-bitcoin-podcast-397-when-is-a-blockchain
+  "TBPS2E2": tbp/1007-the-bitcoin-podcast-s02e02-the-gang-talks-ordinals
+
+# One entry per [CHART] marker, in the order they appear in the script.
+charts:
+  - type: compare
+    title: "OpenSea, one month of trading"
+    asof: "Messari (September 2020) · press reports of OpenSea's Ethereum and Polygon volume (January 2022)"
+    left: { name: "SEPTEMBER 2020", value: "~$2M", note: "a record at the time" }
+    right: { name: "JANUARY 2022", value: "~$5B", note: "valued at $13.3B that month" }
+    callout: "2,500x"
+
+  - type: steps
+    title: "How long forever lasted"
+    steps:
+      - "Sep 15, 2020: EIP-2981 drafted. Royalty payment \"must be voluntary\""
+      - "Aug 2, 2021: on Hashing It Out, royalties \"forever on the blockchain\""
+      - "2022: marketplaces that skip the artist's cut win the traders"
+      - "Aug 17, 2023: OpenSea says it will switch off royalty enforcement"
+      - "Aug 31, 2023: the switch · Feb 29, 2024: optional for older collections too"
+    footnote: "Two years and 29 days from the promise on air to the switch."
+
+  - type: bars                       # prints values as "$X.XB"
+    title: "One week of NFT sales"
+    source: "January 2022: OpenSea alone, monthly volume divided by weeks · November 2026: CryptoSlam, all chains, 7 days to Nov 28"
+    unit: "$B"
+    live: true                       # [DATA] refresh on recording day
+    bars:
+      - { label: "A week in January 2022 (OpenSea alone)", value: 1.13 }
+      - { label: "A week in November 2026 (every chain)", value: 0.03 }
+
+  - type: tiles
+    title: "The settlement sheet: six calls from our shows"
+    asof: "The Bitcoin Podcast and Hashing It Out, 2017 to 2022"
+    tiles:
+      - { value: "WRONG", label: "Dec 2017 · CryptoKitties is garbage", note: "corrected on air five weeks later" }
+      - { value: "RIGHT", label: "Dec 2017 · gone as soon as it rose", note: "true of the game" }
+      - { value: "16 MONTHS", label: "Sep 2020 · only a good future", note: "it depended on adoption, as he said" }
+      - { value: "EARLY", label: "Mar 2021 · six or seven different things", note: "the split came, later than a year" }
+      - { value: "WRONG", label: "Aug 2021 · royalties forever", note: "two years and 29 days" }
+      - { value: "RIGHT", label: "Jul 2022 · back as a zombie", note: "floors down 98%, still trading" }
+
+# Section names as the audience sees them (cards and YouTube chapters).
+sections:
+  "Preview: Fifteen Messages": { title: "Preview: Fifteen Messages", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order.
+# Kinds: page (screenshot of a real page), code, three (graphic).
+# The `three` entries below are stock-scene specs (quote | headline | stat | thennow):
+# they are the copy brief for the bespoke auction-room scenes that will replace them.
+# Visual world for the bespoke set: an auction house. Lot cards on an easel, a catalogue,
+# a paddle, a hammer that lands at the end of each lot, a cashier's ledger for the close.
+broll:
+  # ---- Preview: Fifteen Messages ----
+  tbp171-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/264-tbp171-the-future-of-giving", url: "thebitcoinpodcast.com · TBP171 · The Future of Giving", tag: "From the archive · December 10, 2017", leap: ["TBP171", "Giving"] }
+  fifteen-dms: { kind: three, scene: stat, hold: 8, kicker: "A host's inbox · November 2, 2017", value: 15, prefix: "", suffix: "", decimals: 0, label: "messages in a row, asking to come on the show", note: "All of them about cartoon cats. None answered." }
+  paddle-up: { kind: three, scene: quote, hold: 8, kicker: "The Bitcoin Podcast · TBP171 · December 10, 2017", text: "I ignored him, thinking that CryptoKitties was garbage. I called it wrong.", hot: ["garbage.", "wrong."], who: "A host of The Bitcoin Podcast", when: "Five weeks after the messages", mark: true }
+  catalogue-cover: { kind: three, scene: headline, hold: 9, kicker: "Sale catalogue · 2017 to 2025", date: "Six lots, in the order they came up", headline: "Then the hammer comes down.", sub: "The catalogue entry is what was said on our shows. The price is what happened." }
+  brand-line: { kind: three, scene: headline, hold: 8, kicker: "TBP's: Then to Now", date: "From The Bitcoin Podcast archive", headline: "NFTs", sub: "From CryptoArt to Ordinals, sold in six lots." }
+
+  # ---- Lot 1: A Cat ----
+  lot-1-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 1", date: "Ethereum · 2017", headline: "A Cat", sub: "A cartoon cat, bred on a blockchain." }
+  kitties-launch: { kind: three, scene: stat, hold: 8, kicker: "CryptoKitties · launched November 28, 2017", value: 11, prefix: "", suffix: "%", decimals: 0, label: "of all Ethereum transactions, one week in", note: "Bloomberg, December 4, 2017, citing ETH Gas Station." }
+  bloomberg-page: { kind: page, capture: "https://www.bloomberg.com/news/articles/2017-12-04/cryptokitties-quickly-becomes-most-widely-used-ethereum-app", url: "bloomberg.com · “CryptoKitties Mania Overwhelms Ethereum Network's Processing”", tag: "December 4, 2017", leap: ["CryptoKitties", "Ethereum"] }
+  how-721: { kind: three, scene: headline, hold: 9, kicker: "Here is how it works", date: "ERC-721 · drafted January 24, 2018", headline: "One number. One owner.", sub: "An ordinary token is a balance. A cat is a single numbered entry in a list." }
+  non-fungible: { kind: three, scene: headline, hold: 8, kicker: "The word that came out of it", date: "N · F · T", headline: "Non-fungible", sub: "Not interchangeable. My cat is not your cat." }
+  drop-off-quote: { kind: three, scene: quote, hold: 8, kicker: "A second host's call · TBP171 · December 10, 2017", text: "It's super popular. But then the drop-off, it's gone as soon as it rose.", hot: ["drop-off,", "gone"], who: "A host of The Bitcoin Podcast", when: "On games like this one", mark: true }
+  cute-and-cuddly: { kind: three, scene: quote, hold: 8, kicker: "The plan · The Bitcoin Podcast #278 · October 17, 2019", text: "In order to get there, we need something cute and cuddly.", hot: ["cute", "cuddly."], who: "Benny Giang, Dapper Labs", when: "Next: Flow, and NBA Top Shot in 2020", mark: true }
+  hammer-1: { kind: three, scene: headline, hold: 8, kicker: "Lot 1 · hammer", date: "Sold", headline: "The lesson outlived the game.", sub: "A chain can hold a collectible. One popular game can jam the whole network." }
+
+  # ---- Lot 2: The Original ----
+  lot-2-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 2", date: "A marketplace · 2020", headline: "The Original", sub: "And the argument it ran on." }
+  tbp320-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/813-the-bitcoin-podcast-320-devin-finzer-opensea", url: "thebitcoinpodcast.com · The Bitcoin Podcast #320 · Devin Finzer, OpenSea", tag: "From the archive · September 15, 2020", leap: ["Finzer", "OpenSea"] }
+  how-original: { kind: three, scene: quote, hold: 9, kicker: "Here is how it works", text: "The token does not stop anybody copying the picture. It records which wallet holds the one the artist signed.", hot: ["copying", "which", "wallet"], who: "You are buying a line in a ledger", when: "Worth whatever the next buyer says", mark: false }
+  finzer-worthless: { kind: three, scene: quote, hold: 8, kicker: "The seller's own wallet · September 15, 2020", text: "I bought a couple of these for 0.5 ETH each and now they're completely worthless.", hot: ["completely", "worthless."], who: "Devin Finzer, OpenSea", when: "On old game tokens whose games had “evaporated”", mark: true }
+  good-future: { kind: three, scene: quote, hold: 8, kicker: "A host's forecast · The Bitcoin Podcast #320", text: "There can only be a good future for NFTs, if you ask me. It all depends on the adoption.", hot: ["good", "future", "adoption."], who: "A host of The Bitcoin Podcast", when: "September 15, 2020", mark: true }
+  opensea-then-now: { kind: three, scene: thennow, hold: 9, kicker: "OpenSea · trading in one month", then: { value: 2, prefix: "$", suffix: "M", label: "September 2020, a record at the time" }, now: { value: 5000, prefix: "$", suffix: "M", label: "January 2022, sixteen months later" }, scale: log, note: "Valued at $13.3 billion that January." }
+  hammer-2: { kind: three, scene: headline, hold: 8, kicker: "Lot 2 · hammer", date: "Sold", headline: "Good for sixteen months.", sub: "Keep the Mona Lisa argument. Lot 5 tests it." }
+
+  # ---- Lot 3: Sixty-Nine Million, and a Rock ----
+  lot-3-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 3", date: "Two pictures · 2021", headline: "A Collage and a Rock", sub: "Sold five months apart." }
+  christies-page: { kind: page, capture: "https://onlineonly.christies.com/s/beeple-first-5000-days/beeple-b-1981-1/112924", url: "christies.com · Beeple, “Everydays: The First 5000 Days”", tag: "Sold March 11, 2021 · $69,346,250", leap: ["Beeple", "5000"] }   # ☐ confirm this lot URL captures; fall back to the Christie's press release
+  gupta-forecast: { kind: three, scene: quote, hold: 9, kicker: "A forecast with a date · The Bitcoin Podcast #343 · March 15, 2021", text: "What we'll discover a year from now is the NFTs have broken into six or seven different things.", hot: ["a", "year", "six", "or", "seven"], who: "Vinay Gupta, Mattereum", when: "Receipts for goods · licenses · software", mark: true }
+  tbp365-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/871-the-bitcoin-podcast-365-the-only-good-kanye-is", url: "thebitcoinpodcast.com · The Bitcoin Podcast #365", tag: "From the archive · August 30, 2021", leap: ["365"] }
+  laundering-guess: { kind: three, scene: headline, hold: 8, kicker: "Said on air · August 30, 2021", date: "Not shown for this sale", headline: "A guess is not a finding.", sub: "A host guessed the buyer was laundering money. We found nothing that shows it." }
+  how-floor: { kind: three, scene: stat, hold: 9, kicker: "EtherRock · August 23, 2021", value: 400, prefix: "", suffix: " ETH", decimals: 0, label: "for one rock of 100, about $1.3 million", note: "Floor price times the number of items: a value no buyer has agreed to pay." }
+  hammer-3: { kind: three, scene: headline, hold: 8, kicker: "Lot 3 · hammer", date: "Sold", headline: "The money chased the rock.", sub: "Tickets, licenses and goods on a ledger came later, and quietly." }
+
+  # ---- Lot 4: Forever ----
+  lot-4-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 4", date: "A promise to artists · 2021", headline: "Forever", sub: "A cut of every resale." }
+  hio-superrare-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/hio/106-superrare-nft-marketplace", url: "thebitcoinpodcast.com · Hashing It Out · SuperRare NFT Marketplace", tag: "From the archive · August 2, 2021", leap: ["SuperRare", "royalties"] }
+  how-royalty: { kind: three, scene: quote, hold: 9, kicker: "Here is where it broke", text: "The token can move with no payment attached. The cut was taken by the marketplace, at the moment of sale.", hot: ["no", "payment", "marketplace,"], who: "It held where the marketplace chose to take it", when: "And nowhere else", mark: false }
+  eip-2981:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/ethereum/ERCs/master/ERCS/erc-2981.md"
+    lines: [19, 19]
+    notes: { 19: "① the royalty payment must be voluntary" }
+    url: "github.com/ethereum/ERCs · ERC-2981 · NFT Royalty Standard · Abstract"
+    tag: "Created September 15, 2020"
+  zero-fee: { kind: three, scene: headline, hold: 8, kicker: "2022", date: "New marketplaces, no artist's cut", headline: "0%", sub: "The older marketplaces had to match them or lose the trade." }
+  opensea-royalty-page: { kind: page, capture: "https://www.theblock.co/post/246095/opensea-disables-royalty-enforcement-tool-makes-creator-fees-optional", url: "theblock.co · “OpenSea disables royalty enforcement tool, makes creator fees optional”", tag: "August 17, 2023", leap: ["OpenSea", "optional"] }
+  hammer-4: { kind: three, scene: thennow, hold: 9, kicker: "Lot 4 · hammer · how long forever lasted", then: { value: 2021, label: "August 2: “forever on the blockchain”" }, now: { value: 2023, label: "August 31: enforcement switched off" }, note: "Two years and 29 days." }
+
+  # ---- Lot 5: The Zombie ----
+  lot-5-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 5", date: "The same goods · 2022", headline: "The Zombie", sub: "A year after the boom." }
+  tbp397-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/941-the-bitcoin-podcast-397-when-is-a-blockchain", url: "thebitcoinpodcast.com · The Bitcoin Podcast #397", tag: "From the archive · July 11, 2022", leap: ["397"] }
+  ape-then-now: { kind: three, scene: thennow, hold: 9, kicker: "Bored Ape Yacht Club · floor price · CoinGecko", then: { value: 153.7, suffix: " ETH", label: "May 1, 2022 · about $420,000" }, now: { value: 5.46, suffix: " ETH", label: "as we record · about $8,200" }, note: "[DATA] CoinGecko NFT API, 2026-12-09." }   # [DATA] refresh
+  ape-98: { kind: three, scene: stat, hold: 8, kicker: "The same floor, in dollars", value: 98, prefix: "-", suffix: "%", decimals: 0, label: "from the peak on May 1, 2022", note: "$420,430 then. $8,244 on December 9, 2026." }   # [DATA] refresh
+  dead-collections: { kind: three, scene: stat, hold: 8, kicker: "dappGambl · September 2023", value: 95, prefix: "", suffix: "%", decimals: 0, label: "of 73,257 collections had a market value of zero", note: "69,795 collections. A rough count, from a gambling website." }
+  weekly-sales: { kind: three, scene: stat, hold: 8, kicker: "Every chain · 7 days to November 28, 2026 · CryptoSlam", value: 30.4, prefix: "$", suffix: "M", decimals: 1, label: "of NFT sales in a week", note: "In January 2022, OpenSea alone did more than that every day." }   # [DATA] refresh
+  mona-lisa-tested: { kind: three, scene: quote, hold: 9, kicker: "The Mona Lisa argument, tested", text: "The ledger still says exactly who holds each original. The ledger was never the part in doubt.", hot: ["never", "doubt."], who: "Lot 2, six years on", when: "", mark: false }
+  hammer-5: { kind: three, scene: headline, hold: 8, kicker: "Lot 5 · hammer", date: "Sold", headline: "Not dead. Zombie is close.", sub: "Said on air, July 11, 2022." }
+
+  # ---- Lot 6: The Other Chain ----
+  lot-6-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 6", date: "Bitcoin · 2022", headline: "The Other Chain", sub: "The lot nobody had in the 2017 catalogue." }
+  inscription-zero: { kind: page, capture: "https://ordinals.com/inscription/6fb976ab49dcec017f1e201e84395983204ae1a7c2abf7ced0a85d692e442799i0", url: "ordinals.com · Inscription 0", tag: "Block 767,430 · December 14, 2022", leap: ["Inscription", "767430"] }
+  how-inscription: { kind: three, scene: thennow, hold: 9, kicker: "Where the picture lives", then: { value: 1, label: "Ethereum, mostly: a link, and a server elsewhere" }, now: { value: 0, label: "An inscription: no link. The picture is in the block" }, note: "Explained in Episode 13." }   # stock stand-in only: the bespoke scene is a diagram, not two numbers
+  ord-count: { kind: three, scene: stat, hold: 8, kicker: "Inscriptions counted by the Ordinals software", value: 128.6, prefix: "", suffix: " million", decimals: 1, label: "since December 14, 2022", note: "128,575,153 at block 978,147, November 30, 2026." }   # [DATA] refresh from ordinals.com/status
+  tbps2e2-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/1007-the-bitcoin-podcast-s02e02-the-gang-talks-ordinals", url: "thebitcoinpodcast.com · The Bitcoin Podcast S02E02 · The Gang Talks Ordinals", tag: "From the archive · May 27, 2025", leap: ["Ordinals"] }
+  hammer-6: { kind: three, scene: quote, hold: 8, kicker: "Lot 6 · hammer", text: "At one point.", hot: ["point."], who: "The most honest price tag in the sale", when: "The Bitcoin Podcast S02E02 · May 27, 2025", mark: true }
+
+  # ---- The Cashier's Desk ----
+  settlement-sheet: { kind: three, scene: headline, hold: 8, kicker: "The cashier's desk", date: "Six calls, made on our own shows", headline: "Settling up.", sub: "2017 to 2022." }
+  settle-1: { kind: three, scene: headline, hold: 7, kicker: "Call 1 · December 2017", date: "“CryptoKitties was garbage”", headline: "WRONG", sub: "And he said so on air within five weeks." }
+  settle-2: { kind: three, scene: headline, hold: 7, kicker: "Call 2 · December 2017", date: "“Gone as soon as it rose”", headline: "RIGHT", sub: "About the game. The idea underneath kept going." }
+  settle-3: { kind: three, scene: headline, hold: 7, kicker: "Call 3 · September 2020", date: "“Only a good future. It all depends on the adoption”", headline: "16 MONTHS", sub: "He named the condition." }
+  settle-4: { kind: three, scene: headline, hold: 7, kicker: "Call 4 · March 2021", date: "“Six or seven different things” in a year", headline: "EARLY", sub: "Right about the split." }
+  settle-5: { kind: three, scene: headline, hold: 7, kicker: "Call 5 · August 2021", date: "“Royalties … forever on the blockchain”", headline: "WRONG", sub: "It took two years." }
+  settle-6: { kind: three, scene: headline, hold: 7, kicker: "Call 6 · July 2022", date: "“Not dead. Back as a zombie”", headline: "RIGHT", sub: "" }
+  what-lasted: { kind: three, scene: headline, hold: 10, kicker: "Still on the table", date: "1 · 2 · 3", headline: "The record. The standard. The lesson.", sub: "A rule lasts only where the code enforces it." }
+  next-lot: { kind: three, scene: headline, hold: 8, kicker: "Next time · Episode 17", date: "TBP's: Then to Now", headline: "Halvings and Bubbles", sub: "Every price our hosts called, checked against the chart." }
