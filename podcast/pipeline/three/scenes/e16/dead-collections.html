@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>dead-collections</title>
+<!-- A field of lights on the board, one for roughly every thirty collections in the count. A sweep passes over
+     it and ninety-five in every hundred go out. What stays lit is the five percent. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, rnd } from "./_A-kit.js";
+import { board, statText } from "./_B-kit.js";
+const spec = params({ kicker: "dappGambl · September 2023", value: 95, suffix: "%",
+  label: "of 73,257 collections had a market value of zero", note: "69,795 collections. A rough count, from a gambling website." });
+await fonts();
+const st = saleroom({ lamp: [860, 340] });
+const NX = 58, NY = 42, N = NX * NY, X = 932, Y = 122, PX = 14.2, PY = 14;
+// exactly spec.value percent of the lights go out: rank them by a fixed shuffle
+const rank = Array.from({ length: N }, (_, i) => i).sort((a, b) => rnd(a, 5) - rnd(b, 5)), dead = new Uint8Array(N);
+for (let k = 0; k < Math.round(N * spec.value / 100); k++) dead[rank[k]] = 1;
+function renderAt(t) {
+  st.frame(t, { sway: 0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  const sweep = seg(t, 1.0, 3.6);
+  statText(g, t, { kicker: spec.kicker, num: `${Math.round(spec.value * ease(sweep))}${spec.suffix}`, label: spec.label, note: spec.note, size: 250, maxW: 690 });
+  const a = ease(seg(t, 0.15, 0.6));
+  for (let i = 0; i < N; i++) {
+    const cx = i % NX, cy = Math.floor(i / NX), front = (cx / NX) * 0.72 + (cy / NY) * 0.28 + 0.03 * rnd(i, 2);
+    const off = dead[i] ? ease(seg(sweep * 1.12, front, front + 0.1)) : 0;
+    g.globalAlpha = a * (dead[i] ? 1 - 0.45 * off : 1);
+    g.fillStyle = dead[i] ? (off > 0.5 ? "#4a4842" : K.paper) : sweep > 0 ? K.orange : K.paper;
+    g.fillRect(X + cx * PX, Y + cy * PY, dead[i] ? 7 : 9, dead[i] ? 7 : 9);
+  }
+  g.globalAlpha = 1;
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

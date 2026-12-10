@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>opensea-then-now</title>
+<!-- Two months of trading on one marketplace, drawn as two squares to the same scale: area is dollars.
+     September 2020 is the speck in the ring. January 2022 grows out of it until it fills the board. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, clamp, lerp } from "./_A-kit.js";
+import { board, kicker, note, txt, mono, drawLay, fmt } from "./_B-kit.js";
+const spec = params({ kicker: "OpenSea · trading in one month",
+  then: { value: 2, prefix: "$", suffix: "M", label: "September 2020, a record at the time" },
+  now: { value: 5000, prefix: "$", suffix: "M", label: "January 2022, sixteen months later" },
+  note: "Valued at $13.3 billion that January." });
+await fonts();
+const st = saleroom({ lamp: [1000, 340] });
+const SIDE = 500, small = SIDE * Math.sqrt(spec.then.value / spec.now.value);      // sides in proportion to the square root: areas to scale
+const LT = mono(spec.then.label, 400), LN = mono(spec.now.label, 430);
+function renderAt(t) {
+  st.frame(t, { sway: -0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  kicker(g, spec.kicker, 172, 170, { a: seg(t, 0.05, 0.4) });
+  // then
+  const a1 = ease(seg(t, 0.2, 0.6));
+  txt(g, `${spec.then.prefix}${fmt(spec.then.value)}${spec.then.suffix}`, 166, 330, { size: 130, fam: "TBPTwelve", weight: "", color: K.paper, a: a1 });
+  drawLay(g, LT, 172, 356, { color: K.muted, p: seg(t, 0.4, 1.2), rise: 0 });
+  const sx = 420, sy = 560;
+  g.save(); g.globalAlpha = a1; g.strokeStyle = "rgba(245,243,238,0.5)"; g.lineWidth = 2; g.beginPath(); g.arc(sx, sy, 44, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(sx - 44, sy); g.lineTo(240, sy); g.stroke();
+  g.fillStyle = K.paper; g.fillRect(sx - small / 2, sy - small / 2, small, small); g.restore();
+  note(g, "This square", 172, sy - 14, { a: a1, size: 18 });
+  // now: the same speck, grown
+  const grow = ease(seg(t, 1.6, 3.6)), side = lerp(small, SIDE, grow), X1 = 1736, Y1 = 708, a2 = seg(t, 1.5, 1.7);
+  g.save(); g.globalAlpha = a2; g.fillStyle = "rgba(247,147,26,0.2)"; g.fillRect(X1 - side, Y1 - side, side, side);
+  g.strokeStyle = K.orange; g.lineWidth = 3; g.strokeRect(X1 - side, Y1 - side, side, side);
+  g.fillStyle = K.paper; g.fillRect(X1 - SIDE, Y1 - small, small, small);
+  g.restore();
+  const v = lerp(spec.then.value, spec.now.value, Math.pow(grow, 3));
+  txt(g, `${spec.now.prefix}${fmt(Math.round(v))}${spec.now.suffix}`, 1200, 330, { size: 130, fam: "TBPTwelve", weight: "", color: K.orange, align: "right", a: a2 });
+  drawLay(g, LN, 1200, 356, { color: K.muted, p: seg(t, 3.2, 4.0), rise: 0, align: "right" });
+  note(g, "Areas to scale", X1 - SIDE, Y1 - SIDE - 12, { a: seg(t, 3.6, 4.1), size: 18 });
+  drawLay(g, mono(spec.note, 700), 172, 660, { color: K.paper, p: seg(t, 4.4, 5.4), rise: 0 });
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

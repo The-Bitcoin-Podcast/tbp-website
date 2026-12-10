@@ -66,50 +66,341 @@ sections:
 
 # One entry per [BROLL] marker id in script.md, in script order.
 # Kinds: page (screenshot of a real page), code, three (graphic).
-# The `three` entries below are stock-scene specs (quote | headline | stat | thennow):
-# they are the copy brief for the bespoke auction-room scenes that will replace them.
-# Visual world for the bespoke set: an auction house. Lot cards on an easel, a catalogue,
-# a paddle, a hammer that lands at the end of each lot, a cashier's ledger for the close.
+# The `three` entries below point at this episode's own scenes (three/scenes/e16/<id>.html).
+# The stock-scene spec each one was drawn from (quote | headline | stat | thennow) is kept
+# as a comment beneath it: that comment is the copy brief, the scene file holds the copy.
+# Visual world: an auction house. Lot cards on an easel, a catalogue, a paddle, a hammer
+# that lands at the end of each lot, a cashier's ledger for the close.
 broll:
   # ---- Preview: Fifteen Messages ----
   tbp171-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/264-tbp171-the-future-of-giving", url: "thebitcoinpodcast.com · TBP171 · The Future of Giving", tag: "From the archive · December 10, 2017", leap: ["TBP171", "Giving"] }
-  fifteen-dms: { kind: three, scene: stat, hold: 8, kicker: "A host's inbox · November 2, 2017", value: 15, prefix: "", suffix: "", decimals: 0, label: "messages in a row, asking to come on the show", note: "All of them about cartoon cats. None answered." }
-  paddle-up: { kind: three, scene: quote, hold: 8, kicker: "The Bitcoin Podcast · TBP171 · December 10, 2017", text: "I ignored him, thinking that CryptoKitties was garbage. I called it wrong.", hot: ["garbage.", "wrong."], who: "A host of The Bitcoin Podcast", when: "Five weeks after the messages", mark: true }
-  catalogue-cover: { kind: three, scene: headline, hold: 9, kicker: "Sale catalogue · 2017 to 2025", date: "Six lots, in the order they came up", headline: "Then the hammer comes down.", sub: "The catalogue entry is what was said on our shows. The price is what happened." }
-  brand-line: { kind: three, scene: headline, hold: 8, kicker: "TBP's: Then to Now", date: "From The Bitcoin Podcast archive", headline: "NFTs", sub: "From CryptoArt to Ordinals, sold in six lots." }
+  fifteen-dms:
+    kind: three
+    scene: e16/fifteen-dms
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "A host's inbox · November 2, 2017"
+    # value: 15
+    # prefix: ""
+    # suffix: ""
+    # decimals: 0
+    # label: "messages in a row, asking to come on the show"
+    # note: "All of them about cartoon cats. None answered."
+  paddle-up:
+    kind: three
+    scene: e16/paddle-up
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The Bitcoin Podcast · TBP171 · December 10, 2017"
+    # text: "I ignored him, thinking that CryptoKitties was garbage. I called it wrong."
+    # hot: ["garbage.", "wrong."]
+    # who: "A host of The Bitcoin Podcast"
+    # when: "Five weeks after the messages"
+    # mark: true
+  catalogue-cover:
+    kind: three
+    scene: e16/catalogue-cover
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Sale catalogue · 2017 to 2025"
+    # date: "Six lots, in the order they came up"
+    # headline: "Then the hammer comes down."
+    # sub: "The catalogue entry is what was said on our shows. The price is what happened."
+  brand-line:
+    kind: three
+    scene: e16/brand-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "TBP's: Then to Now"
+    # date: "From The Bitcoin Podcast archive"
+    # headline: "NFTs"
+    # sub: "From CryptoArt to Ordinals, sold in six lots."
 
   # ---- Lot 1: A Cat ----
-  lot-1-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 1", date: "Ethereum · 2017", headline: "A Cat", sub: "A cartoon cat, bred on a blockchain." }
-  kitties-launch: { kind: three, scene: stat, hold: 8, kicker: "CryptoKitties · launched November 28, 2017", value: 11, prefix: "", suffix: "%", decimals: 0, label: "of all Ethereum transactions, one week in", note: "Bloomberg, December 4, 2017, citing ETH Gas Station." }
+  lot-1-card:
+    kind: three
+    scene: e16/lot-1-card
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Lot 1"
+    # date: "Ethereum · 2017"
+    # headline: "A Cat"
+    # sub: "A cartoon cat, bred on a blockchain."
+  kitties-launch:
+    kind: three
+    scene: e16/kitties-launch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "CryptoKitties · launched November 28, 2017"
+    # value: 11
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "of all Ethereum transactions, one week in"
+    # note: "Bloomberg, December 4, 2017, citing ETH Gas Station."
   bloomberg-page: { kind: page, capture: "https://www.bloomberg.com/news/articles/2017-12-04/cryptokitties-quickly-becomes-most-widely-used-ethereum-app", url: "bloomberg.com · “CryptoKitties Mania Overwhelms Ethereum Network's Processing”", tag: "December 4, 2017", leap: ["CryptoKitties", "Ethereum"] }
-  how-721: { kind: three, scene: headline, hold: 9, kicker: "Here is how it works", date: "ERC-721 · drafted January 24, 2018", headline: "One number. One owner.", sub: "An ordinary token is a balance. A cat is a single numbered entry in a list." }
-  non-fungible: { kind: three, scene: headline, hold: 8, kicker: "The word that came out of it", date: "N · F · T", headline: "Non-fungible", sub: "Not interchangeable. My cat is not your cat." }
-  drop-off-quote: { kind: three, scene: quote, hold: 8, kicker: "A second host's call · TBP171 · December 10, 2017", text: "It's super popular. But then the drop-off, it's gone as soon as it rose.", hot: ["drop-off,", "gone"], who: "A host of The Bitcoin Podcast", when: "On games like this one", mark: true }
-  cute-and-cuddly: { kind: three, scene: quote, hold: 8, kicker: "The plan · The Bitcoin Podcast #278 · October 17, 2019", text: "In order to get there, we need something cute and cuddly.", hot: ["cute", "cuddly."], who: "Benny Giang, Dapper Labs", when: "Next: Flow, and NBA Top Shot in 2020", mark: true }
-  hammer-1: { kind: three, scene: headline, hold: 8, kicker: "Lot 1 · hammer", date: "Sold", headline: "The lesson outlived the game.", sub: "A chain can hold a collectible. One popular game can jam the whole network." }
+  how-721:
+    kind: three
+    scene: e16/how-721
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Here is how it works"
+    # date: "ERC-721 · drafted January 24, 2018"
+    # headline: "One number. One owner."
+    # sub: "An ordinary token is a balance. A cat is a single numbered entry in a list."
+  non-fungible:
+    kind: three
+    scene: e16/non-fungible
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The word that came out of it"
+    # date: "N · F · T"
+    # headline: "Non-fungible"
+    # sub: "Not interchangeable. My cat is not your cat."
+  drop-off-quote:
+    kind: three
+    scene: e16/drop-off-quote
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "A second host's call · TBP171 · December 10, 2017"
+    # text: "It's super popular. But then the drop-off, it's gone as soon as it rose."
+    # hot: ["drop-off,", "gone"]
+    # who: "A host of The Bitcoin Podcast"
+    # when: "On games like this one"
+    # mark: true
+  cute-and-cuddly:
+    kind: three
+    scene: e16/cute-and-cuddly
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The plan · The Bitcoin Podcast #278 · October 17, 2019"
+    # text: "In order to get there, we need something cute and cuddly."
+    # hot: ["cute", "cuddly."]
+    # who: "Benny Giang, Dapper Labs"
+    # when: "Next: Flow, and NBA Top Shot in 2020"
+    # mark: true
+  hammer-1:
+    kind: three
+    scene: e16/hammer-1
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Lot 1 · hammer"
+    # date: "Sold"
+    # headline: "The lesson outlived the game."
+    # sub: "A chain can hold a collectible. One popular game can jam the whole network."
 
   # ---- Lot 2: The Original ----
-  lot-2-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 2", date: "A marketplace · 2020", headline: "The Original", sub: "And the argument it ran on." }
+  lot-2-card:
+    kind: three
+    scene: e16/lot-2-card
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Lot 2"
+    # date: "A marketplace · 2020"
+    # headline: "The Original"
+    # sub: "And the argument it ran on."
   tbp320-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/813-the-bitcoin-podcast-320-devin-finzer-opensea", url: "thebitcoinpodcast.com · The Bitcoin Podcast #320 · Devin Finzer, OpenSea", tag: "From the archive · September 15, 2020", leap: ["Finzer", "OpenSea"] }
-  how-original: { kind: three, scene: quote, hold: 9, kicker: "Here is how it works", text: "The token does not stop anybody copying the picture. It records which wallet holds the one the artist signed.", hot: ["copying", "which", "wallet"], who: "You are buying a line in a ledger", when: "Worth whatever the next buyer says", mark: false }
-  finzer-worthless: { kind: three, scene: quote, hold: 8, kicker: "The seller's own wallet · September 15, 2020", text: "I bought a couple of these for 0.5 ETH each and now they're completely worthless.", hot: ["completely", "worthless."], who: "Devin Finzer, OpenSea", when: "On old game tokens whose games had “evaporated”", mark: true }
-  good-future: { kind: three, scene: quote, hold: 8, kicker: "A host's forecast · The Bitcoin Podcast #320", text: "There can only be a good future for NFTs, if you ask me. It all depends on the adoption.", hot: ["good", "future", "adoption."], who: "A host of The Bitcoin Podcast", when: "September 15, 2020", mark: true }
-  opensea-then-now: { kind: three, scene: thennow, hold: 9, kicker: "OpenSea · trading in one month", then: { value: 2, prefix: "$", suffix: "M", label: "September 2020, a record at the time" }, now: { value: 5000, prefix: "$", suffix: "M", label: "January 2022, sixteen months later" }, scale: log, note: "Valued at $13.3 billion that January." }
-  hammer-2: { kind: three, scene: headline, hold: 8, kicker: "Lot 2 · hammer", date: "Sold", headline: "Good for sixteen months.", sub: "Keep the Mona Lisa argument. Lot 5 tests it." }
+  how-original:
+    kind: three
+    scene: e16/how-original
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Here is how it works"
+    # text: "The token does not stop anybody copying the picture. It records which wallet holds the one the artist signed."
+    # hot: ["copying", "which", "wallet"]
+    # who: "You are buying a line in a ledger"
+    # when: "Worth whatever the next buyer says"
+    # mark: false
+  finzer-worthless:
+    kind: three
+    scene: e16/finzer-worthless
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The seller's own wallet · September 15, 2020"
+    # text: "I bought a couple of these for 0.5 ETH each and now they're completely worthless."
+    # hot: ["completely", "worthless."]
+    # who: "Devin Finzer, OpenSea"
+    # when: "On old game tokens whose games had “evaporated”"
+    # mark: true
+  good-future:
+    kind: three
+    scene: e16/good-future
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "A host's forecast · The Bitcoin Podcast #320"
+    # text: "There can only be a good future for NFTs, if you ask me. It all depends on the adoption."
+    # hot: ["good", "future", "adoption."]
+    # who: "A host of The Bitcoin Podcast"
+    # when: "September 15, 2020"
+    # mark: true
+  opensea-then-now:
+    kind: three
+    scene: e16/opensea-then-now
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "OpenSea · trading in one month"
+    # then: { value: 2, prefix: "$", suffix: "M", label: "September 2020, a record at the time" }
+    # now: { value: 5000, prefix: "$", suffix: "M", label: "January 2022, sixteen months later" }
+    # scale: "log"
+    # note: "Valued at $13.3 billion that January."
+  hammer-2:
+    kind: three
+    scene: e16/hammer-2
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Lot 2 · hammer"
+    # date: "Sold"
+    # headline: "Good for sixteen months."
+    # sub: "Keep the Mona Lisa argument. Lot 5 tests it."
 
   # ---- Lot 3: Sixty-Nine Million, and a Rock ----
-  lot-3-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 3", date: "Two pictures · 2021", headline: "A Collage and a Rock", sub: "Sold five months apart." }
+  lot-3-card:
+    kind: three
+    scene: e16/lot-3-card
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Lot 3"
+    # date: "Two pictures · 2021"
+    # headline: "A Collage and a Rock"
+    # sub: "Sold five months apart."
   christies-page: { kind: page, capture: "https://onlineonly.christies.com/s/beeple-first-5000-days/beeple-b-1981-1/112924", url: "christies.com · Beeple, “Everydays: The First 5000 Days”", tag: "Sold March 11, 2021 · $69,346,250", leap: ["Beeple", "5000"] }   # ☐ confirm this lot URL captures; fall back to the Christie's press release
-  gupta-forecast: { kind: three, scene: quote, hold: 9, kicker: "A forecast with a date · The Bitcoin Podcast #343 · March 15, 2021", text: "What we'll discover a year from now is the NFTs have broken into six or seven different things.", hot: ["a", "year", "six", "or", "seven"], who: "Vinay Gupta, Mattereum", when: "Receipts for goods · licenses · software", mark: true }
+  gupta-forecast:
+    kind: three
+    scene: e16/gupta-forecast
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "A forecast with a date · The Bitcoin Podcast #343 · March 15, 2021"
+    # text: "What we'll discover a year from now is the NFTs have broken into six or seven different things."
+    # hot: ["a", "year", "six", "or", "seven"]
+    # who: "Vinay Gupta, Mattereum"
+    # when: "Receipts for goods · licenses · software"
+    # mark: true
   tbp365-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/871-the-bitcoin-podcast-365-the-only-good-kanye-is", url: "thebitcoinpodcast.com · The Bitcoin Podcast #365", tag: "From the archive · August 30, 2021", leap: ["365"] }
-  laundering-guess: { kind: three, scene: headline, hold: 8, kicker: "Said on air · August 30, 2021", date: "Not shown for this sale", headline: "A guess is not a finding.", sub: "A host guessed the buyer was laundering money. We found nothing that shows it." }
-  how-floor: { kind: three, scene: stat, hold: 9, kicker: "EtherRock · August 23, 2021", value: 400, prefix: "", suffix: " ETH", decimals: 0, label: "for one rock of 100, about $1.3 million", note: "Floor price times the number of items: a value no buyer has agreed to pay." }
-  hammer-3: { kind: three, scene: headline, hold: 8, kicker: "Lot 3 · hammer", date: "Sold", headline: "The money chased the rock.", sub: "Tickets, licenses and goods on a ledger came later, and quietly." }
+  laundering-guess:
+    kind: three
+    scene: e16/laundering-guess
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Said on air · August 30, 2021"
+    # date: "Not shown for this sale"
+    # headline: "A guess is not a finding."
+    # sub: "A host guessed the buyer was laundering money. We found nothing that shows it."
+  how-floor:
+    kind: three
+    scene: e16/how-floor
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "EtherRock · August 23, 2021"
+    # value: 400
+    # prefix: ""
+    # suffix: " ETH"
+    # decimals: 0
+    # label: "for one rock of 100, about $1.3 million"
+    # note: "Floor price times the number of items: a value no buyer has agreed to pay."
+  hammer-3:
+    kind: three
+    scene: e16/hammer-3
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Lot 3 · hammer"
+    # date: "Sold"
+    # headline: "The money chased the rock."
+    # sub: "Tickets, licenses and goods on a ledger came later, and quietly."
 
   # ---- Lot 4: Forever ----
-  lot-4-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 4", date: "A promise to artists · 2021", headline: "Forever", sub: "A cut of every resale." }
+  lot-4-card:
+    kind: three
+    scene: e16/lot-4-card
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Lot 4"
+    # date: "A promise to artists · 2021"
+    # headline: "Forever"
+    # sub: "A cut of every resale."
   hio-superrare-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/hio/106-superrare-nft-marketplace", url: "thebitcoinpodcast.com · Hashing It Out · SuperRare NFT Marketplace", tag: "From the archive · August 2, 2021", leap: ["SuperRare", "royalties"] }
-  how-royalty: { kind: three, scene: quote, hold: 9, kicker: "Here is where it broke", text: "The token can move with no payment attached. The cut was taken by the marketplace, at the moment of sale.", hot: ["no", "payment", "marketplace,"], who: "It held where the marketplace chose to take it", when: "And nowhere else", mark: false }
+  how-royalty:
+    kind: three
+    scene: e16/how-royalty
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Here is where it broke"
+    # text: "The token can move with no payment attached. The cut was taken by the marketplace, at the moment of sale."
+    # hot: ["no", "payment", "marketplace,"]
+    # who: "It held where the marketplace chose to take it"
+    # when: "And nowhere else"
+    # mark: false
   eip-2981:
     kind: code
     hold: 9
@@ -118,35 +409,293 @@ broll:
     notes: { 19: "① the royalty payment must be voluntary" }
     url: "github.com/ethereum/ERCs · ERC-2981 · NFT Royalty Standard · Abstract"
     tag: "Created September 15, 2020"
-  zero-fee: { kind: three, scene: headline, hold: 8, kicker: "2022", date: "New marketplaces, no artist's cut", headline: "0%", sub: "The older marketplaces had to match them or lose the trade." }
+  zero-fee:
+    kind: three
+    scene: e16/zero-fee
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "2022"
+    # date: "New marketplaces, no artist's cut"
+    # headline: "0%"
+    # sub: "The older marketplaces had to match them or lose the trade."
   opensea-royalty-page: { kind: page, capture: "https://www.theblock.co/post/246095/opensea-disables-royalty-enforcement-tool-makes-creator-fees-optional", url: "theblock.co · “OpenSea disables royalty enforcement tool, makes creator fees optional”", tag: "August 17, 2023", leap: ["OpenSea", "optional"] }
-  hammer-4: { kind: three, scene: thennow, hold: 9, kicker: "Lot 4 · hammer · how long forever lasted", then: { value: 2021, label: "August 2: “forever on the blockchain”" }, now: { value: 2023, label: "August 31: enforcement switched off" }, note: "Two years and 29 days." }
+  hammer-4:
+    kind: three
+    scene: e16/hammer-4
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Lot 4 · hammer · how long forever lasted"
+    # then: { value: 2021, label: "August 2: “forever on the blockchain”" }
+    # now: { value: 2023, label: "August 31: enforcement switched off" }
+    # note: "Two years and 29 days."
 
   # ---- Lot 5: The Zombie ----
-  lot-5-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 5", date: "The same goods · 2022", headline: "The Zombie", sub: "A year after the boom." }
+  lot-5-card:
+    kind: three
+    scene: e16/lot-5-card
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Lot 5"
+    # date: "The same goods · 2022"
+    # headline: "The Zombie"
+    # sub: "A year after the boom."
   tbp397-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/941-the-bitcoin-podcast-397-when-is-a-blockchain", url: "thebitcoinpodcast.com · The Bitcoin Podcast #397", tag: "From the archive · July 11, 2022", leap: ["397"] }
-  ape-then-now: { kind: three, scene: thennow, hold: 9, kicker: "Bored Ape Yacht Club · floor price · CoinGecko", then: { value: 153.7, suffix: " ETH", label: "May 1, 2022 · about $420,000" }, now: { value: 5.46, suffix: " ETH", label: "as we record · about $8,200" }, note: "[DATA] CoinGecko NFT API, 2026-12-09." }   # [DATA] refresh
-  ape-98: { kind: three, scene: stat, hold: 8, kicker: "The same floor, in dollars", value: 98, prefix: "-", suffix: "%", decimals: 0, label: "from the peak on May 1, 2022", note: "$420,430 then. $8,244 on December 9, 2026." }   # [DATA] refresh
-  dead-collections: { kind: three, scene: stat, hold: 8, kicker: "dappGambl · September 2023", value: 95, prefix: "", suffix: "%", decimals: 0, label: "of 73,257 collections had a market value of zero", note: "69,795 collections. A rough count, from a gambling website." }
-  weekly-sales: { kind: three, scene: stat, hold: 8, kicker: "Every chain · 7 days to November 28, 2026 · CryptoSlam", value: 30.4, prefix: "$", suffix: "M", decimals: 1, label: "of NFT sales in a week", note: "In January 2022, OpenSea alone did more than that every day." }   # [DATA] refresh
-  mona-lisa-tested: { kind: three, scene: quote, hold: 9, kicker: "The Mona Lisa argument, tested", text: "The ledger still says exactly who holds each original. The ledger was never the part in doubt.", hot: ["never", "doubt."], who: "Lot 2, six years on", when: "", mark: false }
-  hammer-5: { kind: three, scene: headline, hold: 8, kicker: "Lot 5 · hammer", date: "Sold", headline: "Not dead. Zombie is close.", sub: "Said on air, July 11, 2022." }
+  ape-then-now:   # [DATA] refresh (the figures now live in the spec constant at the top of the scene file)
+    kind: three
+    scene: e16/ape-then-now
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Bored Ape Yacht Club · floor price · CoinGecko"
+    # then: { value: 153.7, suffix: " ETH", label: "May 1, 2022 · about $420,000" }
+    # now: { value: 5.46, suffix: " ETH", label: "as we record · about $8,200" }
+    # note: "[DATA] CoinGecko NFT API, 2026-12-09."
+  ape-98:   # [DATA] refresh (the figures now live in the spec constant at the top of the scene file)
+    kind: three
+    scene: e16/ape-98
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "The same floor, in dollars"
+    # value: 98
+    # prefix: "-"
+    # suffix: "%"
+    # decimals: 0
+    # label: "from the peak on May 1, 2022"
+    # note: "$420,430 then. $8,244 on December 9, 2026."
+  dead-collections:
+    kind: three
+    scene: e16/dead-collections
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "dappGambl · September 2023"
+    # value: 95
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "of 73,257 collections had a market value of zero"
+    # note: "69,795 collections. A rough count, from a gambling website."
+  weekly-sales:   # [DATA] refresh (the figures now live in the spec constant at the top of the scene file)
+    kind: three
+    scene: e16/weekly-sales
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Every chain · 7 days to November 28, 2026 · CryptoSlam"
+    # value: 30.4
+    # prefix: "$"
+    # suffix: "M"
+    # decimals: 1
+    # label: "of NFT sales in a week"
+    # note: "In January 2022, OpenSea alone did more than that every day."
+  mona-lisa-tested:
+    kind: three
+    scene: e16/mona-lisa-tested
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The Mona Lisa argument, tested"
+    # text: "The ledger still says exactly who holds each original. The ledger was never the part in doubt."
+    # hot: ["never", "doubt."]
+    # who: "Lot 2, six years on"
+    # when: ""
+    # mark: false
+  hammer-5:
+    kind: three
+    scene: e16/hammer-5
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Lot 5 · hammer"
+    # date: "Sold"
+    # headline: "Not dead. Zombie is close."
+    # sub: "Said on air, July 11, 2022."
 
   # ---- Lot 6: The Other Chain ----
-  lot-6-card: { kind: three, scene: headline, hold: 7, kicker: "Lot 6", date: "Bitcoin · 2022", headline: "The Other Chain", sub: "The lot nobody had in the 2017 catalogue." }
+  lot-6-card:
+    kind: three
+    scene: e16/lot-6-card
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Lot 6"
+    # date: "Bitcoin · 2022"
+    # headline: "The Other Chain"
+    # sub: "The lot nobody had in the 2017 catalogue."
   inscription-zero: { kind: page, capture: "https://ordinals.com/inscription/6fb976ab49dcec017f1e201e84395983204ae1a7c2abf7ced0a85d692e442799i0", url: "ordinals.com · Inscription 0", tag: "Block 767,430 · December 14, 2022", leap: ["Inscription", "767430"] }
-  how-inscription: { kind: three, scene: thennow, hold: 9, kicker: "Where the picture lives", then: { value: 1, label: "Ethereum, mostly: a link, and a server elsewhere" }, now: { value: 0, label: "An inscription: no link. The picture is in the block" }, note: "Explained in Episode 13." }   # stock stand-in only: the bespoke scene is a diagram, not two numbers
-  ord-count: { kind: three, scene: stat, hold: 8, kicker: "Inscriptions counted by the Ordinals software", value: 128.6, prefix: "", suffix: " million", decimals: 1, label: "since December 14, 2022", note: "128,575,153 at block 978,147, November 30, 2026." }   # [DATA] refresh from ordinals.com/status
+  how-inscription:   # stock stand-in only: the bespoke scene is a diagram, not two numbers
+    kind: three
+    scene: e16/how-inscription
+    hold: 9
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Where the picture lives"
+    # then: { value: 1, label: "Ethereum, mostly: a link, and a server elsewhere" }
+    # now: { value: 0, label: "An inscription: no link. The picture is in the block" }
+    # note: "Explained in Episode 13."
+  ord-count:   # [DATA] refresh from ordinals.com/status (the figures now live in the spec constant at the top of the scene file)
+    kind: three
+    scene: e16/ord-count
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Inscriptions counted by the Ordinals software"
+    # value: 128.6
+    # prefix: ""
+    # suffix: " million"
+    # decimals: 1
+    # label: "since December 14, 2022"
+    # note: "128,575,153 at block 978,147, November 30, 2026."
   tbps2e2-page: { kind: page, capture: "https://thebitcoinpodcast.com/episodes/tbp/1007-the-bitcoin-podcast-s02e02-the-gang-talks-ordinals", url: "thebitcoinpodcast.com · The Bitcoin Podcast S02E02 · The Gang Talks Ordinals", tag: "From the archive · May 27, 2025", leap: ["Ordinals"] }
-  hammer-6: { kind: three, scene: quote, hold: 8, kicker: "Lot 6 · hammer", text: "At one point.", hot: ["point."], who: "The most honest price tag in the sale", when: "The Bitcoin Podcast S02E02 · May 27, 2025", mark: true }
+  hammer-6:
+    kind: three
+    scene: e16/hammer-6
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Lot 6 · hammer"
+    # text: "At one point."
+    # hot: ["point."]
+    # who: "The most honest price tag in the sale"
+    # when: "The Bitcoin Podcast S02E02 · May 27, 2025"
+    # mark: true
 
   # ---- The Cashier's Desk ----
-  settlement-sheet: { kind: three, scene: headline, hold: 8, kicker: "The cashier's desk", date: "Six calls, made on our own shows", headline: "Settling up.", sub: "2017 to 2022." }
-  settle-1: { kind: three, scene: headline, hold: 7, kicker: "Call 1 · December 2017", date: "“CryptoKitties was garbage”", headline: "WRONG", sub: "And he said so on air within five weeks." }
-  settle-2: { kind: three, scene: headline, hold: 7, kicker: "Call 2 · December 2017", date: "“Gone as soon as it rose”", headline: "RIGHT", sub: "About the game. The idea underneath kept going." }
-  settle-3: { kind: three, scene: headline, hold: 7, kicker: "Call 3 · September 2020", date: "“Only a good future. It all depends on the adoption”", headline: "16 MONTHS", sub: "He named the condition." }
-  settle-4: { kind: three, scene: headline, hold: 7, kicker: "Call 4 · March 2021", date: "“Six or seven different things” in a year", headline: "EARLY", sub: "Right about the split." }
-  settle-5: { kind: three, scene: headline, hold: 7, kicker: "Call 5 · August 2021", date: "“Royalties … forever on the blockchain”", headline: "WRONG", sub: "It took two years." }
-  settle-6: { kind: three, scene: headline, hold: 7, kicker: "Call 6 · July 2022", date: "“Not dead. Back as a zombie”", headline: "RIGHT", sub: "" }
-  what-lasted: { kind: three, scene: headline, hold: 10, kicker: "Still on the table", date: "1 · 2 · 3", headline: "The record. The standard. The lesson.", sub: "A rule lasts only where the code enforces it." }
-  next-lot: { kind: three, scene: headline, hold: 8, kicker: "Next time · Episode 17", date: "TBP's: Then to Now", headline: "Halvings and Bubbles", sub: "Every price our hosts called, checked against the chart." }
+  settlement-sheet:
+    kind: three
+    scene: e16/settlement-sheet
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The cashier's desk"
+    # date: "Six calls, made on our own shows"
+    # headline: "Settling up."
+    # sub: "2017 to 2022."
+  settle-1:
+    kind: three
+    scene: e16/settle-1
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Call 1 · December 2017"
+    # date: "“CryptoKitties was garbage”"
+    # headline: "WRONG"
+    # sub: "And he said so on air within five weeks."
+  settle-2:
+    kind: three
+    scene: e16/settle-2
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Call 2 · December 2017"
+    # date: "“Gone as soon as it rose”"
+    # headline: "RIGHT"
+    # sub: "About the game. The idea underneath kept going."
+  settle-3:
+    kind: three
+    scene: e16/settle-3
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Call 3 · September 2020"
+    # date: "“Only a good future. It all depends on the adoption”"
+    # headline: "16 MONTHS"
+    # sub: "He named the condition."
+  settle-4:
+    kind: three
+    scene: e16/settle-4
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Call 4 · March 2021"
+    # date: "“Six or seven different things” in a year"
+    # headline: "EARLY"
+    # sub: "Right about the split."
+  settle-5:
+    kind: three
+    scene: e16/settle-5
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Call 5 · August 2021"
+    # date: "“Royalties … forever on the blockchain”"
+    # headline: "WRONG"
+    # sub: "It took two years."
+  settle-6:
+    kind: three
+    scene: e16/settle-6
+    hold: 7
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 7
+    # kicker: "Call 6 · July 2022"
+    # date: "“Not dead. Back as a zombie”"
+    # headline: "RIGHT"
+    # sub: ""
+  what-lasted:
+    kind: three
+    scene: e16/what-lasted
+    hold: 10
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Still on the table"
+    # date: "1 · 2 · 3"
+    # headline: "The record. The standard. The lesson."
+    # sub: "A rule lasts only where the code enforces it."
+  next-lot:
+    kind: three
+    scene: e16/next-lot
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Next time · Episode 17"
+    # date: "TBP's: Then to Now"
+    # headline: "Halvings and Bubbles"
+    # sub: "Every price our hosts called, checked against the chart."

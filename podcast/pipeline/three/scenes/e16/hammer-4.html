@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hammer-4</title>
+<!-- The hammer comes down on Lot 4, and the result is a length of time. A calendar rule from 2021 to 2024,
+     to scale: the promise marked on August 2, 2021, the bar running on until enforcement stops on August 31, 2023. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { hammerScene } from "./_C-kit.js";
+import { txt, note, drawLay, mono, K, ease, easeOut, clamp } from "./_B-kit.js";
+import { seg, lerp, fonts } from "./_A-kit.js";
+const spec = params({ kicker: "Lot 4 · hammer · how long forever lasted",
+  then: { value: 2021, label: "August 2: “forever on the blockchain”" }, now: { value: 2023, label: "August 31: enforcement switched off" },
+  note: "Two years and 29 days.",
+  from: "2021-08-02", to: "2023-08-31" });         // the two days the labels name, for placing the marks to scale
+await fonts();
+const day = (s) => Date.parse(s + "T00:00:00Z") / 864e5, D0 = day("2021-01-01"), D1 = day("2024-01-01");
+const AX = 250, AW = 1420, X = (s) => AX + AW * (day(s) - D0) / (D1 - D0), xa = X(spec.from), xb = X(spec.to);
+const LT = mono(spec.then.label, 620), LN = mono(spec.now.label, 620);
+ready(await hammerScene(spec, (g, t, T) => {
+  const AY = 470, a = seg(t, 0.2, 0.6);
+  g.save(); g.globalAlpha = a; g.fillStyle = "rgba(155,151,141,0.55)"; g.fillRect(AX, AY - 1, AW, 3);
+  for (let y = 2021; y <= 2024; y++) { const x = X(`${y}-01-01`); g.fillRect(x - 1, AY - 14, 3, 28); }
+  g.restore();
+  for (let y = 2021; y <= 2024; y++) note(g, `Jan ${y}`, X(`${y}-01-01`), AY + 44, { align: "center", a, size: 18 });
+  if (t < T) return;
+  const z = 1 + 0.5 * Math.pow(1 - seg(t, T, T + 0.13), 2), run = ease(seg(t, T + 0.5, T + 2.6)), xe = lerp(xa, xb, run);
+  g.fillStyle = K.orange; g.fillRect(xa, AY - 12, xe - xa, 24);
+  g.fillRect(xa - 3, AY - 40, 6, 80);
+  g.save(); g.translate(xa, 360); g.scale(z, z); txt(g, String(spec.then.value), 0, 0, { size: 124, fam: "TBPTwelve", weight: "", color: K.paper, align: "center" }); g.restore();
+  drawLay(g, LT, 172, 548, { color: K.paper, p: seg(t, T + 0.2, T + 1.0), rise: 0 });
+  if (run >= 1) {
+    const z2 = 1 + 0.5 * Math.pow(1 - seg(t, T + 2.6, T + 2.73), 2);
+    g.fillStyle = K.red; g.fillRect(xb - 3, AY - 40, 6, 80);
+    g.save(); g.translate(xb, 360); g.scale(z2, z2); txt(g, String(spec.now.value), 0, 0, { size: 124, fam: "TBPTwelve", weight: "", color: K.orange, align: "center" }); g.restore();
+    drawLay(g, LN, 1748, 548, { color: K.paper, p: seg(t, T + 2.7, T + 3.5), rise: 0, align: "right" });
+  }
+  txt(g, spec.note, 960, 676, { size: 62, weight: 800, color: K.paper, align: "center", a: seg(t, T + 3.4, T + 3.9), ls: -1 });
+}));
+</script>
+</body>
+</html>

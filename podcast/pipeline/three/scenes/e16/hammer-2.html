@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hammer-2</title>
+<!-- The hammer comes down on Lot 2: the same blow, the same block. SOLD, and how long the forecast held. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { hammerScene } from "./_C-kit.js";
+const spec = params({ kicker: "Lot 2 · hammer", date: "Sold", headline: "Good for sixteen months.",
+  sub: "Keep the Mona Lisa argument. Lot 5 tests it." });
+ready(await hammerScene(spec));
+</script>
+</body>
+</html>

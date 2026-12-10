@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>how-721</title>
+<!-- Here is how it works, drawn on the saleroom board. Left: an ordinary token is a balance, and a coin moving
+     between two wallets only changes two numbers. Right: the cats are a numbered list, one owner written on
+     each row, and a sale rewrites one row's owner and nothing else. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, clamp, lerp } from "./_A-kit.js";
+import { board, kicker, note, txt, fitLay, drawLay, cat, coin, wallet, rr } from "./_B-kit.js";
+const spec = params({ kicker: "Here is how it works", date: "ERC-721 · drafted January 24, 2018", headline: "One number. One owner.",
+  sub: "An ordinary token is a balance. A cat is a single numbered entry in a list." });
+await fonts();
+const st = saleroom({ lamp: [960, 330] });
+const [s1, s2] = spec.sub.split(/(?<=\.)\s+/);
+const head = fitLay(spec.headline, { size: 78, maxW: 1500 }, 1, 56);
+const L1 = fitLay(s1, { size: 36, weight: 700, maxW: 600 }, 2, 28), L2 = fitLay(s2, { size: 36, weight: 700, maxW: 760 }, 2, 28);
+const OWN = ["WALLET A", "WALLET B", "WALLET A", "WALLET C"];
+function renderAt(t) {
+  st.frame(t, { sway: 0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  kicker(g, spec.kicker, 172, 170, { a: seg(t, 0.05, 0.4) });
+  kicker(g, spec.date, 1748, 170, { a: seg(t, 0.2, 0.6), align: "right", color: K.muted });
+  drawLay(g, head, 172, 196, { p: seg(t, 0.15, 0.9) });
+  g.fillStyle = "rgba(201,163,90,0.35)"; g.fillRect(870, 310, 2, 390 * ease(seg(t, 0.4, 1.0)));
+  // left: a balance
+  drawLay(g, L1, 172, 312, { p: seg(t, 0.6, 1.4), color: "#d6d1c4" });
+  const a = ease(seg(t, 0.7, 1.2)), hop = ease(seg(t, 3.0, 4.0)), moved = hop >= 1;
+  [[320, "WALLET A", 3, -1], [680, "WALLET B", 2, 1]].forEach(([x, lab, n, d]) => {
+    wallet(g, x, 548, 210, { a, label: lab });
+    const bal = n + (moved ? d : 0);
+    txt(g, "BALANCE", x, 404, { size: 20, fam: "JetBrainsMono", weight: 500, color: K.muted, align: "center", ls: 1.5, a });
+    txt(g, String(bal), x, 452, { size: 50, fam: "TBPTwelve", weight: "", color: moved ? K.orange : K.paper, align: "center", a });
+    for (let i = 0; i < n + (d > 0 && moved ? 1 : 0) - (d < 0 && hop > 0 ? 1 : 0); i++) coin(g, x - 56 + i * 36, 573, 15, { a });
+  });
+  if (hop > 0 && hop < 1) coin(g, lerp(320 + 16, 680 + 16, hop), 573 - 120 * Math.sin(hop * Math.PI), 15, { color: K.orange });
+  // right: a list, one owner per number
+  drawLay(g, L2, 930, 312, { p: seg(t, 1.2, 2.0), color: "#d6d1c4" });
+  const X = 930, W = 818, Y = 424, RH = 62, sold = seg(t, 5.0, 5.5);
+  txt(g, "NO.", X + 16, Y - 10, { size: 18, fam: "JetBrainsMono", weight: 500, color: K.muted, ls: 1.5, a: seg(t, 1.6, 2.0) });
+  txt(g, "OWNER", X + 470, Y - 10, { size: 18, fam: "JetBrainsMono", weight: 500, color: K.muted, ls: 1.5, a: seg(t, 1.6, 2.0) });
+  for (let i = 0; i < 4; i++) {
+    const ra = easeOut(seg(t, 1.8 + i * 0.3, 2.2 + i * 0.3)), y = Y + i * RH, hot = i === 1 && sold > 0;
+    if (ra <= 0) continue;
+    g.save(); g.globalAlpha = ra;
+    g.fillStyle = hot ? "rgba(247,147,26,0.14)" : "rgba(245,243,238,0.05)"; rr(g, X, y, W, RH - 8, 6); g.fill();
+    if (hot) { g.strokeStyle = K.orange; g.lineWidth = 2.5; rr(g, X, y, W, RH - 8, 6); g.stroke(); }
+    txt(g, `#${i + 1}`, X + 16, y + 40, { size: 40, fam: "TBPTwelve", weight: "", color: K.orange });
+    g.strokeStyle = "rgba(155,151,141,0.5)"; g.lineWidth = 2; g.setLineDash([3, 7]); g.beginPath(); g.moveTo(X + 190, y + 27); g.lineTo(X + 450, y + 27); g.stroke(); g.setLineDash([]);
+    if (hot) {
+      txt(g, OWN[i], X + 470, y + 38, { size: 28, fam: "JetBrainsMono", weight: 500, color: K.muted, ls: 1, a: 1 - sold });
+      txt(g, "WALLET C", X + 470, y + 38, { size: 28, fam: "JetBrainsMono", weight: 700, color: K.orange, ls: 1, a: sold });
+    } else txt(g, OWN[i], X + 470, y + 38, { size: 28, fam: "JetBrainsMono", weight: 500, color: K.paper, ls: 1 });
+    g.restore();
+    cat(g, X + 140, y + 27, 40, { variant: i, a: ra, color: K.paper, lw: 2.6 });
+  }
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

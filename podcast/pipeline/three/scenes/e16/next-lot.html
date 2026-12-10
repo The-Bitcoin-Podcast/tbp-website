@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>next-lot</title>
+<!-- The easel again, with the next sale's card: Episode 17. The plate: a staircase of halving steps and a bubble. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { lotCard } from "./_C-kit.js";
+import { K, ink, clamp } from "./_B-kit.js";
+const spec = params({ kicker: "Next time · Episode 17", date: "TBP's: Then to Now", headline: "Halvings and Bubbles",
+  sub: "Every price our hosts called, checked against the chart." });
+ready(await lotCard(spec, (g, x, y, s, p) => {
+  const x0 = x + 52, yb = y + 350, pts = [[x0, yb - 256]];
+  [256, 128, 64, 32].forEach((h, i) => { pts.push([x0 + (i + 1) * 78, yb - h]); if (i < 3) pts.push([x0 + (i + 1) * 78, yb - h / 2]); });
+  ink(g, [[x0, yb], [x0 + 320, yb]], clamp(p * 3), { color: K.muted, width: 3 });
+  ink(g, pts, clamp(p * 1.8 - 0.2), { color: K.paper, width: 6 });
+  g.globalAlpha = clamp(p * 3 - 1.8); g.strokeStyle = K.orange; g.lineWidth = 5; g.beginPath(); g.arc(x + 292, y + 132, 62, 0, 7); g.stroke();
+  g.lineWidth = 3; g.beginPath(); g.arc(x + 292, y + 132, 42, -1.9, -1.0); g.stroke(); g.globalAlpha = 1;
+}, { num: "17", sticker: "NEXT" }));
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>kitties-launch</title>
+<!-- One hundred transactions on the board, drawn as a block of squares. Eleven of them turn into cats, one at a
+     time, as the number counts up: the game's share of the whole network, to scale. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, rnd } from "./_A-kit.js";
+import { board, statText, cat, slam, note } from "./_B-kit.js";
+const spec = params({ kicker: "CryptoKitties · launched November 28, 2017", value: 11, suffix: "%",
+  label: "of all Ethereum transactions, one week in", note: "Bloomberg, December 4, 2017, citing ETH Gas Station." });
+await fonts();
+const st = saleroom({ lamp: [800, 340] });
+// which of the hundred squares are cats: spec.value of them, scattered, fixed
+const order = Array.from({ length: 100 }, (_, i) => i).sort((a, b) => rnd(a, 7) - rnd(b, 7)).slice(0, spec.value);
+function renderAt(t) {
+  st.frame(t, { sway: -0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  const n = Math.min(spec.value, Math.floor(seg(t, 0.9, 2.9) * (spec.value + 0.999)));
+  statText(g, t, { kicker: spec.kicker, num: `${n}${spec.suffix}`, label: spec.label, note: spec.note, size: 250, maxW: 700 });
+  const X = 1126, Y = 124, C = 44, GAP = 10;
+  for (let i = 0; i < 100; i++) {
+    const cx = X + (i % 10) * (C + GAP) + C / 2, cy = Y + Math.floor(i / 10) * (C + GAP) + C / 2;
+    const a = ease(seg(t, 0.15 + 0.006 * i, 0.45 + 0.006 * i)), k = order.indexOf(i);
+    const s = k >= 0 ? slam(t, 0.9 + (2.0 * k) / spec.value) : 0;
+    g.save(); g.globalAlpha = a * (s ? 0.25 : 1); g.strokeStyle = "rgba(155,151,141,0.55)"; g.lineWidth = 1.5; g.strokeRect(cx - C / 2, cy - C / 2, C, C); g.restore();
+    if (s) cat(g, cx, cy + 1, 40 * s, { color: K.orange, fill: "rgba(247,147,26,0.22)", variant: k, lw: 3 });
+  }
+  note(g, "100 transactions", X, Y + 10 * (C + GAP) + 18, { size: 18, a: seg(t, 0.6, 1.0) });
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

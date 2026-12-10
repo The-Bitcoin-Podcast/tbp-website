@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>how-inscription</title>
+<!-- Where the picture lives, drawn two ways. Left: a token in a block holds only a link, and the link points
+     off the chain to a server that holds the picture. Right: an inscription has no link, because the picture
+     itself is sitting inside the block. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, clamp } from "./_A-kit.js";
+import { board, kicker, note, txt, fitLay, drawLay, collage, rr, ink, arrow } from "./_B-kit.js";
+const spec = params({ kicker: "Where the picture lives",
+  then: { label: "Ethereum, mostly: a link, and a server elsewhere" }, now: { label: "An inscription: no link. The picture is in the block" },
+  note: "Explained in Episode 13." });
+await fonts();
+const st = saleroom({ lamp: [960, 330] });
+const L1 = fitLay(spec.then.label, { size: 42, maxW: 720, hot: ["link,"] }, 2, 32), L2 = fitLay(spec.now.label, { size: 42, maxW: 720, hot: ["in", "the", "block"] }, 2, 32);
+function chain(g, x, y, s, n, mid, p, hot) {          // n blocks in a row, block `mid` drawn large
+  let cx = x;
+  for (let i = 0; i < n; i++) {
+    const bs = i === mid ? s * 1.9 : s, by = y - bs / 2, a = clamp(p * (n + 1) - i);
+    g.save(); g.globalAlpha = a; g.lineWidth = i === mid ? 4 : 3; g.strokeStyle = i === mid && hot ? K.orange : i === mid ? K.paper : K.muted; g.fillStyle = "#15181a";
+    g.fillRect(cx, by, bs, bs); g.strokeRect(cx, by, bs, bs);
+    if (i < n - 1) { g.strokeStyle = K.muted; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + bs, y); g.lineTo(cx + bs + 26, y); g.stroke(); }
+    g.restore();
+    cx += bs + 26;
+  }
+}
+function renderAt(t) {
+  st.frame(t, { sway: 0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  kicker(g, spec.kicker, 172, 170, { a: seg(t, 0.05, 0.4) });
+  g.fillStyle = "rgba(201,163,90,0.35)"; g.fillRect(958, 200, 2, 440 * ease(seg(t, 0.3, 0.9)));
+  // left: a link out to a server
+  drawLay(g, L1, 172, 200, { p: seg(t, 0.3, 1.4) });
+  chain(g, 190, 440, 84, 3, 1, seg(t, 0.5, 1.2), false);
+  const ta = ease(seg(t, 1.1, 1.5));
+  g.save(); g.globalAlpha = ta; g.strokeStyle = K.orange; g.lineWidth = 2.5; rr(g, 318, 410, 126, 60, 6); g.stroke(); g.restore();
+  txt(g, "TOKEN", 381, 400, { size: 16, fam: "JetBrainsMono", weight: 500, color: K.muted, align: "center", ls: 1.5, a: ta });
+  txt(g, "https://…", 381, 448, { size: 21, fam: "JetBrainsMono", weight: 700, color: K.orange, align: "center", a: ta });
+  arrow(g, [[444, 440], [540, 440], [600, 560], [690, 560]], seg(t, 1.5, 2.3), { color: K.orange, width: 3.5, dash: [9, 7] });
+  const sa = ease(seg(t, 2.1, 2.6));                           // the server, somewhere else
+  g.save(); g.globalAlpha = sa; g.strokeStyle = K.paper; g.fillStyle = "#15181a"; g.lineWidth = 3; rr(g, 700, 470, 200, 180, 8); g.fill(); g.stroke();
+  for (let i = 0; i < 3; i++) { g.strokeStyle = "rgba(245,243,238,0.4)"; g.lineWidth = 2; g.beginPath(); g.moveTo(700, 612 - i * 0); g.stroke(); }
+  g.fillStyle = K.muted; for (let i = 0; i < 3; i++) g.fillRect(718 + i * 16, 626, 8, 8);
+  g.restore();
+  collage(g, 730, 492, 140, 104, { nx: 6, ny: 5, seed: 9, p: seg(t, 2.4, 3.0), a: sa, frame: false });
+  note(g, "A server", 800, 684, { align: "center", a: sa, size: 20 });
+  note(g, "Block", 381, 560, { align: "center", a: ta, size: 20 });
+  // right: the picture in the block
+  drawLay(g, L2, 1010, 200, { p: seg(t, 3.4, 4.5) });
+  chain(g, 1110, 480, 96, 3, 1, seg(t, 3.6, 4.3), true);
+  collage(g, 1258, 410, 140, 140, { nx: 7, ny: 7, seed: 9, p: seg(t, 4.3, 5.4), frame: false });
+  note(g, "Block", 1328, 614, { align: "center", a: seg(t, 4.2, 4.6), size: 20, color: K.orange });
+  note(g, spec.note, 1748, 690, { align: "right", a: seg(t, 5.6, 6.2) });
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

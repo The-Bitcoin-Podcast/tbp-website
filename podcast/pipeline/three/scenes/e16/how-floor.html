@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>how-floor</title>
+<!-- How a floor price is made. A hundred rocks on the board, none with a price. One is sold, for 400 ether.
+     Then the same figure spreads to the tags of the other ninety-nine, which nobody has bought. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, clamp } from "./_A-kit.js";
+import { board, statText, rock, txt, slam, fmt, stampMark } from "./_B-kit.js";
+const spec = params({ kicker: "EtherRock · August 23, 2021", value: 400, suffix: " ETH", label: "for one rock of 100, about $1.3 million",
+  note: "Floor price times the number of items: a value no buyer has agreed to pay." });
+await fonts();
+const st = saleroom({ lamp: [900, 340] });
+const SOLD = 36, X = 770, Y = 112, CW = 98, CH = 60.5, T0 = 1.3;
+function renderAt(t) {
+  st.frame(t, { sway: -0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  const b = statText(g, t, { kicker: spec.kicker, num: fmt(spec.value), unit: spec.suffix.trim(), label: spec.label, size: 150, maxW: 540, t0: T0 - 0.05 });
+  txt(g, `${fmt(spec.value)}${spec.suffix} × 100`, 172, b + 62, { size: 40, fam: "TBPTwelve", weight: "", color: K.paper, a: seg(t, 4.2, 4.7) });
+  import_note(g, t, b + 86);
+  const sx = SOLD % 10, sy = Math.floor(SOLD / 10);
+  for (let i = 0; i < 100; i++) {
+    const cx = X + (i % 10) * CW + CW / 2, cy = Y + Math.floor(i / 10) * CH + 22, a = ease(seg(t, 0.1 + 0.005 * i, 0.5 + 0.005 * i));
+    const d = Math.hypot((i % 10) - sx, Math.floor(i / 10) - sy), w = seg(t, 2.3 + d * 0.16, 2.6 + d * 0.16);
+    if (i === SOLD) {
+      const s = slam(t, T0);
+      rock(g, cx - 22, cy + 4, 48, { seed: i, a, color: s ? K.orange : K.muted, fill: s ? "rgba(247,147,26,0.3)" : "#2b2a27", lw: 2.6 });
+      txt(g, fmt(spec.value), cx + 8, cy + 12, { size: 20, fam: "JetBrainsMono", weight: 700, color: K.orange, a: s ? 1 : 0 });
+      if (s) { g.save(); g.strokeStyle = K.orange; g.lineWidth = 2.5; g.globalAlpha = 0.9; g.strokeRect(cx - CW / 2 + 2, cy - 24, CW - 4, CH - 8); g.restore(); }
+    } else {
+      rock(g, cx - 22, cy + 4, 46, { seed: i, a, lw: 2 });
+      txt(g, fmt(spec.value), cx + 8, cy + 12, { size: 20, fam: "JetBrainsMono", weight: 500, color: "#c9c4b8", a: w });
+    }
+  }
+  st.wall.end(); st.composer.render();
+}
+import { drawLay, mono } from "./_B-kit.js";
+const N = mono(spec.note, 540);
+function import_note(g, t, y) { drawLay(g, N, 172, y, { color: K.muted, p: seg(t, 4.8, 6.0), rise: 0 }); }
+ready(renderAt);
+</script>
+</body>
+</html>

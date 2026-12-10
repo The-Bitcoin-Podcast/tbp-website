@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>settle-6</title>
+<!-- The cashier's ledger. The last call is stamped and the tally of six is complete. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { settleScene } from "./_C-kit.js";
+const spec = params({ kicker: "Call 6 · July 2022", date: "“Not dead. Back as a zombie”", headline: "RIGHT", sub: "" });
+ready(await settleScene(spec, 6));
+</script>
+</body>
+</html>

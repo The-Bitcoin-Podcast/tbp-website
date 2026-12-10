@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>lot-5-card</title>
+<!-- Lot 5 goes up on the easel: the same goods as Lot 1, a year after the boom. The plate shows the cat mark again,
+     greyed, with crossed eyes. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { lotCard } from "./_C-kit.js";
+import { cat, K } from "./_B-kit.js";
+const spec = params({ kicker: "Lot 5", date: "The same goods · 2022", headline: "The Zombie", sub: "A year after the boom." });
+ready(await lotCard(spec, (g, x, y, s, p) => cat(g, x + s / 2, y + s / 2 + 8, 250, { a: p, color: K.muted, dead: true }), { num: "5" }));
+</script>
+</body>
+</html>

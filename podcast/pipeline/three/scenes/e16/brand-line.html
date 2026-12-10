@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>brand-line</title>
+<!-- The catalogue is closed and slid across the baize: its dark cloth cover carries the series line, the
+     episode's name in the show's display face, and six numbered lot stickers. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, Panel, K, seg, ease, easeOut, mk, rnd, clamp } from "./_A-kit.js";
+import { txt, kicker, note, slam, width } from "./_B-kit.js";
+const spec = params({ kicker: "TBP's: Then to Now", date: "From The Bitcoin Podcast archive", headline: "NFTs",
+  sub: "From CryptoArt to Ordinals, sold in six lots." });
+await fonts();
+const st = saleroom({ mode: "desk", lamp: [900, 380] });
+const CW = 1320, CH = 640, cloth = mk(CW * 1.25, CH * 1.25), cg = cloth.getContext("2d");
+cg.scale(1.25, 1.25); cg.fillStyle = "#151c20"; cg.fillRect(0, 0, CW, CH);
+for (let i = 0; i < 2600; i++) { cg.fillStyle = `rgba(${rnd(i, 1) < 0.5 ? "255,255,255" : "0,0,0"},${0.02 + 0.03 * rnd(i, 2)})`; cg.fillRect(rnd(i, 3) * CW, rnd(i, 4) * CH, 1 + 9 * rnd(i, 5), 1); }
+cg.strokeStyle = K.brass; cg.lineWidth = 4; cg.strokeRect(24, 24, CW - 48, CH - 48); cg.lineWidth = 1.5; cg.strokeRect(36, 36, CW - 72, CH - 72);
+cg.fillStyle = "rgba(0,0,0,0.35)"; cg.fillRect(0, 0, 46, CH);
+const cover = new Panel(CW, CH, { res: 1.25, base: cloth }); st.scene.add(cover.mesh);
+const HS = Math.min(300, 300 * 760 / width(spec.headline, 300, "TBPTwelve", ""));
+function renderAt(t) {
+  st.frame(t, { push: 0.8, sway: -0.25 });
+  const d = easeOut(seg(t, 0, 0.7));
+  cover.place(960 + 1500 * (1 - d), 392 - 60 * (1 - d), 0.25); cover.mesh.rotation.z = -0.02 - 0.16 * (1 - d);
+  let g = st.wall.begin();
+  g.save(); g.translate(960 + 1500 * (1 - d), 392); g.rotate(0.02);
+  g.fillStyle = "rgba(0,0,0,0.6)"; g.filter = "blur(26px)"; g.fillRect(-CW / 2 + 14, -CH / 2 + 24, CW, CH); g.restore();
+  st.wall.end();
+  g = cover.begin();
+  kicker(g, spec.kicker, 96, 128, { size: 30, a: seg(t, 0.3, 0.7) });
+  note(g, spec.date, 96, 172, { a: seg(t, 0.5, 0.9) });
+  const base = 196 + HS * 0.86;
+  txt(g, spec.headline, 84, base, { size: HS, fam: "TBPTwelve", weight: "", color: K.orange, a: seg(t, 0.45, 0.8) });
+  const sh = seg(t, 1.3, 2.4);                                  // a sheen passes over the foil
+  if (sh > 0 && sh < 1) {
+    g.save(); g.globalCompositeOperation = "source-atop"; const x = 60 + 1000 * sh, gr = g.createLinearGradient(x - 90, 0, x + 90, 0);
+    gr.addColorStop(0, "rgba(255,240,210,0)"); gr.addColorStop(0.5, "rgba(255,240,210,0.5)"); gr.addColorStop(1, "rgba(255,240,210,0)");
+    g.fillStyle = gr; g.beginPath(); g.rect(80, base - HS * 0.8, 900, HS * 0.9); g.clip(); g.fillRect(x - 90, base - HS, 180, HS * 1.2); g.restore();
+  }
+  txt(g, spec.sub, 96, base + 92, { size: 46, weight: 700, color: K.paper, a: seg(t, 1.0, 1.6), maxW: 1100 });
+  for (let i = 0; i < 6; i++) {
+    const s = slam(t, 1.6 + i * 0.22); if (!s) continue;
+    const x = 1060 + (i % 2) * 140, y = 150 + Math.floor(i / 2) * 136;
+    g.save(); g.translate(x, y); g.scale(s, s); g.rotate(-0.1 + 0.07 * (i % 3));
+    g.fillStyle = K.orange; g.beginPath(); g.arc(0, 0, 52, 0, 7); g.fill();
+    txt(g, "LOT", 0, -22, { size: 16, fam: "JetBrainsMono", weight: 700, color: K.ink, align: "center", ls: 2.5 });
+    txt(g, String(i + 1), 0, 28, { size: 58, fam: "TBPTwelve", weight: "", color: K.ink, align: "center" });
+    g.restore();
+  }
+  cover.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

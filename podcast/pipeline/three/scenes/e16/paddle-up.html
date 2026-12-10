@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>paddle-up</title>
+<!-- The saleroom from the back row. One paddle goes up, marked with the year of the call, as the host's own
+     words are lettered on the wall. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { quoteScene } from "./_C-kit.js";
+const spec = params({ kicker: "The Bitcoin Podcast · TBP171 · December 10, 2017",
+  text: "I ignored him, thinking that CryptoKitties was garbage. I called it wrong.", hot: ["garbage.", "wrong."],
+  who: "A host of The Bitcoin Podcast", when: "Five weeks after the messages", mark: true });
+ready(await quoteScene(spec, { paddle: "2017" }));
+</script>
+</body>
+</html>

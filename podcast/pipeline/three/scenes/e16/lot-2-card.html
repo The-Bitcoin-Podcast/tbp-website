@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>lot-2-card</title>
+<!-- Lot 2 goes up on the easel. The plate: one framed picture among its copies, the same picture every time,
+     and only one of them outlined as the original. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { lotCard } from "./_C-kit.js";
+import { collage, K, clamp } from "./_B-kit.js";
+const spec = params({ kicker: "Lot 2", date: "A marketplace · 2020", headline: "The Original", sub: "And the argument it ran on." });
+ready(await lotCard(spec, (g, x, y, s, p) => {
+  for (let i = 3; i >= 0; i--) {
+    const a = clamp(p * 5 - (3 - i)), ox = x + 70 + i * 34, oy = y + 82 + i * 30;
+    collage(g, ox, oy, 170, 128, { nx: 5, ny: 4, seed: 12, a: a * (i ? 0.38 : 1), frame: false });
+    g.save(); g.globalAlpha = a; g.lineWidth = i ? 2 : 5; g.strokeStyle = i ? K.muted : K.orange; if (i) g.setLineDash([7, 6]);
+    g.strokeRect(ox - 8, oy - 8, 186, 144); g.restore();
+  }
+}, { num: "2" }));
+</script>
+</body>
+</html>

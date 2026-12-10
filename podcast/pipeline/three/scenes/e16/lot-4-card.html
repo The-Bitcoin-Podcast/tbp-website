@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>lot-4-card</title>
+<!-- Lot 4 goes up on the easel. The plate: a coin with one slice lifted out of it, the artist's cut of a resale. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { lotCard } from "./_C-kit.js";
+import { K, ease } from "./_B-kit.js";
+const spec = params({ kicker: "Lot 4", date: "A promise to artists · 2021", headline: "Forever", sub: "A cut of every resale." });
+ready(await lotCard(spec, (g, x, y, s, p) => {
+  const cx = x + s / 2 - 10, cy = y + s / 2 + 10, R = 128, a0 = -1.15, a1 = -0.5, k = ease(Math.min(1, Math.max(0, p * 2 - 0.8)));
+  g.globalAlpha = Math.min(1, p * 3); g.lineWidth = 6; g.lineJoin = "round";
+  g.strokeStyle = K.paper; g.fillStyle = "#2a2927";
+  g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a1, a0 + Math.PI * 2); g.closePath(); g.fill(); g.stroke();
+  g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, R * 0.72, a1 + 0.12, a0 + Math.PI * 2 - 0.12); g.stroke();
+  const mx = Math.cos((a0 + a1) / 2) * 44 * k, my = Math.sin((a0 + a1) / 2) * 44 * k;   // the cut, lifted out
+  g.lineWidth = 6; g.strokeStyle = K.orange; g.fillStyle = "rgba(247,147,26,0.3)";
+  g.beginPath(); g.moveTo(cx + mx, cy + my); g.arc(cx + mx, cy + my, R, a0, a1); g.closePath(); g.fill(); g.stroke();
+}, { num: "4" }));
+</script>
+</body>
+</html>

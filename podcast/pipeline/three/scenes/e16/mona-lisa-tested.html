@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mona-lisa-tested</title>
+<!-- The Mona Lisa argument, tested. The words go up on the wall. Beside them a ledger: every original still has
+     its holder written next to it, ticked, while the price column next to it empties out. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { quoteScene } from "./_C-kit.js";
+import { txt, note, collage, rr, ink, K } from "./_B-kit.js";
+import { seg, ease, easeOut, rnd } from "./_A-kit.js";
+const spec = params({ kicker: "The Mona Lisa argument, tested",
+  text: "The ledger still says exactly who holds each original. The ledger was never the part in doubt.", hot: ["never", "doubt."],
+  who: "Lot 2, six years on", when: "", mark: false });
+const X = 1220, Y = 196, W = 540, RH = 66;
+ready(await quoteScene(spec, { maxW: 980, size: 76, lines: 5, extra: (g, t) => {
+  const a = ease(seg(t, 0.5, 1.0));
+  g.save(); g.globalAlpha = a; g.fillStyle = "#0a0d0f"; g.fillRect(X - 20, Y - 56, W + 40, 7 * RH + 76);
+  g.strokeStyle = K.brass; g.lineWidth = 2; g.strokeRect(X - 20, Y - 56, W + 40, 7 * RH + 76); g.restore();
+  [["ORIGINAL", 0], ["HELD BY", 130], ["WORTH", 400]].forEach(([h, dx]) => txt(g, h, X + dx, Y - 20, { size: 18, fam: "JetBrainsMono", weight: 500, color: K.muted, ls: 1.5, a }));
+  for (let i = 0; i < 7; i++) {
+    const y = Y + i * RH, ra = ease(seg(t, 0.7 + i * 0.12, 1.1 + i * 0.12));
+    if (ra <= 0) continue;
+    g.save(); g.globalAlpha = ra; g.fillStyle = "rgba(245,243,238,0.05)"; rr(g, X, y, W, RH - 10, 5); g.fill(); g.restore();
+    collage(g, X + 14, y + 8, 56, 40, { nx: 4, ny: 3, seed: 30 + i, a: ra, frame: false });
+    txt(g, `WALLET ${"ABCDEFG"[i]}`, X + 130, y + 37, { size: 24, fam: "JetBrainsMono", weight: 500, color: K.paper, ls: 1, a: ra });
+    ink(g, [[X + 296, y + 28], [X + 308, y + 40], [X + 330, y + 14]], seg(t, 2.4 + i * 0.14, 2.7 + i * 0.14), { color: K.orange, width: 4 });
+    // the price tag: there, then gone
+    const gone = ease(seg(t, 4.2 + rnd(i, 3) * 1.6, 4.9 + rnd(i, 3) * 1.6));
+    g.save(); g.globalAlpha = ra * (1 - gone); g.fillStyle = "#b9b4a8"; rr(g, X + 400, y + 12 + 30 * gone, 110, 32, 4); g.fill(); g.restore();
+    g.save(); g.globalAlpha = ra * gone; g.strokeStyle = "rgba(155,151,141,0.8)"; g.lineWidth = 2; g.setLineDash([6, 5]); rr(g, X + 400, y + 12, 110, 32, 4); g.stroke(); g.restore();
+  }
+} }));
+</script>
+</body>
+</html>

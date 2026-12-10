@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hammer-6</title>
+<!-- The hammer comes down on Lot 6, and what lands on the board is a price tag: a paper tag on a string,
+     with the three words a host used for what it was worth. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { hammerScene, qmark } from "./_C-kit.js";
+import { txt, note, K, lay, drawLay } from "./_B-kit.js";
+import { seg, easeOut, fonts } from "./_A-kit.js";
+const spec = params({ kicker: "Lot 6 · hammer", text: "At one point.", hot: ["point."], who: "The most honest price tag in the sale",
+  when: "The Bitcoin Podcast S02E02 · May 27, 2025", mark: true });
+await fonts();
+const L = lay(spec.text, { size: 150, maxW: 1200, hot: spec.hot });
+ready(await hammerScene(spec, (g, t, T) => {
+  if (t < T) return;
+  const z = 1 + 0.45 * Math.pow(1 - seg(t, T, T + 0.14), 2), sw = 0.02 * Math.exp(-(t - T) * 2.2) * Math.sin((t - T) * 7);
+  g.save(); g.translate(250, 400); g.rotate(-0.03 + sw); g.scale(z, z);
+  g.strokeStyle = K.brass; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-60, -110, -30, -176); g.stroke();   // the string, up to the frame
+  g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.moveTo(-42, 8); g.lineTo(54, -122); g.lineTo(1158, -122); g.lineTo(1158, 138); g.lineTo(54, 138); g.closePath(); g.fill();
+  g.fillStyle = K.card; g.beginPath(); g.moveTo(-50, 0); g.lineTo(46, -130); g.lineTo(1150, -130); g.lineTo(1150, 130); g.lineTo(46, 130); g.closePath(); g.fill();
+  g.fillStyle = "#0a0d0f"; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill(); g.strokeStyle = K.brass; g.lineWidth = 4; g.stroke();
+  qmark(g, 92, -100, 1, 0.8);
+  drawLay(g, L, 180, -92, { color: K.cardInk, hotColor: "#c96f00", rise: 0 });
+  g.restore();
+  txt(g, spec.who.toUpperCase(), 172, 618, { size: 28, fam: "JetBrainsMono", weight: 500, color: K.paper, ls: 1.6, a: seg(t, T + 0.6, T + 1.1) });
+  note(g, spec.when, 172, 662, { a: seg(t, T + 1.0, T + 1.5) });
+}));
+</script>
+</body>
+</html>
