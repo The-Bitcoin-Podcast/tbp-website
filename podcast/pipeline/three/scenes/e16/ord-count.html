@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ord-count</title>
+<!-- The count, on the board. The rounded figure in the show's display face, and under it a nine-wheel counter
+     that rolls up to the exact number the Ordinals software reported, while a block beside it fills with pictures. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut } from "./_A-kit.js";
+import { board, statText, note, txt, fmt, collage, rr, drawLay, mono } from "./_B-kit.js";
+const spec = params({ kicker: "Inscriptions counted by the Ordinals software", label: "since December 14, 2022",
+  count: 128575153, block: 978147, asof: "November 30, 2026" });     // [DATA] refresh from ordinals.com/status: count, block height, date
+// the headline figure and the note follow from the line above
+const millions = fmt(spec.count / 1e6, 1), noteText = `${fmt(spec.count)} at block ${fmt(spec.block)}, ${spec.asof}.`;
+await fonts();
+const st = saleroom({ lamp: [860, 340] });
+const N = mono(noteText, 1100);
+function renderAt(t) {
+  st.frame(t, { sway: 0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  const c = easeOut(seg(t, 0.25, 2.6));
+  statText(g, t, { kicker: spec.kicker, num: fmt(spec.count * c / 1e6, 1), unit: "million", label: spec.label, size: 210, maxW: 1000 });
+  // the wheels
+  const s = fmt(Math.round(spec.count * c)).padStart(fmt(spec.count).length, " "), X0 = 172, Y0 = 520, CW = 74, a = seg(t, 0.3, 0.6);
+  let x = X0;
+  for (const ch of s) {
+    if (ch === ",") { txt(g, ",", x - 2, Y0 + 86, { size: 56, fam: "TBPTwelve", weight: "", color: K.muted, a }); x += 26; continue; }
+    g.save(); g.globalAlpha = a; g.fillStyle = "#15181a"; g.strokeStyle = "rgba(201,163,90,0.6)"; g.lineWidth = 2; rr(g, x, Y0, CW - 8, 96, 6); g.fill(); g.stroke();
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x, Y0, CW - 8, 20); g.restore();
+    txt(g, ch, x + (CW - 8) / 2, Y0 + 74, { size: 70, fam: "TBPTwelve", weight: "", color: c >= 1 ? K.orange : K.paper, align: "center", a });
+    x += CW;
+  }
+  drawLay(g, N, 172, 644, { color: K.muted, p: seg(t, 2.6, 3.8), rise: 0 });
+  // a block, filling
+  const ba = ease(seg(t, 0.4, 0.9));
+  g.save(); g.globalAlpha = ba; g.strokeStyle = K.orange; g.lineWidth = 4; g.fillStyle = "#15181a"; g.fillRect(1330, 150, 400, 400); g.strokeRect(1330, 150, 400, 400);
+  g.strokeStyle = K.muted; g.lineWidth = 3; g.beginPath(); g.moveTo(1280, 350); g.lineTo(1330, 350); g.moveTo(1730, 350); g.lineTo(1780, 350); g.stroke(); g.restore();
+  collage(g, 1350, 170, 360, 360, { nx: 18, ny: 18, seed: 21, p: c * 0.999, frame: false, a: ba });
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

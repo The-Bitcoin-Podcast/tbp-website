@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>finzer-worthless</title>
+<!-- The seller reads his own receipts. His words go up on the wall, and beside them two old sale tickets,
+     each for the half an ether he said he paid, are stamped with his own word for them. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { quoteScene } from "./_C-kit.js";
+import { txt, stampMark, slam, K } from "./_B-kit.js";
+import { seg, easeOut } from "./_A-kit.js";
+const spec = params({ kicker: "The seller's own wallet · September 15, 2020",
+  text: "I bought a couple of these for 0.5 ETH each and now they're completely worthless.", hot: ["completely", "worthless."],
+  who: "Devin Finzer, OpenSea", when: "On old game tokens whose games had “evaporated”", mark: true });
+ready(await quoteScene(spec, { maxW: 1180, extra: (g, t) => {
+  [[1560, 270, -0.05, 0.8], [1590, 520, 0.04, 1.15]].forEach(([x, y, r, t0], i) => {
+    const a = easeOut(seg(t, t0, t0 + 0.4));
+    if (a <= 0) return;
+    g.save(); g.translate(x, y - 40 * (1 - a)); g.rotate(r); g.globalAlpha = a;
+    g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(-146, -94, 300, 200);
+    g.fillStyle = K.card; g.fillRect(-150, -100, 300, 200);
+    g.strokeStyle = "rgba(22,19,15,0.5)"; g.lineWidth = 2; g.setLineDash([6, 6]); g.strokeRect(-138, -88, 276, 176); g.setLineDash([]);
+    txt(g, "PAID", -122, -56, { size: 18, fam: "JetBrainsMono", weight: 700, color: "#5d564a", ls: 2 });
+    txt(g, "0.5 ETH", 0, 4, { size: 62, fam: "TBPTwelve", weight: "", color: K.cardInk, align: "center" });
+    g.restore();
+    stampMark(g, "WORTHLESS", x + 4, y + 58, { size: 40, rot: r - 0.07, s: slam(t, 3.4 + i * 0.5), a: t >= 3.4 + i * 0.5 ? 1 : 0, seed: 8 + i });
+  });
+} }));
+</script>
+</body>
+</html>

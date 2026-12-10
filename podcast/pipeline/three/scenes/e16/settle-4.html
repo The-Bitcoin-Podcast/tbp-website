@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>settle-4</title>
+<!-- The cashier's ledger. Call 4, the forecast with a date on it, is stamped EARLY. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { settleScene } from "./_C-kit.js";
+const spec = params({ kicker: "Call 4 · March 2021", date: "“Six or seven different things” in a year", headline: "EARLY",
+  sub: "Right about the split." });
+ready(await settleScene(spec, 4));
+</script>
+</body>
+</html>

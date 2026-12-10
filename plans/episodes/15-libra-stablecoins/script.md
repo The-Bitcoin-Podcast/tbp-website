@@ -299,6 +299,6 @@ And the idea that began it, one currency standing above every country, was left 
 None of this is investment advice. A coin that holds its peg is still a claim on whoever issued it.
 The notes under this video carry a source for every date and figure, and the four archive recordings they were checked against.
 **[BROLL: next-time — graphic: next episode]**
-The next edition of Then to Now reopens an argument our hosts carried on for years: "Proof of Work versus Proof of Stake: The Debate Revisited."
+The next edition of Then to Now holds an auction of everything our hosts said about digital collectibles: "NFTs: From CryptoArt to Ordinals."
 
 **[OUTRO STING]**

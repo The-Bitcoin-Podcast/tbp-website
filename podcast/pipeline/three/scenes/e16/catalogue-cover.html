@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>catalogue-cover</title>
+<!-- The sale catalogue lies open on the baize, seen from above. The left page carries the terms of the sale;
+     the right page turns over and lists the six lots, one line at a time, in the order they came up. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut } from "./_A-kit.js";
+import { txt, fitLay, drawLay, slam } from "./_B-kit.js";
+import { paperBase } from "./_C-kit.js";
+const spec = params({ kicker: "Sale catalogue · 2017 to 2025", date: "Six lots, in the order they came up",
+  headline: "Then the hammer comes down.", sub: "The catalogue entry is what was said on our shows. The price is what happened.",
+  // the six lots, as their lot cards name them
+  lots: [["A Cat", "2017"], ["The Original", "2020"], ["A Collage and a Rock", "2021"], ["Forever", "2021"], ["The Zombie", "2022"], ["The Other Chain", "2022"]] });
+await fonts();
+const st = saleroom({ mode: "desk", lamp: [900, 380], bloom: [0.14, 0.5, 0.94] });
+const PW = 800, PH = 800, LX = 150, RX = 970, PY = 62, left = paperBase(PW, PH, 1.25, K.card, 4), right = paperBase(PW, PH, 1.25, K.card, 14);
+const head = fitLay(spec.headline, { size: 92, maxW: 660, lh: 1.05 }, 3, 60);
+const sub = fitLay(spec.sub, { size: 34, weight: 600, maxW: 650, lh: 1.25 }, 4, 26);
+function renderAt(t) {
+  st.frame(t, { push: 0.8, sway: 0.25 });
+  const g = st.wall.begin(), ink = K.cardInk;
+  g.fillStyle = "rgba(0,0,0,0.55)"; g.filter = "blur(24px)"; g.fillRect(LX + 10, PY + 20, RX + PW - LX, PH); g.filter = "none";
+  g.drawImage(left, LX, PY, PW, PH);
+  txt(g, spec.kicker.toUpperCase(), LX + 70, PY + 96, { size: 26, fam: "JetBrainsMono", weight: 700, color: ink, ls: 2.4, a: seg(t, 0.1, 0.45) });
+  g.fillStyle = ink; g.fillRect(LX + 70, PY + 118, 660 * ease(seg(t, 0.15, 0.8)), 3);
+  const b = drawLay(g, head, LX + 68, PY + 160, { color: ink, hotColor: ink, p: seg(t, 0.25, 1.3), rise: 6 });
+  drawLay(g, sub, LX + 70, b + 34, { color: "#3b352b", hotColor: "#3b352b", p: seg(t, 1.3, 3.2), rise: 4 });
+  // the right page turns over from the spine
+  const turn = easeOut(seg(t, 0.3, 1.0));
+  if (turn > 0.01) {
+    g.save(); g.translate(RX, 0); g.scale(turn, 1); g.translate(-RX, 0);
+    g.drawImage(right, RX, PY, PW, PH);
+    g.fillStyle = `rgba(0,0,0,${0.5 * (1 - turn)})`; g.fillRect(RX, PY, PW, PH);
+    txt(g, spec.date.toUpperCase(), RX + 64, PY + 96, { size: 24, fam: "JetBrainsMono", weight: 700, color: ink, ls: 1.6, maxW: 680 });
+    g.fillStyle = ink; g.fillRect(RX + 64, PY + 118, 672, 3);
+    spec.lots.forEach(([name, year], i) => {
+      const a = ease(seg(t, 1.3 + i * 0.5, 1.7 + i * 0.5)), y = PY + 196 + i * 88;
+      if (a <= 0) return;
+      g.save(); g.globalAlpha = a;
+      const s = slam(t, 1.3 + i * 0.5) || 1;
+      g.fillStyle = K.orange; g.beginPath(); g.arc(RX + 96, y - 16, 30 * s, 0, 7); g.fill();
+      txt(g, String(i + 1), RX + 96, y - 1, { size: 40, fam: "TBPTwelve", weight: "", color: K.ink, align: "center" });
+      txt(g, name, RX + 150, y, { size: 46, weight: 800, color: ink, ls: -0.6, maxW: 470 });
+      txt(g, year, RX + 736, y, { size: 26, fam: "JetBrainsMono", weight: 500, color: "#5d564a", align: "right" });
+      g.fillStyle = "rgba(22,19,15,0.25)"; g.fillRect(RX + 64, y + 30, 672, 1.5);
+      g.restore();
+    });
+    g.restore();
+  }
+  const sp = g.createLinearGradient(RX - 60, 0, RX + 60, 0);   // the gutter
+  sp.addColorStop(0, "rgba(0,0,0,0)"); sp.addColorStop(0.5, "rgba(0,0,0,0.42)"); sp.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = sp; g.fillRect(RX - 60, PY, 120, PH);
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

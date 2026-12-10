@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>what-lasted</title>
+<!-- Still on the table after the sale: three paper lot tags on the baize, set down one at a time, numbered
+     one to three. Under them, the line that sums up the settlement. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut } from "./_A-kit.js";
+import { kicker, txt, slam, width } from "./_B-kit.js";
+const spec = params({ kicker: "Still on the table", date: "1 · 2 · 3", headline: "The record. The standard. The lesson.",
+  sub: "A rule lasts only where the code enforces it." });
+await fonts();
+const st = saleroom({ mode: "desk", lamp: [960, 380], bloom: [0.16, 0.5, 0.93] });
+const items = spec.headline.match(/[^.]+\./g).map((s) => s.trim()), nums = spec.date.split(/\s*·\s*/);
+function renderAt(t) {
+  st.frame(t, { push: 0.8, sway: -0.25 });
+  const g = st.wall.begin();
+  kicker(g, spec.kicker, 150, 150, { a: seg(t, 0.05, 0.4), size: 30 });
+  items.forEach((it, i) => {
+    const T = 0.5 + i * 0.9, s = slam(t, T); if (!s) return;
+    const cx = 390 + i * 570, cy = 390, r = [-0.04, 0.02, -0.025][i];
+    g.save(); g.translate(cx, cy); g.rotate(r); g.scale(s, s);
+    g.fillStyle = "rgba(0,0,0,0.5)"; g.filter = "blur(10px)"; g.fillRect(-244, -140, 500, 300); g.filter = "none";
+    g.fillStyle = K.card; g.beginPath(); g.moveTo(-250, -100); g.lineTo(-200, -150); g.lineTo(250, -150); g.lineTo(250, 150); g.lineTo(-250, 150); g.closePath(); g.fill();
+    g.fillStyle = "#0f1d18"; g.beginPath(); g.arc(-205, -105, 13, 0, 7); g.fill(); g.strokeStyle = K.brass; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = K.brass; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-205, -105); g.quadraticCurveTo(-300, -170, -330, -260); g.stroke();
+    g.fillStyle = K.orange; g.beginPath(); g.arc(180, -84, 44, 0, 7); g.fill();
+    txt(g, nums[i] || String(i + 1), 180, -62, { size: 60, fam: "TBPTwelve", weight: "", color: K.ink, align: "center" });
+    const sz = Math.min(76, 76 * 420 / width(it, 76, "TBPTwelve", ""));
+    txt(g, it, -214, 70, { size: sz, fam: "TBPTwelve", weight: "", color: K.cardInk });
+    g.fillStyle = K.cardInk; g.fillRect(-214, 96, 428, 3);
+    g.restore();
+  });
+  txt(g, spec.sub, 960, 680, { size: 56, weight: 800, color: K.paper, align: "center", a: seg(t, 3.4, 4.0), ls: -0.8 });
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

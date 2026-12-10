@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>how-royalty</title>
+<!-- Here is where it broke. A token goes from seller to buyer twice. The first time it passes through the
+     marketplace, and the marketplace takes the artist's cut out of the sale. The second time it goes around,
+     wallet to wallet, and nothing reaches the artist at all. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, clamp, lerp } from "./_A-kit.js";
+import { board, kicker, note, txt, fitLay, drawLay, mono, wallet, rr, ink, arrow, along, coin, cat } from "./_B-kit.js";
+const spec = params({ kicker: "Here is where it broke",
+  text: "The token can move with no payment attached. The cut was taken by the marketplace, at the moment of sale.",
+  hot: ["no", "payment", "marketplace,"], who: "It held where the marketplace chose to take it", when: "And nowhere else" });
+await fonts();
+const st = saleroom({ lamp: [960, 330] });
+const [s1, s2] = spec.text.split(/(?<=\.)\s+/);
+const L1 = fitLay(s1, { size: 44, maxW: 560, hot: spec.hot }, 3, 34), L2 = fitLay(s2, { size: 44, maxW: 560, hot: spec.hot }, 3, 34);
+const WHO = mono(spec.who, 560);
+const SX = 880, BX = 1660, WY = 420, MX = 1270, MY = 220;
+const R1 = [[SX + 70, WY - 50], [SX + 70, MY], [MX - 150, MY], [MX + 150, MY], [BX - 70, MY], [BX - 70, WY - 50]];
+const R2 = [[SX, WY + 96], [SX, 640], [BX, 640], [BX, WY + 96]];
+function token(g, p, hot) { g.save(); g.fillStyle = hot ? K.orange : K.paper; rr(g, p[0] - 20, p[1] - 20, 40, 40, 6); g.fill(); g.restore(); cat(g, p[0], p[1] + 1, 26, { color: K.ink, lw: 2.4 }); }
+function renderAt(t) {
+  st.frame(t, { sway: 0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  kicker(g, spec.kicker, 172, 170, { a: seg(t, 0.05, 0.4) });
+  drawLay(g, L1, 172, 200, { color: K.muted, hotColor: K.muted, a: 0.45 * seg(t, 0.3, 0.8), rise: 0 });      // waits, greyed, for the second sale
+  const b1 = drawLay(g, L1, 172, 200, { p: seg(t, 4.6, 5.6), rise: 0 });
+  const b2 = drawLay(g, L2, 172, b1 + 26, { p: seg(t, 1.4, 2.6) });
+  const bw = drawLay(g, WHO, 172, Math.max(b2 + 34, 560), { color: K.paper, p: seg(t, 6.4, 7.0), rise: 0 });
+  note(g, spec.when, 172, bw + 30, { a: seg(t, 7.0, 7.5) });
+  g.fillStyle = "rgba(201,163,90,0.35)"; g.fillRect(770, 130, 2, 570 * ease(seg(t, 0.2, 0.8)));
+  const a = ease(seg(t, 0.2, 0.7));
+  wallet(g, SX, WY, 170, { a, label: "Seller" }); wallet(g, BX, WY, 170, { a, label: "Buyer" });
+  // the marketplace, and the artist under it
+  g.save(); g.globalAlpha = a; g.fillStyle = "#15181a"; g.strokeStyle = K.paper; g.lineWidth = 3; rr(g, MX - 150, MY - 48, 300, 96, 8); g.fill(); g.stroke(); g.restore();
+  txt(g, "MARKETPLACE", MX, MY + 9, { size: 26, fam: "JetBrainsMono", weight: 700, color: K.paper, align: "center", ls: 2, a });
+  const cut = seg(t, 2.3, 3.0), paid = t > 3.0;
+  wallet(g, MX, WY, 150, { a, label: "Artist", hot: paid });
+  ink(g, R1, seg(t, 0.5, 1.3), { color: "rgba(245,243,238,0.55)", width: 3 });
+  ink(g, R2, seg(t, 0.9, 1.6), { color: "rgba(155,151,141,0.7)", width: 3, dash: [10, 9] });
+  arrow(g, [[MX, MY + 48], [MX, WY - 62]], seg(t, 1.1, 1.6), { color: K.orange, width: 3.5 });
+  note(g, "The cut", MX + 18, (MY + WY) / 2 + 4, { a: seg(t, 1.3, 1.7), size: 20, color: K.orange });
+  // first sale: through the marketplace
+  const p1 = seg(t, 1.6, 3.6);
+  if (p1 > 0 && p1 < 1) token(g, along(R1, ease(p1)), true);
+  if (cut > 0 && cut < 1) coin(g, MX, lerp(MY + 60, WY - 50, ease(cut)), 15, { color: K.orange, fill: "#3a2408" });
+  if (paid) coin(g, MX - 22, WY + 22, 14, { color: K.orange, fill: "#3a2408", a: seg(t, 3.0, 3.2) });
+  // second sale: around it
+  const p2 = seg(t, 4.4, 6.2);
+  if (p2 > 0 && p2 < 1) token(g, along(R2, ease(p2)), false);
+  note(g, "No payment attached", (SX + BX) / 2, 676, { align: "center", a: seg(t, 4.6, 5.1), size: 20 });
+  if (t > 5.2) { g.save(); g.globalAlpha = seg(t, 5.2, 5.6); g.strokeStyle = K.muted; g.lineWidth = 2.5; g.setLineDash([6, 6]); g.beginPath(); g.arc(MX + 22, WY + 22, 14, 0, 7); g.stroke(); g.restore(); }
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

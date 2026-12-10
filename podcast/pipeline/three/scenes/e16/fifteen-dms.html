@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>fifteen-dms</title>
+<!-- A host's inbox, hung on the saleroom board: fifteen messages from the same stranger land one under the other,
+     each marked with the cat it was about, and the reply box beside every one stays empty. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, clamp, rnd } from "./_A-kit.js";
+import { board, statText, cat, rr, txt } from "./_B-kit.js";
+const spec = params({ kicker: "A host's inbox · November 2, 2017", value: 15, label: "messages in a row, asking to come on the show",
+  note: "All of them about cartoon cats. None answered." });
+await fonts();
+const st = saleroom({ lamp: [760, 340] }), N = spec.value;
+function renderAt(t) {
+  st.frame(t, { sway: 0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  const shown = Math.min(N, Math.floor(seg(t, 0.25, 2.6) * (N + 0.999)));
+  statText(g, t, { kicker: spec.kicker, num: String(shown), label: spec.label, note: spec.note, size: 250, maxW: 640 });
+  const X = 930, W = 800, RH = 36.5, Y0 = 142;
+  for (let i = 0; i < N; i++) {
+    const a = easeOut(seg(t, 0.25 + (2.35 * i) / N, 0.5 + (2.35 * i) / N));
+    if (a <= 0) continue;
+    const y = Y0 + i * RH - 26 * (1 - a);
+    g.save(); g.globalAlpha = a;
+    g.fillStyle = i === shown - 1 && t < 2.7 ? "rgba(247,147,26,0.16)" : "rgba(245,243,238,0.05)"; rr(g, X, y, W, RH - 6, 6); g.fill();
+    g.fillStyle = K.orange; g.beginPath(); g.arc(X + 20, y + (RH - 6) / 2, 5, 0, 7); g.fill();            // unread
+    g.fillStyle = "rgba(245,243,238,0.55)"; g.fillRect(X + 84, y + 9, 90 + rnd(i, 3) * 60, 5);              // the sender, the same every time
+    g.fillStyle = "rgba(155,151,141,0.5)"; g.fillRect(X + 84, y + 20, 300 + rnd(i, 4) * 250, 4);
+    g.strokeStyle = "rgba(155,151,141,0.7)"; g.lineWidth = 1.5; g.setLineDash([5, 4]); rr(g, X + W - 96, y + 6, 78, RH - 18, 4); g.stroke();   // no reply
+    g.restore();
+    cat(g, X + 54, y + (RH - 6) / 2, 24, { color: K.orange, a, lw: 2 });
+  }
+  txt(g, "NO REPLY", X + W - 57, Y0 - 14, { size: 18, fam: "JetBrainsMono", weight: 500, color: K.muted, align: "center", ls: 1, a: seg(t, 2.8, 3.3) });
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

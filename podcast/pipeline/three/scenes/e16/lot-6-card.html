@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>lot-6-card</title>
+<!-- Lot 6 goes up on the easel. The plate: three blocks in a chain, and a picture sitting inside the middle one. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { lotCard } from "./_C-kit.js";
+import { collage, K, clamp } from "./_B-kit.js";
+const spec = params({ kicker: "Lot 6", date: "Bitcoin · 2022", headline: "The Other Chain", sub: "The lot nobody had in the 2017 catalogue." });
+ready(await lotCard(spec, (g, x, y, s, p) => {
+  const B = [[x + 38, y + 176, 84], [x + 142, y + 130, 150], [x + 312, y + 176, 84]];
+  g.lineWidth = 5; g.lineJoin = "round";
+  B.forEach(([bx, by, bs], i) => {
+    g.globalAlpha = clamp(p * 4 - i * 0.7); g.strokeStyle = i === 1 ? K.orange : K.muted; g.fillStyle = "#1c1b19";
+    g.fillRect(bx, by, bs, bs); g.strokeRect(bx, by, bs, bs);
+  });
+  g.globalAlpha = clamp(p * 4 - 1); g.strokeStyle = K.muted; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(x + 122, y + 218); g.lineTo(x + 142, y + 218); g.moveTo(x + 292, y + 218); g.lineTo(x + 312, y + 218); g.stroke();
+  g.globalAlpha = 1;
+  collage(g, x + 166, y + 154, 102, 102, { nx: 6, ny: 6, seed: 9, p: clamp(p * 2.4 - 1), frame: false });
+}, { num: "6" }));
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>good-future</title>
+<!-- A paddle goes up for 2020: a host's forecast, with its own condition attached. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { quoteScene } from "./_C-kit.js";
+const spec = params({ kicker: "A host's forecast · The Bitcoin Podcast #320",
+  text: "There can only be a good future for NFTs, if you ask me. It all depends on the adoption.", hot: ["good", "future", "adoption."],
+  who: "A host of The Bitcoin Podcast", when: "September 15, 2020", mark: true });
+ready(await quoteScene(spec, { paddle: "2020" }));
+</script>
+</body>
+</html>

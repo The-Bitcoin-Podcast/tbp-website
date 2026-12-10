@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ape-then-now</title>
+<!-- One collection's floor price, as two bars to the same scale. The first runs the width of the board. The second
+     starts the same length and is cut back to what the floor is now, the outline of the old price left behind it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { saleroom, fonts, K, seg, ease, easeOut, lerp } from "./_A-kit.js";
+import { board, kicker, note, txt, fmt } from "./_B-kit.js";
+const spec = params({ kicker: "Bored Ape Yacht Club · floor price · CoinGecko",
+  then: { value: 153.7, suffix: " ETH", label: "May 1, 2022 · about $420,000" },
+  now: { value: 5.46, suffix: " ETH", label: "as we record · about $8,200" },   // [DATA] refresh on recording day: value and dollar figure
+  note: "CoinGecko NFT API, 2026-12-09." });                                    // [DATA] refresh: the pull date
+await fonts();
+const st = saleroom({ lamp: [900, 340] });
+const X = 172, W = 1576, nowW = W * spec.now.value / spec.then.value;
+function renderAt(t) {
+  st.frame(t, { sway: 0.3 });
+  const g = st.wall.begin();
+  board(g, 110, 84, 1700, 644);
+  kicker(g, spec.kicker, X, 170, { a: seg(t, 0.05, 0.4) });
+  const g1 = easeOut(seg(t, 0.25, 1.2));
+  const w1 = txt(g, `${fmt(spec.then.value * g1, 1)}${spec.then.suffix}`, X - 4, 310, { size: 112, fam: "TBPTwelve", weight: "", color: K.paper, a: seg(t, 0.2, 0.5) });
+  note(g, spec.then.label, 1748, 310, { align: "right", a: seg(t, 0.7, 1.2), size: 26 });
+  g.fillStyle = "#b9b4a8"; g.fillRect(X, 334, W * g1, 46);
+  const a2 = seg(t, 1.7, 2.0), cut = ease(seg(t, 2.2, 4.2)), w = lerp(W, nowW, cut), v = lerp(spec.then.value, spec.now.value, cut);
+  txt(g, `${fmt(v, cut >= 1 ? 2 : 1)}${spec.now.suffix}`, X - 4, 540, { size: 112, fam: "TBPTwelve", weight: "", color: K.orange, a: a2 });
+  note(g, spec.now.label, 1748, 540, { align: "right", a: seg(t, 4.0, 4.5), size: 26, color: K.orange });
+  g.save(); g.globalAlpha = a2; g.strokeStyle = "rgba(155,151,141,0.6)"; g.lineWidth = 2; g.setLineDash([8, 8]); g.strokeRect(X, 564, W, 46); g.setLineDash([]);
+  g.fillStyle = K.orange; g.fillRect(X, 564, w, 46); g.restore();
+  note(g, spec.note, X, 690, { a: seg(t, 4.6, 5.2) });
+  note(g, "Bars to scale", 1748, 690, { align: "right", a: seg(t, 4.6, 5.2), size: 20 });
+  st.wall.end(); st.composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

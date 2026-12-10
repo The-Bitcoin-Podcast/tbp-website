@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>gupta-forecast</title>
+<!-- A paddle goes up for 2021: a guest's forecast, with a date on it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { quoteScene } from "./_C-kit.js";
+const spec = params({ kicker: "A forecast with a date · The Bitcoin Podcast #343 · March 15, 2021",
+  text: "What we'll discover a year from now is the NFTs have broken into six or seven different things.", hot: ["a", "year", "six", "or", "seven"],
+  who: "Vinay Gupta, Mattereum", when: "Receipts for goods · licenses · software", mark: true });
+ready(await quoteScene(spec, { paddle: "2021" }));
+</script>
+</body>
+</html>

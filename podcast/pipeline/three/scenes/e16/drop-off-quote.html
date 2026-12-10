@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>drop-off-quote</title>
+<!-- A second paddle from the same row, the same year: the other host's call on games like this one. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { params, ready } from "../stage.js";
+import { quoteScene } from "./_C-kit.js";
+const spec = params({ kicker: "A second host's call · TBP171 · December 10, 2017",
+  text: "It's super popular. But then the drop-off, it's gone as soon as it rose.", hot: ["drop-off,", "gone"],
+  who: "A host of The Bitcoin Podcast", when: "On games like this one", mark: true });
+ready(await quoteScene(spec, { paddle: "2017" }));
+</script>
+</body>
+</html>

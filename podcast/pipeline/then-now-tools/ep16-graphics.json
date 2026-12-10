@@ -1,0 +1,753 @@
+[
+ {
+  "id": "fifteen-dms",
+  "section": "Preview: Fifteen Messages",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "A host's inbox · November 2, 2017",
+   "value": 15,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "messages in a row, asking to come on the show",
+   "note": "All of them about cartoon cats. None answered."
+  },
+  "line": "Five weeks earlier, a stranger had sent him fifteen messages in a row, asking to come on the show and talk about a game with cartoon cats in it."
+ },
+ {
+  "id": "paddle-up",
+  "section": "Preview: Fifteen Messages",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The Bitcoin Podcast · TBP171 · December 10, 2017",
+   "text": "I ignored him, thinking that CryptoKitties was garbage. I called it wrong.",
+   "hot": [
+    "garbage.",
+    "wrong."
+   ],
+   "who": "A host of The Bitcoin Podcast",
+   "when": "Five weeks after the messages",
+   "mark": true
+  },
+  "line": "That is the oldest entry our archive holds on the thing that would be called the NFT. Over the next eight years it came up on our shows again and again, and each time somebody put a value on it."
+ },
+ {
+  "id": "catalogue-cover",
+  "section": "Preview: Fifteen Messages",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Sale catalogue · 2017 to 2025",
+   "date": "Six lots, in the order they came up",
+   "headline": "Then the hammer comes down.",
+   "sub": "The catalogue entry is what was said on our shows. The price is what happened."
+  },
+  "line": "So this episode is an auction. Six lots, in the order they came up. For each one I will read the catalogue entry, which is what was said on our shows. Then the hammer comes down, and we see what it fetched."
+ },
+ {
+  "id": "brand-line",
+  "section": "Preview: Fifteen Messages",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "TBP's: Then to Now",
+   "date": "From The Bitcoin Podcast archive",
+   "headline": "NFTs",
+   "sub": "From CryptoArt to Ordinals, sold in six lots."
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive."
+ },
+ {
+  "id": "lot-1-card",
+  "section": "Lot 1: A Cat",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Lot 1",
+   "date": "Ethereum · 2017",
+   "headline": "A Cat",
+   "sub": "A cartoon cat, bred on a blockchain."
+  },
+  "line": "Lot 1. A cartoon cat, bred on Ethereum."
+ },
+ {
+  "id": "kitties-launch",
+  "section": "Lot 1: A Cat",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "CryptoKitties · launched November 28, 2017",
+   "value": 11,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of all Ethereum transactions, one week in",
+   "note": "Bloomberg, December 4, 2017, citing ETH Gas Station."
+  },
+  "line": "CryptoKitties opened to the public on November 28th, 2017. Within a week it was the busiest program on Ethereum. On December 4th, Bloomberg reported that the cats made up 11 percent of all the network's transactions."
+ },
+ {
+  "id": "how-721",
+  "section": "Lot 1: A Cat",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Here is how it works",
+   "date": "ERC-721 · drafted January 24, 2018",
+   "headline": "One number. One owner.",
+   "sub": "An ordinary token is a balance. A cat is a single numbered entry in a list."
+  },
+  "line": "Here is how it works. An ordinary token is a balance, and every unit is the same as the next. A cat is a single numbered entry in a list, with one owner written next to it. That list lives in a contract on the chain. The standard for it took the cats' own design and became ERC-721."
+ },
+ {
+  "id": "non-fungible",
+  "section": "Lot 1: A Cat",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The word that came out of it",
+   "date": "N · F · T",
+   "headline": "Non-fungible",
+   "sub": "Not interchangeable. My cat is not your cat."
+  },
+  "line": "\"Non-fungible\" just means not interchangeable. My cat is not your cat. That is the N and the F in NFT."
+ },
+ {
+  "id": "drop-off-quote",
+  "section": "Lot 1: A Cat",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "A second host's call · TBP171 · December 10, 2017",
+   "text": "It's super popular. But then the drop-off, it's gone as soon as it rose.",
+   "hot": [
+    "drop-off,",
+    "gone"
+   ],
+   "who": "A host of The Bitcoin Podcast",
+   "when": "On games like this one",
+   "mark": true
+  },
+  "line": "Back on episode 171, a second host made his own call, in the same conversation. Games like this get, in his words, \"super popular. But then the drop-off, it's gone as soon as it rose.\""
+ },
+ {
+  "id": "cute-and-cuddly",
+  "section": "Lot 1: A Cat",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The plan · The Bitcoin Podcast #278 · October 17, 2019",
+   "text": "In order to get there, we need something cute and cuddly.",
+   "hot": [
+    "cute",
+    "cuddly."
+   ],
+   "who": "Benny Giang, Dapper Labs",
+   "when": "Next: Flow, and NBA Top Shot in 2020",
+   "mark": true
+  },
+  "line": "Benny Giang's team went on to build its own blockchain, called Flow, and a basketball collectible called NBA Top Shot, which opened in 2020. Something cute and cuddly first, and the serious uses after."
+ },
+ {
+  "id": "hammer-1",
+  "section": "Lot 1: A Cat",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Lot 1 · hammer",
+   "date": "Sold",
+   "headline": "The lesson outlived the game.",
+   "sub": "A chain can hold a collectible. One popular game can jam the whole network."
+  },
+  "line": "Hammer. The cat proved that a blockchain could hold a collectible, and that one popular game could jam the whole network. Both lessons outlived the game. Our host called it wrong and said so on air, which is more than most people did.  ---"
+ },
+ {
+  "id": "lot-2-card",
+  "section": "Lot 2: The Original",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Lot 2",
+   "date": "A marketplace · 2020",
+   "headline": "The Original",
+   "sub": "And the argument it ran on."
+  },
+  "line": "Lot 2. A marketplace, and the argument it ran on."
+ },
+ {
+  "id": "how-original",
+  "section": "Lot 2: The Original",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Here is how it works",
+   "text": "The token does not stop anybody copying the picture. It records which wallet holds the one the artist signed.",
+   "hot": [
+    "copying",
+    "which",
+    "wallet"
+   ],
+   "who": "You are buying a line in a ledger",
+   "when": "Worth whatever the next buyer says",
+   "mark": false
+  },
+  "line": "Here is how it works. The token does not stop anybody copying the picture. It records which wallet holds the one entry that the artist signed. You are buying a line in a ledger that says \"this one is the original\", and the price is whatever that line is worth to the next buyer."
+ },
+ {
+  "id": "finzer-worthless",
+  "section": "Lot 2: The Original",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The seller's own wallet · September 15, 2020",
+   "text": "I bought a couple of these for 0.5 ETH each and now they're completely worthless.",
+   "hot": [
+    "completely",
+    "worthless."
+   ],
+   "who": "Devin Finzer, OpenSea",
+   "when": "On old game tokens whose games had “evaporated”",
+   "mark": true
+  },
+  "line": "In the same interview, a host asked Finzer what was in his own wallet. He said he held old game tokens whose games had, his word, \"evaporated\", and that some he had paid half an ether for were \"now completely worthless\". That was the man who ran the marketplace, in 2020, before the boom."
+ },
+ {
+  "id": "good-future",
+  "section": "Lot 2: The Original",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "A host's forecast · The Bitcoin Podcast #320",
+   "text": "There can only be a good future for NFTs, if you ask me. It all depends on the adoption.",
+   "hot": [
+    "good",
+    "future",
+    "adoption."
+   ],
+   "who": "A host of The Bitcoin Podcast",
+   "when": "September 15, 2020",
+   "mark": true
+  },
+  "line": "One of our hosts closed the interview with a forecast: \"there can only be a good future for NFTs, if you ask me. It all depends on the adoption.\""
+ },
+ {
+  "id": "opensea-then-now",
+  "section": "Lot 2: The Original",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "OpenSea · trading in one month",
+   "then": {
+    "value": 2,
+    "prefix": "$",
+    "suffix": "M",
+    "label": "September 2020, a record at the time"
+   },
+   "now": {
+    "value": 5000,
+    "prefix": "$",
+    "suffix": "M",
+    "label": "January 2022, sixteen months later"
+   },
+   "scale": "log",
+   "note": "Valued at $13.3 billion that January."
+  },
+  "line": "Adoption came. The month Finzer spoke to us, a research firm put OpenSea's trading at about 2 million dollars, a record at the time. In January 2022 it handled about 5 billion dollars. That month, investors valued the company at 13.3 billion."
+ },
+ {
+  "id": "hammer-2",
+  "section": "Lot 2: The Original",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Lot 2 · hammer",
+   "date": "Sold",
+   "headline": "Good for sixteen months.",
+   "sub": "Keep the Mona Lisa argument. Lot 5 tests it."
+  },
+  "line": "Hammer. The forecast was good for sixteen months. Hold on to the Mona Lisa argument, because lot 5 is where it gets tested.  ---"
+ },
+ {
+  "id": "lot-3-card",
+  "section": "Lot 3: Sixty-Nine Million, and a Rock",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Lot 3",
+   "date": "Two pictures · 2021",
+   "headline": "A Collage and a Rock",
+   "sub": "Sold five months apart."
+  },
+  "line": "Lot 3. Two pictures, sold five months apart."
+ },
+ {
+  "id": "gupta-forecast",
+  "section": "Lot 3: Sixty-Nine Million, and a Rock",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "A forecast with a date · The Bitcoin Podcast #343 · March 15, 2021",
+   "text": "What we'll discover a year from now is the NFTs have broken into six or seven different things.",
+   "hot": [
+    "a",
+    "year",
+    "six",
+    "or",
+    "seven"
+   ],
+   "who": "Vinay Gupta, Mattereum",
+   "when": "Receipts for goods · licenses · software",
+   "mark": true
+  },
+  "line": "Our guest that day was Vinay Gupta, of a company called Mattereum. He made a forecast with a date on it. A year from now, he said, we would find that NFTs had \"broken into six or seven different things\": some like warehouse receipts for physical goods, some like copyright licenses, some that were really software."
+ },
+ {
+  "id": "laundering-guess",
+  "section": "Lot 3: Sixty-Nine Million, and a Rock",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Said on air · August 30, 2021",
+   "date": "Not shown for this sale",
+   "headline": "A guess is not a finding.",
+   "sub": "A host guessed the buyer was laundering money. We found nothing that shows it."
+  },
+  "line": "On air, the same host guessed that the buyer must be laundering money. That was a guess. We have found nothing that shows it for this sale, and we are not repeating it as fact."
+ },
+ {
+  "id": "how-floor",
+  "section": "Lot 3: Sixty-Nine Million, and a Rock",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "EtherRock · August 23, 2021",
+   "value": 400,
+   "prefix": "",
+   "suffix": " ETH",
+   "decimals": 0,
+   "label": "for one rock of 100, about $1.3 million",
+   "note": "Floor price times the number of items: a value no buyer has agreed to pay."
+  },
+  "line": "Here is how the number works. A collection's \"floor\" is the cheapest one on offer. Multiply the floor by the number of items and you get a market value that no buyer has agreed to pay. One sale of one rock re-priced all hundred."
+ },
+ {
+  "id": "hammer-3",
+  "section": "Lot 3: Sixty-Nine Million, and a Rock",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Lot 3 · hammer",
+   "date": "Sold",
+   "headline": "The money chased the rock.",
+   "sub": "Tickets, licenses and goods on a ledger came later, and quietly."
+  },
+  "line": "Hammer. Gupta's split did happen, slowly. Tickets, licenses and tokens for physical goods all exist now. They are not what the money chased in 2021. The money chased the rock.  ---"
+ },
+ {
+  "id": "lot-4-card",
+  "section": "Lot 4: Forever",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Lot 4",
+   "date": "A promise to artists · 2021",
+   "headline": "Forever",
+   "sub": "A cut of every resale."
+  },
+  "line": "Lot 4. A promise made to artists."
+ },
+ {
+  "id": "how-royalty",
+  "section": "Lot 4: Forever",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Here is where it broke",
+   "text": "The token can move with no payment attached. The cut was taken by the marketplace, at the moment of sale.",
+   "hot": [
+    "no",
+    "payment",
+    "marketplace,"
+   ],
+   "who": "It held where the marketplace chose to take it",
+   "when": "And nowhere else",
+   "mark": false
+  },
+  "line": "Here is how it worked, and where it broke. A royalty is a cut of every resale, sent back to the artist. The token itself can move from wallet to wallet with no payment attached. So the cut was taken by the marketplace's contract, at the moment of sale. It held for as long as sales went through a marketplace that chose to take it."
+ },
+ {
+  "id": "zero-fee",
+  "section": "Lot 4: Forever",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "2022",
+   "date": "New marketplaces, no artist's cut",
+   "headline": "0%",
+   "sub": "The older marketplaces had to match them or lose the trade."
+  },
+  "line": "In 2022, new marketplaces won traders by not taking the cut. The older ones had to match them or lose the trade."
+ },
+ {
+  "id": "hammer-4",
+  "section": "Lot 4: Forever",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Lot 4 · hammer · how long forever lasted",
+   "then": {
+    "value": 2021,
+    "label": "August 2: “forever on the blockchain”"
+   },
+   "now": {
+    "value": 2023,
+    "label": "August 31: enforcement switched off"
+   },
+   "note": "Two years and 29 days."
+  },
+  "line": "Hammer. \"Forever on the blockchain\" lasted two years and four weeks on the largest marketplace. The code did what it was written to do. It had never been written to do what the artists were told.  ---"
+ },
+ {
+  "id": "lot-5-card",
+  "section": "Lot 5: The Zombie",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Lot 5",
+   "date": "The same goods · 2022",
+   "headline": "The Zombie",
+   "sub": "A year after the boom."
+  },
+  "line": "Lot 5. The same goods, a year on."
+ },
+ {
+  "id": "ape-then-now",
+  "section": "Lot 5: The Zombie",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Bored Ape Yacht Club · floor price · CoinGecko",
+   "then": {
+    "value": 153.7,
+    "suffix": " ETH",
+    "label": "May 1, 2022 · about $420,000"
+   },
+   "now": {
+    "value": 5.46,
+    "suffix": " ETH",
+    "label": "as we record · about $8,200"
+   },
+   "note": "[DATA] CoinGecko NFT API, 2026-12-09."
+  },
+  "line": "Here is the measurement. Take the best-known collection of the boom, the Bored Ape Yacht Club. Its floor price peaked on May 1st, 2022, at 153.7 ether, which was about 420,000 dollars. As we record, the floor is 5.46 ether, about 8,200 dollars."
+ },
+ {
+  "id": "ape-98",
+  "section": "Lot 5: The Zombie",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "The same floor, in dollars",
+   "value": 98,
+   "prefix": "-",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "from the peak on May 1, 2022",
+   "note": "$420,430 then. $8,244 on December 9, 2026."
+  },
+  "line": "In dollars, that is a fall of 98 percent."
+ },
+ {
+  "id": "dead-collections",
+  "section": "Lot 5: The Zombie",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "dappGambl · September 2023",
+   "value": 95,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of 73,257 collections had a market value of zero",
+   "note": "69,795 collections. A rough count, from a gambling website."
+  },
+  "line": "In September 2023 a study counted 73,257 NFT collections and found that 69,795 of them had a market value of zero. That is 95 percent. The study came from a gambling website, and its test was a blunt one, so treat it as a rough count."
+ },
+ {
+  "id": "weekly-sales",
+  "section": "Lot 5: The Zombie",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Every chain · 7 days to November 28, 2026 · CryptoSlam",
+   "value": 30.4,
+   "prefix": "$",
+   "suffix": "M",
+   "decimals": 1,
+   "label": "of NFT sales in a week",
+   "note": "In January 2022, OpenSea alone did more than that every day."
+  },
+  "line": "And the whole market? In the last full week of November 2026, sales of NFTs across every chain came to about 30 million dollars.  In January 2022, OpenSea alone did more than that every single day."
+ },
+ {
+  "id": "mona-lisa-tested",
+  "section": "Lot 5: The Zombie",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The Mona Lisa argument, tested",
+   "text": "The ledger still says exactly who holds each original. The ledger was never the part in doubt.",
+   "hot": [
+    "never",
+    "doubt."
+   ],
+   "who": "Lot 2, six years on",
+   "when": "",
+   "mark": false
+  },
+  "line": "Remember the Mona Lisa argument. It said the original keeps its value because it is the original. The ledger still says exactly who holds each original. The ledger was never the part in doubt."
+ },
+ {
+  "id": "hammer-5",
+  "section": "Lot 5: The Zombie",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Lot 5 · hammer",
+   "date": "Sold",
+   "headline": "Not dead. Zombie is close.",
+   "sub": "Said on air, July 11, 2022."
+  },
+  "line": "Hammer. Dead was the wrong word, and our host said so in July 2022. Zombie is close.  ---"
+ },
+ {
+  "id": "lot-6-card",
+  "section": "Lot 6: The Other Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Lot 6",
+   "date": "Bitcoin · 2022",
+   "headline": "The Other Chain",
+   "sub": "The lot nobody had in the 2017 catalogue."
+  },
+  "line": "Lot 6. The last lot is the one nobody in 2017 had in the catalogue: the same idea, on Bitcoin."
+ },
+ {
+  "id": "how-inscription",
+  "section": "Lot 6: The Other Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Where the picture lives",
+   "then": {
+    "value": 1,
+    "label": "Ethereum, mostly: a link, and a server elsewhere"
+   },
+   "now": {
+    "value": 0,
+    "label": "An inscription: no link. The picture is in the block"
+   },
+   "note": "Explained in Episode 13."
+  },
+  "line": "Here is the difference in how it works. On Ethereum, most tokens hold a link, and the picture sits on a server somewhere else. An inscription puts the picture itself into the block. Nobody needs to keep a server running for it to stay there."
+ },
+ {
+  "id": "ord-count",
+  "section": "Lot 6: The Other Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Inscriptions counted by the Ordinals software",
+   "value": 128.6,
+   "prefix": "",
+   "suffix": " million",
+   "decimals": 1,
+   "label": "since December 14, 2022",
+   "note": "128,575,153 at block 978,147, November 30, 2026."
+  },
+  "line": "By the end of November 2026 the Ordinals software counted more than 128 million inscriptions."
+ },
+ {
+  "id": "hammer-6",
+  "section": "Lot 6: The Other Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Lot 6 · hammer",
+   "text": "At one point.",
+   "hot": [
+    "point."
+   ],
+   "who": "The most honest price tag in the sale",
+   "when": "The Bitcoin Podcast S02E02 · May 27, 2025",
+   "mark": true
+  },
+  "line": "Hammer. \"At one point\" is the most honest price tag in this whole sale.  ---"
+ },
+ {
+  "id": "settlement-sheet",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The cashier's desk",
+   "date": "Six calls, made on our own shows",
+   "headline": "Settling up.",
+   "sub": "2017 to 2022."
+  },
+  "line": "The sale is over, so we settle up. Six calls, made on our own shows."
+ },
+ {
+  "id": "settle-1",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Call 1 · December 2017",
+   "date": "“CryptoKitties was garbage”",
+   "headline": "WRONG",
+   "sub": "And he said so on air within five weeks."
+  },
+  "line": "December 2017. A host ignores fifteen messages about cartoon cats. Wrong, and he said so within five weeks."
+ },
+ {
+  "id": "settle-2",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Call 2 · December 2017",
+   "date": "“Gone as soon as it rose”",
+   "headline": "RIGHT",
+   "sub": "About the game. The idea underneath kept going."
+  },
+  "line": "The same episode. A second host says games like this are gone as soon as they rise. Right about the game. The idea underneath it kept going."
+ },
+ {
+  "id": "settle-3",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Call 3 · September 2020",
+   "date": "“Only a good future. It all depends on the adoption”",
+   "headline": "16 MONTHS",
+   "sub": "He named the condition."
+  },
+  "line": "September 2020. A host says there can only be a good future for NFTs, and that it depends on adoption. Right for sixteen months, and he named the condition."
+ },
+ {
+  "id": "settle-4",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Call 4 · March 2021",
+   "date": "“Six or seven different things” in a year",
+   "headline": "EARLY",
+   "sub": "Right about the split."
+  },
+  "line": "March 2021. A guest says NFTs will split into six or seven different things within a year. Right about the split. Early on the date."
+ },
+ {
+  "id": "settle-5",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Call 5 · August 2021",
+   "date": "“Royalties … forever on the blockchain”",
+   "headline": "WRONG",
+   "sub": "It took two years."
+  },
+  "line": "August 2021. A guest says artists can count on royalties forever. Wrong. It took two years."
+ },
+ {
+  "id": "settle-6",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 7,
+   "kicker": "Call 6 · July 2022",
+   "date": "“Not dead. Back as a zombie”",
+   "headline": "RIGHT",
+   "sub": ""
+  },
+  "line": "July 2022. A host says NFTs are not dead and will come back as a zombie. Right."
+ },
+ {
+  "id": "what-lasted",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Still on the table",
+   "date": "1 · 2 · 3",
+   "headline": "The record. The standard. The lesson.",
+   "sub": "A rule lasts only where the code enforces it."
+  },
+  "line": "Three things are still on the table once the money has gone. The record of who holds what. The standard that every wallet can read. And the knowledge that a rule lasts only where the code enforces it. Nothing in this episode is advice to buy, sell, mint or hold anything."
+ },
+ {
+  "id": "next-lot",
+  "section": "The Cashier's Desk",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Next time · Episode 17",
+   "date": "TBP's: Then to Now",
+   "headline": "Halvings and Bubbles",
+   "sub": "Every price our hosts called, checked against the chart."
+  },
+  "line": "Next time, we check every price our hosts called around each Bitcoin halving. Episode 17: \"Halvings and Bubbles.\" Every date, price and count in this sale has a source in the notes under the episode."
+ }
+]
