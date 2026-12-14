@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>One key shown: the wand and the silk inside it</title>
+<!-- A levitating wand with one tag. Its tip opens and a long silk runs out of it: the fine print, inside all along. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kick { position: absolute; left: 120px; top: 84px; opacity: 0; color: #f7931a; }
+  .ptag .h { display: inline-block; font: 72px/1 TBPTwelve; }
+  .ptag .s { font: 600 29px/1.2 Inter; margin-top: 12px; }
+  #silk { position: absolute; left: 0; top: 0; width: 960px; font: 700 39px/1.24 InterTight; color: #0f0f0f; letter-spacing: -.005em; }
+  #silk span { display: inline-block; opacity: 0; margin-right: .25em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="mono" id="kick">What the chain is shown</div>
+<div class="ptag top" id="tag"><div class="in"><span class="h">One key. One signature.</span><div class="s">Everyone agrees: sign once, together</div></div></div>
+<div id="silk"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, table, motes, satin, silk, sh, scr, V, strings, tie, hang, put, fit, swing, ROSE, PAPER } from "./_B-kit.js";
+
+const SUB = "If they fall out, one of them opens the fine print and proves it was inside the key all along.";
+const { scene, camera, composer } = table({ glowX: 0.25 });
+const dustAt = motes(scene);
+
+// the wand: black, paper tips; the left tip is a cap that swings open
+const wand = new THREE.Group();
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 9.7, 32), satin("#17141a", 0.3)); rod.rotation.z = Math.PI / 2;
+const tipR = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.95, 32), satin(PAPER, 0.5)); tipR.rotation.z = Math.PI / 2; tipR.position.x = 5.32;
+const tipL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.95, 32, 1, true), satin(PAPER, 0.5)); tipL.rotation.z = Math.PI / 2; tipL.position.x = -5.32;
+const hinge = new THREE.Group(); hinge.position.set(-5.8, 0.13, 0);
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 32), satin(PAPER, 0.5)); cap.rotation.z = Math.PI / 2; cap.position.set(0, -0.13, 0); hinge.add(cap);
+wand.add(rod, tipR, tipL, hinge); scene.add(sh(wand));
+
+// the silk: a ribbon that runs out of the open tip, drops, then streams along under the wand
+const N = 150, M = 6, pos = new Float32Array((N + 1) * (M + 1) * 3), idx = [];
+for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); sgeo.setIndex(idx);
+const smesh = new THREE.Mesh(sgeo, silk(ROSE, 0.62)); smesh.frustumCulled = false; smesh.castShadow = true; scene.add(smesh);
+const YR = 1.5, AX = -4.95;
+const ctrl = [[-5.8, 5.0, 0.1], [-6.45, 4.35, 0.2], [-6.72, 3.2, 0.25], [-6.45, 2.2, 0.3], [-5.6, 1.62, 0.3], [-4.2, YR, 0.3], [-1, YR, 0.3], [2, YR, 0.3], [5, YR, 0.3], [6.75, YR, 0.3]].map((p) => V(...p));
+const curve = new THREE.CatmullRomCurve3(ctrl);
+const wave = (x, t) => 0.07 * Math.sin(0.9 * x - 1.4 * t);
+
+const tag = document.getElementById("tag"), kick = document.getElementById("kick"), sEl = document.getElementById("silk"), S = strings(1);
+sEl.innerHTML = SUB.split(" ").map((w) => "<span>" + w + "</span>").join("");
+const words = [...sEl.children];
+let wx = null;
+const A = V(AX, YR, 0.3), B = V(AX + 10, YR, 0.3), hp = V(0, 0, 0), c = V(0, 0, 0), c2 = V(0, 0, 0);
+
+function renderAt(t) {
+  if (!wx) { fit(tag.querySelector(".h"), 900, 72); wx = words.map((w) => [w.offsetLeft + w.offsetWidth, w.offsetLeft + w.offsetWidth / 2]); }
+  dustAt(t);
+  const th = (-7 + 14 * t / 8.5) * Math.PI / 180;
+  camera.position.set(15.2 * Math.sin(th), 3.3, 15.2 * Math.cos(th)); camera.lookAt(0, 2.45, 0);
+  const bob = 0.09 * Math.sin(0.9 * t);
+  wand.position.set(0, 5.0 + bob, 0); wand.rotation.z = 0.02 * Math.sin(0.6 * t + 1);
+  hinge.rotation.z = -2.1 * easeOut((t - 0.3) / 0.45);
+  ctrl[0].y = 5.0 + bob; ctrl[1].y = 4.35 + bob * 0.6;
+  const p = ease((t - 0.55) / 1.7);
+  let fx = -99;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N; curve.getPoint(u, c); curve.getPoint(Math.min(1, u + 0.004), c2);
+    let tx = c2.x - c.x, ty = c2.y - c.y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    if (u > 0.996) { tx = 1; ty = 0; }
+    const run = ease((u - 0.3) / 0.2), w = 0.12 + 1.28 * ease(u / 0.34);
+    const cy = c.y + wave(c.x, t) * run, cz = c.z + 0.16 * Math.sin(1.7 * c.x - 2.1 * t) * (0.3 + 0.7 * run);
+    if (i === Math.floor(p * N) && u > 0.36) fx = c.x;
+    for (let j = 0; j <= M; j++) {
+      const k = (j / M - 0.5) * w, o = (i * (M + 1) + j) * 3;
+      pos[o] = c.x - ty * k; pos[o + 1] = cy + tx * k; pos[o + 2] = cz + 0.05 * Math.sin(j * 1.3 + 60 * u - 2 * t);
+    }
+  }
+  sgeo.attributes.position.needsUpdate = true; sgeo.computeVertexNormals();
+  sgeo.setDrawRange(0, Math.floor(p * N) * M * 6);
+  composer.render();
+
+  kick.style.opacity = ease(t / 0.5);
+  const [hx, hy] = scr(camera, hp.set(0.3, 4.87 + bob, 0.1));
+  const k = t - 0.35, spin = 270 * (1 - easeOut(k / 1.1));
+  hang(tag, hx, hy + 46, swing(k - 0.9, 7, 4.6, 1.1) + 1.2 * Math.sin(0.8 * t), ease(k / 0.25), "perspective(1400px) rotateY(" + spin.toFixed(2) + "deg)");
+  tie(S[0], hx, hy, hx, hy + 46, 0, ease(k / 0.25));
+  const a = scr(camera, A), b = scr(camera, B);
+  const ppu = Math.hypot(b[0] - a[0], b[1] - a[1]) / 10, deg = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+  put(sEl, a[0], a[1], { ox: 0, oy: 0.5, deg, s: ppu / 116, a: 1 });
+  words.forEach((w, i) => {
+    const xw = AX + wx[i][0] / 116, xm = AX + wx[i][1] / 116;
+    w.style.opacity = ease((fx - xw) / 0.5);
+    w.style.transform = "translateY(" + (-wave(xm, t) * 116).toFixed(2) + "px)";
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

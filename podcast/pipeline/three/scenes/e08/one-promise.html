@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>One promise</title>
+<!-- A closed chip case is slid out under the grille, a brass marker is set on its lid, and only then does the
+     lid lift. Camera starts at counter level and rises. The words are lit by a sweep of the seam's lime light. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(8,9,8,.9) 0%, rgba(8,9,8,.72) 36%, rgba(8,9,8,0) 56%); }
+  #kicker { left: 120px; top: 110px; color: #c6f432; }
+  .ln { position: absolute; left: 120px; white-space: nowrap; font: 800 84px/1 InterTight; letter-spacing: -.02em; color: #f5f3ee; }
+  .ln span { display: inline-block; opacity: 0; }
+  .ln .hot { font: 92px/1 TBPTwelve; color: #f7931a; letter-spacing: 0; }
+  #l1 { top: 176px; } #l2 { top: 286px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Section 6 · Loopholes</div>
+<div class="ln" id="l1"></div><div class="ln" id="l2"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, show, ready } from "../stage.js";
+import { setup, chips, grille, tray, box, glowMat, words, fit, HEX } from "./_D-kit.js";
+
+const S = setup({ fov: 32, lamp: [1, 9, 5], aim: [0.5, 0, 1.2], power: 900, cone: 0.5, glow: [0.6, 0.2, 0.1] });
+const { scene, camera, composer } = S;
+const g = grille(S.brass(0.34), { w: 22, h: 7, n: 37, y0: 0.95, r: 0.07 }); g.position.z = -1.6; scene.add(g);
+scene.add(box(S.lacquer("#0d0c0a", 0.9), 26, 9, 0.3, 0, 4.5, -7));
+const inside = new THREE.PointLight("#ffb463", 26, 14, 2); inside.position.set(-3, 2.6, -4.2); scene.add(inside);
+
+// the case
+const CW = 3.8, CD = 2.4, CH = 0.5;
+const cas = new THREE.Group(); scene.add(cas);
+cas.add(tray(S.lacquer("#1c1611", 0.32), CW - 0.24, CD - 0.24, { rim: 0.12, hh: CH }));
+const held = chips(54, { r: 0.27, h: 0.09, seg: 20 }); cas.add(held.mesh);
+for (let i = 0; i < 54; i++) { const k = i % 27; held.put(i, ((k % 9) - 4) * 0.38, 0.1 + (i > 26 ? 0.09 : 0), (Math.floor(k / 9) - 1) * 0.62, rnd(i, 1) * 6, [HEX.orange, HEX.bone, HEX.orange, HEX.grey][(k + (i > 26 ? 1 : 0)) % 4]); } held.flush();
+const lid = new THREE.Group(); lid.position.set(0, CH + 0.02, -CD / 2); cas.add(lid);
+lid.add(box(S.lacquer("#201913", 0.3), CW + 0.08, 0.16, CD + 0.08, 0, 0.08, CD / 2));
+const br = S.brass(0.26);
+for (const sx of [-1, 1]) { lid.add(box(br, 0.3, 0.18, 0.3, sx * (CW / 2 - 0.12), 0.08, CD - 0.1)); lid.add(box(br, 0.3, 0.18, 0.3, sx * (CW / 2 - 0.12), 0.08, 0.14)); }
+cas.add(box(br, 0.5, 0.22, 0.06, 0, CH - 0.08, CD / 2 + 0.03));                        // the clasp
+const seam = new THREE.Mesh(new THREE.BoxGeometry(CW - 0.1, 0.03, CD - 0.1), glowMat(HEX.lime, 0.99)); seam.position.y = CH + 0.01; cas.add(seam);
+const inner = new THREE.PointLight(HEX.orange, 0, 9, 2); inner.position.set(0, CH + 0.35, 0.2); cas.add(inner);
+const seamL = new THREE.PointLight(HEX.lime, 5, 5, 2); seamL.position.set(0, CH, CD / 2 + 0.5); cas.add(seamL);
+// the marker set on the lid: the commitment
+const mark = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 40), S.brass(0.2)); mark.castShadow = true; cas.add(mark);
+
+const $ = (id) => document.getElementById(id);
+const W1 = words($("l1"), "The validator commits to a block", ["before"]), W2 = words($("l2"), "before seeing what is inside it.", ["before"]);
+let pos = null;
+function init() { fit($("l1"), 1680); fit($("l2"), 1680); pos = [W1, W2].map((ws) => ws.map((s) => { const r = s.getBoundingClientRect(); return (r.left + r.width / 2 - 120) / 1500; })); }
+
+function renderAt(t) {
+  if (!pos) init();
+  const sl = easeOut((t - 0.15) / 1.6);
+  cas.position.set(0.6, 0, -5.2 + 6.6 * sl + 0.06 * Math.sin(t * 0.5));
+  const mk = easeIn((t - 2.2) / 0.5);
+  mark.position.set(-1.0, 0.06 + (1 - mk) * 3.2, CD / 2 + 0.95); mark.visible = t > 2.2;
+  const op = ease((t - 5.0) / 2.6);
+  lid.rotation.x = -0.36 * op;
+  inner.intensity = 9 * op * (1 + 0.08 * Math.sin(t * 5));
+  seam.material.opacity = clamp(1 - op * 9); seam.visible = op < 0.11;
+  seamL.intensity = (5 + 1.5 * Math.sin(t * 2.7)) * (1 - op);
+  inside.intensity = 26 + 3 * Math.sin(t * 1.3);
+
+  const d = t / 8.5, e = 0.5 * d + 0.5 * ease(d);
+  camera.position.set(-4.2 + 2.4 * e, 0.75 + 2.5 * e, 10.2 - 1.0 * e);
+  camera.lookAt(0.2, 1.75 - 0.75 * e, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  [[W1, 0.45], [W2, 1.15]].forEach(([ws, t0], k) => ws.forEach((s, i) => {
+    const sweep = (t - t0) / 1.0 * 1.25 - 0.1;
+    const a = ease((sweep - pos[k][i]) / 0.14), fl = Math.sin(Math.PI * a);
+    s.style.opacity = a;
+    s.style.textShadow = `0 0 ${28 * fl}px rgba(198,244,50,${fl}), 0 2px 16px rgba(0,0,0,.85)`;
+    s.style.filter = `brightness(${1 + 0.6 * fl})`;
+  }));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

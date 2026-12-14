@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The meter kept turning</title>
+<!-- Two decks of a mezzanine, one row of machines on each, both filling at the same pace (one machine = 4 EH/s).
+     The upper row stops at 248; the lower keeps going to 524. Each figure rides its row's growing end on a
+     marker post, counting. Camera pulls back and lifts to take in the longer row. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { top: 58px; left: 120px; font-size: 25px; letter-spacing: .04em; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import { HEX, K, lerp, seg, num, fonts, F, hall, plate, txt, units, place, leds, blink, bars, UW, UH, UD } from "./_E-kit.js";
+
+const spec = params({ kicker: "Network hashrate while Core Scientific was in Chapter 11 · mempool.space",
+  then: { value: 248, suffix: " EH/s", label: "December 2022" }, now: { value: 524, suffix: " EH/s", label: "January 2024" },
+  note: "The meter did not notice." });
+await fonts();
+document.getElementById("kicker").textContent = spec.kicker;
+const { scene, camera, composer } = hall({ fov: 30, bloom: [0.3, 0.5, 0.74], fog: 0.006, hemi: 2.0, sun: 3.2, sunPos: [-4, 8, 12] });
+const S = 85, XL = (200 - 960) / S, PX = 0.56, PY = 0.353, PER = 4, RATE = 70, T0 = 0.3;
+const rowsDef = [{ d: spec.then, y0: 1.647, color: HEX.paper, fy: 4.41, ly: 3.78 }, { d: spec.now, y0: -1.765, color: HEX.orange, fy: 1.0, ly: 0.37 }];
+rowsDef.forEach((r) => { r.n = Math.round(r.d.value / PER); });
+const NU = rowsDef.reduce((a, r) => a + r.n, 0);
+const U = units(NU); scene.add(U);
+const L = leds(NU, 0.11); scene.add(L.pts);
+// decks, posts, back wall
+const fr = [];
+for (const y of [1.6, -1.81]) fr.push([0, y, -0.35, 19.4, 0.09, 1.5], [0, y + 0.02, 0.42, 19.4, 0.13, 0.05]);
+for (let k = 0; k <= 7; k++) fr.push([-9.6 + k * 2.743, 0.9, -1.05, 0.12, 5.6, 0.12]);
+fr.push([0, 3.72, -1.05, 19.4, 0.1, 0.1]);
+scene.add(bars(fr, "#3c3e3d"));
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(80, 30), new THREE.MeshStandardMaterial({ color: "#131514", roughness: 0.95 })); wall.position.set(0, 2, -2.6); scene.add(wall);
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(80, 20), new THREE.MeshStandardMaterial({ color: "#191a19", roughness: 0.7 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, -1.86, 6); scene.add(fl);
+
+const flags = rowsDef.map((r) => {
+  const g = new THREE.Group(); scene.add(g);
+  const fig = plate(660, 126, 660 / 1.5 / S, null); fig.position.set(-660 / 3 / S, r.fy, 0.4); g.add(fig);
+  const lab = plate(660, 54, 660 / 1.5 / S, (c, w) => txt(c, r.d.label, w - 4, 40, F.mono(39), HEX.paper, { align: "right" })); lab.position.set(-660 / 3 / S, r.ly, 0.4); g.add(lab);
+  g.add(bars([[0.03, (r.fy + 0.55 + r.y0) / 2, 0.38, 0.03, r.fy + 0.55 - r.y0, 0.03]], HEX.verd, { basic: true }));
+  return { g, fig, lab, last: -1 };
+});
+const note = plate(900, 80, 900 / 1.5 / S, (g, w) => txt(g, spec.note, w - 4, 56, F.d(58), HEX.verd, { align: "right" }));
+note.position.set((1770 - 960) / S - 900 / 3 / S, 3.0, 0.4); scene.add(note);
+
+function renderAt(t) {
+  const e = 0.94 * easeOut(t / 2.3) + 0.06 * (t / 8.5);
+  const D = lerp(14, 23.7, e), cx = lerp(-4.3, 0, e), cy = lerp(0.9, 0, e);
+  camera.position.set(cx - 0.6, cy + lerp(0.4, 2.0, e), D); camera.lookAt(cx, cy, 0);
+  let i = 0;
+  rowsDef.forEach((r, ri) => {
+    const lit = clamp((t - T0) * RATE, 0, r.n);
+    for (let k = 0; k < r.n; k++, i++) {
+      const col = Math.floor(k / 5), row = k % 5, s = clamp((lit - k) * 0.6);
+      const x = XL + PX / 2 + col * PX, y = r.y0 + UH / 2 + row * PY + 0.02;
+      place(U, i, x, y, -UD / 2, 0, Math.max(0.0001, easeOut(s)));
+      L.at(i, x, s >= 1 ? y + 0.118 : -80, 0.012); L.set(i, rnd(i, 5) > 0.82 ? K.orange : K.verd, blink(i, t, 6));
+    }
+    const f = flags[ri], v = lit >= r.n ? r.d.value : Math.floor(lit) * PER;
+    f.g.position.x = XL + Math.max(0.6, Math.ceil(lit / 5 - 1e-6) * PX);
+    if (v !== f.last) { f.last = v; f.fig.userData.draw((c, w) => txt(c, num(v) + r.d.suffix, w - 4, 104, F.d(118), r.color, { align: "right" })); }
+    const a = ease(seg(t, 0.15, 0.45)); f.fig.material.opacity = a; f.lab.material.opacity = a;
+  });
+  U.instanceMatrix.needsUpdate = true; L.flush();
+  note.material.opacity = ease(seg(t, 2.2, 2.7));
+  show(document.getElementById("kicker"), ease(seg(t, 0.2, 0.7)), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

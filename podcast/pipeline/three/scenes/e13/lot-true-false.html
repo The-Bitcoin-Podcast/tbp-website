@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TRUE or FALSE: the billing board on its easel</title>
+<!-- The billing board in the foyer: letter cards drop into its two rails, TRUE on the upper, FALSE on the
+     lower, and a strip with the question is slapped across the foot. The camera walks round the easel. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, glide, mix, flicker, bounce, sheet, tex, leaf, put, plaster, planks, slab, spot, glow, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "The winter argument, 2020 to 2021", date: "One setting: lock in on timeout", headline: "TRUE or FALSE",
+  sub: "If miners never signal: do nodes force the change, or let the attempt lapse?" });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, shadows: true });
+
+const wall = slab(plaster(2048, 1280, { seed: 14, ghosts: 0, base: "#4a4440" }), 60, 36, { shadow: false }); wall.position.set(0, 0, -7); scene.add(wall);
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.55));
+const key = spot(scene, { at: [-6, 9, 13], to: [0, 0, 0], color: "#ffd9ae", power: 3.6, angle: 0.48, soft: 0.8, shadow: true });
+const foot = spot(scene, { at: [7, -9, 3], to: [2, -2, -7], color: K.rose, power: 2.6, angle: 0.8, soft: 1 });
+const dustAt = motes(scene, 150, [0, 0.5, 5, 18, 9, 7]);
+
+// the easel
+const woodTex = tex(planks(1024, 256, { rows: 2, base: "#5a4530", seed: 3 }));
+const wood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.75 });
+const easel = new THREE.Group(); scene.add(easel);
+function bar(x0, y0, z0, x1, y1, z1, th = 0.24) {
+  const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), m = new THREE.Mesh(new THREE.BoxGeometry(th, a.distanceTo(b), th * 0.7), wood);
+  m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); m.castShadow = true; easel.add(m);
+}
+bar(-4.3, -9, -0.22, -2.6, 3.9, -0.5); bar(4.3, -9, -0.22, 2.6, 3.9, -0.5); bar(0, -9, -4.6, 0, 3.7, -0.6); bar(-3.2, 3.25, -0.5, 3.2, 3.25, -0.5, 0.2);
+const ledge = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.2, 0.5), wood); ledge.position.set(0, -2.48, 0.12); ledge.castShadow = true; easel.add(ledge);
+
+// the board: black felt with two rails
+const BW = 9.4, BH = 5.0, BY = 0.13;
+const felt = sheet(1880, 1000, (g, w, h) => {
+  g.strokeStyle = "#3a3229"; g.lineWidth = 26; g.strokeRect(13, 13, w - 26, h - 26);
+}, { stock: "#161514", seed: 12, edge: false });
+const board = leaf(felt, BW, { rough: 1 }); board.position.set(0, BY, 0); board.receiveShadow = true; easel.add(board);
+const back = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, 0.14), new THREE.MeshStandardMaterial({ color: "#1a1612", roughness: 0.9 })); back.position.set(0, BY, -0.08); back.castShadow = true; easel.add(back);
+const railY = [-0.25, -1.64];
+for (const y of railY) { const r = new THREE.Mesh(new THREE.BoxGeometry(BW - 0.5, 0.07, 0.12), wood); r.position.set(0, BY + y, 0.06); r.castShadow = true; easel.add(r); }
+
+// strips at the head of the board
+function strip(text, width, h, opts, stock = K.paper) {
+  const c = sheet(Math.round(width * 300), Math.round(h * 300), (g, w, hh) => put(g, text, opts.align === "center" ? w / 2 : 40, hh * 0.5 + (opts.dy || 0), { base: "middle", maxW: w - 80, ...opts }), { stock, seed: Math.round(width * 7) });
+  const m = leaf(c, width, { shadow: true }); return m;
+}
+const kick = strip(spec.kicker.toUpperCase(), 5.5, 0.4, { fam: F.m, px: 56, track: 5, color: K.paper, align: "center" }, "#1c1a18");
+kick.position.set(-1.75, BY + 2.1, 0.03); kick.rotation.z = 0.006; easel.add(kick);
+const dateS = strip(spec.date, 7.2, 0.62, { px: 128, track: 6, align: "center", dy: 6 });
+dateS.position.set(-0.9, BY + 1.5, 0.04); dateS.rotation.z = -0.008; easel.add(dateS);
+
+// letter cards
+const [wordA, joiner, wordB] = spec.headline.split(/\s+/);
+const CWD = 1.2, CHT = 1.36, cards = [];
+function card(ch, x, row, at, inverse) {
+  const c = sheet(360, 408, (g, w, h) => {
+    if (inverse) { g.strokeStyle = K.rose; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28); }
+    put(g, ch, w / 2, h / 2 + 12, { px: 330, align: "center", base: "middle", color: inverse ? K.paper : K.ink, maxW: w - 50 });
+  }, { stock: inverse ? "#191715" : K.paper, seed: ch.charCodeAt(0) + row * 9, wear: 0.6 });
+  const m = leaf(c, CWD - 0.06, { shadow: true }); easel.add(m);
+  cards.push({ m, x, y: BY + railY[row] + CHT / 2 + 0.035, at, w: (rnd(cards.length, 3) - 0.5) * 0.5, z: 0.1 + 0.004 * cards.length });
+}
+[...wordA].forEach((ch, i) => card(ch, -4.3 + CWD * (i + 0.5), 0, 0.3 + i * 0.13, false));
+[...wordB].forEach((ch, i) => card(ch, 4.3 - CWD * (wordB.length - i - 0.5), 1, 1.12 + i * 0.13, true));
+const orC = sheet(390, 300, (g, w, h) => put(g, joiner, w / 2, h / 2 + 8, { px: 250, align: "center", base: "middle", color: K.ink, maxW: w - 50 }), { stock: K.orange, seed: 31, wear: 0.4 });
+const orM = leaf(orC, 1.3, { shadow: true }); easel.add(orM);
+const subS = (() => {
+  const c = sheet(2880, 250, (g, w, h) => put(g, spec.sub, w / 2, h / 2 + 4, { fam: F.s, wt: 700, px: 78, align: "center", base: "middle", maxW: w - 110, color: "#15120f" }), { seed: 41 });
+  return leaf(c, 9.6, { shadow: true });
+})();
+easel.add(subS);
+
+function renderAt(t) {
+  const p = glide(t), ang = mix(-0.62, 0.13, p), R = mix(15.2, 14.3, p);
+  camera.position.set(R * Math.sin(ang), mix(-0.9, 0.35, p), R * Math.cos(ang));
+  camera.lookAt(0, 0.12, 0);
+  for (const c of cards) {
+    const a = bounce((t - c.at) / 0.55);
+    c.m.visible = t >= c.at;
+    c.m.position.set(c.x, c.y + (1 - a) * 6.5, c.z);
+    c.m.rotation.z = (1 - clamp((t - c.at) / 0.55)) * c.w + 0.004 * Math.sin(t * 1.3 + c.x);
+  }
+  const o = bounce((t - 0.95) / 0.5);
+  orM.visible = t >= 0.95; orM.position.set(1.55, BY + railY[0] + 0.5 + 0.035 + (1 - o) * 6.5, 0.1); orM.rotation.z = -0.05 + (1 - o) * 0.4;
+  const s = easeOut((t - 1.95) / 0.35);
+  subS.visible = t >= 1.95; subS.position.set(0.05, BY - 2.13, 0.2 + (1 - s) * 3.2); subS.rotation.set(0, 0, 0.014 + (1 - s) * 0.12); subS.scale.setScalar(1 + (1 - s) * 0.12);
+  key.intensity = 3.6 * flicker(t, 5); foot.intensity = 2.6 * flicker(t, 9);
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mm267-title</title>
+<!-- A frosted partition at night. A lamp flickers on behind it, someone walks up to the glass, and the lettering on the pane catches the light. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { color: #a78bfa; top: 150px; left: 172px; font-size: 25px; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">From the archive · The Bitcoin Podcast Network</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { stageA, haloTex, cv, night, pxPlane, bar, wrap, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer, dist } = stageA({ fov: 30, bloom: [0.32, 0.7, 0.8] });
+night(scene, [], 0, 1, "#09090c");
+const PX = 110, PY = 70, PW = 1700, PH = 650, MX = 1030;
+let P = null;
+
+function build() {
+  P = {};
+  // light behind the glass
+  P.lamp = pxPlane(haloTex("150,120,245"), 620, -420, 1700, 1700, -3.2, { blending: THREE.AdditiveBlending, depthWrite: false });
+  P.warm = pxPlane(haloTex("247,160,70"), 1180, 60, 620, 620, -3.0, { blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(P.lamp, P.warm);
+  // whoever it is
+  P.fig = pxPlane(cv(560, 820, (g) => { g.filter = "blur(15px)"; g.fillStyle = "rgba(5,4,10,.96)";
+    g.beginPath(); g.ellipse(280, 170, 70, 88, 0, 0, 7); g.fill(); g.fillRect(246, 230, 68, 80);
+    g.beginPath(); g.moveTo(60, 820); g.quadraticCurveTo(70, 330, 230, 300); g.lineTo(330, 300); g.quadraticCurveTo(490, 330, 500, 820); g.fill(); }),
+    1130, 60, 560, 820, -1.3, { depthWrite: false });
+  scene.add(P.fig);
+  // the frosted pane
+  P.pane = pxPlane(cv(PW / 2, PH / 2, (g, w, h) => { g.fillStyle = "rgba(170,165,215,.13)"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rnd(i, 3) < 0.5 ? "255,255,255" : "20,18,40"},${0.03 + rnd(i, 4) * 0.08})`; g.fillRect(rnd(i, 1) * w, rnd(i, 2) * h, 1.5, 1.5); }
+    const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "rgba(8,8,14,.5)"); l.addColorStop(0.25, "rgba(8,8,14,0)"); l.addColorStop(0.8, "rgba(8,8,14,0)"); l.addColorStop(1, "rgba(8,8,14,.55)"); g.fillStyle = l; g.fillRect(0, 0, w, h); }),
+    PX, PY, PW, PH, 0, { depthWrite: false });
+  scene.add(P.pane);
+  const sheenT = cv(512, 64, (g) => { const l = g.createLinearGradient(0, 0, 512, 0); l.addColorStop(0.3, "rgba(200,190,255,0)"); l.addColorStop(0.42, "rgba(200,190,255,.07)"); l.addColorStop(0.46, "rgba(200,190,255,.02)"); l.addColorStop(0.5, "rgba(200,190,255,.1)"); l.addColorStop(0.62, "rgba(200,190,255,0)"); g.fillStyle = l; g.fillRect(0, 0, 512, 64); });
+  sheenT.wrapS = THREE.RepeatWrapping; sheenT.rotation = 0.35;
+  P.sheen = pxPlane(sheenT, PX, PY, PW, PH, 0.01, { blending: THREE.AdditiveBlending, depthWrite: false }); scene.add(P.sheen);
+  // lettering on the glass: unlit, then lit
+  const letter = (lit) => cv(900, 520, (g) => {
+    g.fillStyle = lit ? OR : "#5a4630"; g.font = "46px TBPTwelve"; g.fillText("December 11, 2017", 0, 60);
+    wrap(g, "Monero Monitor: Mimblewimble with Andrew Poelstra", { x: 0, y: 166, maxW: 840, size: 78, lh: 1.14, color: lit ? PAPER : "#4c4a5c" });
+    g.fillStyle = lit ? "#cfcbe6" : "#454354"; g.font = "600 38px InterTight"; g.letterSpacing = "0px"; g.fillText("Poelstra: mathematician, Blockstream", 2, 430);
+  });
+  P.dim = pxPlane(letter(false), 172, 196, 900, 520, 0.02, { depthWrite: false });
+  P.lit = pxPlane(letter(true), 172, 196, 900, 520, 0.03, { depthWrite: false });
+  scene.add(P.dim, P.lit);
+  P.gleam = pxPlane(haloTex("215,205,255"), 0, 150, 260, 560, 0.04, { blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(P.gleam);
+  // frame and the mullion between the two lights
+  [[-2000, -2000, 5920, 2000 + PY], [-2000, PY + PH, 5920, 2600], [-2000, PY, 2000 + PX, PH], [PX + PW, PY, 2400, PH]].forEach((b) => scene.add(bar(...b, "#0a0a0d", 0.06)));
+  const fc = "#141418";
+  [[PX - 30, PY - 30, PW + 60, 30], [PX - 30, PY, 30, PH], [PX + PW, PY, 30, PH], [PX - 30, PY + PH, PW + 60, 30], [MX, PY, 24, PH]].forEach((b) => scene.add(bar(...b, fc, 0.08)));
+  [[PX - 4, PY - 4, PW + 8, 4], [MX - 3, PY, 3, PH], [MX + 24, PY, 3, PH]].forEach((b) => scene.add(bar(...b, "#2c2a3a", 0.09)));
+}
+
+function renderAt(t) {
+  if (!P) build();
+  const L = (t < 0.3 ? 0.04 : t < 0.42 ? 0.8 : t < 0.5 ? 0.12 : t < 0.63 ? 0.9 : t < 0.7 ? 0.35 : 1) * (0.96 + 0.04 * Math.sin(t * 7.3) * Math.sin(t * 2.1));
+  P.lamp.material.opacity = 0.62 * L; P.warm.material.opacity = 0.35 * L * (0.9 + 0.1 * Math.sin(t * 3.1));
+  // the figure walks in from the right, stops at the glass, shifts its weight
+  const w = ease((t - 0.5) / 1.9), lean = ease((t - 4.2) / 2.5);
+  const fx = 1130 + (1 - w) * 780 + 22 * Math.sin(t * 0.55) * w, bob = (1 - w) * 9 * Math.sin(t * 9);
+  P.fig.position.set((fx + 280 - 960) / 100, (540 - (60 + 410) + bob) / 100 - 0.12 * lean, -1.3 + 0.75 * lean);
+  P.fig.rotation.z = 0.03 * Math.sin(t * 0.7 + 1) * w; P.fig.scale.setScalar(1 + 0.05 * lean);
+  P.fig.material.opacity = 0.35 + 0.65 * L;
+  P.sheen.material.map.offset.x = 0.25 - t * 0.035;
+  // lettering catches the light, left to right
+  P.dim.material.opacity = ease((t - 0.1) / 0.5);
+  const s = clamp(ease((t - 0.75) / 1.4), 0.001, 1);
+  P.lit.material.map.repeat.set(s, 1); P.lit.scale.x = s; P.lit.position.x = (172 - 960) / 100 + s * 4.5;
+  P.lit.material.color.setScalar(0.94 + 0.06 * Math.sin(t * 1.8));
+  P.gleam.position.x = (172 + s * 900 - 960) / 100; P.gleam.material.opacity = Math.sin(Math.PI * clamp((t - 0.75) / 1.4)) * 0.33;
+  camera.position.set(1.5 - 0.3 * t, 0.25 - 0.02 * t, dist + 1.0 - 0.1 * t);
+  camera.lookAt(0, 0.12, 0);
+  composer.render();
+  show(document.getElementById("kicker"), ease((t - 0.2) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,915 @@
+[
+ {
+  "id": "sixteen-months",
+  "section": "Announcement: The Service to Proof of Stake",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The first timetable · August 4, 2015",
+   "text": "elegantly guarantees a hard-fork point in the next 16 months",
+   "hot": [
+    "16",
+    "months"
+   ],
+   "who": "Ethereum Foundation blog",
+   "when": "Ethereum Protocol Update 1",
+   "mark": true
+  },
+  "line": "The scheme, it said, \"elegantly guarantees a hard-fork point in the next 16 months.\" That put the departure at about December 2016."
+ },
+ {
+  "id": "ryan-2017",
+  "section": "Announcement: The Service to Proof of Stake",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Platform, 2017",
+   "date": "Danny Ryan, as he told Hashing It Out in March 2024",
+   "headline": "He gave himself one year.",
+   "sub": "Dropped his clients at the start of 2017 to make Ethereum his job."
+  },
+  "line": "At the start of 2017, a developer named Danny Ryan dropped his clients and gave himself a year to make Ethereum his job. In 2024, on Hashing It Out, he told our host how the platform looked to him back then:"
+ },
+ {
+  "id": "not-that-year",
+  "section": "Announcement: The Service to Proof of Stake",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Lateness log · entry one",
+   "date": "Proof of stake, expected 2017",
+   "headline": "Did not depart.",
+   "sub": "Not that year, and not the next."
+  },
+  "line": "It did not launch that year, or the next. Ryan stayed anyway, and became one of the people who drove the train in."
+ },
+ {
+  "id": "brand-line",
+  "section": "Announcement: The Service to Proof of Stake",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "TBP's: Then to Now",
+   "date": "From The Bitcoin Podcast archive",
+   "headline": "Departures: Proof of Stake",
+   "sub": "Scheduled · Expected · Status"
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. Tonight the archive is a departure board. Every service on it was announced on our shows, by the engineers building it, and this desk keeps the lateness log. The board has three columns: scheduled, expected, and status."
+ },
+ {
+  "id": "launch-process",
+  "section": "Scheduled 2016 · Serenity · Delayed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Frontier · Homestead · Metropolis · Serenity",
+   "text": "Proof of Work is a brutal waste of computing power",
+   "hot": [
+    "brutal",
+    "waste"
+   ],
+   "who": "Ethereum Foundation blog, “The Ethereum Launch Process”",
+   "when": "March 3, 2015",
+   "mark": true
+  },
+  "line": "Start with the name on the front of the train. In March 2015, before launch, the foundation laid out four releases: Frontier, Homestead, Metropolis and Serenity. Serenity was the last stop, and its job was the switch. The same post called proof of work \"a brutal waste of computing power.\""
+ },
+ {
+  "id": "pow-pos",
+  "section": "Scheduled 2016 · Serenity · Delayed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Two ways to earn the next block",
+   "text": "Proof of work: burn electricity. Proof of stake: lock up a deposit, and lose part of it if you sign two histories.",
+   "hot": [
+    "electricity.",
+    "deposit,"
+   ],
+   "mark": false
+  },
+  "line": "The difference fits in two sentences. Under proof of work, miners burn electricity for the right to add the next block. Under proof of stake, validators lock up ether as a deposit, and lose part of it if they are caught signing two versions of history."
+ },
+ {
+  "id": "ice-age",
+  "section": "Scheduled 2016 · Serenity · Delayed",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The difficulty bomb",
+   "date": "Armed at block 200,000 · September 2015",
+   "headline": "An Ice Age, set as a deadline.",
+   "sub": "Mining gets harder until the chain freezes, unless someone moves the date."
+  },
+  "line": "The Ice Age was there to hold everyone to the timetable. If the new system was not ready, somebody would have to stand up, in public, and move the deadline."
+ },
+ {
+  "id": "byzantium",
+  "section": "Scheduled 2016 · Serenity · Delayed",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Lateness log",
+   "date": "October 16, 2017 · Byzantium · block 4,370,000",
+   "headline": "Postponed. The first of six.",
+   "sub": "Feb 2019 · Jan 2020 · Aug 2021 · Dec 2021 · June 2022"
+  },
+  "line": "They did. On October 16th, 2017, an upgrade called Byzantium pushed the freeze back for the first time. Then came February 2019. January 2020. August 2021. December 2021."
+ },
+ {
+  "id": "one-year-six",
+  "section": "Scheduled 2016 · Serenity · Delayed",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Looking back · May 2021",
+   "text": "We thought it would take one year to do the proof-of-stake, but it actually takes six years.",
+   "hot": [
+    "one",
+    "six"
+   ],
+   "who": "Vitalik Buterin, as reported by Cointelegraph",
+   "when": "StartmeupHK Festival, May 2021",
+   "mark": true
+  },
+  "line": "In May 2021, Vitalik Buterin, who co-founded Ethereum, looked back on the schedule at a conference in Hong Kong. As Cointelegraph reported his words: \"We thought it would take one year to do the proof-of-stake, but it actually takes six years.\"  ---"
+ },
+ {
+  "id": "hybrid",
+  "section": "Scheduled 2018 · Casper FFG · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Casper FFG · how it was meant to run",
+   "date": "A hybrid: proof of work plus a vote",
+   "headline": "Miners build. Validators finalize.",
+   "sub": "A checkpoint every 50 blocks, made final with two-thirds of the stake."
+  },
+  "line": "It was a hybrid. Miners would keep producing blocks. Every 50 blocks, validators who had locked up ether would vote on a checkpoint, and with two-thirds of the stake behind it, that history could be made final.  On April 20th, 2018, the design got a number: EIP-1011, Hybrid Casper FFG, by Danny Ryan and Chih-Cheng Liang."
+ },
+ {
+  "id": "n-900",
+  "section": "Scheduled 2018 · Casper FFG · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "EIP-1011 · the authors' estimate",
+   "value": 900,
+   "prefix": "~",
+   "suffix": "",
+   "decimals": 0,
+   "label": "validators at any one time",
+   "note": "At a 1,500 ETH minimum and about 10 million ETH deposited",
+   "seed": 1
+  },
+  "line": "At that price, the authors estimated, there would be about 900 validators at any one time."
+ },
+ {
+  "id": "cbc",
+  "section": "Scheduled 2018 · Casper FFG · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Departures · Casper CBC",
+   "date": "“Correct by construction” · Vlad Zamfir's research",
+   "headline": "No platform assigned.",
+   "sub": "No Ethereum upgrade has carried it."
+  },
+  "line": "And the other train in that clip, Casper CBC, the holy grail? The letters stood for \"correct by construction,\" and it was Vlad Zamfir's line of research. No Ethereum upgrade has ever carried it. On this board it was never given a platform."
+ },
+ {
+  "id": "gasper",
+  "section": "Scheduled 2018 · Casper FFG · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "What runs today",
+   "text": "Gasper is a combination of Casper the Friendly Finality Gadget (Casper-FFG) and the LMD-GHOST fork choice algorithm.",
+   "hot": [
+    "Casper-FFG"
+   ],
+   "who": "ethereum.org developer docs",
+   "when": "read November 29, 2026",
+   "mark": true
+  },
+  "line": "One part did survive. The consensus that secures Ethereum today is called Gasper, and the foundation's documentation describes it as Casper FFG combined with a rule for choosing between forks. The finality gadget arrived after all. It came in on a different train.  ---"
+ },
+ {
+  "id": "platform-change",
+  "section": "Platform Change · The Beacon Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Platform change",
+   "date": "June 15, 2018 · Ethereum Core Devs Meeting 40",
+   "headline": "This service will now depart from a new chain.",
+   "sub": ""
+  },
+  "line": "The platform change was announced on June 15th, 2018, on a call of Ethereum's core developers."
+ },
+ {
+  "id": "deprecating",
+  "section": "Platform Change · The Beacon Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Meeting 40 notes · June 15, 2018",
+   "text": "Danny: we're deprecating EIP-1011 in favor of new design",
+   "hot": [
+    "deprecating",
+    "EIP-1011"
+   ],
+   "who": "Ethereum Core Devs Meeting 40, public notes",
+   "when": "56 days after EIP-1011 was filed",
+   "mark": true
+  },
+  "line": "A few lines down, the notes record: \"Danny: we're deprecating EIP-1011 in favor of new design.\" The proposal was 56 days old."
+ },
+ {
+  "id": "hio22",
+  "section": "Platform Change · The Beacon Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "From the archive · Hashing It Out #22",
+   "date": "September 13, 2018",
+   "headline": "Danny Ryan explains the change.",
+   "sub": "Three reasons for leaving the old design behind."
+  },
+  "line": "That September, Danny Ryan came on Hashing It Out to explain the decision to the two hosts who had puzzled over it. He gave three reasons."
+ },
+ {
+  "id": "reason-signatures",
+  "section": "Platform Change · The Beacon Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Reason one",
+   "date": "Signatures inside the virtual machine",
+   "headline": "Too slow to check.",
+   "sub": "That is what forced a 1,500 ETH minimum."
+  },
+  "line": "One: checking validators' signatures inside Ethereum's virtual machine was so slow that it forced the 1,500 ether minimum. Two: proof of stake and sharding were being built as separate systems, each with its own validators and its own rewards."
+ },
+ {
+  "id": "reason-flaw",
+  "section": "Platform Change · The Beacon Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Reasons two and three",
+   "date": "Two separate games · and a flaw in the vote handling",
+   "headline": "A rewrite either way.",
+   "sub": "“at least four months”, in his telling"
+  },
+  "line": "And three, which he said few people outside had heard: a flaw in how his own contract handled votes."
+ },
+ {
+  "id": "phases",
+  "section": "Platform Change · The Beacon Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The new timetable · 2018",
+   "date": "32 ETH per validator",
+   "headline": "Phase 0 · Phase 1 · Phase 2",
+   "sub": "Beacon chain · shard chains that carry data · shards that run programs"
+  },
+  "line": "And a rollout in phases. Phase 0 was the beacon chain alone. Phase 1 added shard chains that only carried data. Phase 2 let those shards run programs."
+ },
+ {
+  "id": "one-way",
+  "section": "Platform Change · The Beacon Chain",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The fare · September 2018",
+   "text": "the ether can go from system one to system two and not necessarily back, at least on the short to medium term.",
+   "hot": [
+    "not",
+    "necessarily",
+    "back,"
+   ],
+   "who": "Danny Ryan",
+   "when": "Hashing It Out #22 · September 13, 2018",
+   "mark": true
+  },
+  "line": "Ryan was plain about the fare. Ether would go from the old system to the new one, in his words, \"and not necessarily back, at least on the short to medium term.\" It was a one-way ticket.  ---"
+ },
+ {
+  "id": "jan-3",
+  "section": "Scheduled Jan 3, 2020 · Phase 0 · Arrived Dec 1",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Phase 0 · first printed time",
+   "date": "Proposed by Justin Drake on a developers' call, June 13, 2019",
+   "headline": "Scheduled: January 3, 2020",
+   "sub": "Bitcoin's 11th anniversary. Reported as a target, not a decision."
+  },
+  "line": "The first printed time for phase 0 came on June 13th, 2019. On a developers' call, researcher Justin Drake proposed a target for the beacon chain's first block: January 3rd, 2020, 11 years to the day after Bitcoin's. Reports at the time stressed that nothing was settled. January 3rd came and went without a launch. In July 2020, Drake wrote that the earliest practical date now looked like January 3rd, 2021. Buterin said publicly that he disagreed, and argued for going sooner."
+ },
+ {
+  "id": "zerouali",
+  "section": "Scheduled Jan 3, 2020 · Phase 0 · Arrived Dec 1",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "From the archive · Hashing It Out #93",
+   "date": "October 2, 2020",
+   "headline": "Mehdi Zerouali, Sigma Prime",
+   "sub": "Co-founder of the firm behind the Lighthouse client"
+  },
+  "line": "On October 2nd, 2020, Hashing It Out put the question to someone writing the software. Mehdi Zerouali is a co-founder of Sigma Prime, the firm behind a beacon chain client called Lighthouse:"
+ },
+ {
+  "id": "n-16384",
+  "section": "Scheduled Jan 3, 2020 · Phase 0 · Arrived Dec 1",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Threshold to start · eth2 v1.0 spec",
+   "value": 16384,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "deposits of 32 ETH each",
+   "note": "524,288 ETH, in the contract seven days ahead",
+   "seed": 2
+  },
+  "line": "And a threshold: 16,384 deposits of 32 ether each, in the contract seven days ahead. That is 524,288 ether, sent one way."
+ },
+ {
+  "id": "genesis",
+  "section": "Scheduled Jan 3, 2020 · Phase 0 · Arrived Dec 1",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Beacon chain · slot 0",
+   "date": "December 1, 2020 · 12:00:23 UTC",
+   "headline": "Departed.",
+   "sub": "Genesis time 1606824023"
+  },
+  "line": "The threshold was met in the final week. At 12:00 and 23 seconds UTC on December 1st, 2020, the beacon chain produced its first block."
+ },
+ {
+  "id": "phase0-status",
+  "section": "Scheduled Jan 3, 2020 · Phase 0 · Arrived Dec 1",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Phase 0 · status: arrived",
+   "then": {
+    "value": 333,
+    "prefix": "",
+    "suffix": " days",
+    "label": "late on the January 3, 2020 target"
+   },
+   "now": {
+    "value": 30,
+    "prefix": "",
+    "suffix": " days",
+    "label": "early on “certainly this year”"
+   },
+   "note": "Same train, measured against two different announcements"
+  },
+  "line": "Status: arrived. Against the January 2020 target, it was 333 days late. Against Zerouali's \"certainly this year,\" it was on time, with 30 days in hand."
+ },
+ {
+  "id": "empty-train",
+  "section": "Scheduled Jan 3, 2020 · Phase 0 · Arrived Dec 1",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Phase 0 · what it carried",
+   "text": "No transactions. No way off.",
+   "hot": [
+    "No",
+    "off."
+   ],
+   "mark": false
+  },
+  "line": "It was a strange train, though. It carried no transactions, and nobody who boarded could get off. Two weeks after launch, Hashing It Out held a panel. Ben Edgington of ConsenSys explained what happens to a validator who is thrown out, and how long the wait for the junction might be:"
+ },
+ {
+  "id": "reorder",
+  "section": "Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Timetable revision · late 2020",
+   "date": "The junction with the old chain",
+   "headline": "Moved up the line, ahead of sharding.",
+   "sub": "New name: the Merge"
+  },
+  "line": "That pressure re-ordered the board. In the original plan, the old chain was folded in last, after the shards. By late 2020 that junction had been moved up the line, ahead of sharding, and given a name: the Merge."
+ },
+ {
+  "id": "tbp350",
+  "section": "Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "From the archive · The Bitcoin Podcast #350",
+   "date": "May 3, 2021",
+   "headline": "Paul Hauner, Sigma Prime",
+   "sub": "A time for the Merge, and a warning about times"
+  },
+  "line": "In May 2021, The Bitcoin Podcast interviewed Paul Hauner of Sigma Prime, who worked on Lighthouse. That same week, he said, client teams expected to run a test network that moved the old chain's transactions onto the new one. Then he gave our host a time, and a warning about times:"
+ },
+ {
+  "id": "renaming",
+  "section": "Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Lateness log",
+   "date": "December 9, 2021 · fifth postponement · January 24, 2022",
+   "headline": "“Eth2” is retired.",
+   "sub": "Now: the execution layer and the consensus layer"
+  },
+  "line": "The log from there. December 9th, 2021: the fifth postponement of the Ice Age. January 24th, 2022: the name Eth2 is retired. The two halves are now the execution layer and the consensus layer."
+ },
+ {
+  "id": "beiko",
+  "section": "Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Lateness log · April 2022",
+   "text": "It won't be June, but likely in the few months after.",
+   "hot": [
+    "won't",
+    "June,"
+   ],
+   "who": "Tim Beiko",
+   "when": "April 2022 · sixth postponement followed on June 30",
+   "mark": true
+  },
+  "line": "April 2022: Tim Beiko, who ran the core developers' calls, posts an update. \"It won't be June, but likely in the few months after.\" June 30th: the sixth postponement, and the last."
+ },
+ {
+  "id": "last-block",
+  "section": "Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "September 15, 2022 · 06:42:42 UTC",
+   "date": "Block 15,537,393 · the last one mined",
+   "headline": "17 seconds later: block 15,537,394",
+   "sub": "Proposed by a validator. The chain did not stop."
+  },
+  "line": "September 15th, 2022, at 06:42 and 42 seconds UTC. Block 15,537,393 is the last ever mined on Ethereum. Just 17 seconds later, block 15,537,394 is proposed by a validator. The chain did not stop."
+ },
+ {
+  "id": "merge-status",
+  "section": "Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "The Merge · status: arrived",
+   "then": {
+    "value": 258,
+    "prefix": "",
+    "suffix": " days",
+    "label": "late on Hauner's “end of this year”"
+   },
+   "now": {
+    "value": 2111,
+    "prefix": "",
+    "suffix": " days",
+    "label": "late on the August 2015 timetable: 5 years and 9 months"
+   },
+   "note": "On the December 2020 panel's range of one to two years: 21 months"
+  },
+  "line": "Status: arrived. Against Hauner's hoped-for end of 2021, it was 258 days late. Against his warning that these timelines \"always tend to blow out,\" it was right on time. Against Ben Edgington's range of one to two years, it landed at 21 months. And against the first timetable of all, the one from August 2015, it was 5 years and 9 months late."
+ },
+ {
+  "id": "energy",
+  "section": "Scheduled Late 2021 · The Merge · Arrived Sept 15, 2022",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Electricity, whole network · ethereum.org, citing CCRI",
+   "value": 0.0026,
+   "prefix": "~",
+   "suffix": " TWh",
+   "decimals": 4,
+   "label": "a year",
+   "note": "2,601 MWh. Mining ended September 15, 2022.",
+   "seed": 3
+  },
+  "line": "The mining stopped that morning. The foundation's site now puts the whole network's electricity use at about 0.0026 terawatt-hours a year.  ---"
+ },
+ {
+  "id": "doors",
+  "section": "Doors Locked · Withdrawals · Arrived April 12, 2023",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Arrived. Doors locked.",
+   "text": "Validators can't even withdraw yet. So you have to really be like an early adopter",
+   "hot": [
+    "can't",
+    "withdraw"
+   ],
+   "who": "Danny Ryan",
+   "when": "Hashing It Out #22 · September 13, 2018",
+   "mark": true
+  },
+  "line": "The train had arrived, and the doors stayed locked. Staked ether still could not be taken out. Danny Ryan had said so on our show back in 2018: \"Validators can't even withdraw yet. So you have to really be like an early adopter.\""
+ },
+ {
+  "id": "roundtable",
+  "section": "Doors Locked · Withdrawals · Arrived April 12, 2023",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "From the archive · The Bitcoin Podcast #399",
+   "date": "August 15, 2022 · one month before the Merge",
+   "headline": "“Is that going to happen?”",
+   "sub": "A roundtable guest on getting staked ether back out"
+  },
+  "line": "In August 2022, a month before the Merge, the question came up at The Bitcoin Podcast's own roundtable. A guest named Joe had been listening to the developers' calls, and he was not reassured:"
+ },
+ {
+  "id": "buterin-soon",
+  "section": "Doors Locked · Withdrawals · Arrived April 12, 2023",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "One month after the Merge",
+   "text": "That's like the last very simple and dumb thing that's not yet enabled ... it's going to be enabled soon.",
+   "hot": [
+    "enabled",
+    "soon."
+   ],
+   "who": "Vitalik Buterin",
+   "when": "Hashing It Out #121 · October 16, 2022",
+   "mark": true
+  },
+  "line": "That October, a month after the Merge, Vitalik Buterin joined Hashing It Out. He called withdrawals \"the last very simple and dumb thing that's not yet enabled,\" left out to get the Merge done faster. Then he added: \"it's going to be enabled soon.\""
+ },
+ {
+  "id": "withdraw-status",
+  "section": "Doors Locked · Withdrawals · Arrived April 12, 2023",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Withdrawals · status: arrived April 12, 2023",
+   "value": 209,
+   "prefix": "",
+   "suffix": " days",
+   "decimals": 0,
+   "label": "after the Merge",
+   "note": "Heard on the roundtable: six to twelve months. First deposits, November 2020: 29 months one way.",
+   "seed": 4
+  },
+  "line": "Status: arrived, 209 days after the Merge, just under seven months. The six to twelve that our guest had heard, and doubted, held up. For the first depositors of November 2020, the one-way ticket had lasted 29 months."
+ },
+ {
+  "id": "finality-2023",
+  "section": "Doors Locked · Withdrawals · Arrived April 12, 2023",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Service disruption",
+   "date": "May 11 and 12, 2023",
+   "headline": "Finality lost, twice.",
+   "sub": "Around 25 minutes, then more than an hour, per Cointelegraph. Blocks kept coming."
+  },
+  "line": "One service disruption for the log. A month later, on May 11th and 12th, 2023, the chain stopped finalizing, twice. Cointelegraph timed the first at around 25 minutes and the second at more than an hour. Blocks kept coming, and it recovered without intervention.  ---"
+ },
+ {
+  "id": "one-more",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Departures · called in May 2021",
+   "date": "After the Merge",
+   "headline": "Sharding",
+   "sub": "Scheduled: “late next year ... maybe the year after”"
+  },
+  "line": "One more departure was called in that 2021 interview. After the Merge, Paul Hauner said, came the upgrade meant to add capacity:"
+ },
+ {
+  "id": "n-64",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "“we expect there to be 64 shards to start” · The State of Eth2, June 2, 2020",
+   "value": 64,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "shard chains, side by side",
+   "note": "Danny Ryan, Ethereum Foundation blog",
+   "seed": 5
+  },
+  "line": "Sharding meant many chains running side by side. In June 2020, Danny Ryan's status report for the foundation had put a figure on it: \"we expect there to be 64 shards to start.\""
+ },
+ {
+  "id": "rollup-roadmap",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Re-routing · October 2, 2020",
+   "date": "Vitalik Buterin, Fellowship of Ethereum Magicians",
+   "headline": "A rollup-centric ethereum roadmap",
+   "sub": "Others compute. Ethereum holds the data."
+  },
+  "line": "But the plan was already bending. On October 2nd, 2020, Buterin had posted what he called a rollup-centric roadmap. Let outside networks do the computing, and let Ethereum hold their data."
+ },
+ {
+  "id": "no-shards",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "64 shard chains · status: cancelled",
+   "text": "Shard chains are no longer part of the roadmap.",
+   "hot": [
+    "no",
+    "longer"
+   ],
+   "who": "ethereum.org · Danksharding",
+   "when": "read November 29, 2026",
+   "mark": true
+  },
+  "line": "Today the foundation's roadmap says it in one line: \"Shard chains are no longer part of the roadmap.\" Status: cancelled. A replacement service operates."
+ },
+ {
+  "id": "blobs",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Replacement service",
+   "date": "March 13, 2024 · Dencun · EIP-4844",
+   "headline": "Blobs",
+   "sub": "The proposal's title: “Shard Blob Transactions”"
+  },
+  "line": "It is called blobs. On March 13th, 2024, the Dencun upgrade let rollups post their data in cheap, temporary packets. The proposal still carries the old name in its title: \"Shard Blob Transactions.\""
+ },
+ {
+  "id": "peerdas",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Replacement service, extended",
+   "date": "December 3, 2025 · Fusaka · EIP-7594",
+   "headline": "PeerDAS: check the data by sampling it.",
+   "sub": "Blob limit per block: 6 at launch · 9 · 15 · 21 today"
+  },
+  "line": "On December 3rd, 2025, the Fusaka upgrade added PeerDAS, so that nodes check the data by sampling it, not by downloading all of it. The limit has since stepped up from 6 blobs a block at launch to 21."
+ },
+ {
+  "id": "prysm",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Service disruption · December 4, 2025 · hours after Fusaka",
+   "value": 75,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "participation at the low point",
+   "note": "A bug in the Prysm client. Finality needs two-thirds. It held.",
+   "seed": 6
+  },
+  "line": "Fusaka also brought the second disruption on the log. Hours after it went live, a bug in one client, Prysm, stalled its nodes, and participation fell to 75 percent. Finality needs two-thirds, and it held."
+ },
+ {
+  "id": "n-2048",
+  "section": "Scheduled 2022–23 · 64 Shards · Cancelled",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "One validator · 2018 design and today",
+   "then": {
+    "value": 1500,
+    "prefix": "",
+    "suffix": " ETH",
+    "label": "the minimum, in the cancelled EIP-1011"
+   },
+   "now": {
+    "value": 2048,
+    "prefix": "",
+    "suffix": " ETH",
+    "label": "the maximum, since Pectra, May 7, 2025"
+   },
+   "note": "The minimum to board is still 32 ETH"
+  },
+  "line": "One last entry. In May 2025, the Pectra upgrade raised the most a single validator can hold from 32 ether to 2,048. The cancelled design of 2018 asked 1,500 as a minimum. The running one allows 2,048 as a maximum, and still lets you board with 32.  ---"
+ },
+ {
+  "id": "slot-now",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Beacon chain · as we record",
+   "value": 15765472,
+   "prefix": "slot ",
+   "suffix": "",
+   "decimals": 0,
+   "label": "2,189 days of service",
+   "note": "Six years old on December 1, 2026",
+   "seed": 7
+  },
+  "line": "As we record, the beacon chain is at slot 15,765,472. It has run for 2,189 days, and in under two days it turns six."
+ },
+ {
+  "id": "ryan-yield",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The pay scale, sketched in 2018",
+   "text": "If 40 million ETH is validating, validators make two and a half percent.",
+   "hot": [
+    "40",
+    "two",
+    "half"
+   ],
+   "who": "Danny Ryan",
+   "when": "Hashing It Out #22 · September 13, 2018",
+   "mark": true
+  },
+  "line": "In 2018, with the numbers, as he put it, very much up in the air, Danny Ryan sketched the pay scale for our hosts. With 10 million ether staked, about 5 percent a year. With 40 million, two and a half."
+ },
+ {
+  "id": "yield-now",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Staking rate · sketched and paid",
+   "then": {
+    "value": 2.5,
+    "prefix": "",
+    "suffix": "%",
+    "label": "2018 sketch, at 40 million ETH staked"
+   },
+   "now": {
+    "value": 2.43,
+    "prefix": "",
+    "suffix": "%",
+    "label": "tonight, at 44.7 million ETH staked"
+   },
+   "note": "“these are numbers are very much up in the air”, he said at the time"
+  },
+  "line": "Tonight, with 44.7 million staked, the rate is 2.43 percent."
+ },
+ {
+  "id": "rows",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The board tonight · November 29, 2026",
+   "date": "Serenity: arrived Sept 2022 · FFG contract: cancelled · CBC: no platform",
+   "headline": "Phase 0, the Merge, withdrawals: arrived.",
+   "sub": "64 shard chains: cancelled, replacement running"
+  },
+  "line": "Now the rows, top to bottom. Serenity, scheduled 2016: arrived September 2022. Casper FFG, the contract: cancelled, though its gadget finalizes the chain today. Casper CBC: never given a platform. Phase 0, the Merge and withdrawals: all arrived. The 64 shard chains: cancelled, replacement running."
+ },
+ {
+  "id": "ssf",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Single slot finality · no time shown",
+   "value": 15,
+   "prefix": "~",
+   "suffix": " min",
+   "decimals": 0,
+   "label": "for a block to become final today",
+   "note": "ethereum.org roadmap: listed, without a date",
+   "seed": 8
+  },
+  "line": "Two rows show no time at all. The first is single slot finality. A block still takes about 15 minutes to become final, and the roadmap lists the fix without a date. The second is the next upgrade, Glamsterdam. It ran on the Sepolia test network on October 6th."
+ },
+ {
+  "id": "pattern",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "What the log shows",
+   "text": "Printed years ahead: almost always missed. Printed weeks ahead: almost always kept.",
+   "hot": [
+    "years",
+    "weeks"
+   ],
+   "mark": false
+  },
+  "line": "The log shows a pattern, and it cuts both ways. Almost every time printed years ahead was missed. Almost every time printed weeks ahead was kept. And the people who gave the dates on our shows mostly warned, as they gave them, that the dates would slip."
+ },
+ {
+  "id": "ryan-close",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Signing off · September 2018",
+   "text": "This stuff takes time, but we're doing it right. It's coming.",
+   "hot": [
+    "takes",
+    "time,",
+    "coming."
+   ],
+   "who": "Danny Ryan",
+   "when": "Hashing It Out #22 · the Merge arrived September 15, 2022",
+   "mark": true
+  },
+  "line": "Danny Ryan signed off in September 2018 like this: \"This stuff takes time, but we're doing it right. It's coming.\" Four years later, it came."
+ },
+ {
+  "id": "sources",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Sources",
+   "date": "Every time on the board, with links",
+   "headline": "In the show notes.",
+   "sub": "With links to the archive episodes. Not investment advice."
+  },
+  "line": "Every time on tonight's board has a source, listed with this episode, and the archive episodes are linked there. This board is not investment advice."
+ },
+ {
+  "id": "next-time",
+  "section": "The Board Tonight",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Next departure · TBP's: Then to Now",
+   "date": "Episode 12",
+   "headline": "Mining: From Garages to Gigawatts",
+   "sub": "Please mind the gap."
+  },
+  "line": "Please mind the gap. The next Then to Now departure is Episode 12, Mining: From Garages to Gigawatts."
+ }
+]

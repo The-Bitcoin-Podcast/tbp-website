@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hearn-exit</title>
+<!-- A lone paper-white CRT whose picture rolls and locks on the essay title, as the camera backs away past an empty chair. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, std, monitor, keyboard, layout, drawLayout, T, blink } from "./_D-kit.js";
+
+const spec = { kicker: "Mike Hearn quits · January 2016", text: "The resolution of the Bitcoin experiment", hot: ["resolution"], who: "Mike Hearn", when: "January 2016" };
+const { scene, camera, composer } = room({ gx: 0.35, gy: 0.4, glow: "245,243,238" });
+const mon = monitor({ glow: "#e6e2d6", baseK: 0.018, glowI: 90 });
+mon.group.position.set(-1.5, 0, 0); mon.group.rotation.y = 0.2; scene.add(mon.group);
+desk(scene, mon.deskY);
+const kb = keyboard(); kb.group.position.set(-0.6, mon.deskY, 4.6); kb.group.rotation.y = 0.2; scene.add(kb.group);
+// the empty chair, pushed back from the desk
+const chair = new THREE.Group(), cm = std("#191817", 0.8);
+const sh = new THREE.Shape(); sh.moveTo(-1.5, -2.2); sh.lineTo(1.5, -2.2); sh.lineTo(1.5, 1.2); sh.quadraticCurveTo(1.5, 2.2, 0.5, 2.2); sh.lineTo(-0.5, 2.2); sh.quadraticCurveTo(-1.5, 2.2, -1.5, 1.2); sh.lineTo(-1.5, -2.2);
+const backrest = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.35, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 }), cm);
+chair.add(backrest);
+const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 0.3), cm); post.position.set(0, -3.4, 0.1); chair.add(post);
+chair.position.set(3.6, -2.0, 5.6); chair.rotation.y = -0.5; scene.add(chair);
+
+const buf = document.createElement("canvas"); buf.width = mon.cw; buf.height = mon.ch;
+const b = buf.getContext("2d");
+let L;
+function content(t) {
+  b.globalAlpha = 1; b.fillStyle = "#050505"; b.fillRect(0, 0, buf.width, buf.height);
+  T(b, spec.kicker, 96, 112, "34px TBPTwelve", COL.o);
+  b.fillStyle = COL.o; b.fillRect(96, 132, 1248, 3);
+  T(b, "“", 84, 318, "800 190px InterTight", COL.o);
+  drawLayout(b, L, 96, 356, 100, COL.p, COL.o);
+  T(b, `${spec.who} · ${spec.when}`, 96, 356 + L.lines * 100 - 20, "500 32px JetBrainsMono", COL.m);
+  if (blink(t)) { b.fillStyle = COL.p; b.fillRect(96, 356 + L.lines * 100 + 20, 30, 52); }
+}
+function draw(t) {
+  if (!L) L = layout(b, spec.text, spec.hot, "88px TBPTwelve", 1250);
+  content(t);
+  const g = mon.ctx, ch = mon.ch;
+  mon.clear("#020202");
+  const p = clamp((t - 0.25) / 1.25), lock = 1 - ease(p);
+  const off = ((lock * lock * 2.6 * ch) % ch + ch) % ch;         // the picture rolls, then holds
+  g.globalAlpha = ease((t - 0.15) / 0.5);
+  g.drawImage(buf, 0, off); if (off > 0) g.drawImage(buf, 0, off - ch);
+  g.globalAlpha = 1;
+  if (off > 1) { g.fillStyle = "#000"; g.fillRect(0, off - 46, mon.cw, 46); g.fillStyle = "rgba(245,243,238,0.5)"; g.fillRect(0, off - 4, mon.cw, 4); }
+}
+function renderAt(t) {
+  draw(t);
+  mon.update(t, 0.88 + 0.8 * Math.exp(-Math.max(t - 0.2, 0) * 2.2) * (t > 0.15 ? 1 : 0));
+  mon.mat.uniforms.hl.value = -0.2 + 0.07 * t;
+  const d = 10.6 + 0.36 * t;
+  camera.position.set(-1.6 + 0.2 * t, 0.2 + 0.07 * t, d);
+  camera.lookAt(-1.3 + 0.12 * t, 0.12, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

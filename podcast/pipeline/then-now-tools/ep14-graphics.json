@@ -1,0 +1,862 @@
+[
+ {
+  "id": "shuya-yang",
+  "section": "Entry One: A Birth Notice",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Written into block 478,559 by its miner",
+   "text": "Welcome to the world, Shuya Yang!",
+   "hot": [
+    "Welcome",
+    "world,"
+   ],
+   "who": "ViaBTC, coinbase text of the first Bitcoin Cash block",
+   "when": "August 1, 2017",
+   "mark": true
+  },
+  "line": "The miner left a note inside it, the way people write on the flyleaf of a family Bible. \"Welcome to the world, Shuya Yang!\" The record does not say who Shuya Yang is. Two births went into the register at once."
+ },
+ {
+  "id": "brand-register",
+  "section": "Entry One: A Birth Notice",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "TBP's: Then to Now",
+   "date": "From The Bitcoin Podcast archive",
+   "headline": "A family tree, filled in branch by branch.",
+   "sub": "Who was born. On what date. Who kept the name. What each one inherited."
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. Our work in this one is a genealogist's. We fill in the tree, branch by branch: who was born, on what date, who kept the family name, and what each one inherited."
+ },
+ {
+  "id": "the-method",
+  "section": "Entry One: A Birth Notice",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The method",
+   "text": "What was said on the show in 2017 and 2018, beside what the registers show today.",
+   "hot": [
+    "said",
+    "registers"
+   ],
+   "mark": false
+  },
+  "line": "Then we take what was said on the show about the child's prospects, in 2017 and 2018, and set it beside what the registers show today. The genealogist has no side in the quarrel. Only dates."
+ },
+ {
+  "id": "parent-entry",
+  "section": "The Parent: Bitcoin, Through Block 478,558",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The parent",
+   "date": "First block · January 3, 2009",
+   "headline": "Bitcoin (BTC)",
+   "sub": "By mid-2017: two years of argument over a 1 MB block limit."
+  },
+  "line": "Begin with the parent. Bitcoin, first block January 3rd, 2009. By the summer of 2017 the household had spent two years arguing about one rule, the one-megabyte limit on the size of a block."
+ },
+ {
+  "id": "ep3-pointer",
+  "section": "The Parent: Bitcoin, Through Block 478,558",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The quarrel is Episode 3. Its last line:",
+   "text": "One side stayed in the house, and one side left.",
+   "hot": [
+    "stayed",
+    "left."
+   ],
+   "mark": false
+  },
+  "line": "Our third episode follows that argument to its end. For the tree, its last line is enough. One side stayed in the house, and one side left."
+ },
+ {
+  "id": "uahf-rules",
+  "section": "The Parent: Bitcoin, Through Block 478,558",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "UAHF specification · REQ-3 and REQ-4-1",
+   "text": "The fork block: larger than 1,000,000 bytes. Every node: ready for at least 8,000,000.",
+   "hot": [
+    "larger",
+    "8,000,000."
+   ],
+   "mark": false
+  },
+  "line": "The first block after that hour had to be larger than one megabyte, so it could never be taken for one of the parent's. And every node had to accept blocks of at least 8."
+ },
+ {
+  "id": "abc-sechet",
+  "section": "The Parent: Bitcoin, Through Block 478,558",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The child's software",
+   "date": "Lead developer: Amaury Séchet",
+   "headline": "Bitcoin ABC",
+   "sub": "Bigger blocks. No Segregated Witness."
+  },
+  "line": "The software was called Bitcoin ABC, and its lead developer was Amaury Séchet. It left out Segregated Witness, the upgrade the parent was about to adopt."
+ },
+ {
+  "id": "estate",
+  "section": "The Parent: Bitcoin, Through Block 478,558",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The estate",
+   "text": "Every coin on the books before block 478,559 now existed twice. Nobody had to file a claim.",
+   "hot": [
+    "twice."
+   ],
+   "mark": false
+  },
+  "line": "That settles the first question in any estate. Each coin on the books before the split now existed twice, once on each chain, and nobody had to file a claim.  ---"
+ },
+ {
+  "id": "coinbase-early",
+  "section": "First Generation: Bitcoin Cash, Born August 1, 2017",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Coinbase",
+   "date": "December 19, 2017 · thirteen days ahead of its own deadline",
+   "headline": "Bitcoin Cash trading opens early.",
+   "sub": "Within a day, the company says it is investigating trading by its own staff."
+  },
+  "line": "The register disagrees. Coinbase opened trading early, on December 19th, 2017, and within a day said it was investigating whether its own staff had traded ahead of the announcement."
+ },
+ {
+  "id": "inherited-difficulty",
+  "section": "First Generation: Bitcoin Cash, Born August 1, 2017",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Inherited at birth · block 478,559",
+   "value": 860,
+   "prefix": "",
+   "suffix": " billion",
+   "decimals": 0,
+   "label": "mining difficulty, set for all of Bitcoin's miners",
+   "note": "860,221,984,436 · only a fraction of those miners came along"
+  },
+  "line": "The child inherited something heavier than coins. Block 478,559 carries its parent's mining difficulty, about 860 billion, a figure tuned to the whole Bitcoin mining industry. Only a fraction of that industry had come along."
+ },
+ {
+  "id": "mow-intro",
+  "section": "First Generation: Bitcoin Cash, Born August 1, 2017",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "On the show · TBP148 · August 20, 2017",
+   "date": "Samson Mow · new chief strategy officer, Blockstream",
+   "headline": "Not a birth, he said.",
+   "sub": "A guest from the parent's household."
+  },
+  "line": "That month a guest on the show declined to call it a birth at all. Samson Mow had just become Blockstream's chief strategy officer, and Blockstream was firmly of the parent's household:"
+ },
+ {
+  "id": "shrem-blocks",
+  "section": "First Generation: Bitcoin Cash, Born August 1, 2017",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "On the show · TBP146 · August 13, 2017",
+   "text": "bitcoin cash blocks are are like tiny like nothing in them",
+   "hot": [
+    "tiny",
+    "nothing"
+   ],
+   "who": "Charlie Shrem, reading a block explorer on air",
+   "when": "August 2017 · about 300 kilobytes in an 8 MB limit",
+   "mark": true
+  },
+  "line": "A week before, another guest, Charlie Shrem, had opened a block explorer on air and found the child's blocks at about 300 kilobytes. Eight megabytes of room, and very little in it."
+ },
+ {
+  "id": "daa-nov13",
+  "section": "First Generation: Bitcoin Cash, Born August 1, 2017",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The child's first rule change of its own",
+   "date": "November 13, 2017",
+   "headline": "A new difficulty formula.",
+   "sub": "It replaces the emergency rule and adjusts with every block."
+  },
+  "line": "The emergency rule made blocks come in bursts. So on November 13th, 2017, Bitcoin Cash made the first rule change of its own, a difficulty formula that adjusts with every block."
+ },
+ {
+  "id": "ratio-nov12",
+  "section": "First Generation: Bitcoin Cash, Born August 1, 2017",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Sunday, November 12, 2017 · CoinMarketCap snapshot",
+   "value": 23,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "Bitcoin Cash's market value as a share of Bitcoin's",
+   "note": "$23.3 billion against $99.2 billion"
+  },
+  "line": "The day before, a Sunday, the snapshot valued the child at about 23 percent of the parent. In the records we pulled, it never stood closer.   ---"
+ },
+ {
+  "id": "ver-switch",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The advocate",
+   "date": "On the show · May 13, 2018",
+   "headline": "Roger Ver, of Bitcoin.com",
+   "sub": "When he says “Bitcoin Core,” he means the parent, Bitcoin (BTC)."
+  },
+  "line": "His company ran the website Bitcoin.com. By 2018 he had moved his support to Bitcoin Cash, and on May 13th he came on The Bitcoin Podcast to say why. When he says \"Bitcoin Core,\" he means the parent."
+ },
+ {
+  "id": "ln-then-now",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Bitcoin held in Lightning channels",
+   "then": {
+    "value": 17,
+    "suffix": " BTC",
+    "label": "May 2018, by Ver's count"
+   },
+   "now": {
+    "value": 3054,
+    "suffix": " BTC",
+    "label": "as we record"
+   },
+   "scale": "log",
+   "note": "Lightning's own story is Episode 2"
+  },
+  "line": "Take those in order. Lightning, by his count, held 17 bitcoin that day. As we record it holds about 3,054.  That network has its own episode, our second."
+ },
+ {
+  "id": "merchant-count",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "A count with no list",
+   "text": "100,000-plus sites that accept Bitcoin Cash for payments",
+   "hot": [
+    "100,000-plus"
+   ],
+   "who": "Roger Ver",
+   "when": "May 2018 · we could not trace the figure to a published list",
+   "mark": true
+  },
+  "line": "The hundred thousand sites we could not trace to a list, and no one publishes a comparable count now. What a chain does record is transactions, and those are a few entries ahead. Then Ver made a forecast with a deadline in it:"
+ },
+ {
+  "id": "ratio-slide",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Bitcoin Cash as a share of Bitcoin's market value",
+   "then": {
+    "value": 17,
+    "suffix": "%",
+    "label": "May 13, 2018 · the forecast: past 100% in 12 to 18 months"
+   },
+   "now": {
+    "value": 0.35,
+    "suffix": "%",
+    "label": "as we record · it was 3% on November 17, 2019"
+   },
+   "scale": "log",
+   "note": "17% · 3% · a third of 1%"
+  },
+  "line": "A year and a half later, on November 17th, 2019, it stood at 3 percent. As we record, the figure is about a third of 1 percent.  The morning Ver described has not come."
+ },
+ {
+  "id": "stress-test",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "The stress test · September 1, 2018",
+   "value": 2.1,
+   "prefix": "",
+   "suffix": " million",
+   "decimals": 1,
+   "label": "transactions confirmed in one day, sent on purpose",
+   "note": "BitInfoCharts' count · average fee under a cent"
+  },
+  "line": "The room was tested once on purpose. On September 1st, 2018, volunteers flooded the chain, and by BitInfoCharts' count it confirmed about 2.1 million transactions in a day, with average fees under a cent."
+ },
+ {
+  "id": "block-fill",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Average Bitcoin Cash block · October 30 – November 29, 2026",
+   "value": 0.1,
+   "prefix": "",
+   "suffix": " MB",
+   "decimals": 1,
+   "label": "of a 32 MB limit: about a third of 1 percent",
+   "note": "100,158 bytes on average across 4,465 blocks"
+  },
+  "line": "Ordinary demand is a different entry. Over the 31 days to November 29th, 2026, the average Bitcoin Cash block was one tenth of a megabyte, about a third of 1 percent of the limit."
+ },
+ {
+  "id": "tx-flat",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Bitcoin Cash transactions a day",
+   "then": {
+    "value": 20400,
+    "label": "May 1–13, 2018"
+   },
+   "now": {
+    "value": 20600,
+    "label": "October 30 – November 29, 2026"
+   },
+   "scale": "linear",
+   "note": "Eight and a half years apart"
+  },
+  "line": "And the count. About 20,600 transactions a day over that month. In the first 13 days of May 2018, as Ver was speaking, it was about 20,400."
+ },
+ {
+  "id": "parent-tx",
+  "section": "The Child's Advocate: May 13, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Bitcoin transactions a day",
+   "then": {
+    "value": 203000,
+    "label": "May 1–14, 2018"
+   },
+   "now": {
+    "value": 580000,
+    "label": "October 30 – November 26, 2026"
+   },
+   "scale": "linear",
+   "note": "Ver said ten years. Eight and a half have passed."
+  },
+  "line": "The parent, over the same two windows, went from about 203,000 a day to about 580,000.  Ver said ten years. Eight and a half have passed.  ---"
+ },
+ {
+  "id": "sv-camp",
+  "section": "Second Generation: The Twins of November 15, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "A second camp · announced August 2018",
+   "date": "nChain · chief scientist Craig Wright · miners backed by Calvin Ayre",
+   "headline": "They refuse the upgrade.",
+   "sub": ""
+  },
+  "line": "A second camp refused. It was announced by a firm called nChain, where the Australian computer scientist Craig Wright was chief scientist, and it had the mining pools of the entrepreneur Calvin Ayre behind it."
+ },
+ {
+  "id": "sv-terms",
+  "section": "Second Generation: The Twins of November 15, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Bitcoin SV · “Satoshi Vision”",
+   "text": "Restore the oldest script rules. Raise the block limit from 32 MB to 128.",
+   "hot": [
+    "Restore",
+    "128."
+   ],
+   "mark": false
+  },
+  "line": "Its software was Bitcoin SV, for Satoshi Vision. It wanted Bitcoin's oldest script rules restored and the block limit raised from 32 megabytes to 128."
+ },
+ {
+  "id": "ticker-kept",
+  "section": "Second Generation: The Twins of November 15, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The register corrects the panel",
+   "date": "By November 23, 2018 · Bitcoin Magazine",
+   "headline": "The ticker lived.",
+   "sub": "Most exchanges and wallets treated the ABC chain as Bitcoin Cash, BCH."
+  },
+  "line": "Here the register corrects the panel. The ticker lived. Within about a week, by Bitcoin Magazine's account, most exchanges and wallets were treating the ABC chain as Bitcoin Cash."
+ },
+ {
+  "id": "sv-concedes",
+  "section": "Second Generation: The Twins of November 15, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "About eleven days in",
+   "date": "Late November 2018",
+   "headline": "The other twin takes a new name: Bitcoin SV, BSV.",
+   "sub": "Its backers stop contesting “Bitcoin Cash.”"
+  },
+  "line": "About eleven days in, the SV camp said it would stop contesting the name and trade as Bitcoin SV, BSV."
+ },
+ {
+  "id": "price-halved",
+  "section": "Second Generation: The Twins of November 15, 2018",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "One Bitcoin Cash · CoinMarketCap Sunday snapshots",
+   "then": {
+    "value": 533,
+    "prefix": "$",
+    "label": "November 11, 2018 · before the split"
+   },
+   "now": {
+    "value": 185,
+    "prefix": "$",
+    "label": "November 25, 2018 · the coin that kept the name"
+   },
+   "scale": "linear",
+   "note": "Bitcoin over the same two weeks: down about 37%"
+  },
+  "line": "The second half of that call held up. On the Sunday before the split, one Bitcoin Cash was 533 dollars. Two Sundays later, the coin that kept the name was 185. The parent fell too, by about 37 percent.  ---"
+ },
+ {
+  "id": "genesis-2020",
+  "section": "The Branch That Claimed the Founder",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Bitcoin SV",
+   "date": "February 4, 2020 · the “Genesis” upgrade",
+   "headline": "No default limit on block size.",
+   "sub": "The big-block idea, taken further than anyone."
+  },
+  "line": "Bitcoin SV took the big-block idea further than anyone. On February 4th, 2020, an upgrade it called Genesis removed the default limit on block size altogether."
+ },
+ {
+  "id": "delistings",
+  "section": "The Branch That Claimed the Founder",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Bitcoin SV loses venues",
+   "date": "April 15 and 16, 2019",
+   "headline": "Binance announces a delisting. Kraken follows.",
+   "sub": "Binance: then the largest exchange by reported volume."
+  },
+  "line": "It also lost venues. On April 15th, 2019, Binance, then the largest exchange by reported volume, announced it would delist the coin within the week. Kraken followed a day later."
+ },
+ {
+  "id": "copa-declarations",
+  "section": "The Branch That Claimed the Founder",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Declared by the High Court · March 14, 2024",
+   "text": "Dr Wright is not the author of the Bitcoin White Paper.",
+   "hot": [
+    "not"
+   ],
+   "who": "Mr Justice Mellor, High Court of England and Wales",
+   "when": "COPA v Wright · the first of four declarations",
+   "mark": true
+  },
+  "line": "On March 14th, 2024, at the close of the trial, Mister Justice Mellor declared that Wright is not the author of the Bitcoin white paper, and is not the person who wrote as Satoshi Nakamoto."
+ },
+ {
+  "id": "contempt",
+  "section": "The Branch That Claimed the Founder",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The same court",
+   "date": "December 19, 2024",
+   "headline": "Contempt of court.",
+   "sub": "Twelve months in prison, suspended for two years."
+  },
+  "line": "That December the same court held Wright in contempt for bringing a further claim, and gave him twelve months in prison, suspended for two years."
+ },
+ {
+  "id": "bsv-now",
+  "section": "The Branch That Claimed the Founder",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Bitcoin SV · the last 144 blocks, as we record",
+   "value": 547000,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "transactions",
+   "note": "Bitcoin's daily count over the last month: about 580,000"
+  },
+  "line": "The chain was not on trial, and it still produces blocks. As we record, its last 144 blocks carried about 547,000 transactions, close to the parent's daily count."
+ },
+ {
+  "id": "bsv-block",
+  "section": "The Branch That Claimed the Founder",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "One Bitcoin SV block · number 977,728",
+   "value": 43,
+   "prefix": "",
+   "suffix": " MB",
+   "decimals": 0,
+   "label": "holding 3,846 transactions, about 11 kilobytes apiece",
+   "note": "Market value of the whole branch: about $285 million"
+  },
+  "line": "They are not small payments. One block that evening was 43 megabytes and held 3,846 transactions, about 11 kilobytes apiece.  The market values the whole branch at about 285 million dollars.   ---"
+ },
+ {
+  "id": "ifp-rule",
+  "section": "Third Generation: November 15, 2020",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Bitcoin ABC's rule · from November 15, 2020",
+   "value": 8,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of every block reward, to an address ABC controlled",
+   "note": "Two years to the day after the twins"
+  },
+  "line": "Two years to the day after the twins, the line that kept the name divided again, over an allowance. Amaury Séchet's Bitcoin ABC said that from November 15th, 2020, every block must pay 8 percent of the miner's reward to an address ABC controlled."
+ },
+ {
+  "id": "bchn-answer",
+  "section": "Third Generation: November 15, 2020",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The answer · Bitcoin Cash Node",
+   "text": "The same software, with that one rule taken out.",
+   "hot": [
+    "one",
+    "out."
+   ],
+   "mark": false
+  },
+  "line": "Other developers answered with a client called Bitcoin Cash Node. It was the same software with that one rule taken out."
+ },
+ {
+  "id": "name-stays",
+  "section": "Third Generation: November 15, 2020",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Who kept the name · November 2020",
+   "text": "Bitcoin Cash and BCH stayed with the majority. The ABC chain traded as BCHA.",
+   "hot": [
+    "BCH",
+    "BCHA."
+   ],
+   "mark": false
+  },
+  "line": "So the developers of the child's first software left the child. The name Bitcoin Cash and the ticker BCH stayed with the majority, and the ABC chain traded as BCHA."
+ },
+ {
+  "id": "ecash-now",
+  "section": "Third Generation: November 15, 2020",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "eCash (XEC) · the last 24 hours, as we record",
+   "value": 2600,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "transactions",
+   "note": "Market value about $102 million · final in about 3 seconds, by the project's account"
+  },
+  "line": "Since November 2025, by the project's account, a transaction is final in about three seconds. As we record, eCash carried about 2,600 transactions in a day, at a market value of about 102 million dollars.   ---"
+ },
+ {
+  "id": "may-calendar",
+  "section": "The One That Kept the Name",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Bitcoin Cash keeps its calendar",
+   "date": "Every May 15th",
+   "headline": "2023: tokens issued on the chain itself.",
+   "sub": "The upgrade its developers call CashTokens."
+  },
+  "line": "Bitcoin Cash, without its first developers, kept its calendar: one upgrade every May 15th. In 2023, tokens issued on the chain itself."
+ },
+ {
+  "id": "abla",
+  "section": "The One That Kept the Name",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "May 15, 2024 and May 15, 2026",
+   "text": "A block limit with a 32 MB floor that rises by itself. Then loops and functions for its scripts.",
+   "hot": [
+    "floor",
+    "loops",
+    "functions"
+   ],
+   "mark": false
+  },
+  "line": "In 2024, a block limit that keeps 32 megabytes as its floor and rises by itself if blocks fill. In May 2026, loops and functions for its scripting language."
+ },
+ {
+  "id": "halving-ahead",
+  "section": "The One That Kept the Name",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Block 840,000 · the fourth halving",
+   "then": {
+    "value": 3,
+    "prefix": "April ",
+    "suffix": ", 2024",
+    "label": "Bitcoin Cash"
+   },
+   "now": {
+    "value": 20,
+    "prefix": "April ",
+    "suffix": ", 2024",
+    "label": "Bitcoin"
+   },
+   "scale": "linear",
+   "note": "The child got there 16 days before its parent"
+  },
+  "line": "It even runs ahead of its parent. Largely because of those early bursts of fast blocks, Bitcoin Cash reached block 840,000, and its fourth halving, on April 3rd, 2024. Bitcoin got there 16 days later."
+ },
+ {
+  "id": "cheap-kept",
+  "section": "The One That Kept the Name",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Median transaction fee, last 24 hours",
+   "then": {
+    "value": 0.08,
+    "suffix": "¢",
+    "label": "Bitcoin Cash"
+   },
+   "now": {
+    "value": 1,
+    "suffix": "¢",
+    "label": "Bitcoin"
+   },
+   "scale": "log",
+   "note": "Cheap payments: that promise was kept"
+  },
+  "line": "Now the oldest promise, cheap payments. As we record, the median fee on Bitcoin Cash is less than a tenth of one cent.  That promise was kept. The register adds a footnote. Over the same day, the median fee on Bitcoin was about one cent."
+ },
+ {
+  "id": "difficulty-now",
+  "section": "The One That Kept the Name",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Bitcoin Cash mining difficulty",
+   "then": {
+    "value": 860,
+    "suffix": " billion",
+    "label": "August 1, 2017 · inherited"
+   },
+   "now": {
+    "value": 520,
+    "suffix": " billion",
+    "label": "as we record"
+   },
+   "scale": "linear",
+   "note": "Bitcoin's over the same years: about 169 times higher"
+  },
+  "line": "Then the inheritance of mining power. The child was born carrying a difficulty of about 860 billion. Tonight its difficulty is about 520 billion, lower than on the day it was born. The parent's has multiplied about 169 times."
+ },
+ {
+  "id": "one-coin",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Follow one coin through the tree",
+   "date": "Held on July 31, 2017 · never touched",
+   "headline": "One bitcoin then. Four entries now.",
+   "sub": ""
+  },
+  "line": "Follow a single coin through the tree. Someone who held one bitcoin on July 31st, 2017, and never touched it, holds four entries now."
+ },
+ {
+  "id": "one-coin-values",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The four entries, as we record",
+   "text": "1 BTC, $60,300. 1 BCH, $212. 1 BSV, $14. 1,000,000 XEC, $5.",
+   "hot": [
+    "$60,300.",
+    "$212.",
+    "$14.",
+    "$5."
+   ],
+   "mark": false
+  },
+  "line": "One bitcoin, about 60,300 dollars. One Bitcoin Cash, about 212. One Bitcoin SV, about 14. And one million eCash, about 5 dollars."
+ },
+ {
+  "id": "first-sunday",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "One Bitcoin Cash, in dollars",
+   "then": {
+    "value": 221,
+    "prefix": "$",
+    "label": "August 6, 2017 · its first Sunday"
+   },
+   "now": {
+    "value": 212,
+    "prefix": "$",
+    "label": "as we record"
+   },
+   "scale": "linear",
+   "note": "Bitcoin over the same span: $3,214 to about $60,300"
+  },
+  "line": "One more line from the register. On its first Sunday, August 6th, 2017, one Bitcoin Cash was 221 dollars. Tonight it is 212."
+ },
+ {
+  "id": "name-question",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The name in the market's registers",
+   "text": "BTC is Bitcoin. BCH is Bitcoin Cash.",
+   "hot": [
+    "Bitcoin.",
+    "Cash."
+   ],
+   "mark": false
+  },
+  "line": "On our show, Ver said his site might one day list Bitcoin Cash simply as Bitcoin. The market's own registers have not made that change. BTC is Bitcoin, and BCH is Bitcoin Cash."
+ },
+ {
+  "id": "three-quarrels",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "2017 · 2018 · 2020",
+   "date": "Three splits",
+   "headline": "The name went where most miners and exchanges went.",
+   "sub": "Each time, the other side took a new one."
+  },
+  "line": "Three times this family split, and three times the name went where most miners and most exchanges went. The other side took a new one."
+ },
+ {
+  "id": "what-held",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The promises, against the registers",
+   "text": "Cheap payments: held. Merchant adoption: not measurable. Overtaking Bitcoin: did not happen. Big blocks: built, not yet filled.",
+   "hot": [
+    "held.",
+    "not",
+    "filled."
+   ],
+   "mark": false
+  },
+  "line": "Of the promises made on our show, cheap payments held. Merchant adoption we could not measure. The overtaking did not happen. And Corey Petty's objection has not been tested either. The big blocks were built. The world has not yet tried to fill them."
+ },
+ {
+  "id": "no-advice",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "What a family tree records",
+   "text": "Who descended from whom. Not what any branch will be worth.",
+   "hot": [
+    "descended",
+    "Not"
+   ],
+   "mark": false
+  },
+  "line": "A family tree records who descended from whom. It does not say what any branch will be worth, and nothing here is advice to buy one."
+ },
+ {
+  "id": "sources",
+  "section": "The Tree As It Stands: November 29, 2026",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Sources in the description",
+   "date": "Next: Episode 15",
+   "headline": "Libra Died, Stablecoins Won",
+   "sub": "Archive episodes quoted: TBP143, TBP148, TBP #202, TBP #232"
+  },
+  "line": "Each date and figure in this one has a source in the description, next to the four archive recordings quoted here. The next entry in this series: Libra Died, Stablecoins Won."
+ }
+]

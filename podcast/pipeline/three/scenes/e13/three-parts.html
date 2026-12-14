@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Three parts: cups and balls</title>
+<!-- Three cups lifted one after another: a ball, nothing, the ball again. Each cup hoists its own tag. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kick { position: absolute; left: 0; top: 46px; width: 1920px; text-align: center; opacity: 0; color: #f7931a; }
+  .ptag .n { display: inline-block; font: 700 28px/44px JetBrainsMono; width: 44px; height: 44px; border: 2px solid #0f0f0f; border-radius: 50%; }
+  .ptag .h { display: block; font: 64px/1 TBPTwelve; margin-top: 14px; }
+  .ptag .h span { display: inline-block; }
+  .ptag .s { font: 600 27px/1.2 Inter; margin-top: 12px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="mono" id="kick">A stage trick comes in three parts</div>
+<div class="ptag top"><div class="in"><span class="n">1</span><span class="h"><span>The Pledge.</span></span><div class="s">Shown something ordinary.</div></div></div>
+<div class="ptag top"><div class="in"><span class="n">2</span><span class="h"><span>The Turn.</span></span><div class="s">It disappears.</div></div></div>
+<div class="ptag top"><div class="in"><span class="n">3</span><span class="h"><span>The Prestige.</span></span><div class="s">It comes back.</div></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, table, motes, steel, glow, sh, scr, V, strings, tie, hang, fit, swing, ROSE, ORANGE } from "./_B-kit.js";
+
+const { scene, camera, composer } = table({ glowX: 0.5 });
+const dustAt = motes(scene);
+const X = [-4.6, 0, 4.6], T0 = [0.3, 0.9, 1.5];
+
+// cups: spun steel with an orange band
+const prof = [[0.98, 0], [1.0, 0.07], [0.94, 0.14], [0.82, 0.9], [0.71, 1.5], [0.74, 1.57], [0.67, 1.64], [0.6, 1.72], [0, 1.72]].map(([r, y]) => new THREE.Vector2(r, y));
+const cupGeo = new THREE.LatheGeometry(prof, 64);
+const cups = X.map((x) => {
+  const g = new THREE.Group();
+  const m = steel("#d8dadf", 0.24); m.side = THREE.DoubleSide;
+  g.add(new THREE.Mesh(cupGeo, m));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.775, 0.83, 0.16, 64, 1, true), glow(ORANGE, 0.5));
+  band.position.y = 0.98; g.add(band);
+  scene.add(sh(g)); return g;
+});
+const ballGeo = new THREE.SphereGeometry(0.42, 40, 24);
+const b1 = new THREE.Mesh(ballGeo, glow(ORANGE, 0.35)); b1.position.set(X[0], 0.42, 0);
+const b3 = new THREE.Mesh(ballGeo, glow(ORANGE, 0.9)); b3.position.set(X[2], 0.42, 0);
+scene.add(sh(b1), sh(b3));
+const gone = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.45, 64), glow(ROSE, 1.3));
+gone.rotation.x = -Math.PI / 2; gone.position.set(X[1], 0.012, 0); scene.add(gone);
+const halo = new THREE.PointLight(ORANGE, 0, 6, 1.6); halo.position.set(X[2], 0.8, 0.6); scene.add(halo);
+
+const tags = [...document.querySelectorAll(".ptag")], S = strings(3), kick = document.getElementById("kick");
+let inited = false;
+const p3 = V(0, 0, 0);
+
+function renderAt(t) {
+  if (!inited) { inited = true; tags.forEach((el) => fit(el.querySelector(".h span"), 460, 64)); }
+  dustAt(t);
+  camera.position.set(-1.15 + 0.27 * t, 3.0 + 0.03 * t, 15);
+  camera.lookAt(-0.3 + 0.07 * t, 1.78, 0);
+  const lift = X.map((x, i) => {
+    const p = easeOut((t - T0[i]) / 0.75);
+    cups[i].position.set(x, 3.45 * p + 0.07 * Math.sin(1.3 * t + i * 2.1) * p, 0);
+    cups[i].rotation.x = -0.22 * p; cups[i].rotation.z = 0.07 * p * Math.sin(0.8 * t + i * 1.9);
+    return p;
+  });
+  b1.position.y = 0.42 + 0.05 * Math.abs(Math.sin(2.2 * t)) * lift[0];
+  b3.material.emissiveIntensity = 0.5 + 0.6 * lift[2] * (0.75 + 0.25 * Math.sin(3 * t));
+  b3.position.y = 0.42 + 0.1 * Math.abs(Math.sin(2.6 * t + 1)) * lift[2];
+  halo.intensity = 5 * lift[2];
+  gone.material.opacity = 1; gone.scale.setScalar(1 + 0.12 * Math.sin(2 * t)); gone.visible = lift[1] > 0.3;
+  composer.render();
+
+  kick.style.opacity = ease(t / 0.5);
+  X.forEach((x, i) => {
+    cups[i].updateMatrixWorld();
+    const [rx, ry] = scr(camera, cups[i].localToWorld(p3.set(0, 0.04, 0.97)));
+    const k = t - T0[i];
+    const sw = swing(k - 0.2, 13, 5.2, 1.2) + (k > 0 ? 1.5 * Math.sin(0.9 * t + i * 1.7) : 0);
+    const a = ease((lift[i] - 0.5) / 0.3);
+    hang(tags[i], rx, ry + 44, sw, a);
+    tie(S[i], rx, ry, rx, ry + 44, 0, a);
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>One hour: the escapement's catch</title>
+<!-- An escape wheel rises over the caption line; the anchor above it catches a tooth on every tick. One word of the line is struck per tick; the camera orbits a few degrees around the upright axis. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "The safety catch", date: "Oracle Security Module", headline: "Every price waits one hour.", sub: "Time for vault owners, and governance, to react." };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [1, 13, 17], aim: [0, 0.5, 0], cone: 0.6 });
+  const drift = motes(scene);
+  const NT = 30, RW = 4.3, WC = new THREE.Vector3(0, -2.9, 0.3);
+  const wheel = gear({ n: NT, r: RW, th: 0.8, saw: 1, hole: 0.3, spokes: 5, rim: 0.42, hub: 0.85, sw: 0.42, depth: 0.26 }, brass());
+  wheel.position.copy(WC); scene.add(wheel);
+  const wa = arbor(0.3, 0.8); wa.position.x = WC.x; wa.position.y = WC.y; scene.add(wa);
+
+  // the anchor (the catch)
+  const PV = new THREE.Vector3(0, 2.55, 0.7);
+  const as = new THREE.Shape();
+  const half = [[0, 0.55], [0.95, 0.38], [3.25, -1.25], [3.1, -2.0], [2.42, -2.28], [2.5, -1.5], [0.7, -0.48], [0, -0.62]];
+  as.moveTo(...half[0]); half.slice(1).forEach((p) => as.lineTo(...p));
+  half.slice(1, -1).reverse().forEach((p) => as.lineTo(-p[0], p[1])); as.closePath();
+  const hole = new THREE.Path(); hole.absarc(0, 0, 0.16, 0, TAU, true); as.holes.push(hole);
+  const anchor = shadowed(new THREE.Mesh(extrude(as, 0.22, 0.03), steel())); anchor.position.copy(PV); scene.add(anchor);
+  for (const sx of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.26), hotMetal(1.1)); j.position.set(sx * 2.52, -2.02, 0.11); j.rotation.z = sx * 0.25; anchor.add(j); }
+  const cock = shadowed(new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.7, 0.2), brass())); cock.position.set(0, 3.1, 1.02); scene.add(cock);
+  const ps = screw(0.22, 0.1); ps.position.set(0, PV.y, 1.12); scene.add(ps);
+
+  // the bridge plate with the words
+  const PW = 1520, hs = fit(spec.headline, { size: 84 }, PW - 130);
+  const T = 0.4;                                 // seconds per tick
+  const P = plate(PW, 268, null, { depth: 0.16 }); P.position.set(0, 5.05, 0.5); scene.add(P);
+  const draw = (t) => (g, w, h) => {
+    mono(g, spec.kicker, { x: 54, y: 30, size: 27, alpha: ease(t / 0.5) });
+    mono(g, spec.date, { x: w - 54, y: 30, size: 27, align: "right", color: K.brass, alpha: ease((t - 0.2) / 0.5) });
+    type(g, spec.headline, { x: w / 2, y: 80, size: hs, align: "center",
+      alpha: (i) => t >= T * (i + 1) ? 1 : 0,
+      colorFn: (i) => { const f = clamp((t - T * (i + 1)) / 0.3); return f < 1 ? K.brass : (i >= 3 ? K.orange : K.paper); } });
+    type(g, spec.sub, { x: w / 2, y: 80 + hs * 1.16 + 14, size: 37, font: "InterTight", weight: "600", align: "center", color: "#d9d5cc", alpha: () => ease((t - 2.15) / 0.4) });
+  };
+
+  return (t) => {
+    const k = Math.floor(t / T), f = t / T - k, snap = easeOut(f / 0.22);
+    wheel.rotation.z = 0.05 - (TAU / NT / 2) * (k + snap) + 0.012 * Math.exp(-9 * f) * Math.sin(40 * f);
+    const prev = k % 2 ? -1 : 1;
+    anchor.rotation.z = 0.075 * (prev - 2 * prev * snap);
+    P.userData.redraw(draw(t), t < 3 ? t : "done");
+    drift(t);
+    const a = (-7 + 14 * t / 8.5) * Math.PI / 180;
+    camera.position.set(20.6 * Math.sin(a), -0.9, 20.6 * Math.cos(a));
+    camera.lookAt(0, 1.15, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

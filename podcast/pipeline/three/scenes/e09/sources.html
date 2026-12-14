@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sources</title>
+<!-- A notice board on a single post is knocked into the edge of the lot in three blows; four pin flags spring up
+     in front of it and flutter. Low camera, walking past from left to right. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, V, CY, OR, PAPER, TW, MONO, clamp, ease, easeOut, easeIn, rnd, back, start, site, stake, strand, span, tufts, pebbles, plate, fit, std, flat, box, pinFlag, wave, look, $ } from "./_B-kit.js";
+
+const spec = { kicker: "Read into the record", date: "Four archive episodes · every source linked", headline: "Sources are in the description." };
+const HL = ["Sources are in", "the description."];
+
+start(() => {
+  const { scene, camera, composer } = site({ fov: 36, key: [-6, 8, 9], keyI: 2.0, hemi: 0.7, bloom: [0.4, 0.5, 0.82], span: 10 });
+  tufts(scene, 700, 22, 91, (x, z) => !(Math.abs(x) < 3.6 && z > 0.3 && z < 3)); pebbles(scene, 260, 14);
+  const BW = 6.5, BH = 2.6, PPU = 200, CYY = 2.62;
+  const board = new THREE.Group(); scene.add(board);
+  const post = box(0.16, 4.6, 0.16, std("#cdb88f")); post.position.set(0, 1.7, -0.12); board.add(post);
+  const backb = box(BW + 0.16, BH + 0.16, 0.07, std("#cdb88f")); backb.position.set(0, CYY, -0.04); board.add(backb);
+  const face = plate(BW, BH, PPU, (g, w, h) => {
+    g.fillStyle = "#0e171a"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(94,231,255,.6)"; g.lineWidth = 4; g.strokeRect(16, 16, w - 32, h - 32);
+    g.fillStyle = "#b9b6ad"; [[38, 38], [w - 38, 38], [38, h - 38], [w - 38, h - 38]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); });
+    const L = 0.42 * PPU;
+    g.textBaseline = "alphabetic"; g.font = MONO(0.15 * PPU, 600); g.fillStyle = OR; g.letterSpacing = "3px"; g.fillText(spec.kicker.toUpperCase(), L, 0.5 * PPU);
+    g.letterSpacing = "0px";
+    const size = fit(g, HL, TW, 0.66 * PPU, w - 2 * L);
+    g.font = TW(size); g.fillStyle = PAPER; g.fillText(HL[0], L, 0.5 * PPU + size * 1.12); g.fillText(HL[1], L, 0.5 * PPU + size * 2.2);
+    g.font = MONO(0.145 * PPU, 500); g.fillStyle = CY; g.letterSpacing = "2px"; g.fillText(spec.date.toUpperCase(), L, h - 0.34 * PPU);
+    // an arrow pointing down, off the board
+    const ax = w - 0.62 * PPU, ay = h - 0.86 * PPU; g.strokeStyle = CY; g.lineWidth = 9; g.lineCap = "square"; g.beginPath();
+    g.moveTo(ax, ay); g.lineTo(ax, ay + 0.5 * PPU); g.moveTo(ax - 0.17 * PPU, ay + 0.33 * PPU); g.lineTo(ax, ay + 0.5 * PPU); g.lineTo(ax + 0.17 * PPU, ay + 0.33 * PPU); g.stroke();
+  }, { lit: true, glow: 0.48 });
+  face.position.set(0, CYY, 0.005); board.add(face);
+  // four pin flags, one for each archive episode
+  const flags = [-2.55, -0.85, 0.85, 2.55].map((x, i) => { const f = pinFlag(OR, 0.95 + rnd(i, 3) * 0.2); f.position.set(x, 0, 1.5 + rnd(i, 4) * 0.7); f.rotation.y = (rnd(i, 5) - 0.5) * 0.5; scene.add(f); return f; });
+  const lineS = strand(CY, 0.012); span(lineS, V(-5.5, 0.03, 0.9), V(5.5, 0.03, 0.9)); scene.add(lineS);
+  const HITS = [0.25, 0.62, 0.99];
+
+  return (t) => {
+    let y = 1.5, shake = 0;
+    HITS.forEach((h) => { y -= 0.5 * easeIn(clamp((t - h + 0.12) / 0.12)); if (t > h) shake += Math.exp(-(t - h) * 10) * Math.sin((t - h) * 48); });
+    board.position.y = y + 4 * (1 - easeOut(clamp(t / 0.14)));
+    board.rotation.z = 0.02 * shake + 0.004 * Math.sin(t * 1.2);
+    flags.forEach((f, i) => { const p = back((t - 1.25 - i * 0.2) / 0.4); f.scale.set(1, Math.max(p, 0.001), 1); f.visible = p > 0.001;
+      f.rotation.z = 0.05 * Math.sin(t * 1.8 + i * 1.4); wave(f.userData.flag, t, i * 1.7, 0.1); });
+    const cx = -2.3 + 0.52 * t;
+    look(camera, [cx, 1.2 + 0.02 * t + 0.015 * shake, 7.9 - 0.03 * t], [cx * 0.12, 2.42, 0]);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

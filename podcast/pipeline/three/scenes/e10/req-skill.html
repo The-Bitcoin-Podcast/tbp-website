@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>req-skill</title>
+<!-- From where the pressman stands: the impression lever is hauled across, let go, the bed runs out along its rails
+     and the tympan is lifted on its hinge to show the sheet. The camera follows the bed out and tilts up with it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, shop, fonts, canvas, tex, paperBase, type, fit, salt, regMark, box, cyl, mat, seg, mix, ease, easeOut, back, rnd, ready } from "./_B-kit.js";
+await fonts();
+const { scene, camera, composer, key } = shop({ keyPos: [4, 11, 9], keyI: 2.3 });
+
+const PW = 9, PH = 5, TW = 2250, TH = 1250;
+const c = canvas(TW, TH), g = c.getContext("2d");
+paperBase(g, TW, TH);
+type(g, "Requirement · a command line", 130, 150, 66, { font: "JetBrainsMono", weight: 600, color: "#45423b" });
+g.fillStyle = K.type; g.fillRect(130, 192, TW - 260, 5);
+type(g, "“", 110, 560, 380, { color: K.orange });
+const LN = ["so it's not", "for everybody"], S = Math.min(...LN.map((l) => fit(g, l, TW - 380 - 130, 330)));
+LN.forEach((l, i) => type(g, l, 380, 560 + i * S * 1.08, S, { hot: ["not", "everybody"], bite: true }));
+const who = "Nicolas Dorier, on the Raspberry Pi install · TBP #277 · 2019", wo = { font: "JetBrainsMono", weight: 600, color: "#45423b" };
+type(g, who, 130, 1150, fit(g, who, TW - 260, 58, wo), wo);
+salt(g, TW, TH, 5000);
+regMark(g, TW - 60, 60, 24);
+
+// floor and rails
+box(scene, 70, 0.4, 90, mat.felt("#0b0b0b"), 0, -0.2, -10);
+for (const sx of [-1, 1]) box(scene, 0.45, 0.5, 44, mat.steel("#6e7575"), sx * 3.7, 0.95, -8);
+for (let i = 0; i < 16; i++) box(scene, 9.6, 0.3, 0.7, mat.iron("#242626"), 0, 0.55, 8 - i * 2.6);
+for (const sx of [-1, 1]) box(scene, 1.4, 12, 1.8, mat.iron("#2b2e2e"), sx * 6.4, 5.5, -2.6);   // the cheeks of the press
+
+// the bed (coffin) and the tympan hinged at its far end
+const bed = new THREE.Group(); scene.add(bed);
+box(bed, 10.6, 0.7, 6.8, mat.iron(), 0, 1.4, 0);
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(bed, 0.42, 0.34, mat.steel(), "x", sx * 3.7, 1.25, sz * 2.4, 24);
+box(bed, 9.6, 0.05, 5.6, mat.felt("#3a3c3b"), 0, 1.77, 0.1);                       // the forme, a dark block
+const tymp = new THREE.Group(); tymp.position.set(0, 1.86, -3.2); bed.add(tymp);
+const st = mat.steel("#7a8181");
+for (const sx of [-1, 1]) box(tymp, 0.22, 0.2, 5.9, st, sx * 4.9, 0, 2.95);
+box(tymp, 10, 0.2, 0.22, st, 0, 0, 5.8); box(tymp, 10, 0.2, 0.22, st, 0, 0, 0.1);
+// the tympan's parchment, from behind: stitched to the frame, pencilled for lay
+const ck = canvas(1164, 672), gk = ck.getContext("2d");
+paperBase(gk, 1164, 672, "#b9ab88", 41, 1.6);
+for (let i = 0; i < 26; i++) { gk.fillStyle = `rgba(90,70,40,${0.03 + rnd(i, 51) * 0.05})`; gk.beginPath(); gk.ellipse(rnd(i, 52) * 1164, rnd(i, 53) * 672, 60 + rnd(i, 54) * 160, 30 + rnd(i, 55) * 80, rnd(i, 56) * 3, 0, 7); gk.fill(); }
+gk.strokeStyle = "rgba(60,45,25,0.7)"; gk.lineWidth = 4; gk.setLineDash([16, 12]); gk.strokeRect(22, 22, 1120, 628); gk.setLineDash([]);
+gk.strokeStyle = "rgba(40,40,40,0.35)"; gk.lineWidth = 2; gk.strokeRect(90, 70, 984, 532);
+gk.beginPath(); gk.moveTo(90, 70); gk.lineTo(1074, 602); gk.moveTo(1074, 70); gk.lineTo(90, 602); gk.stroke();
+regMark(gk, 582, 336, 34, "rgba(20,120,108,0.9)", 3);
+const skin = new THREE.Mesh(new THREE.PlaneGeometry(9.7, 5.6), new THREE.MeshStandardMaterial({ map: tex(ck), color: "#d0d0d0", roughness: 0.8, side: THREE.DoubleSide }));
+skin.rotation.x = -Math.PI / 2; skin.position.set(0, 0.03, 2.95); skin.castShadow = true; tymp.add(skin);
+const sheet = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), mat.paper(tex(c), { side: THREE.FrontSide }));
+sheet.rotation.x = Math.PI / 2; sheet.position.set(0, -0.02, 2.95); tymp.add(sheet);
+box(tymp, 0.7, 0.12, 0.5, mat.glow(K.teal, 0.7), 4.2, 0.02, 5.95);                  // thumb piece
+for (const x of [-3.5, 3.5]) cyl(bed, 0.2, 1.2, mat.iron("#2a2c2c"), "x", x, 1.86, -3.25);
+
+// the impression lever, pivoted on the right cheek
+const lever = new THREE.Group(); lever.position.set(5.6, 3.75, 2.6); scene.add(lever);
+cyl(lever, 0.17, 7.4, mat.steel("#a1a8a8"), "x", -3.7, 0, 0, 20);
+cyl(lever, 0.3, 1.9, mat.wood("#6a4426"), "x", -7.9, 0, 0, 20);
+cyl(lever, 0.45, 0.8, mat.iron(), "y", 0, 0, 0, 24);
+box(lever, 0.5, 0.36, 0.36, mat.glow(K.orange, 0.6), -6.8, 0, 0);
+
+function renderAt(t) {
+  // haul the lever toward us, let it swing back
+  const pull = ease(seg(t, 0.08, 0.5)) * (1 - ease(seg(t, 0.55, 1.05)));
+  lever.rotation.y = mix(-0.3, 0.75, pull) + 0.4 * ease(seg(t, 1.0, 1.9)) + 0.035 * Math.sin(t * 2.2) * Math.exp(-Math.max(0, t - 1.05) * 0.35) * seg(t, 1.05, 1.3);
+  const run = ease(seg(t, 0.6, 1.45));
+  bed.position.z = mix(1.6, -5.1, run);
+  const lift = back(seg(t, 1.25, 2.15));
+  tymp.rotation.x = -(1.745 * lift + 0.014 * Math.sin(t * 1.3) * seg(t, 2.1, 2.8));
+  const hz = bed.position.z - 3.2;
+  const d = Math.max(0, t - 2.3), e = ease(seg(t, 0.5, 2.2)), thump = Math.exp(-Math.max(0, t - 0.5) * 8) * (t > 0.5 ? 1 : 0);
+  camera.position.set(mix(1.6, 0.7, e) - 0.1 * d, mix(6.1, 4.9, e) + 0.05 * thump * Math.sin(t * 80), mix(7.2, 6.2, e) - 0.28 * d);
+  camera.lookAt(mix(0.3, 0, e), mix(1.7, 3.5, e) + 0.012 * d, mix(1.2, hz - 0.5, e));
+  key.position.set(4 - 0.4 * d, 11, 9);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

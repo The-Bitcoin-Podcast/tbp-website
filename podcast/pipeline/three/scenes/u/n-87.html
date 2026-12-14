@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-87</title>
+<!-- Instrument: an analog dial gauge. The camera swings from an oblique angle to face-on while the needle
+     sweeps, overshoots and settles at 87; the readout counts inside the dial; the label clears from a blur. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.9) 0%, rgba(15,15,15,.6) 34%, rgba(15,15,15,0) 50%); }
+  #num { position: absolute; transform: translate(-50%, -50%); font: 150px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; opacity: 0;
+         text-shadow: 0 2px 24px rgba(0,0,0,.8); }
+  #num b { color: #f7931a; font-weight: normal; }
+  #label { top: 300px; font: 700 56px/1.1 InterTight; letter-spacing: -.01em; max-width: 620px; }
+  #tick { position: absolute; left: 120px; top: 262px; height: 3px; width: 0; background: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="tick"></div>
+<div class="ov" id="label"></div>
+<div id="num"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, pin, ready } from "../stage.js";
+
+const spec = { kicker: "Carbonvote · July 2016", value: 87, suffix: "%", label: "of the ether that voted said yes to a hard fork" };
+const { scene, camera, composer } = makeStage({ fov: 34, shift: 0.17, bloom: [0.6, 0.5, 0.35] });
+dust(scene, 1000, 20, 60);
+
+const R = 2.4, A0 = Math.PI * 1.25, SWEEP = Math.PI * 1.5;
+const ang = (v) => A0 - SWEEP * v / 100;
+const G = new THREE.Group(); scene.add(G);
+G.add(new THREE.Mesh(new THREE.CircleGeometry(R * 1.06, 96), new THREE.MeshBasicMaterial({ color: "#151513" })));
+G.add(new THREE.Mesh(new THREE.TorusGeometry(R * 1.08, 0.06, 10, 128), new THREE.MeshBasicMaterial({ color: "#4a4842" })));
+G.add(new THREE.Mesh(new THREE.TorusGeometry(R * 1.14, 0.015, 6, 128), new THREE.MeshBasicMaterial({ color: C.orange.clone().multiplyScalar(0.55) })));
+// inner glass rim
+const rim = new THREE.Mesh(new THREE.RingGeometry(R * 0.98, R * 1.0, 128), new THREE.MeshBasicMaterial({ color: "#2a2a28" }));
+rim.position.z = 0.01; G.add(rim);
+
+// ticks 0..100, coloured per frame as the needle passes them
+const NT = 101, tpos = new Float32Array(NT * 6), tcol = new Float32Array(NT * 6);
+for (let i = 0; i < NT; i++) {
+  const a = ang(i), major = i % 10 === 0, mid = i % 5 === 0;
+  const r1 = R * (major ? 0.78 : mid ? 0.84 : 0.88), r2 = R * 0.95;
+  tpos.set([r1 * Math.cos(a), r1 * Math.sin(a), 0.02, r2 * Math.cos(a), r2 * Math.sin(a), 0.02], i * 6);
+}
+const tgeo = new THREE.BufferGeometry();
+tgeo.setAttribute("position", new THREE.BufferAttribute(tpos, 3));
+tgeo.setAttribute("color", new THREE.BufferAttribute(tcol, 3));
+G.add(new THREE.LineSegments(tgeo, new THREE.LineBasicMaterial({ vertexColors: true })));
+// red zone band at the far end (just a scale marking)
+const band = new THREE.Mesh(new THREE.RingGeometry(R * 0.955, R * 0.975, 48, 1, ang(100), SWEEP * 0.1), new THREE.MeshBasicMaterial({ color: "#5a2a24" }));
+band.position.z = 0.02; G.add(band);
+
+// lit arc that follows the needle
+const arcMat = new THREE.MeshBasicMaterial({ color: C.orange });
+let arc = null;
+function setArc(v) {
+  if (arc) { G.remove(arc); arc.geometry.dispose(); }
+  const len = Math.max(0.001, SWEEP * v / 100);
+  arc = new THREE.Mesh(new THREE.RingGeometry(R * 0.70, R * 0.73, 96, 1, ang(v), len), arcMat);
+  arc.position.z = 0.03; G.add(arc);
+}
+
+// needle and hub
+const ns = new THREE.Shape();
+ns.moveTo(-0.07, -0.35); ns.lineTo(0.07, -0.35); ns.lineTo(0.018, R * 0.9); ns.lineTo(-0.018, R * 0.9); ns.closePath();
+const needle = new THREE.Mesh(new THREE.ShapeGeometry(ns), new THREE.MeshBasicMaterial({ color: "#ffb04a" }));
+needle.position.z = 0.08; G.add(needle);
+const hub = new THREE.Mesh(new THREE.CircleGeometry(0.22, 40), new THREE.MeshBasicMaterial({ color: "#d9d5cc" }));
+hub.position.z = 0.1; G.add(hub);
+const hub2 = new THREE.Mesh(new THREE.CircleGeometry(0.09, 30), new THREE.MeshBasicMaterial({ color: "#0f0f0f" }));
+hub2.position.z = 0.11; G.add(hub2);
+// screws on the bezel
+for (let i = 0; i < 4; i++) {
+  const s = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), new THREE.MeshBasicMaterial({ color: "#5d5a53" }));
+  const a = Math.PI / 4 + i * Math.PI / 2; s.position.set(R * 1.2 * Math.cos(a), R * 1.2 * Math.sin(a), 0); G.add(s);
+}
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label;
+const readPt = new THREE.Vector3(0, -R * 0.45, 0.1);
+const dim = new THREE.Color("#55524b"), lit = C.orange.clone(), tmp = new THREE.Color();
+
+function renderAt(t) {
+  const k = ease(t / 8.5);
+  const yaw = -0.62 + 0.5 * k, pitch = 0.3 - 0.24 * k, d = 16.5 - 1.6 * k;
+  const ly = -1.3;
+  camera.position.set(d * Math.sin(yaw) * Math.cos(pitch), ly + d * Math.sin(pitch), d * Math.cos(yaw) * Math.cos(pitch));
+  camera.lookAt(0, ly, 0);
+  camera.rotation.z += 0.02 * Math.sin(t * 0.4);
+
+  const s = clamp((t - 0.4) / 1.9);
+  let v = spec.value * (1 - Math.exp(-4.2 * s) * Math.cos(8.5 * s));
+  if (s >= 1) v = spec.value;
+  const tremble = ease((t - 2.4) / 0.6) * (0.45 * Math.sin(t * 5.3) + 0.25 * Math.sin(t * 9.1 + 1));
+  const vn = clamp(v + tremble, 0, 100);
+  needle.rotation.z = ang(vn) - Math.PI / 2;
+  setArc(clamp(v, 0, 100));
+  for (let i = 0; i < NT; i++) {
+    tmp.copy(i <= vn ? lit : dim);
+    if (i % 10 === 0 && i > vn) tmp.set("#8a867c");
+    tcol.set([tmp.r, tmp.g, tmp.b, tmp.r, tmp.g, tmp.b], i * 6);
+  }
+  tgeo.attributes.color.needsUpdate = true;
+  composer.render();
+
+  pin($("num"), camera, readPt);
+  $("num").style.opacity = ease((t - 0.35) / 0.4);
+  $("num").innerHTML = `${Math.round(clamp(v, 0, spec.value))}<b>${spec.suffix}</b>`;
+  $("kicker").style.opacity = ease(t / 0.5);
+  $("tick").style.width = `${120 * easeOut((t - 0.9) / 0.7)}px`;
+  const b = ease((t - 1.0) / 0.9);
+  $("label").style.opacity = b;
+  $("label").style.filter = `blur(${(1 - b) * 16}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

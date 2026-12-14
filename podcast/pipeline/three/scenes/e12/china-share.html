@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>china-share</title>
+<!-- A maximum-demand indicator: the white pointer climbs the unnumbered arc pushing an orange tell-tale ahead of it,
+     then sags back and leaves the tell-tale standing at the high mark. The figure beside it counts with the pointer.
+     The camera swings slowly round the dial the whole time. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, rnd, ready, office, plate, board, mesh, std, flat, glint, screw, wrap, drawLines,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Line 5 · Location · Cambridge Bitcoin mining map", value: 75.5, suffix: "%", decimals: 1,
+  label: "China's share of Bitcoin mining at its high, September 2019", note: "Cambridge Centre for Alternative Finance" };
+
+const st = office({ lift: 150, key: 2.4 }), { scene, camera, composer } = st;
+const wall = board(70, 36, { tone: "#131716", seed: 13 }); wall.position.set(0, 0, -1.0); scene.add(wall);
+
+const DX = 4.75, DY = -0.35, RF = 3.2, RS = 2.55, A0 = 210, SW = 240;
+const ang = (v) => (A0 - SW * v / 100) * Math.PI / 180;
+const D = new THREE.Group(); D.position.set(DX, DY, 0); scene.add(D);
+const bake = std("#131313", 0.4, 0.1);
+mesh(new THREE.CylinderGeometry(RF + 0.3, RF + 0.42, 0.9, 72, 1, true), std("#131313", 0.4, 0.1, { side: THREE.DoubleSide }), 0, 0, -0.45, D).rotation.x = Math.PI / 2;
+mesh(new THREE.TorusGeometry(RF + 0.22, 0.14, 14, 72), bake, 0, 0, 0.0, D);
+mesh(new THREE.TorusGeometry(RF + 0.02, 0.05, 10, 72), std("#8a6a34", 0.35, 0.85), 0, 0, -0.1, D);
+const driver = new THREE.Group(), tell = new THREE.Group(); D.add(driver, tell); driver.position.z = -0.28; tell.position.z = -0.36;
+mesh(new THREE.BoxGeometry(RS + 0.5, 0.075, 0.03), flat("#f1eee6"), (RS - 0.5) / 2, 0, 0, driver);
+mesh(new THREE.BoxGeometry(0.07, 0.07, 0.2), flat("#f1eee6"), RS - 0.55, 0, -0.06, driver);                  // the pusher pin
+mesh(new THREE.BoxGeometry(RS + 0.12, 0.05, 0.02), flat(ORANGE), (RS + 0.12) / 2, 0, 0, tell);
+const flag = mesh(new THREE.CircleGeometry(0.16, 3), flat(ORANGE), RS + 0.2, 0, 0, tell); flag.rotation.z = Math.PI;
+mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.3, 28), std("#8a6a34", 0.3, 0.85), 0, 0, -0.2, D).rotation.x = Math.PI / 2;
+const gl = glint(1.0, 4.4, "#d8f3e6", 0.05); gl.position.z = 0.05; gl.rotation.z = -0.4; D.add(gl);
+
+let fig = null, small = null, lastV = -1;
+function drawFig(v) {
+  fig.userData.redraw((g, w, h, s) => {
+    g.textBaseline = "alphabetic"; g.textAlign = "left"; g.font = `${2.5 * s}px TBPTwelve`;
+    const full = S.value.toFixed(S.decimals), wInt = g.measureText(full).width;
+    g.fillStyle = ORANGE; g.textAlign = "right"; g.fillText(v.toFixed(S.decimals), wInt, 2.0 * s);
+    g.textAlign = "left"; g.fillText(S.suffix, wInt + 0.08 * s, 2.0 * s);
+  });
+}
+function build() {
+  const face = plate(2 * RF, 2 * RF, (g, w, h, s) => {
+    const c = w / 2;
+    g.fillStyle = "#0e1211"; g.beginPath(); g.arc(c, c, c - 2, 0, 7); g.fill();
+    g.strokeStyle = "rgba(127,209,174,0.45)"; g.lineWidth = 3; g.beginPath(); g.arc(c, c, c - 16, 0, 7); g.stroke();
+    g.strokeStyle = "#e9e6dd"; g.lineWidth = 4; g.beginPath(); g.arc(c, c, RS * s, -ang(0), -ang(100)); g.stroke();
+    for (let v = 0; v <= 100; v += 2.5) {
+      const a = -ang(v), major = v % 25 === 0, mid = v % 5 === 0, r0 = RS * s, r1 = (RS - (major ? 0.36 : mid ? 0.2 : 0.11)) * s;
+      g.lineWidth = major ? 7 : mid ? 4 : 2.5; g.strokeStyle = "#e9e6dd";
+      g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke();
+    }
+    // the stretch the pointer has covered at the high mark, as a verdigris band inside the scale
+    g.strokeStyle = "rgba(127,209,174,0.28)"; g.lineWidth = 0.16 * s; g.beginPath(); g.arc(c, c, (RS - 0.55) * s, -ang(0), -ang(S.value)); g.stroke();
+  }, { res: 150, transparent: true, gain: 1.1 });
+  face.material.alphaTest = 0.5; face.material.transparent = false; face.material.depthWrite = true; face.position.z = -0.4; D.add(face);
+  fig = plate(8.4, 2.4, null, { res: 150, transparent: true }); fig.position.set(-8.45 + 4.2, 0.55 + 2.0 - 1.2, -0.9); scene.add(fig);
+  small = plate(8.6, 6.4, (g, w, h, s) => {
+    g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillStyle = ORANGE; g.font = `500 ${0.27 * s}px JetBrainsMono`; g.letterSpacing = `${0.016 * s}px`; g.fillText(S.kicker.toUpperCase(), 0, 0.42 * s);
+    g.fillStyle = "#a7a399"; g.font = `500 ${0.265 * s}px JetBrainsMono`; g.fillText(S.note.toUpperCase(), 0, 5.35 * s);
+    g.letterSpacing = "0px";
+    const f = `600 ${0.44 * s}px InterTight`, lines = wrap(g, S.label, 8.3 * s, f);
+    drawLines(g, lines, 0, 3.72 * s, 0.56 * s, f, { color: PAPER });
+    g.strokeStyle = "rgba(127,209,174,0.55)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 4.72 * s); g.lineTo(5.2 * s, 4.72 * s); g.stroke();
+  }, { res: 150, transparent: true });
+  small.position.set(-8.45 + 4.3, 3.3 - 3.2, -0.92); scene.add(small);
+}
+const lamp = new THREE.PointLight("#ffe7c8", 40, 30, 2); scene.add(lamp);
+
+function renderAt(t) {
+  if (!fig) build();
+  const p = clamp((t - 0.4) / 1.9), up = S.value * (1 - Math.pow(1 - p, 2.6));
+  const shown = Math.round(up * 10) / 10;
+  if (shown !== lastV) { drawFig(shown); lastV = shown; }
+  const sag = t > 2.5 ? 11 * (1 - Math.exp(-(t - 2.5) / 3.2)) + 0.5 * Math.sin((t - 2.5) * 1.9) * (1 - Math.exp(-(t - 2.5))) : 0;
+  driver.rotation.z = ang(up - sag) + 0.004 * Math.sin(t * 9);
+  tell.rotation.z = ang(up);
+  const yaw = -0.12 + 0.027 * t;
+  camera.position.set(Math.sin(yaw) * 20, 0.35 + 0.03 * t, Math.cos(yaw) * 20 - 0.04 * t);
+  camera.lookAt(0, 0, 0);
+  gl.position.x = -3 + ((t * 0.7 + 1) % 6); gl.material.opacity = 0.05 * clamp(1 - Math.abs(gl.position.x) / 2.6);
+  lamp.position.set(DX - 3 + 2 * Math.sin(t * 0.5), 3, 5);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

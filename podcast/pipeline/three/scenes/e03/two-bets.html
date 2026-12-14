@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>two-bets</title>
+<!-- A pair of scales with a stake on each pan: a few heavy coins against many small ones. The beam keeps tipping one way, then the other, and never comes to rest. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kick { position: absolute; left: 0; width: 1920px; top: 50px; text-align: center; font: 500 26px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #7fe3a0; opacity: 0; }
+  .s { position: absolute; width: 640px; margin-left: -320px; text-align: center; font: 800 62px/1.1 InterTight; letter-spacing: -.015em; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.9); opacity: 0; }
+  .s b, #plac b { color: #f7931a; font-weight: inherit; }
+  #plac { position: absolute; width: 470px; margin-left: -235px; padding: 20px 0 16px; text-align: center; font: 64px/1.08 TBPTwelve; color: #f5f3ee;
+    background: rgba(13,14,13,.9); border: 2px solid #3a3a36; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kick">Still open</div>
+<div class="s" id="sl">Small blocks bet<br>on a <b>fee</b> market.</div>
+<div class="s" id="sr">Big blocks bet<br>on <b>volume.</b></div>
+<div id="plac">Neither bet<br>is <b>settled.</b></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, pin, ready } from "../stage.js";
+import { K, fonts, stageE, lights, table, blob, coinGeo, coinMats, motes, std } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ pools: [[0.5, 0.45, 760, "rgba(247,147,26,.10)"], [0.5, 1.1, 700, "rgba(127,227,160,.08)"]] });
+lights(scene, { key: [3, 9, 8], keyI: 2.5, rimI: 1.1 });
+table(scene, { r: 22 }); blob(scene, 0, 0, 0, 3.2, 0.8);
+const brass = std({ color: "#9a7a3c", roughness: 0.32, metalness: 0.95 }), dark = std({ color: "#242422", roughness: 0.45, metalness: 0.8 });
+const PIV = 4.6, ARM = 3.7, DROP = 2.0;
+const base = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 0.22, 48), dark); base.position.y = 0.11; scene.add(base);
+const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, PIV, 20), brass); post.position.y = PIV / 2; scene.add(post);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), brass); knob.position.y = PIV + 0.12; scene.add(knob);
+const beam = new THREE.Group(); beam.position.y = PIV; scene.add(beam);
+beam.add(new THREE.Mesh(new THREE.BoxGeometry(ARM * 2 + 0.3, 0.13, 0.13), brass));
+const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.9, 12), brass); pointer.rotation.z = Math.PI; pointer.position.y = -0.5; beam.add(pointer);
+const gold = coinMats(K.gold), pale = coinMats("#b9b4a4", { rough: 0.4, metal: 0.85 });
+function pan(side) {
+  const g = new THREE.Group(); scene.add(g);
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.95, 0.12, 48), brass); dish.position.y = -DROP; g.add(dish);
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.094 + 0.5, pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(1.1 * Math.cos(a), -DROP + 0.05, 1.1 * Math.sin(a))];
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#b79a5a" })));
+  }
+  const add = (x, z, n, r, th, mats) => { for (let k = 0; k < n; k++) { const c = new THREE.Mesh(coinGeo(r, th * 0.94, 36), mats); c.position.set(x + 0.03 * (rnd(k, x * 9) - 0.5), -DROP + 0.06 + (k + 0.5) * th, z + 0.03 * (rnd(k, 5) - 0.5)); c.rotation.y = rnd(k, 3) * 6; g.add(c); } };
+  if (side < 0) { add(-0.1, 0.05, 6, 0.5, 0.11, gold); add(0.55, 0.45, 1, 0.5, 0.11, gold); }
+  else for (let i = 0; i < 7; i++) { const a = i * 0.9; add(0.62 * Math.cos(a) * (i ? 1 : 0), 0.62 * Math.sin(a) * (i ? 1 : 0), 2 + Math.floor(rnd(i, 2) * 4), 0.24, 0.07, pale); }
+  return g;
+}
+const pl = pan(-1), pr = pan(1);
+const drift = motes(scene, 170, [16, 8, 6], [0, 3.5, 2]);
+const $ = (id) => document.getElementById(id), P = new THREE.Vector3();
+function focus(el, a, sc = 0.04) { el.style.opacity = a; el.style.filter = a < 1 ? `blur(${(1 - a) * 16}px)` : "none"; el.style.transform = `scale(${1 - sc * (1 - a)})`; }
+
+function renderAt(t) {
+  const a = 0.085 * Math.sin(0.85 * t + 0.4) + 0.035 * Math.sin(2.1 * t + 1.2);
+  beam.rotation.z = a;
+  pl.position.set(-ARM * Math.cos(a), PIV - ARM * Math.sin(a), 0); pr.position.set(ARM * Math.cos(a), PIV + ARM * Math.sin(a), 0);
+  pl.rotation.z = 0.03 * Math.sin(1.7 * t); pr.rotation.z = 0.03 * Math.sin(1.7 * t + 2);
+  const th = -0.2 + 0.4 * ease(t / 8.5);
+  camera.position.set(Math.sin(th) * 13.5, 2.5 + 0.25 * t / 8.5, Math.cos(th) * 13.5);
+  camera.lookAt(0, 3.14, 0);
+  drift(t);
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  pin($("sl"), camera, P.copy(pl.position), 0, -188); focus($("sl"), easeOut((t - 0.45) / 0.75));
+  pin($("sr"), camera, P.copy(pr.position), 0, -188); focus($("sr"), easeOut((t - 1.05) / 0.75));
+  pin($("plac"), camera, P.set(0, 2.55, 0), 0, -92); focus($("plac"), easeOut((t - 1.75) / 0.7), 0.1);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

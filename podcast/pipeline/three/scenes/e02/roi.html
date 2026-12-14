@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>roi: the neon sign</title>
+<!-- The quote as a neon sign on a dark wall: tubes strike on word by word, and the word "below" hangs a little
+     low on its mounts and keeps buzzing. Camera swings from the side to face it. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .a { position: absolute; white-space: nowrap; opacity: 0; color: #f5f3ee; text-shadow: 0 2px 14px rgba(0,0,0,.95); }
+  #k { left: 120px; top: 84px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a" id="k"></div>
+<script type="module">
+import { THREE, clamp, ease, rnd, params, makeStage, ready } from "../stage.js";
+import { VOLT, V, $, night, Ribbon, glow, strike, Beams } from "./_C-kit.js";
+
+const spec = params({ kicker: "A 2019 traffic simulation", text: "Annual returns \"way below 5%\" for almost every node.", hot: ["below"] });
+$("k").textContent = spec.kicker;
+// three rows: before the quoted part, the quoted part, after it
+const m = spec.text.match(/^(.*?)\s*(".*")\s*(.*)$/) || [0, "", spec.text, ""];
+const ROWS = [m[1], m[2], m[3]].map((r) => r.split(/\s+/).filter(Boolean));
+const hot = new Set(spec.hot.map((w) => w.toLowerCase()));
+
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.5, 0.5, 0.6] });
+night(scene, [], "#08080a");
+// the wall
+const wc = document.createElement("canvas"); wc.width = 1024; wc.height = 512;
+{ const g = wc.getContext("2d"); g.fillStyle = "#101114"; g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(255,255,255,${0.012 + 0.02 * rnd(i, 1)})`; g.fillRect(i * 64, 0, 62, 512); }
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${0.25 * rnd(i, 2)})`; g.fillRect(rnd(i, 3) * 1024, rnd(i, 4) * 512, 2 + 30 * rnd(i, 5), 1.5); } }
+const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(64, 32), new THREE.MeshBasicMaterial({ map: wt })); wall.position.z = -1.2; scene.add(wall);
+const washA = glow(scene, "#ffd9a8", 30, true, false), washB = glow(scene, "#f7931a", 14, true, false), washC = glow(scene, VOLT, 34, true, false);
+for (const s of [washA, washB, washC]) s.position.z = -1.1;
+
+const SW = 15.6, SH = 6.0, TW = 2048, TH = Math.round(TW * SH / SW), CY = 1.8;
+const cv = document.createElement("canvas"); cv.width = TW; cv.height = TH;
+const g = cv.getContext("2d");
+const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+const sign = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+sign.position.set(0, CY, 0); scene.add(sign);
+// mounts, transformer and its leads
+const iron = new THREE.MeshBasicMaterial({ color: "#1c1e23" });
+const mounts = new Beams(scene, 40, iron);
+for (let i = 0; i < 6; i++) for (const s of [-1, 1]) mounts.add(V(-6.6 + 2.64 * i, CY + s * (SH / 2 - 0.12), 0), V(-6.6 + 2.64 * i, CY + s * (SH / 2 - 0.12), -1.2), 0.07);
+const tbox = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: "#191b20" })); tbox.position.set(-5.2, CY + SH / 2 + 0.75, -0.9); scene.add(tbox);
+const lead1 = new Ribbon(scene, 12, "#17181c", 1, false), lead2 = new Ribbon(scene, 12, "#17181c", 1, false);
+const moths = Array.from({ length: 6 }, () => glow(scene, "#e0d2b4", 0.09));
+
+let words = null;
+function layout() {
+  words = [];
+  const caps = [112, 250, 100], ys = [0.225, 0.565, 0.84], maxW = TW - 190;
+  ROWS.forEach((row, r) => {
+    const txt = row.join(" "); let f = caps[r];
+    g.font = `${f}px TBPTwelve`; while (g.measureText(txt).width > maxW) { f -= 2; g.font = `${f}px TBPTwelve`; }
+    let x = (TW - g.measureText(txt).width) / 2; const sp = g.measureText(" ").width;
+    for (const w of row) {
+      const isHot = hot.has(w.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      words.push({ w, x, y: ys[r] * TH, f, hot: isHot, i: words.length }); x += g.measureText(w).width + sp;
+    }
+  });
+  const n = words.length;
+  words.forEach((q) => { q.t0 = q.hot ? 1.75 : 0.3 + (q.i / n) * 1.25 + 0.1 * rnd(q.i, 9); });
+}
+function neon(txt, x, y, f, rgb, a, ang = 0) {
+  g.save(); g.translate(x, y); g.rotate(ang); g.font = `${f}px TBPTwelve`; g.lineJoin = "round";
+  const lw = Math.max(3, f * 0.03);
+  g.strokeStyle = "rgba(60,64,72,.55)"; g.lineWidth = lw; g.strokeText(txt, 0, 0);          // the glass itself, lit or not
+  if (a > 0.01) {
+    g.globalAlpha = a; g.shadowColor = `rgba(${rgb},.9)`; g.shadowBlur = f * 0.16;
+    g.fillStyle = `rgb(${rgb})`; g.fillText(txt, 0, 0);
+    g.shadowBlur = 0; g.fillText(txt, 0, 0);
+    g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = lw * 0.4; g.strokeText(txt, 0, 0);
+  }
+  g.restore();
+}
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+function renderAt(t) {
+  if (!words) layout();
+  const e = ease(t / 8.5);
+  camera.position.set(-4.4 + 5.2 * e + 0.15 * Math.sin(t * 0.9), 0.5 + 0.5 * e, 15.9 - 1.0 * e);
+  camera.lookAt(0, 1.15, 0);
+  g.clearRect(0, 0, TW, TH);
+  // blue frame tube
+  const fa = strike(t, 0.15, 0.5, 2) * (0.82 + 0.18 * Math.sin(t * 2.1)) * (rnd(Math.floor(t * 30), 6) > 0.03 ? 1 : 0.6);
+  g.lineWidth = 7; g.strokeStyle = "rgba(60,64,72,.55)"; rrect(26, 26, TW - 52, TH - 52, 60); g.stroke();
+  g.save(); g.globalAlpha = fa; g.shadowColor = "#6fb7ff"; g.shadowBlur = 22; g.strokeStyle = "#6fb7ff"; g.lineWidth = 8; rrect(26, 26, TW - 52, TH - 52, 60); g.stroke();
+  g.shadowBlur = 0; g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2.5; g.stroke(); g.restore();
+  let warm = 0, hotI = 0;
+  for (const q of words) {
+    let a = strike(t, q.t0, q.hot ? 0.55 : 0.32, 20 + q.i);
+    if (q.hot) {                                             // the low word never quite settles
+      const c = (t - 3.1) / 2.3, ph = c - Math.floor(c);
+      if (c > 0 && ph < 0.14) a *= rnd(Math.floor(t * 30), 31) > 0.5 ? 1 : 0.5;
+      a *= 0.93 + 0.07 * Math.sin(t * 40);
+      neon(q.w, q.x + 4, q.y + q.f * 0.12, q.f, "247,147,26", a, 0.035); hotI = a;
+    } else { a *= 0.95 + 0.05 * Math.sin(t * 3 + q.i); neon(q.w, q.x, q.y, q.f, "255,238,214", a); warm += a / words.length; }
+  }
+  tex.needsUpdate = true;
+  washA.position.set(0, CY, -1.1); washA.material.opacity = 0.07 * warm;
+  washB.position.set(0.5, CY - 0.6, -1.1); washB.material.opacity = 0.13 * hotI;
+  washC.position.set(0, CY, -1.1); washC.material.opacity = 0.05 * fa;
+  const top = CY + SH / 2;
+  const leadPts = (x0, x1) => Array.from({ length: 12 }, (_, i) => { const u = i / 11; return V(x0 + (x1 - x0) * u, top + 0.75 - 0.75 * u * u - 0.25 * Math.sin(Math.PI * u), -0.9 + 0.9 * u); });
+  lead1.set(leadPts(-5.8, -6.9), 0.07, camera); lead2.set(leadPts(-4.6, -3.4), 0.07, camera);
+  moths.forEach((mo, i) => { const a = t * (1.3 + 0.37 * i) + i * 1.9;
+    mo.position.set(1.5 + 0.9 * i - 3 + 1.6 * Math.cos(a), CY + 0.2 + 1.3 * Math.sin(a * 1.4), 0.5 + 0.5 * Math.sin(a * 0.8)); mo.material.opacity = 0.6 * hotI; });
+  composer.render();
+  $("k").style.opacity = ease(t / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

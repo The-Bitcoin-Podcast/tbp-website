@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Before Taproot: the six-sheet bill</title>
+<!-- A six-sheet poster goes up on the plaster outside the theatre, one sheet at a time, slightly out of
+     register. The camera walks in from the left under the street lamp. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, glide, mix, flicker, sheet, tex, put, para, rule, star, plaster, slab, spot, glow, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "A shared wallet on the chain, 2018", date: "Before Taproot",
+  headline: "3 keys and the rule, in plain sight", sub: "Anyone looking could tell what sort of arrangement held the coins." });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150 });
+
+const wall = slab(plaster(2048, 1280, { seed: 3, ghosts: 7 }), 44, 27.5, { color: "#ffffff" }); scene.add(wall);
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.6));
+const lamp = spot(scene, { at: [-7, 8, 10], to: [-0.5, 0, 0], color: "#ffd2a0", power: 3.8, angle: 0.5, soft: 0.85 });
+spot(scene, { at: [5, -9, 5], to: [2, -1, 0], color: K.rose, power: 1.3, angle: 0.7, soft: 1 });
+const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 30, 0.34), new THREE.MeshStandardMaterial({ color: "#070707", roughness: 0.6 }));
+post.position.set(-8.6, 0, 5.5); scene.add(post);
+const halo = glow("#ffb768", 7, 0.5); halo.position.set(-8.4, 5.6, 5.6); scene.add(halo);
+const dustAt = motes(scene, 140, [-2, 1, 5, 16, 9, 6]);
+
+// the whole bill, printed once, then cut into six sheets
+const PW = 9, PH = 4.2, CW = 2700, CH = 1260;
+const [h1, h2] = (() => { const i = spec.headline.indexOf(", "); return i < 0 ? [spec.headline, ""] : [spec.headline.slice(0, i + 1), spec.headline.slice(i + 2)]; })();
+const bill = sheet(CW, CH, (g, w, h) => {
+  g.strokeStyle = K.ink; g.lineWidth = 10; g.strokeRect(34, 34, w - 68, h - 68); g.lineWidth = 3; g.strokeRect(54, 54, w - 108, h - 108);
+  g.fillStyle = K.ink; g.fillRect(80, 80, w - 160, 150);
+  put(g, spec.date, w / 2, 198, { px: 126, color: K.paper, align: "center", track: 14 });
+  star(g, 190, 155, 44, K.orange); star(g, w - 190, 155, 44, K.orange);
+  put(g, spec.kicker.toUpperCase(), w / 2, 300, { fam: F.m, px: 54, color: "#3a352c", align: "center", track: 7 });
+  put(g, h1, w / 2, 590, { px: 320, align: "center", maxW: w - 260 });
+  put(g, h2, w / 2 + 9, 899, { px: 330, align: "center", maxW: w - 260, color: K.ink });
+  put(g, h2, w / 2, 890, { px: 330, align: "center", maxW: w - 260, color: K.orange });
+  rule(g, 240, 950, w - 480, K.ink, 9);
+  para(g, spec.sub, w / 2, 1066, w - 300, { px: 64, wt: 700, align: "center", color: "#1b1814" });
+}, { seed: 2, edge: false });
+const billTex = tex(bill);
+const COLS = 3, ROWS = 2, sheets = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const i = r * COLS + c, geo = new THREE.PlaneGeometry(PW / COLS, PH / ROWS);
+  const uv = geo.attributes.uv;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, (c + uv.getX(k)) / COLS, (ROWS - 1 - r + uv.getY(k)) / ROWS);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: billTex, roughness: 0.94, side: THREE.DoubleSide }));
+  const home = new THREE.Vector3((c - 1) * (PW / COLS) + (rnd(i, 1) - 0.5) * 0.03, 0.12 + (0.5 - r) * (PH / ROWS) + (rnd(i, 2) - 0.5) * 0.024, 0.02 + i * 0.003);
+  const order = [1, 3, 0, 4, 2, 5][i];
+  sheets.push({ m, home, tilt: (rnd(i, 3) - 0.5) * 0.012, at: 0.2 + order * 0.25, from: new THREE.Vector3((c - 1) * 3.2 - 2, -3.5 - r, 7 + rnd(i, 4) * 2), spin: (rnd(i, 5) - 0.5) * 1.4 });
+  scene.add(m);
+}
+
+function renderAt(t) {
+  const p = glide(t);
+  camera.position.set(mix(-6.8, -1.3, p), mix(-0.9, -0.05, p), mix(15.6, 12.5, p));
+  camera.lookAt(mix(-1.0, 0, p), mix(0.3, 0.06, p), 0);
+  for (const s of sheets) {
+    const a = easeOut((t - s.at) / 0.6);
+    s.m.visible = t >= s.at;
+    s.m.position.lerpVectors(s.from, s.home, a);
+    s.m.rotation.set((1 - a) * -1.1, (1 - a) * s.spin, s.tilt + (1 - a) * s.spin * 0.6);
+  }
+  lamp.intensity = 3.8 * flicker(t, 1);
+  halo.material.opacity = 0.5 * flicker(t, 1);
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

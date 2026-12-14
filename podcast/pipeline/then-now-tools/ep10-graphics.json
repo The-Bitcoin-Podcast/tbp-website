@@ -1,0 +1,890 @@
+[
+ {
+  "id": "btc1-advice",
+  "section": "v0.0 · August 18, 2017: The Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Bitcoin Magazine · August 19, 2017",
+   "date": "What the post told node operators to install",
+   "headline": "btc1",
+   "sub": "The SegWit2x client. The post did not say what that meant for November."
+  },
+  "line": "According to Bitcoin Magazine's report two days later, the post told them to install a program called btc1. That was the client for SegWit2x, a contested plan to also double the block size that November. It did not, the magazine noted, warn them what that meant."
+ },
+ {
+  "id": "repo-created",
+  "section": "v0.0 · August 18, 2017: The Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "github.com/btcpayserver · created August 18, 2017, 12:57 UTC",
+   "value": 10,
+   "prefix": "",
+   "suffix": " hours",
+   "decimals": 0,
+   "label": "from the reply to a new repository",
+   "note": "The reply: 02:58 UTC. The repository: 12:57 UTC."
+  },
+  "line": "Ten hours after the reply, a new repository appeared on GitHub, named btcpayserver."
+ },
+ {
+  "id": "bitpay-side",
+  "section": "v0.0 · August 18, 2017: The Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "BitPay's side · August 2017",
+   "text": "This was unfortunately not the way I had intended this conversation to begin.",
+   "hot": [
+    "not",
+    "begin."
+   ],
+   "who": "Stephen Pair, BitPay CEO",
+   "when": "to Bitcoin Magazine · August 19, 2017",
+   "mark": true
+  },
+  "line": "BitPay's side belongs in the notes too. It added a line saying its instructions followed SegWit2x because, in its words, over 95 percent of miners had adopted it. Its chief executive, Stephen Pair, told Bitcoin Magazine this was \"not the way I had intended this conversation to begin.\" The fork was called off that November. That story is in our block size episode."
+ },
+ {
+  "id": "brand-line",
+  "section": "v0.0 · August 18, 2017: The Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "TBP's: Then to Now",
+   "date": "From The Bitcoin Podcast archive",
+   "headline": "CHANGELOG.md",
+   "sub": "A piece of free software, read version by version, then measured."
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. In this one we read a changelog, version by version, against what its author told our hosts he wanted the software to become. Then we try to measure it, which turns out to be the hard part."
+ },
+ {
+  "id": "readme-line",
+  "section": "v1.0 · 2018: Lightning, Marked Reckless",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "README.md · MIT license",
+   "text": "It lets merchants accept Bitcoin directly, without fees or intermediaries.",
+   "hot": [
+    "directly,",
+    "fees",
+    "intermediaries."
+   ],
+   "who": "btcpayserver/btcpayserver",
+   "when": "README",
+   "mark": true
+  },
+  "line": "The design fits in one sentence of the README. BTCPay Server \"lets merchants accept Bitcoin directly, without fees or intermediaries.\" The merchant runs the server. The merchant holds the keys. The code is free under the MIT license."
+ },
+ {
+  "id": "ledger-commit",
+  "section": "v1.0 · 2018: Lightning, Marked Reckless",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added · commit cd0a650",
+   "date": "February 12, 2018",
+   "headline": "“Ledger wallet support”",
+   "sub": "The shop's keys can live on a hardware device, not on the server."
+  },
+  "line": "Added, February 12th, 2018: \"Ledger wallet support.\" A shop could now keep its keys on a hardware device instead of on the server."
+ },
+ {
+  "id": "ln-commit",
+  "section": "v1.0 · 2018: Lightning, Marked Reckless",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added · commit c8923af",
+   "date": "February 25, 2018",
+   "headline": "“Lightning Network support implementation”",
+   "sub": "+2,577 lines"
+  },
+  "line": "Added, February 25th: \"Lightning Network support implementation.\" About 2,600 new lines of code."
+ },
+ {
+  "id": "march-check",
+  "section": "v1.0 · 2018: Lightning, Marked Reckless",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Claim checked against the repository",
+   "text": "“Around March 2018.” The commit: February 25, 2018.",
+   "hot": [
+    "March",
+    "February",
+    "25,"
+   ],
+   "who": "Holds up. “First” could not be established.",
+   "when": "",
+   "mark": false
+  },
+  "line": "The repository says the last week of February 2018, so \"around March\" holds up. Whether it was first, we could not establish. He only said he thinks so."
+ },
+ {
+  "id": "cheapair",
+  "section": "v1.0 · 2018: Lightning, Marked Reckless",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "July 2018 · CheapAir moves to BTCPay",
+   "text": "We came out of it realizing we don't need a processor at all.",
+   "hot": [
+    "don't",
+    "processor"
+   ],
+   "who": "Jeff Klee, CheapAir CEO",
+   "when": "quoted by Bitcoin Magazine · July 18, 2018",
+   "mark": true
+  },
+  "line": "July 2018. Coinbase retires its old merchant tools, and the travel site CheapAir, which had taken bitcoin since 2013, needs a new processor. Its chief executive, Jeff Klee, wrote: \"we came out of it realizing we don't need a processor at all.\" CheapAir moved to BTCPay.  ---"
+ },
+ {
+  "id": "v-climb",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The version string in 2019",
+   "date": "January → November",
+   "headline": "1.0.3.38 → 1.0.3.138",
+   "sub": "A year of small numbers."
+  },
+  "line": "2019 is a year of small numbers. The version string climbs from 1.0.3.38 in January to 1.0.3.138 in November."
+ },
+ {
+  "id": "early-2019",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Added · January and March 2019",
+   "date": "v1.0.3.38 onward",
+   "headline": "Invoice export. Crowdfunding. WooCommerce. Tor by default.",
+   "sub": "Tor support on by default from March 1, 2019."
+  },
+  "line": "January: an invoice export for accountants, a crowdfunding app, and a WooCommerce integration, so a WordPress shop can add bitcoin like any other plug-in. March 1st: Tor support, on by default. A server can be reached without revealing where it sits."
+ },
+ {
+  "id": "mid-2019",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Added · May to September 2019",
+   "date": "v1.0.3.99 · #BitcoinForTor",
+   "headline": "Coldcard signing. $18,000+ raised with the Tor Project.",
+   "sub": "September 19: the Tor Project takes bitcoin donations through BTCPay."
+  },
+  "line": "May: signing with a Coldcard, a hardware wallet that never has to touch a cable. July: a crowdfund run on BTCPay with the Tor Project raises more than 18,000 dollars, by the project's own tally. That September, the Tor Project adds a bitcoin donation button powered by it."
+ },
+ {
+  "id": "vault",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added",
+   "date": "November 21, 2019",
+   "headline": "BTCPay Vault",
+   "sub": "A desktop bridge between the server and a hardware wallet."
+  },
+  "line": "November 21st: BTCPay Vault, a small desktop program that lets the server work with other makes of hardware wallet."
+ },
+ {
+  "id": "crypto-cloaks",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "From the archive · TBP #275",
+   "date": "September 24, 2019",
+   "headline": "Rick V., Crypto Cloaks",
+   "sub": "A merchant who switched from a hosted processor."
+  },
+  "line": "That September, our hosts spoke with Rick V. of Crypto Cloaks, who sold 3D-printed cases for nodes and hardware wallets. He described the switch from a hosted processor:"
+ },
+ {
+  "id": "who-pays",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Asked on the show · October 10, 2019",
+   "text": "Software with no fees. Who pays for it?",
+   "hot": [
+    "Who",
+    "pays"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "Which leaves the question our hosts put to Dorier on October 10th, 2019. Software with no fees: who pays for it?"
+ },
+ {
+  "id": "grants-2019",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Funding entries · 2019",
+   "date": "September → November",
+   "headline": "Square Crypto $100,000. ACINQ $10,000. DG Lab $30,000.",
+   "sub": "Donations to a foundation, not investment in a company."
+  },
+  "line": "In November came two more: 10,000 dollars from the Lightning company ACINQ, and 30,000 from Japan's DG Lab."
+ },
+ {
+  "id": "no-token",
+  "section": "v1.0.3 · 2019: No Company, No Token",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Not created",
+   "text": "No company. No token.",
+   "hot": [
+    "No",
+    "No"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "No company was formed. No token was sold. Dorier told our hosts he had managed a company before, and preferred to stay in the code."
+ },
+ {
+  "id": "known-issues",
+  "section": "Known Issues, October 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "TBP #277 · October 10, 2019",
+   "date": "As listed by the maintainer",
+   "headline": "Known issues",
+   "sub": "Refunds. Hosting. Other coins. Taproot. The count."
+  },
+  "line": "An honest changelog has a section called known issues. In that interview, Dorier wrote his own."
+ },
+ {
+  "id": "issue-refunds",
+  "section": "Known Issues, October 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Known issue 1 · Refunds",
+   "text": "Our refund process is not very good.",
+   "hot": [
+    "not",
+    "very",
+    "good."
+   ],
+   "who": "Nicolas Dorier",
+   "when": "TBP #277 · 2019",
+   "mark": true
+  },
+  "line": "Issue one: refunds. Someone pays a shop in bitcoin, the price moves, and the shop has to hand something back."
+ },
+ {
+  "id": "issue-host",
+  "section": "Known Issues, October 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Known issue 2 · One easy host",
+   "text": "If everybody starts using LunaNode and something happens, then it will be a big drama.",
+   "hot": [
+    "big",
+    "drama."
+   ],
+   "who": "Nicolas Dorier",
+   "when": "TBP #277 · 2019",
+   "mark": true
+  },
+  "line": "Issue two: hosting. The easy install ran on one small cloud company, LunaNode. If everyone used it and something happened, he said, \"it will be a big drama.\" He was looking for a second host."
+ },
+ {
+  "id": "issue-coins",
+  "section": "Known Issues, October 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Known issue 3 · Other coins",
+   "value": 99,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of deployments took just Bitcoin, by Dorier's 2019 estimate",
+   "note": "Every extra coin is another full node to run"
+  },
+  "line": "Issue three: other coins. Monero support was on the way because someone had paid a contributor to write it. Yet by his estimate, \"99 percent of deployments\" took just Bitcoin, because every extra coin means running another full node."
+ },
+ {
+  "id": "issue-taproot",
+  "section": "Known Issues, October 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Known issue 4 · Upstream: Taproot",
+   "text": "Two months? One year? Five years?",
+   "hot": [
+    "Five",
+    "years?"
+   ],
+   "who": "Nicolas Dorier, paraphrased",
+   "when": "TBP #277 · 2019",
+   "mark": false
+  },
+  "line": "Issue four was not his to fix. He wanted Taproot in Bitcoin itself, and had no idea, he said, whether it would take two months or five years."
+ },
+ {
+  "id": "issue-count",
+  "section": "Known Issues, October 2019",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Known issue 5 · The count",
+   "text": "How many deployments are there in the wild?",
+   "hot": [
+    "How",
+    "many"
+   ],
+   "who": "TBP host",
+   "when": "TBP #277 · 2019",
+   "mark": false
+  },
+  "line": "Issue five: nobody knew how many servers were out there. Asked for a number, he first explained that merchants who rent a corner of someone else's server go without Lightning. Then he guessed:"
+ },
+ {
+  "id": "payjoin",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added · v1.0.4.0",
+   "date": "April 16, 2020",
+   "headline": "Payjoin",
+   "sub": "Shop and customer build one payment together. Harder to trace."
+  },
+  "line": "Version 1.0.4.0, April 16th, 2020: Payjoin, a way for a shop and its customer to build a payment together, so it is harder to trace."
+ },
+ {
+  "id": "pull-payments",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Changed · v1.0.5.0 → v1.5.0",
+   "date": "June 2020 → April 2022",
+   "headline": "The server pays out, too.",
+   "sub": "Pull payments: refunds, wages, withdrawals. Payout processors send them on a schedule."
+  },
+  "line": "Pull payments turned the server around. It could now pay out as well as take in: refunds, wages, withdrawals. In April 2022, version 1.5.0 added payout processors to send them on a schedule."
+ },
+ {
+  "id": "shopify",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added · v1.0.5.6",
+   "date": "October 1, 2020",
+   "headline": "“Shopify support”",
+   "sub": ""
+  },
+  "line": "Version 1.0.5.6, October 1st, 2020: \"Shopify support.\""
+ },
+ {
+  "id": "plugins",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added · v1.0.6.0",
+   "date": "November 25, 2020",
+   "headline": "“A new experimental plugin system”",
+   "sub": "A feature no longer has to live in the core to exist."
+  },
+  "line": "Version 1.0.6.0, November 25th: \"A new experimental plugin system.\" A feature no longer had to be argued into the core to exist."
+ },
+ {
+  "id": "n-73m",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Namecheap on BTCPay · May 2020 – October 2024",
+   "value": 73,
+   "prefix": "$",
+   "suffix": "M+",
+   "decimals": 0,
+   "label": "across 1.1 million transactions",
+   "note": "Source: BTCPay case study, November 2024"
+  },
+  "line": "By October 2024, according to a case study on BTCPay's site, that server had handled 1.1 million transactions worth more than 73 million dollars."
+ },
+ {
+  "id": "hrf",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Donations · 2020",
+   "date": "March · October",
+   "headline": "Human Rights Foundation. Nigeria's Feminist Coalition.",
+   "sub": "The second as reported by Bitcoin Magazine, during the End SARS protests."
+  },
+  "line": "March 2020: the Human Rights Foundation begins taking bitcoin donations through it. That October, Bitcoin Magazine reported, Nigeria's Feminist Coalition turned to it during the End SARS protests, after its other donation channels were blocked."
+ },
+ {
+  "id": "tesla",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Security · v1.0.7.1 · March 30, 2021",
+   "text": "We want to thank @teslamotors for filing a responsible disclosure.",
+   "hot": [
+    "@teslamotors",
+    "responsible",
+    "disclosure."
+   ],
+   "who": "BTCPay Server release notes",
+   "when": "CVE-2021-29251",
+   "mark": true
+  },
+  "line": "Version 1.0.7.1, March 30th, 2021, a security release. Its notes thank Tesla for a responsible disclosure. Tesla had started selling cars for bitcoin that month. BTCPay's team never confirmed that Tesla ran their code, and we can't either."
+ },
+ {
+  "id": "taproot",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Known issue 4, closed · Taproot",
+   "then": {
+    "value": 5,
+    "suffix": " years?",
+    "label": "October 2019: “two months … five years”"
+   },
+   "now": {
+    "value": 2.1,
+    "suffix": " years",
+    "label": "Active November 14, 2021 · supported in v1.3.0, October 29"
+   },
+   "scale": "linear",
+   "note": "BTCPay shipped support 16 days before activation"
+  },
+  "line": "Version 1.3.0, October 29th, 2021: \"Taproot support,\" sixteen days before Bitcoin activated Taproot on November 14th. Two months or five years, he had said. It took two years and one month."
+ },
+ {
+  "id": "funders",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Funding entries · 2020 – 2025",
+   "date": "To the BTCPay Server Foundation",
+   "headline": "OKCoin $100,000. Kraken $150,000. Tether $100,000, twice.",
+   "sub": "May 2020 · June 2020 · 2024 and 2025"
+  },
+  "line": "Funding entries. OKCoin, 100,000 dollars, May 2020. Kraken, 150,000, that June. Tether, 100,000 in 2024, and again in 2025."
+ },
+ {
+  "id": "pos-2023",
+  "section": "v1.0.5 to v1.13 · 2020–2024: Closing Tickets",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Added · 2023",
+   "date": "v1.7.6 · v1.8.0 · v1.11.0",
+   "headline": "Tap to pay. A keypad till. Sales reports.",
+   "sub": "Still open: the tax calculator."
+  },
+  "line": "And 2023: tap-to-pay over NFC built in, a redesigned point-of-sale keypad for a phone or tablet, and in version 1.11.0, an overhaul of sales reports. The tax calculator he once mused about is still not in the core. The reports are.  ---"
+ },
+ {
+  "id": "v2-added",
+  "section": "v2.0 · October 30, 2024",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added · v2.0.0",
+   "date": "October 30, 2024",
+   "headline": "Translated interface. New navigation. New onboarding.",
+   "sub": "Plus integrations for Wix, Odoo and BigCommerce."
+  },
+  "line": "Added: a translated interface, new navigation, a new onboarding flow, and integrations for Wix, Odoo and BigCommerce."
+ },
+ {
+  "id": "breaking",
+  "section": "v2.0 · October 30, 2024",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "v2.0.0 · Breaking changes",
+   "text": "Custom integrations and plugins need to get updated as well.",
+   "hot": [
+    "need",
+    "updated"
+   ],
+   "who": "Changelog.md",
+   "when": "2.0.0",
+   "mark": true
+  },
+  "line": "Then the heading every operator dreads. Breaking changes. Plugins and custom integrations had to be updated, and large servers were warned to expect a few minutes of database migration."
+ },
+ {
+  "id": "v23",
+  "section": "v2.0 · October 30, 2024",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Added · v2.3.0",
+   "date": "December 18, 2025",
+   "headline": "Subscriptions. And operators can charge for access.",
+   "sub": "“Ambassadors can monetize access to their server.”"
+  },
+  "line": "Version 2.3.0, December 18th, 2025: subscriptions, for recurring payments. And one line worth reading twice. People who run a server for others can now charge for access. The project still has no business model. Its operators may have one."
+ },
+ {
+  "id": "v24",
+  "section": "v2.0 · October 30, 2024",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Added · v2.4.0",
+   "date": "June 25, 2026",
+   "headline": "Multisig setup. Passkey login.",
+   "sub": "Latest as we record: v2.4.7, October 29, 2026."
+  },
+  "line": "Version 2.4.0, June 25th, 2026: multisignature wallet setup and passkey login. The latest release as we record is 2.4.7, from October 29th.   ---"
+ },
+ {
+  "id": "docker-pulls",
+  "section": "Telemetry: None",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Docker Hub · btcpayserver/btcpayserver · November 29, 2026",
+   "value": 4.15,
+   "prefix": "",
+   "suffix": "M",
+   "decimals": 2,
+   "label": "image pulls",
+   "note": "Downloads, updates and test machines. Not shops."
+  },
+  "line": "The server's Docker image has been pulled 4.15 million times. That counts downloads, including every update and every test machine. It does not count shops. The project's report for 2025 lists more than 40 published plugins, and a core team of nine people."
+ },
+ {
+  "id": "cant-count",
+  "section": "Telemetry: None",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Not measurable",
+   "text": "Servers. Merchants. Payments. Money.",
+   "hot": [
+    "Servers.",
+    "Money."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "What cannot be counted: servers, merchants, payments, or money."
+ },
+ {
+  "id": "two-guesses",
+  "section": "Telemetry: None",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Deployments: two guesses, neither checkable",
+   "then": {
+    "value": 5000,
+    "suffix": "",
+    "label": "2019 · Nicolas Dorier: “maybe five thousand”"
+   },
+   "now": {
+    "value": 100000,
+    "suffix": "+?",
+    "label": "2025 · r0ckstardev: “could be hundreds of thousands of instances”"
+   },
+   "scale": "log",
+   "note": "No telemetry, by design"
+  },
+  "line": "In 2019, Dorier guessed 5,000 deployments. In 2025, a contributor who goes by r0ckstardev told Bitcoin Magazine there \"could be hundreds of thousands of instances.\" Both are guesses. Nobody can check either one, and that is by design."
+ },
+ {
+  "id": "named-users",
+  "section": "Telemetry: None",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "Users who chose to say so",
+   "date": "2018 – 2025",
+   "headline": "Namecheap. CheapAir. The Tor Project. HRF. Hong Kong Free Press.",
+   "sub": "Bitcoin 2025, Las Vegas: 4,187 sales in 8 hours. BTCPrague 2025: 25 vendors, 7,079 transactions."
+  },
+  "line": "What exists instead is a list of users who chose to say so. Namecheap. CheapAir. The Tor Project. The Human Rights Foundation. Hong Kong Free Press. A conference hall in Las Vegas. Twenty-five vendors at a conference in Prague in June 2025, with 7,079 transactions between them. A list like that shows the software holds up under load. It is not a market share.  ---"
+ },
+ {
+  "id": "pair-2016",
+  "section": "Upstream: The Company in the Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "From the archive · TBP104",
+   "text": "Currently the world's largest Bitcoin payment processor.",
+   "hot": [
+    "world's",
+    "largest"
+   ],
+   "who": "Stephen Pair, BitPay CEO",
+   "when": "December 11, 2016",
+   "mark": true
+  },
+  "line": "And the company it set out to make obsolete? In December 2016, on our show, Stephen Pair introduced BitPay as \"currently the world's largest Bitcoin payment processor.\""
+ },
+ {
+  "id": "pair-2023",
+  "section": "Upstream: The Company in the Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "From the archive · Hashing It Out",
+   "date": "March 22, 2023",
+   "headline": "“Personals: Stephen Pair”",
+   "sub": "When will the BitPay logo be on every checkout page?"
+  },
+  "line": "In March 2023, Pair was a guest on Hashing It Out, and the host asked when BitPay's logo would be on every checkout page:"
+ },
+ {
+  "id": "bitpay-15",
+  "section": "Upstream: The Company in the Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "BitPay press release",
+   "date": "June 11, 2026",
+   "headline": "Fifteen years. 900,000+ payments. Stablecoins: almost half of volume.",
+   "sub": "Stablecoin share of payment volume: 30% in 2024, 40% in 2025 (BitPay)."
+  },
+  "line": "June 2026: BitPay turns fifteen. Its anniversary release counts over 900,000 payments, up 12 percent on the year, and says stablecoins now make up almost half of the volume it processes. It added Lightning along the way; Pair told Hashing It Out it \"works great.\" In BitPay's own review of 2025, that share was 40 percent, up from 30 the year before."
+ },
+ {
+  "id": "verdict",
+  "section": "Upstream: The Company in the Reply",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Status of the 2017 promise",
+   "text": "Not obsolete. But since 2017, a merchant who wants no intermediary can have none.",
+   "hot": [
+    "Not",
+    "none."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "So, the promise in the reply. BitPay is not obsolete. It is a fifteen-year-old company whose growth is in dollar tokens. What did change is narrower. Since 2017, a merchant who wants no intermediary has had a free, maintained way to have none. And Pair's point applies to both of them. Software can remove the processor. It cannot make customers spend.  ---"
+ },
+ {
+  "id": "req-hardware",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Requirements · docs.btcpayserver.org",
+   "date": "Minimum, with pruning",
+   "headline": "2 GB memory. 80 GB storage. Docker.",
+   "sub": "About $10 a month on LunaNode; $10 – 70 on other providers."
+  },
+  "line": "The documentation's minimum: 2 gigabytes of memory, 80 gigabytes of storage with pruning, and Docker."
+ },
+ {
+  "id": "req-skill",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Requirement · a command line",
+   "text": "so it's not for everybody",
+   "hot": [
+    "not",
+    "everybody"
+   ],
+   "who": "Nicolas Dorier, on the Raspberry Pi install",
+   "when": "TBP #277 · 2019",
+   "mark": true
+  },
+  "line": "In 2019, Dorier told our hosts that a Raspberry Pi install was easy if you could run a command line, \"so it's not for everybody.\" That has not changed. On a rented machine, the docs put the easy install at about 10 dollars a month, on LunaNode, the same host as in 2019 and now a Foundation supporter. Other providers run from 10 to 70."
+ },
+ {
+  "id": "req-uptime",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Requirement",
+   "text": "It has to stay on.",
+   "hot": [
+    "stay",
+    "on."
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "It has to stay on. If the server stops, its Bitcoin node falls behind, and payments show up late."
+ },
+ {
+  "id": "req-convert",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Requirement",
+   "text": "By default, nobody converts for you.",
+   "hot": [
+    "nobody"
+   ],
+   "who": "",
+   "when": "",
+   "mark": false
+  },
+  "line": "And by default, nobody converts for you. Pair told Hashing It Out that BitPay takes the coins to exchanges to \"sell them and liquidate them to pay the merchants.\" A BTCPay merchant receives bitcoin, and carries the price until they sell it themselves."
+ },
+ {
+  "id": "app-paused",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Paused",
+   "date": "Second quarter of 2025",
+   "headline": "The mobile app.",
+   "sub": "Source: BTCPay Server's 2025 report."
+  },
+  "line": "Some things slip, and the notes say so. The 2025 report records that work on the project's mobile app was paused that spring."
+ },
+ {
+  "id": "why-bother",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Asked in 2019: is it still about low fees?",
+   "text": "we should not … promise them that it will still be the case",
+   "hot": [
+    "not",
+    "promise"
+   ],
+   "who": "Nicolas Dorier",
+   "when": "TBP #277 · 2019",
+   "mark": true
+  },
+  "line": "So why do it? In 2019 our hosts asked Dorier whether low fees were still the reason. He said they shouldn't promise that, and gave another:"
+ },
+ {
+  "id": "freedom",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Sum up Bitcoin, ten words at most",
+   "text": "Freedom.",
+   "hot": [
+    "Freedom."
+   ],
+   "who": "Nicolas Dorier",
+   "when": "TBP #277 · 2019",
+   "mark": true
+  },
+  "line": "The interview ended on the show's usual last question: sum up Bitcoin, ten words at most. He used one. \"Freedom.\""
+ },
+ {
+  "id": "summary",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "Nine years of release notes",
+   "date": "August 2017 → November 2026",
+   "headline": "No company. No token. No usage numbers.",
+   "sub": "A server that belongs to whoever runs it, including on the night it breaks."
+  },
+  "line": "Nine years of release notes say about the same. No company, no token, no usage numbers, and a server that belongs to whoever runs it. The cost is that it still belongs to them on the night it breaks. None of this is advice about what to accept or what to hold. If you run a shop, read the requirements first."
+ },
+ {
+  "id": "sources",
+  "section": "Requirements: What It Still Costs",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Sources",
+   "date": "Listed below this episode",
+   "headline": "Every version, date and number.",
+   "sub": "Beside the archive recordings quoted."
+  },
+  "line": "Every version, date and number here has a source, listed below this episode beside the archive recordings we quoted."
+ }
+]

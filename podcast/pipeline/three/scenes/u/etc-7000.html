@@ -1,0 +1,152 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>etc-7000</title>
+<!-- Instrument: a mechanical odometer. Four digit drums spin and land left to right on 7,000, the "+" plate
+     lights; the camera trucks sideways along the housing; the label is wiped on left to right. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 0; width: 1920px; text-align: center; }
+  #label { left: 0; width: 1920px; top: 640px; text-align: center; font: 700 52px/1.1 InterTight; letter-spacing: -.01em; opacity: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="label"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, ready } from "../stage.js";
+
+const spec = { kicker: "Ethereum Classic · August 2020", digits: "7000", suffix: "+", label: "blocks rewritten in the largest of three more attacks" };
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.5, 0.45, 0.45] });
+dust(scene, 1200, 20, 60);
+
+const FW = 1.45, FH = 1.9, R = FH / 2 / Math.tan(Math.PI / 10);
+const G = new THREE.Group(); G.position.z = -R; scene.add(G);
+let built = false, drums = [], faces = [], gears = [];
+
+function glyphTex(ch, color, bg) {
+  const c = document.createElement("canvas"); c.width = 320; c.height = 420;
+  const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 420);
+  gr.addColorStop(0, bg[0]); gr.addColorStop(0.5, bg[1]); gr.addColorStop(1, bg[0]);
+  g.fillStyle = gr; g.fillRect(0, 0, 320, 420);
+  g.fillStyle = "rgba(255,255,255,0.05)"; g.fillRect(0, 0, 320, 3); g.fillRect(0, 417, 320, 3);
+  g.fillStyle = color; g.font = "300px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(ch, 160, 222);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+function gear(r, teeth) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < teeth * 2; i++) {
+    const a0 = (i / (teeth * 2)) * Math.PI * 2, a1 = ((i + 1) / (teeth * 2)) * Math.PI * 2, rr = i % 2 ? r : r * 1.12;
+    if (i === 0) s.moveTo(rr * Math.cos(a0), rr * Math.sin(a0)); else s.lineTo(rr * Math.cos(a0), rr * Math.sin(a0));
+    s.lineTo(rr * Math.cos(a1), rr * Math.sin(a1));
+  }
+  const h = new THREE.Path(); h.absarc(0, 0, r * 0.35, 0, Math.PI * 2, true); s.holes.push(h);
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: "#2b2a27" }));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: "#6a665e" }));
+  m.add(e); return m;
+}
+
+function build() {
+  built = true;
+  const digTex = [...Array(10)].map((_, i) => glyphTex(String(i), "#f5f3ee", ["#121211", "#1f1e1b"]));
+  // layout: 7 , 0 0 0 +
+  const items = [{ k: "d", v: 7 }, { k: "comma" }, { k: "d", v: 0 }, { k: "d", v: 0 }, { k: "d", v: 0 }, { k: "plus" }];
+  const widths = items.map((it) => it.k === "d" ? FW : it.k === "comma" ? 0.55 : FW);
+  const gap = 0.14, total = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
+  let x = -total / 2;
+  items.forEach((it, idx) => {
+    const cx = x + widths[idx] / 2; x += widths[idx] + gap;
+    if (it.k === "d") {
+      const drum = new THREE.Group(); drum.position.x = cx; G.add(drum);
+      const list = [];
+      for (let i = 0; i < 10; i++) {
+        const piv = new THREE.Group(); piv.rotation.x = -i * Math.PI / 5;
+        const mat = new THREE.MeshBasicMaterial({ map: digTex[i] });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), mat); m.position.z = R;
+        piv.add(m); drum.add(piv); list.push({ m, mat, i });
+      }
+      // drum side rims
+      for (const sx of [-1, 1]) {
+        const rimG = new THREE.Mesh(new THREE.TorusGeometry(R * 1.0, 0.03, 6, 60), new THREE.MeshBasicMaterial({ color: "#4a4741" }));
+        rimG.rotation.y = Math.PI / 2; rimG.position.x = sx * (FW / 2 + 0.01); drum.add(rimG);
+      }
+      drums.push({ drum, list, v: it.v, n: drums.length });
+    } else {
+      const tex = glyphTex(it.k === "comma" ? "," : spec.suffix, it.k === "comma" ? "#d9d5cc" : "#f7931a", ["#121211", "#1a1917"]);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(widths[idx], FH), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+      m.position.set(cx, 0, R); G.add(m); faces.push({ m, k: it.k });
+    }
+  });
+  // housing: top and bottom plates and a bezel around the window
+  const HW = total + 1.0;
+  for (const sy of [-1, 1]) {
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(HW, 1.7), new THREE.MeshBasicMaterial({ color: "#121211" }));
+    plate.position.set(0, sy * (FH / 2 + 0.08 + 0.85), R + 0.35); G.add(plate);
+    const edge = new THREE.Mesh(new THREE.PlaneGeometry(HW, 0.035), new THREE.MeshBasicMaterial({ color: C.orange.clone().multiplyScalar(0.8) }));
+    edge.position.set(0, sy * (FH / 2 + 0.08), R + 0.36); G.add(edge);
+  }
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(HW, FH + 3.56, 0.02)), new THREE.LineBasicMaterial({ color: "#3a3833" }));
+  frame.position.z = R + 0.36; G.add(frame);
+  // reading-window glass glint
+  const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.5, FH + 0.16), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.05 }));
+  glint.position.z = R + 0.3; glint.rotation.z = 0.25; G.add(glint); faces.push({ m: glint, k: "glint", HW });
+  // gears at both ends, meshed with the drums
+  for (const sx of [-1, 1]) {
+    const gg = gear(0.9, 14); gg.position.set(sx * (HW / 2 + 0.85), -0.4, R - 0.1); G.add(gg); gears.push({ g: gg, dir: sx });
+    const g2 = gear(0.5, 9); g2.position.set(sx * (HW / 2 + 0.6), 0.85, R - 0.15); G.add(g2); gears.push({ g: g2, dir: -sx * 1.8 });
+  }
+}
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label;
+const revs = [1, 2, 3, 4];
+
+function renderAt(t) {
+  if (!built) build();
+  const k = t / 8.5;
+  const cx = 3.6 - 7.2 * ease(k);
+  camera.position.set(cx, 0.9 - 0.5 * k, 13.2 - 0.6 * k);
+  camera.lookAt(cx * 0.35, -1.05, 0);
+
+  let spinSum = 0;
+  for (const d of drums) {
+    const t0 = 0.25, t1 = 1.1 + 0.3 * d.n;
+    const p = easeOut((t - t0) / (t1 - t0));
+    const target = d.v + 10 * revs[d.n];
+    const phi = target * p * Math.PI / 5;
+    spinSum += phi;
+    d.drum.rotation.x = phi;
+    for (const f of d.list) {
+      const a = phi - f.i * Math.PI / 5;
+      const c = Math.cos(a);
+      f.m.visible = c > 0.5;
+      const b = Math.pow(Math.max(0, c), 3);
+      f.mat.color.setScalar(0.12 + 0.88 * b);
+    }
+  }
+  for (const f of faces) {
+    if (f.k === "plus") { const on = ease((t - 2.05) / 0.3); f.m.material.color.setScalar(0.25 + 0.75 * on + 0.08 * on * Math.sin(t * 3)); }
+    if (f.k === "comma") f.m.material.color.setScalar(0.3 + 0.7 * ease((t - 1.1) / 0.4));
+    if (f.k === "glint") f.m.position.x = -f.HW / 2 + ((t * 0.9) % 1.6) / 1.6 * f.HW;
+  }
+  for (const g of gears) g.g.rotation.z = g.dir * (0.35 * spinSum / 4 + 0.25 * t);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  const w = easeOut((t - 1.4) / 1.0);
+  $("label").style.clipPath = `inset(0 ${100 - 100 * w}% 0 0)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

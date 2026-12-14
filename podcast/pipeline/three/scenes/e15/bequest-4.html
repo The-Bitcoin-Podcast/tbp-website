@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bequest-4</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// A table card is stood up with the bequest on it. Of the two lots beside it, one stays as its lamp goes out; the other, open and lit from inside, is lifted away with its tag. Camera follows sideways.
+import { THREE, K, D0, clamp, ease, easeOut, rnd, loadFonts, stage, scr, look, table, lot, lamp, flick, motes, card, lines, cord, span, fit, para, label, ready, bx, flat, wood, shade } from "./_D-kit.js";
+const spec = { kicker: "Fourth bequest", date: "To the staff", headline: "The technology: a blockchain, and a language called Move",
+  sub: "The network was sold and written off. The language was open source." };
+await loadFonts();
+const L = 150, CY = 1.2, P = (sx, sy, z = 0) => scr(sx, sy, z, CY, L);
+const S = stage({ lift: L, bloom: [0.14, 0.5, 0.9], glow: [0.85, 0.05], glowA: 0.13, fill: 0.45 }), { scene, camera, composer } = S;
+table(scene, { front: 1.0, d: 8 });
+
+// the table card
+const CW = 1040, CH = 480;
+const tent = card({ w: CW, h: CH, bg: K.stock, glow: 0.5, seed: 3, back: true, draw: (g, w, h) => {
+  g.strokeStyle = "rgba(87,217,138,0.7)"; g.lineWidth = 2; g.strokeRect(18, 18, w - 36, h - 36);
+  label(g, spec.kicker, 56, 78, { color: K.orange });
+  const [h1, h2] = spec.headline.split(/(?<=:) /), o = { x: 56, maxW: w - 112, size: 66, color: K.paper };
+  const r1 = para(g, h1, { ...o, y: 100 }); fit(g, h2, { ...o, y: 100 + r1.h }, 160);
+  g.fillStyle = K.green; g.fillRect(56, 356, 120, 3);
+  fit(g, spec.sub, { x: 56, y: 376, maxW: w - 112, size: 31, family: "InterTight", weight: 600, color: "#cfcabd", lh: 1.22 }, 80); } });
+const [tx] = P(650, 0, 0.3), hinge = new THREE.Group(); hinge.position.set(tx, 0.01, 0.3); tent.position.y = CH / 400; tent.castShadow = true; hinge.add(tent); scene.add(hinge);
+const prop = bx(CW / 200 - 0.3, CH / 200, 0.03, flat("#0d0d0c"), 0, CH / 400 - 0.02, -0.02); hinge.add(prop);
+const key = new THREE.SpotLight("#ffe1b0", 3.5, 0, 0.5, 0.9, 0); key.position.set(-3, 5.5, 7); key.target.position.set(tx, 1.2, 0); scene.add(key, key.target);
+
+// the network: sold, and written off. It stays where it is and its lamp goes out.
+const net = lot({ w: 1.55, h: 1.0, d: 1.1, lid: 0.2, color: "#5d4a35" }); net.position.set(2.05, 0, -0.6); net.rotation.y = 0.12; scene.add(net);
+const lpA = lamp(scene, { x: 2.05, y: 3.02, z: -0.5, r: 0.72, power: 5.5, angle: 0.6 });
+// the language: open, lit from inside, carried off with its tag
+const open = new THREE.Group(), BW = 1.7, BHt = 0.95, BD = 1.1, wall = flat("#80644a", 0.95), t = 0.05;
+open.add(bx(BW, t, BD, wall, 0, t / 2, 0), bx(BW, BHt, t, wall, 0, BHt / 2, BD / 2), bx(BW, BHt, t, wall, 0, BHt / 2, -BD / 2), bx(t, BHt, BD, wall, -BW / 2, BHt / 2, 0), bx(t, BHt, BD, wall, BW / 2, BHt / 2, 0));
+shade(open);
+const glowM = new THREE.MeshBasicMaterial({ color: K.green }), inside = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.12, BD - 0.12), glowM); inside.rotation.x = -Math.PI / 2; inside.position.y = BHt * 0.55; open.add(inside);
+const gl = new THREE.PointLight(K.green, 2.2, 5, 1.6); gl.position.y = BHt + 0.3; open.add(gl);
+const halo = lines({ w: 560, h: 380, res: 0.5, draw: (g, w, h) => { const r = g.createRadialGradient(w / 2, h, 0, w / 2, h, w * 0.48); r.addColorStop(0, "rgba(87,217,138,0.6)"); r.addColorStop(0.45, "rgba(87,217,138,0.2)"); r.addColorStop(1, "rgba(87,217,138,0)");
+  g.fillStyle = r; g.fillRect(0, 0, w, h); } });
+halo.material.blending = THREE.AdditiveBlending; halo.position.set(0, BHt + 380 / 400 - 0.02, 0); open.add(halo);
+const lbl = card({ w: 300, h: 150, res: 3, shape: "tag", hole: "left", glow: 0.6, seed: 11, draw: (g, w, h) => fit(g, spec.date, { x: 84, y: 24, maxW: w - 104, size: 48, lh: 1.1, hot: ["To the staff"], block: true }, 110) });
+const lh = new THREE.Group(); lh.position.set(-BW / 2 + 0.12, BHt - 0.12, BD / 2 + 0.04); lbl.position.set(300 / 400 - 46 / 200, 0, 0); lh.add(lbl); open.add(lh);
+scene.add(open);
+const dustAt = motes(scene, { n: 90, box: [1, 0, -1.6, 4.6, 3, 0.4] });
+
+function renderAt(tm) {
+  const u = tm / 8.5;
+  look(camera, [-0.45 + 0.9 * u, CY + 0.06, D0], [-0.15 + 0.4 * u, CY, 0]);
+  // the card is stood up
+  const p = clamp((tm - 0.3) / 0.8), back = 1 + 2.4 * Math.pow(p - 1, 3) + 1.4 * Math.pow(p - 1, 2);
+  hinge.rotation.x = -Math.PI / 2 + (Math.PI / 2 - 0.13) * back;
+  key.intensity = 3.6 * flick(tm, 0.1);
+  // one lamp goes out
+  lpA.level(flick(tm, 0.2) * (1 - 0.9 * ease((tm - 2.6) / 0.7)) * (tm > 2.75 && tm < 2.9 ? 0.4 : 1));
+  // the other lot leaves
+  const c = Math.max(tm - 0.9, 0), up = 1.85 * (1 - Math.exp(-c / 3.6)), step = c > 0 ? 0.035 * Math.sin(c * 3.3) * Math.min(c, 1) : 0;
+  open.position.set(3.62 - 0.07 * up, up + step, -0.6 - 0.3 * up); open.rotation.set(0, -0.18 + 0.05 * up, 0.03 * Math.sin(c * 1.65) * Math.min(c, 1));
+  lh.rotation.z = -0.1 + 0.07 * Math.sin(c * 2.1 + 1) * Math.min(c, 1);
+  glowM.color.set(K.green).multiplyScalar(0.75 + 0.2 * Math.sin(tm * 2.4)); gl.intensity = 2.2 + 0.5 * Math.sin(tm * 2.4); halo.material.opacity = 0.6 + 0.2 * Math.sin(tm * 2.4);
+  dustAt(tm);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

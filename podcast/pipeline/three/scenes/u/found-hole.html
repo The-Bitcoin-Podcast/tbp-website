@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Found the hole</title>
+<!--
+  A riveted steel bulkhead fills the frame. A pinhole in one plate flares open and a shaft of orange light
+  pours through it, dust turning in the beam. The camera dollies straight in toward the hole; the headline
+  is revealed by an iris that opens outward from the hole's position on screen.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #iris { position: absolute; inset: 0; clip-path: circle(0px at 0 0); }
+  #date { position: absolute; left: 120px; top: 214px; font: 500 30px JetBrainsMono; letter-spacing: .06em; color: #f5f3ee; text-transform: uppercase;
+          text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+  #hl { position: absolute; left: 120px; top: 290px; width: 900px; font: 128px/1.02 TBPTwelve; color: #f5f3ee;
+        text-shadow: 0 0 40px rgba(247,147,26,.25), 0 4px 24px rgba(0,0,0,.85); }
+  #shade { background: radial-gradient(ellipse 900px 700px at 25% 45%, rgba(15,15,15,.82), rgba(15,15,15,0)); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="iris"><div id="date"></div><div id="hl"></div></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, easeIn, rnd, params, makeStage, show, ready } from "../stage.js";
+import { $, std, grain, wob, env } from "./_a-kit.js";
+
+const spec = params({ kicker: "The DAO", date: "June 17, 2016", headline: "Someone finds the hole.", sub: "" });
+const { renderer, scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.9, 0.6, 0.5] });
+env(renderer, scene, 0.18);
+scene.add(new THREE.HemisphereLight("#bfc3c8", "#0f0f0f", 0.12));
+
+// bulkhead plates
+const steel = std("#5c5c5a", 0.5, 0.45, { map: grain(21, { base: [120, 120, 118], amp: 34, blot: 90 }) });
+const PW = 3.0, PH = 2.3, NX = 9, NY = 6, x0 = -12, y0 = -2.2;
+for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
+  const p = new THREE.Mesh(new THREE.BoxGeometry(PW - 0.07, PH - 0.07, 0.3), steel);
+  p.position.set(x0 + i * PW, y0 + j * PH, -0.02 * rnd(i, j)); scene.add(p);
+}
+// rivets along every plate edge
+const rv = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 10, 6), std("#8a8986", 0.35, 0.9), NX * NY * 20);
+let n = 0; const M = new THREE.Matrix4();
+for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) for (let k = 0; k < 5; k++) {
+  const cx = x0 + i * PW, cy = y0 + j * PH, fx = -PW / 2 + 0.2 + k * (PW - 0.4) / 4, fy = -PH / 2 + 0.2 + k * (PH - 0.4) / 4;
+  for (const [x, y] of [[cx + fx, cy + PH / 2 - 0.18], [cx + fx, cy - PH / 2 + 0.18], [cx - PW / 2 + 0.18, cy + fy], [cx + PW / 2 - 0.18, cy + fy]]) {
+    M.makeTranslation(x, y, 0.15); rv.setMatrixAt(n++, M);
+  }
+}
+scene.add(rv);
+
+// the hole
+const HP = new THREE.Vector3(3.9, 4.65, 0.16);
+const core = new THREE.Mesh(new THREE.CircleGeometry(0.26, 40), new THREE.MeshBasicMaterial({ color: "#ffd9a0", toneMapped: false }));
+core.position.copy(HP); core.position.z += 0.01; scene.add(core);
+const lip = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.05, 10, 40), std("#2b2a28", 0.6, 0.8)); lip.position.copy(HP); scene.add(lip);
+const glow = new THREE.PointLight("#f7931a", 0, 12, 1.4); glow.position.set(HP.x, HP.y, 1.4); scene.add(glow);
+const rake = new THREE.DirectionalLight("#e8e4dc", 1.1); rake.position.set(-12, 8, 4); scene.add(rake);
+
+// the shaft of light: a cone fading away from the hole
+const beamMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { op: { value: 0 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+  fragmentShader: "uniform float op; varying vec2 vUv; void main(){ float a = op * pow(vUv.y, 2.2) * (0.75 + 0.25*sin(vUv.x*40.0)); gl_FragColor = vec4(1.0, 0.62, 0.2, a); }",
+});
+const BL = 16, beam = new THREE.Mesh(new THREE.ConeGeometry(3.2, BL, 48, 1, true), beamMat);
+const tilt = new THREE.Group(); tilt.position.copy(HP); scene.add(tilt);
+beam.rotation.x = -Math.PI / 2; beam.position.z = BL / 2; tilt.add(beam);
+tilt.rotation.set(-0.12, -0.32, 0);
+// dust in the beam
+const ND = 420, dpos = new Float32Array(ND * 3), dgeo = new THREE.BufferGeometry();
+dgeo.setAttribute("position", new THREE.BufferAttribute(dpos, 3));
+const dmat = new THREE.PointsMaterial({ color: "#ffb35a", size: 0.05, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const motes = new THREE.Points(dgeo, dmat); tilt.add(motes);
+
+const $d = $("date"), $h = $("hl");
+$("kicker").textContent = spec.kicker; $d.textContent = spec.date; $h.textContent = spec.headline;
+const S = new THREE.Vector3();
+
+function renderAt(t) {
+  const d = easeOut(t / 8.5);
+  camera.position.set(0.4 + 1.2 * d + 0.04 * wob(t, 2), 4.0 + 0.3 * d + 0.03 * wob(t, 5), 23 - 11 * d);
+  camera.lookAt(0.9 + 1.2 * d, 4.3, 0);
+  // the hole flares open
+  const f = t < 0.35 ? 0 : t < 0.75 ? (rnd(Math.floor(t * 40), 2) > 0.4 ? 0.7 : 0.15) : 1;
+  const breathe = 0.9 + 0.1 * Math.sin(t * 3.1) * Math.sin(t * 1.3);
+  core.scale.setScalar(0.2 + 0.8 * easeOut((t - 0.35) / 0.8));
+  core.material.color.setRGB(1.0 * f * 2.2, 0.85 * f * 2.0, 0.6 * f * 1.6);
+  glow.intensity = 90 * f * breathe;
+  beamMat.uniforms.op.value = 0.16 * f * breathe;
+  for (let i = 0; i < ND; i++) {
+    const z = ((rnd(i, 1) * BL * 0.8 + t * (0.25 + 0.3 * rnd(i, 2))) % (BL * 0.8)) + 0.3;
+    const r = Math.sqrt(rnd(i, 3)) * 3.2 * z / BL * 0.95, a = rnd(i, 4) * 6.283 + t * 0.2 * (rnd(i, 5) - 0.5);
+    dpos.set([r * Math.cos(a), r * Math.sin(a), z], i * 3);
+  }
+  dgeo.attributes.position.needsUpdate = true; dmat.opacity = 0.85 * f;
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  S.copy(HP).project(camera);
+  const sx = (S.x * 0.5 + 0.5) * 1920, sy = (-S.y * 0.5 + 0.5) * 1080;
+  $("iris").style.clipPath = `circle(${2100 * easeIn((t - 0.55) / 1.75)}px at ${sx}px ${sy}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

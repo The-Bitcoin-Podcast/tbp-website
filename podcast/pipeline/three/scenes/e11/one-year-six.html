@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · one year, six</title>
+<!-- A framed timetable sheet on the tiled wall: a brass reading rule slides down it, dragging the tissue interleaf off row by row, while the camera pulls back from the first row to the whole sheet. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "Looking back · May 2021", text: "We thought it would take one year to do the proof-of-stake, but it actually takes six years.",
+  lines: ["We thought it would take one year", "to do the proof-of-stake,", "but it actually takes six years."],
+  hot: ["one", "six"], who: "Vitalik Buterin, as reported by Cointelegraph", when: "StartmeupHK Festival, May 2021", mark: true });
+await D.fonts();
+
+const st = D.stageD({ fov: 30, glow: [0.25, 0.0, 0.1] });
+const { scene, camera, composer } = st;
+const L = D.lamp(scene, { pos: [-5, 7, 12], at: [0, 0, 0], key: 2.4, angle: 0.62, hemi: 0.42 });
+D.tileWall(scene, { z: -0.22, y: 0 });
+const dust = D.motes(scene, { at: [0, 0, 4], box: [16, 9, 5], n: 160 });
+const pass = D.sweep(scene, { w: 34, h: 16, alpha: 0.05, bars: 3, speed: 0.045 }); pass.position.z = 0.6; pass.rotation.z = 0.3;
+
+// the sheet
+const SW = 9.75, SH = 4.0, PPU = 240, CW = SW * PPU, CH = SH * PPU;
+const [c, g] = D.cv(CW, CH);
+D.paperTex(g, CW, CH, { base: "#16130f", dark: true, seed: 5, edge: 0.3 });
+g.strokeStyle = "rgba(255,233,176,.5)"; g.lineWidth = 3; g.strokeRect(26, 26, CW - 52, CH - 52);
+D.T(g, S.kicker.toUpperCase(), 70, 98, { px: 46, font: "JetBrainsMono", weight: "600", color: K.orange, ls: 0.07 });
+D.rule(g, 70, 130, CW - 70, 130, K.ivory, 3);
+if (S.mark) D.T(g, "“", 58, 470, { px: 330, color: K.orange });
+const X0 = S.mark ? 262 : 80, rows = [290, 480, 670];
+const [sc, sg] = D.cv(8, 8);
+const opt = { px: 118, font: "InterTight", weight: "800", color: K.paper, hot: S.hot, hotFont: "TBPTwelve", hotScale: 1.22, maxW: CW - X0 - 80 };
+const px = D.para(sg, S.lines, 0, 0, opt).px;
+S.lines.forEach((ln, i) => {
+  D.para(g, [ln], X0, rows[i], { ...opt, px, maxW: 0 });
+  D.rule(g, 70, rows[i] + 56, CW - 70, rows[i] + 56, "rgba(255,233,176,.24)", 2);
+  g.fillStyle = K.ivory; g.fillRect(70, rows[i] - 150, 6, 190);
+});
+D.T(g, [S.who, S.when].filter(Boolean).join(" · ").toUpperCase(), 76, 820, { px: 40, font: "JetBrainsMono", weight: "500", color: "#c8c0a8", ls: 0.03, maxW: CW - 150 });
+D.rule(g, 70, 872, CW - 70, 872, K.ivory, 2); D.rule(g, 70, 882, CW - 70, 882, K.ivory, 2);
+const sheet = D.sheet(SW, SH, c, { emis: 0.42, cast: false }); scene.add(sheet);
+
+// the frame, the tissue and the reading rule
+const fr = D.wood(8, "#2a1e13", [1, 1], 0.55);
+scene.add(D.box(SW + 0.75, 0.32, 0.34, fr, 0, SH / 2 + 0.18, 0.02), D.box(SW + 0.75, 0.32, 0.34, fr, 0, -SH / 2 - 0.18, 0.02),
+  D.box(0.32, SH + 0.1, 0.34, fr, -SW / 2 - 0.2, 0, 0.02), D.box(0.32, SH + 0.1, 0.34, fr, SW / 2 + 0.2, 0, 0.02));
+const [tc, tg] = D.cv(975, 430); D.paperTex(tg, 975, 430, { base: "#cbbd92", seed: 9, edge: 0.3 });
+const tissue = D.sheet(SW - 0.02, 4.3, tc, { emis: 0.16 }); scene.add(tissue);
+const bar = new THREE.Group(); scene.add(bar);
+bar.add(D.box(SW + 0.5, 0.16, 0.14, D.brass(), 0, 0, 0.29));
+for (const x of [-SW / 2 - 0.2, SW / 2 + 0.2]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), D.brass()); k.position.set(x, 0, 0.42); k.castShadow = true; bar.add(k); }
+
+const wy = (cy) => SH / 2 - cy / PPU;
+const stops = [[0.2, 2.14], [0.5, wy(130)], [0.6, wy(130)], [1.0, wy(346)], [1.1, wy(346)], [1.5, wy(536)], [1.6, wy(536)], [2.0, wy(726)], [2.06, wy(726)], [2.4, -2.13]];
+
+function renderAt(t) {
+  const yr = D.keys(t, stops);
+  bar.position.y = yr;
+  const fall = Math.max(0, t - 2.4);
+  tissue.position.set(0.05 * Math.sin(t * 2.2) * Math.min(1, fall), yr - 2.15 - 7 * fall * fall, 0.05);
+  const c2 = ease((t - 0.2) / 2.2), k = Math.max(0, t - 2.4);
+  const d = D.lerp(7.0, 13.0, c2) - 0.05 * k, tx = D.lerp(-2.5, 0, c2), ty = D.lerp(1.25, 0, c2);
+  const sx = 0.55 * Math.sin(k * 0.26);
+  D.look(camera, [tx + sx, ty + 0.1 * Math.sin(k * 0.2), d], [tx + sx * 0.35, ty, 0], 0.004 * Math.sin(t * 0.5));
+  L.flick(t); pass.userData.move(t); dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

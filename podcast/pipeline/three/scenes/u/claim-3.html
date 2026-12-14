@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>claim-3</title>
+<!--
+  A kraft envelope lying open on the desk; the typed letter inside slides out across the open flap, revealing the
+  quote line by line as it clears the envelope's mouth. The camera starts close on the mouth and pulls back and up
+  for the whole clip.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, makeStage, ready } from "../stage.js";
+import { fonts, setup, canvas, ctex, stock, greek, layout, lights, desk, sheet, spaced } from "./_e-kit.js";
+
+const S = params({ kicker: "Claim three · Mostly right", text: "Any DAO released will have 1 percent of owners holding 99 percent of the value.",
+  hot: ["1", "99"], who: "A host", when: "2019", mark: true });
+await fonts();
+const { renderer, scene, camera, composer, bloom } = makeStage({ fov: 34, shift: 0 });
+setup(renderer, bloom, 0);
+lights(scene, { pos: [9, 15, 4], i: 2.6, hemi: 1.2, size: 14 });
+desk(scene, { seed: 31, base: [29, 25, 21] });
+
+const flat = (m, y) => { m.rotation.x = -Math.PI / 2; m.position.y = y; scene.add(m); return m; };
+// envelope: back, open flap (lying flat beyond the mouth), front pocket
+const EW = 11.4, EH = 6.6, EZ = 3.0, PX = 128;
+const kraft = (seed, w, h, dark = 0) => { const [c, g] = canvas(w, h); g.drawImage(stock(w, h, { base: dark ? "#9c7c52" : "#b08c5e", seed, age: 0.35, tint: "60,40,20" }), 0, 0); return [c, g]; };
+const [bc] = kraft(5, 512, 300, 1);
+flat(sheet(EW, EH, ctex(bc)), 0.02).position.z = EZ;
+{ // flap: triangle hinged on the mouth
+  const [fc] = kraft(6, 512, 256, 1);
+  const shape = new THREE.Shape(); shape.moveTo(-EW / 2, 0); shape.lineTo(EW / 2, 0); shape.quadraticCurveTo(0.6, 3.3, 0, 3.6); shape.quadraticCurveTo(-0.6, 3.3, -EW / 2, 0);
+  const geo = new THREE.ShapeGeometry(shape, 12);
+  const uv = geo.attributes.uv, p = geo.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / EW + 0.5, p.getY(i) / 3.6);
+  const flap = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: ctex(fc), roughness: 0.9, side: THREE.DoubleSide }));
+  flap.receiveShadow = true; flat(flap, 0.015); flap.position.z = EZ - EH / 2;
+}
+const [pc, pg] = kraft(7, 1024, 600);
+pg.strokeStyle = "rgba(60,40,20,0.35)"; pg.lineWidth = 4;
+pg.beginPath(); pg.moveTo(0, 0); pg.lineTo(512, 330); pg.lineTo(1024, 0); pg.moveTo(0, 600); pg.lineTo(400, 300); pg.moveTo(1024, 600); pg.lineTo(624, 300); pg.stroke();
+const front = flat(sheet(EW, EH - 0.25, ctex(pc)), 0.1); front.position.z = EZ + 0.125;
+
+// the letter: 10 x 6.2, 160 px per unit
+const LW = 10, LH = 6.2, LP = 160, [lc, lg] = canvas(LW * LP, LH * LP);
+lg.drawImage(stock(lc.width, lc.height, { base: "#f1eee6", seed: 8, age: 0.12 }), 0, 0);
+const M = 110;
+lg.font = "500 36px JetBrainsMono"; lg.fillStyle = "#b5660a"; spaced(lg, S.kicker.toUpperCase(), M, 104, 5);
+lg.fillStyle = "rgba(40,38,34,0.5)"; lg.fillRect(M, 130, lc.width - 2 * M, 3);
+lg.font = "800 190px InterTight"; lg.fillStyle = "#f7931a"; lg.fillText("“", M - 12, 290);
+lg.font = "700 76px InterTight"; lg.letterSpacing = "-1px";
+const qw = layout(lg, S.text, M + 92, 262, lc.width - 2 * M - 92, 94, S.hot);
+for (const w of qw) { lg.fillStyle = w.hot ? "#ea830c" : "#171614"; lg.fillText(w.w, w.x, w.y); }
+lg.letterSpacing = "0px";
+const qEnd = qw[qw.length - 1].y;
+lg.font = "500 38px JetBrainsMono"; lg.fillStyle = "#57534b";
+spaced(lg, "— " + [S.who, S.when].filter(Boolean).join(" · ").toUpperCase(), M + 92, qEnd + 86, 4);
+greek(lg, M, qEnd + 150, lc.width - 2 * M, lc.height - qEnd - 190, 34, 9, "rgba(40,38,34,0.12)");
+const crease = lg.createLinearGradient(0, lc.height * 0.62 - 20, 0, lc.height * 0.62 + 20);
+crease.addColorStop(0, "rgba(0,0,0,0)"); crease.addColorStop(0.5, "rgba(0,0,0,0.08)"); crease.addColorStop(0.51, "rgba(255,255,255,0.12)"); crease.addColorStop(1, "rgba(255,255,255,0)");
+lg.fillStyle = crease; lg.fillRect(0, lc.height * 0.62 - 20, lc.width, 40);
+const letter = flat(sheet(LW, LH, ctex(lc)), 0.06);
+
+function renderAt(t) {
+  const s = easeOut((t - 0.3) / 1.6);
+  letter.position.set(0.15 * Math.sin(s * 3) * (1 - s), 0.06, EZ + 0.2 - 6.0 * s - 0.03 * t);
+  letter.rotation.z = 0.02 - 0.04 * (1 - s);
+  // pull back and up for the whole clip
+  const p = easeOut(t / 3.0) * 0.6 + (t / 8.5) * 0.4;
+  const dist = 7.5 + 8.2 * p, el = 1.02 + 0.12 * p, yaw = 0.16 - 0.1 * p;
+  const look = new THREE.Vector3(0.1, 0, -0.4 - 1.3 * p);
+  camera.position.set(look.x + dist * Math.cos(el) * Math.sin(yaw), dist * Math.sin(el), look.z + dist * Math.cos(el) * Math.cos(yaw));
+  camera.lookAt(look);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8"><title>target-494784</title>
+<!-- A mechanical block counter: six numbered drums spin and stop one after another on the target height, an amber
+     lamp blinks "armed", and the headline feeds out on a strip of paper tape. The camera cranes down to eye level. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, grit, words, mono, cv, ctex, col, sstep, mix, std, box, cyl, G, O, P, M, INK } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "SegWit2x · phase two", date: "Block 494,784 · mid-November 2017", headline: "The 2 MB hard fork is scheduled." };
+const DIGITS = [4, 9, 4, 7, 8, 4];
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.5, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#070808", glows: [[0.5, 0.2, 900, "247,147,26", 0.05], [0.5, 1.0, 900, "127,227,160", 0.05]] });
+scene.add(new THREE.AmbientLight("#c2cec8", 0.55));
+const key = new THREE.DirectionalLight("#ffffff", 1.25); key.position.set(-2, 3.5, 10); scene.add(key);
+const top = new THREE.DirectionalLight("#ffe6c4", 0.9); top.position.set(3, 10, 3); scene.add(top);
+
+// drum texture: digits 0-9 round the circumference
+const dc = cv(2560, 256), g = dc.getContext("2d");
+g.fillStyle = "#1a1e1c"; g.fillRect(0, 0, 2560, 256);
+g.font = "236px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "middle";
+for (let k = 0; k < 10; k++) {
+  g.fillStyle = "#070808"; g.fillRect(k * 256 - 3, 0, 6, 256);
+  g.save(); g.translate(k * 256 + 128 - 6, 128); g.rotate(Math.PI / 2); g.fillStyle = P; g.fillText(String(k), 0, 0); g.restore();
+}
+const dt = ctex(dc); dt.wrapS = THREE.RepeatWrapping;
+const RR = 1.9, DW = 1.45, GAP = 0.08, COMMA = 0.5, CYY = 3.3, WH = 0.7;
+const TOTAL = 6 * DW + 5 * GAP + COMMA, drums = [];
+const dgeo = new THREE.CylinderGeometry(RR, RR, DW, 48, 1, true); dgeo.rotateZ(Math.PI / 2);
+const dmat = std("#ffffff", 0.5, 0.25, { map: dt });
+for (let i = 0, x = -TOTAL / 2; i < 6; i++) {
+  const d = new THREE.Mesh(dgeo, dmat); d.position.set(x + DW / 2, CYY, -RR - 0.04); scene.add(d); drums.push(d);
+  x += DW + GAP + (i === 2 ? COMMA : 0);
+  if (i === 2) { const c = words(",", { size: 1.2 }); c.group.position.set(x - COMMA - GAP / 2 - 0.02, CYY - 0.16, 0.27); scene.add(c.group); }
+}
+const axle = cyl(0.12, TOTAL + 1.2, std("#555b58", 0.4, 0.8), 10); axle.rotation.z = Math.PI / 2; axle.position.set(0, CYY, -RR - 0.04); scene.add(axle);
+
+// housing with a reading window
+const ht = grit("#262b29", { n: 9000, a: 0.06 }); ht.repeat.set(3, 1);
+const hm = std("#ffffff", 0.6, 0.5, { map: ht }), HWD = TOTAL + 1.5;
+const plate = (w, h, x, y) => { const b = box(w, h, 0.5, hm); b.position.set(x, y, 0); scene.add(b); return b; };
+plate(HWD, 1.8, 0, CYY + WH + 0.9); plate(HWD, 1.25, 0, CYY - WH - 0.625);
+plate(0.75, 2 * WH, -HWD / 2 + 0.375, CYY); plate(0.75, 2 * WH, HWD / 2 - 0.375, CYY);
+const sepM = new THREE.MeshBasicMaterial({ color: "#070808" });
+const inner = box(HWD - 0.6, 6.4, 0.2, sepM); inner.position.set(0, CYY, -2 * RR - 0.4); scene.add(inner);
+for (const s of [-1, 1]) {
+  const tri = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 3), new THREE.MeshBasicMaterial({ color: O })); tri.rotation.z = s * Math.PI / 2; tri.position.set(s * (TOTAL / 2 + 0.2), CYY, 0.27); scene.add(tri);
+}
+for (const [x, y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const b = cyl(0.07, 0.08, std("#0f1211", 0.5, 0.6), 8); b.rotation.x = Math.PI / 2; b.position.set(x * (HWD / 2 - 0.25), CYY + (y > 0 ? WH + 1.55 : -WH - 0.8), 0.27); scene.add(b); }
+const X0 = -TOTAL / 2 - 0.1;
+const kick = mono(spec.kicker); kick.group.position.set(X0, CYY + WH + 1.3, 0.27); scene.add(kick.group);
+const date = mono(spec.date, { color: P, size: 0.31 }); date.group.position.set(X0, CYY + WH + 0.62, 0.27); scene.add(date.group);
+// "armed" lamp
+const lampM = new THREE.MeshBasicMaterial({ color: O });
+const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12), lampM); lamp.position.set(TOTAL / 2 - 0.2, CYY - WH - 0.52, 0.3); scene.add(lamp);
+const bz = cyl(0.25, 0.1, std("#0f1211", 0.5, 0.6), 18); bz.rotation.x = Math.PI / 2; bz.position.copy(lamp.position); bz.position.z = 0.26; scene.add(bz);
+
+// paper tape with the headline
+const PPU = 170, TW = 17, TH = 1.08, TY = 0.82;
+const txt = words(spec.headline, { size: 0.8, fitW: 12.3, color: INK, split: "block", px: 0.8 * PPU });
+const tc = cv(TW * PPU, Math.round(TH * PPU)), tg = tc.getContext("2d");
+tg.fillStyle = "#ece8de"; tg.fillRect(0, 0, tc.width, tc.height);
+tg.fillStyle = "rgba(0,0,0,.05)"; for (let i = 0; i < 900; i++) tg.fillRect(rnd(i, 1) * tc.width, rnd(i, 2) * tc.height, 2 + rnd(i, 3) * 6, 1);
+tg.fillStyle = "#0b0c0c"; for (let x = 20; x < tc.width; x += 34) { tg.beginPath(); tg.arc(x, 13, 5, 0, 7); tg.fill(); tg.beginPath(); tg.arc(x, tc.height - 13, 5, 0, 7); tg.fill(); }
+const tcan = txt.parts[0].canvas, sc = (txt.k * PPU), TXL = 0.9;   // text starts 0.9 units from the tape's leading end
+tg.drawImage(tcan, TXL * PPU - tcan.width * sc * 0.0, (tc.height - tcan.height * sc) / 2, tcan.width * sc, tcan.height * sc);
+const tgeo = new THREE.PlaneGeometry(TW, TH, 68, 1); tgeo.translate(TW / 2, 0, 0);
+const tbase = tgeo.attributes.position.array.slice();
+const tape = new THREE.Mesh(tgeo, new THREE.MeshBasicMaterial({ map: ctex(tc), side: THREE.DoubleSide })); scene.add(tape);
+const feeder = box(2.4, 1.9, 1.6, hm); feeder.position.set(8.6, TY, 0.1); scene.add(feeder);
+const slot = box(0.08, 1.3, 1.0, sepM); slot.position.set(7.38, TY, 0.1); scene.add(slot);
+const shelf = box(22, 0.08, 1.4, std("#111413", 0.7, 0.3)); shelf.position.set(0, TY - TH / 2 - 0.1, -0.2); scene.add(shelf);
+
+const FIN = DIGITS.map((d) => ((d + 0.5) / 10) * Math.PI * 2);
+function renderAt(t) {
+  drums.forEach((d, i) => {
+    const dur = 0.95 + 0.22 * i, s = t - 0.25, e = easeOut(s / dur);
+    const settle = s > dur ? 0.05 * Math.exp(-(s - dur) * 12) * Math.sin((s - dur) * 36) : 0;
+    d.rotation.x = FIN[i] - (2.2 + 0.6 * i) * Math.PI * 2 * (1 - e) + settle;
+  });
+  const blink = t > 2.3 ? (((t - 2.3) % 1.1) < 0.55 ? 1 : 0.12) : 0.08;
+  lampM.color.copy(col(O)).multiplyScalar(0.25 + 2.6 * blink);
+  // tape feeds out to the left, then creeps
+  const lead = mix(7.6, -6.75 - TXL, easeOut((t - 0.3) / 1.75)) - 0.035 * Math.max(t - 2.05, 0);
+  tape.position.set(lead, TY, 0.12);
+  const pos = tgeo.attributes.position;
+  for (let v = 0; v < pos.count; v++) {
+    const x = tbase[v * 3], free = clamp(1 - x / 1.6), cut = lead + x > 7.4 ? 1 : 0;
+    pos.setXYZ(v, cut ? 7.4 - lead : x, tbase[v * 3 + 1], free * free * (0.3 + 0.1 * Math.sin(t * 2.3)) + 0.012 * Math.sin(x * 1.4 - t * 2));
+  }
+  pos.needsUpdate = true;
+  kick.parts[0].mesh.material.opacity = sstep(0.15, 0.6, t);
+  date.parts[0].mesh.material.opacity = sstep(0.5, 1.1, t);
+
+  const q = t / 8.5, dn = ease(q) * 0.6 + q * 0.4;
+  camera.position.set(mix(2.4, -0.7, q), mix(6.2, 1.7, dn), mix(13.3, 14.3, q));
+  camera.lookAt(0.2, mix(2.15, 2.0, q), 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

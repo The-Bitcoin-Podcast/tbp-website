@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>estate-settled</title>
+<!-- The emptied house: the key board by the door. Three keys are hung back on their hooks, each over the
+     name of what it opens and who has it now. The fourth hook stays bare. The camera starts along the wall
+     and swings round to face the board. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="k" id="kicker"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import * as K from "./_E-kit.js";
+const { THREE, ease, easeOut, lerp } = K;
+const S = { kicker: "The estate, settled", date: "November 2026",
+  headline: "The product: to its rivals. The law: to those who waited. The language: to the staff.",
+  sub: "The parent: permission to use what it had tried to own." };
+const { scene, camera, composer } = K.stage({ voff: 150 });
+const $ = (id) => document.getElementById(id);
+$("kicker").innerHTML = `${S.kicker} <i>· ${S.date}</i>`;
+const parts = S.headline.split(/(?<=\.)\s+/).concat([S.sub]).map((s) => { const i = s.indexOf(": "); return [s.slice(0, i + 1), s.slice(i + 2)]; });
+let B = null;
+const XS = [-4.95, -1.65, 1.65, 4.95], HY = 6.35, LW = 3.1, LPX = 880, LPY = 800;
+
+function key(seed) {
+  const g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: "#aab0a8" });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.06, 10, 28), mat); ring.position.y = -0.3; g.add(ring);
+  const sh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.78, 0.08), mat); sh.position.y = -0.94; g.add(sh);
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.08), mat); b1.position.set(0.15, -1.25, 0); g.add(b1);
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.2 + 0.06 * seed, 0.1, 0.08), mat); b2.position.set(0.1, -1.06, 0); g.add(b2);
+  return g;
+}
+
+function build() {
+  K.lamps(scene, { amb: 1.4, key: 2.6, pos: [-6, 9, 10] });
+  K.wall(scene, { z: -0.3 }); K.floor(scene);
+  const bt = K.boardsTex({ rows: 5, base: [52, 44, 36], vary: 7, seed: 8 }); bt.repeat.set(2, 1);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(14.4, 5.9, 0.24), new THREE.MeshLambertMaterial({ map: bt })); board.position.set(0, 4.25, -0.16); scene.add(board);
+  [[0, 7.26, 14.7, 0.14], [0, 1.24, 14.7, 0.14]].forEach(([x, y, w, h]) => { const r = K.box(w, h, 0.34, "#6b5a47"); r.position.set(x, y, -0.14); scene.add(r); });
+  const keys = [], labels = [];
+  XS.forEach((x, i) => {
+    const plateB = K.box(0.5, 0.5, 0.05, "#b9781f"); plateB.position.set(x, HY + 0.1, 0); scene.add(plateB);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 12), new THREE.MeshLambertMaterial({ color: "#d79a35" })); peg.rotation.x = Math.PI / 2; peg.position.set(x, HY, 0.2); scene.add(peg);
+    const tip = K.box(0.1, 0.2, 0.08, "#d79a35"); tip.position.set(x, HY + 0.07, 0.4); scene.add(tip);
+    if (i < 3) { const k = key(i); k.position.set(x, HY, 0.24); scene.add(k); keys.push(k); }
+    const [head, rest] = parts[i], bare = i === 3;
+    const m = K.textPlane(LW, LPX, LPY, (g, w) => {
+      g.textBaseline = "alphabetic";
+      const hw = head.split(" ");
+      let px = 150; hw.forEach((s) => { px = Math.min(px, K.fit(g, s, "% TBPTwelve", px, w - 40)); });
+      px = Math.min(px, 132); g.font = `${px}px TBPTwelve`; g.fillStyle = bare ? "#b9b6ad" : K.PAPER;
+      hw.forEach((s, j) => g.fillText(s, 14, 150 + j * 150));
+      g.fillStyle = bare ? K.GREEN : K.ORANGE; g.fillRect(16, 360, 150, 7);
+      g.font = bare ? "700 66px InterTight" : "800 84px InterTight"; g.fillStyle = bare ? "#e9e6dd" : K.ORANGE;
+      K.wrap(g, rest, w - 40).forEach((l, j) => g.fillText(l, 14, (bare ? 462 : 478) + j * (bare ? 80 : 96)));
+    });
+    m.position.set(x, 3.42, 0.02); scene.add(m); labels.push(m);
+  });
+  // the bare hook: the outline of the key that is not coming back
+  const pts = []; for (let a = 0; a <= 32; a++) pts.push(new THREE.Vector3(0.27 * Math.sin(a / 32 * 6.2832), -0.3 + 0.27 * Math.cos(a / 32 * 6.2832), 0));
+  pts.push(new THREE.Vector3(0, -0.57, 0), new THREE.Vector3(0, -1.31, 0), new THREE.Vector3(0.3, -1.31, 0), new THREE.Vector3(0.3, -1.19, 0), new THREE.Vector3(0, -1.19, 0));
+  const lg = new THREE.BufferGeometry().setFromPoints(pts);
+  const ghost = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: K.GREEN, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0, toneMapped: false, fog: false }));
+  ghost.computeLineDistances(); ghost.position.set(XS[3], HY, 0.24); scene.add(ghost);
+  const halo = K.glow(5.2, 5.2, K.GREEN, 0); halo.position.set(XS[3], HY - 0.6, 0.1); scene.add(halo);
+  const slat = K.slatLight(12, 8, { n: 9, shear: 0.5, opacity: 0.1 }); slat.position.set(-4, 4.4, 0.03); scene.add(slat);
+  const mote = K.motes(scene, 240, [0, 4.5, 3], [20, 8, 6], "#bfeed2", 0.03);
+  return { keys, labels, ghost, halo, slat, mote };
+}
+
+function renderAt(t) {
+  if (!B) B = build();
+  const p = ease(t / 2.4), d = 0.07 * t;
+  K.aim(camera, [lerp(-10.5, -0.3, p) + d, 4.55, lerp(4.2, 12.2, p)], [lerp(1.5, -0.3, p) + d * 0.5, 4.3, 0]);
+  B.keys.forEach((k, i) => {
+    const t0 = 0.35 + i * 0.42, dt = Math.max(0, t - t0), fall = easeOut(dt / 0.32);
+    k.visible = t > t0; k.position.y = HY + 6.5 * (1 - fall) * (1 - fall);
+    k.rotation.z = 0.55 * Math.exp(-1.7 * dt) * Math.sin(8.5 * dt) + 0.045 * Math.sin(t * 1.3 + i * 1.9);
+    k.rotation.y = 0.25 * Math.exp(-1.2 * dt) * Math.sin(5 * dt);
+  });
+  B.labels.forEach((m, i) => { const a = ease((t - (i < 3 ? 0.6 + i * 0.42 : 1.95)) / 0.45); m.material.opacity = a; m.position.y = 3.42 - 0.18 * (1 - a); });
+  const g = ease((t - 1.9) / 0.6);
+  B.ghost.material.opacity = g * (0.75 + 0.2 * Math.sin(t * 2.2)); B.ghost.rotation.z = 0.05 * Math.sin(t * 1.1 + 4);
+  B.halo.material.opacity = g * (0.26 + 0.06 * Math.sin(t * 1.5));
+  B.slat.position.x = -6 + 1.1 * t;
+  B.mote(t);
+  composer.render();
+  $("kicker").style.opacity = ease(t / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

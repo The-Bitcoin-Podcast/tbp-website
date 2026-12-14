@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>terribly-wrong</title>
+<!-- Three painted boards lowered on chains in front of the big wheel; one chain lets go and the last board drops a corner. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, K, TW, IT, MONO, clamp, ease, easeOut, rnd, start, fair, cam, board, words, fit, bulbs, lit, box, cyl, mat } from "./_B-kit.js";
+
+const spec = { kicker: "June 2017", text: "Something is going to go terribly wrong.", hot: ["terribly"], who: "Taylor Monahan", when: "TBP133" };
+
+start(() => {
+  const { scene, camera, composer } = fair({ fov: 30, up: 110, glows: [[0.68, 0.45, 900, "255,111,181", 0.2], [0.2, 0.9, 700, "247,147,26", 0.1]], seed: 101, far: 3 });
+  // the big wheel, far behind
+  const WC = [4.2, 1.6, -17], WR = 8.2, wheel = new THREE.Group(); wheel.position.set(...WC); scene.add(wheel);
+  const dim = new THREE.MeshBasicMaterial({ color: "#3a2a3e" });
+  for (let i = 0; i < 12; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(WR * 2, 0.08, 0.08), dim); s.rotation.z = (i / 12) * Math.PI; wheel.add(s); }
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(WR, 0.07, 6, 80), dim), new THREE.Mesh(new THREE.TorusGeometry(WR * 0.6, 0.05, 6, 60), dim));
+  const NB = 72, rimPts = Array.from({ length: NB }, (_, i) => [Math.cos((i / NB) * 6.2832) * WR, Math.sin((i / NB) * 6.2832) * WR, 0.1]);
+  const rim = bulbs(rimPts, 0.13); wheel.add(rim);
+  const cars = Array.from({ length: 12 }, (_, i) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.6), new THREE.MeshBasicMaterial({ color: i % 2 ? "#5a2b4a" : "#4a3f5a" })); scene.add(c); return c; });
+  for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 14, 0.25), dim); leg.position.set(WC[0] + s * 3.2, WC[1] - 6.2, WC[2] - 0.4); leg.rotation.z = s * 0.45; scene.add(leg); }
+
+  // the beam the boards hang from: carries the date and the name
+  const BWD = 10.4, BH = 1.2, GAP = 0.2, BEAM = 5.85, CX = 0;
+  const bw = 2600, bh = 138, beam = board(bw, bh, BWD + 0.6, (g) => {
+    g.fillStyle = "#3a2030"; g.fillRect(0, 0, bw, bh); g.fillStyle = "#b04a7c"; g.fillRect(0, bh - 10, bw, 10);
+    g.font = MONO(62, 700); g.textBaseline = "middle"; g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 60, bh / 2);
+    g.textAlign = "right"; g.fillStyle = P.paper; g.fillText(`${spec.who} · ${spec.when}`.toUpperCase(), bw - 60, bh / 2);
+  });
+  beam.position.set(CX, BEAM, 0.08); scene.add(beam);
+  scene.add(box(BWD + 0.6, 0.55, 0.3, "#2a1c1a", CX, BEAM, -0.17));
+
+  const lines = ["Something is", "going to go", "terribly wrong."];
+  const cw = 2600, ch = 300, m0 = document.createElement("canvas").getContext("2d");
+  const size = Math.min(...lines.map((l) => fit(m0, l, TW, cw - 420, 226)));
+  const HX = 4.4;                         // chain attach points at x = +-HX
+  const chainM = mat("#b8944c", { metalness: 0.7, roughness: 0.35 });
+  const mk = (i) => {
+    const g = new THREE.Group();
+    const b = board(cw, ch, BWD, (c) => {
+      const q = c.createLinearGradient(0, 0, 0, ch); q.addColorStop(0, "#2b1826"); q.addColorStop(1, "#190f17"); c.fillStyle = q; c.fillRect(0, 0, cw, ch);
+      c.strokeStyle = "#e0679f"; c.lineWidth = 7; c.strokeRect(18, 18, cw - 36, ch - 36);
+      c.strokeStyle = "rgba(184,148,76,.8)"; c.lineWidth = 3; c.strokeRect(32, 32, cw - 64, ch - 64);
+      for (const x of [70, cw - 70]) { c.fillStyle = "#b8944c"; c.beginPath(); c.arc(x, ch / 2, 14, 0, 7); c.fill(); }
+      if (i === 0) { c.font = IT(330); c.fillStyle = P.orange; c.fillText("“", 120, 318); }
+      words(c, lines[i], spec.hot, cw / 2 + (i === 0 ? 90 : 0), ch / 2 + size * 0.36, { font: TW(size), align: "center" });
+    });
+    b.material.transparent = false;
+    b.position.y = -BH / 2; g.add(b);
+    g.add(box(BWD, BH, 0.12, "#190f17", 0, -BH / 2, -0.07));
+    return g;
+  };
+  // each board group's origin is its top edge centre; board 3 pivots about its left chain point
+  const b1 = mk(0), b2 = mk(1), b3 = mk(2), all = new THREE.Group();
+  all.add(b1, b2); scene.add(all);
+  const piv = new THREE.Group(); all.add(piv); b3.position.x = HX; piv.add(b3);
+  const link = (len, x, y, parent) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 6), chainM); c.position.set(x, y, 0); parent.add(c); return c; };
+  const TOPLEN = 12;
+  link(TOPLEN, -HX, TOPLEN / 2, b1); link(TOPLEN, HX, TOPLEN / 2, b1);
+  link(GAP, -HX, GAP / 2, b2); link(GAP, HX, GAP / 2, b2);
+  link(GAP, -HX, GAP / 2, piv);
+  const stub = new THREE.Group(); stub.position.set(HX, 0, 0); all.add(stub); const stubC = link(GAP * 0.9, 0, -GAP * 0.45, stub);  // the half that stays on board 2
+  const loose = new THREE.Group(); loose.position.set(HX, 0, 0.02); b3.add(loose); link(GAP * 0.55, 0, GAP * 0.27, loose);
+  const Y1 = BEAM - 0.275 - 0.3, Y2 = Y1 - BH - GAP, Y3 = Y2 - BH - GAP;
+
+  const SNAP = 2.95;
+  function renderAt(t) {
+    cam(camera, [0.35 - 0.07 * t, 3.3, 15.4 - 0.07 * t], [0, 3.13, 0], -0.01 + 0.0036 * t);
+    // lowered into place
+    const p = clamp((t - 0.15) / 1.1), drop = p >= 1 ? 0 : 8.5 * Math.pow(1 - p, 3) * (1) + 0;
+    const settle = t > 1.25 ? 0.07 * Math.exp(-(t - 1.25) * 4) * Math.cos((t - 1.25) * 11) : 0;
+    const dt = t - SNAP, jolt = dt > 0 ? 0.05 * Math.exp(-dt * 5) * Math.sin(dt * 20) : 0;
+    all.position.set(CX, drop + settle, 0);
+    const sway = 0.006 * Math.sin(t * 1.1);
+    b1.position.set(0, Y1, 0); b1.rotation.z = sway;
+    b2.position.set(Math.sin(sway) * 2, Y2 + jolt, 0); b2.rotation.z = sway * 1.5 + (dt > 0 ? 0.012 * Math.exp(-dt * 2) * Math.sin(dt * 9) : 0);
+    // board 3 hangs from its left point; when the right chain goes it swings down and keeps rocking a little
+    const th = dt > 0 ? -0.058 * (1 - Math.exp(-dt * 2.4) * Math.cos(dt * 7.5)) - 0.004 * Math.sin(dt * 1.6) : 0;
+    piv.position.set(-HX + Math.sin(sway) * 3.5, Y3 + jolt, 0); piv.rotation.z = th + sway * 2;
+    stub.position.set(HX + Math.sin(sway) * 2, Y2 - BH + jolt, 0); stub.rotation.z = dt > 0 ? 0.9 * Math.exp(-dt * 1.2) * Math.sin(dt * 10) : 0;
+    stubC.visible = true; loose.rotation.z = dt > 0 ? -th + 0.5 * Math.exp(-dt * 1.5) * Math.sin(dt * 12) + 2.2 * clamp(dt * 4) : 0;
+    loose.visible = dt > 0;
+    stubC.scale.y = dt > 0 ? 0.5 : 1.1; stubC.position.y = dt > 0 ? -GAP * 0.22 : -GAP * 0.5;
+    // the wheel turns; after the chain goes, a dark patch spreads round its rim and the rest stutters
+    const wa = 0.3 + t * 0.11; wheel.rotation.z = wa;
+    cars.forEach((c, i) => { const a = wa + (i / 12) * 6.2832; c.position.set(WC[0] + Math.cos(a) * WR, WC[1] + Math.sin(a) * WR - 0.55, WC[2]); });
+    lit(rim, (i) => {
+      const col = i % 3 ? K.warm : K.mag, dead = dt > 0 && ((i + 9) % NB) < dt * 5.5;
+      if (dead) return [K.muted, rnd(Math.floor(t * 12), i) > 0.93 ? 1.5 : 0.07];
+      return [col, 0.75 + 0.5 * Math.sin(i * 0.7 - t * 3) + (dt > 0 && rnd(Math.floor(t * 15), i + 3) > 0.8 ? -0.6 : 0)];
+    });
+    composer.render();
+  }
+  return renderAt;
+});
+</script>
+</body>
+</html>

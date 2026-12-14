@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>prong-profit</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// prong-profit: two planting markers are driven into a seedbed, one promise each, and the saplings under them keep growing while we watch.
+import { THREE, P, clamp, ease, easeIn, rnd, ready, fonts, stage, ground, grove, canvasTex, plank, rod, decal, layout, paint, wear, motes, cam, leaf, lam, TW, MONO, lerp } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Prong three", text: "Listings promised. Prices watched.", hot: ["watched."], parts: ["Listings promised.", "Prices watched."] };
+const { scene, camera, composer } = stage({ sunU: 0.66, sun: [-18, 9, -16], shadow: 18 });
+ground(scene, { furrow: 3 });
+const spots = [];
+for (let k = 0; k < 14; k++) spots.push({ x: -48 + k * 7.2, z: -26 - (k % 2) * 8, s: 1.3 + rnd(k, 2) * 0.3 });
+const G = grove(scene, spots, { per: 8 });
+const mote = motes(scene, { n: 40, center: [0, 3.5, -3], box: [30, 6, 14], color: P.orange, size: 0.18 });
+
+// the two markers
+const BW = 7.6, BH = 2.0, RES = 200;
+let px = 999;
+{ const g = document.createElement("canvas").getContext("2d"); for (const s of S.parts) px = Math.min(px, layout(g, s, TW, BW * RES - 140, 190, { maxLines: 1, max: 260 }).px); }
+const marker = (i, x, y, z) => {
+  const m = new THREE.Group(); m.position.set(x, 0, z); scene.add(m);
+  m.add(plank(0.42, y + 2.2, 0.3, P.bark, 3 + i, [0, (y + 2.2) / 2 - 1.6, -0.24]));
+  m.add(plank(BW, BH / 2 - 0.02, 0.2, P.stain, 5 + i, [0, y + BH / 4, 0]), plank(BW, BH / 2 - 0.02, 0.2, P.stain, 8 + i, [0, y - BH / 4, 0]));
+  const d = decal(BW, BH, canvasTex(BW * RES, BH * RES, (g, w, h) => {
+    const L = layout(g, S.parts[i], TW, w - 140, 190, { maxLines: 1, max: px });
+    if (i === 0) { g.fillStyle = P.orange; g.font = MONO(58, 700); g.letterSpacing = "5px"; g.textBaseline = "alphabetic"; g.fillText(S.kicker.toUpperCase(), 70, 96); g.letterSpacing = "0px"; }
+    paint(g, L, 70, i === 0 ? 168 : (h - L.px * 0.78) / 2 + 4, { hot: S.hot }); wear(g, w, h, 30 + i, 420);
+  }));
+  d.position.set(0, y, 0.11); m.add(d); return m;
+};
+const M = [marker(0, -3.5, 5.2, 0), marker(1, 3.5, 3.0, 1.2)], LAND = [0.85, 1.45];
+
+// two rows of saplings in their mounds
+const sap = [], mound = new THREE.SphereGeometry(0.8, 14, 8), soil = lam("#4a3524"), stemM = lam("#8fae52");
+const plant = (x, z, i) => {
+  const b = new THREE.Mesh(mound, soil); b.scale.y = 0.3; b.position.set(x, 0, z); b.receiveShadow = true; scene.add(b);
+  const p = new THREE.Group(); p.position.set(x, 0.18, z); scene.add(p);
+  p.add(rod([0, 0, 0], [0, 1.5, 0], 0.05, stemM));
+  for (let k = 0; k < 6; k++) { const h = new THREE.Group(); h.position.y = 0.45 + k * 0.2; h.rotation.y = k * 2.4 + i; const l = leaf(0.62, k % 2 ? "#7da345" : "#93b655"); l.rotation.z = -1.0; l.rotation.x = 0.3; h.add(l); p.add(h); }
+  sap.push(p);
+};
+for (let i = 0; i < 8; i++) plant(-9.1 + i * 2.6, 3.4, i);
+for (let i = 0; i < 9; i++) plant(-11.5 + i * 2.9, -2.6, i + 8);
+
+function renderAt(t) {
+  M.forEach((m, i) => {
+    const p = (t - LAND[i] + 0.5) / 0.5, x = t - LAND[i];
+    m.position.y = 11 * (1 - easeIn(p));
+    m.rotation.z = x > 0 ? 0.075 * Math.exp(-4.2 * x) * Math.sin(15 * x) * (i ? -1 : 1) : 0;
+    m.rotation.x = x > 0 ? 0.03 * Math.exp(-3 * x) * Math.cos(11 * x) : 0;
+  });
+  sap.forEach((p, i) => {
+    const gk = ease((t - 0.2 - (i % 5) * 0.25) / 7.5);
+    p.scale.setScalar(0.3 + 0.7 * gk); p.rotation.z = 0.06 * Math.sin(t * 1.6 + i * 1.3); p.rotation.x = 0.04 * Math.sin(t * 1.1 + i * 2.1);
+  });
+  for (let i = 0; i < G.count; i++) G.glow(i, 0.35 + 0.3 * Math.sin(t * 1.4 + i * 1.9));
+  G.flush();
+  const p = t / 8.5, e = ease(p);
+  cam(camera, [lerp(-2.4, 1.4, e), lerp(1.5, 3.3, e), lerp(21.8, 20.6, p)], [lerp(-0.8, 0.5, e), 2.25, 0]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>two-readings</title>
+<!-- The emptied house: one wall, two windows. The narrow one stays shuttered with its figure painted on the
+     boards; the wide one has its folding shutters thrown back and the other figure stands in the night
+     beyond. The camera backs away until both are in view. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<style>
+  .lab { font: 600 30px/1.1 InterTight; }
+  #l1 { width: 350px; color: #c9c6bd; }
+  #l2 { white-space: nowrap; }
+  #note { white-space: nowrap; color: #9b978d; font: 500 26px JetBrainsMono; letter-spacing: .02em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="k" id="kicker"></div>
+<div class="p c lab" id="l1"></div>
+<div class="p c lab" id="l2"></div>
+<div class="p c" id="note"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import * as K from "./_E-kit.js";
+const { THREE, ease, easeOut } = K;
+const S = { kicker: "Two forecasts, one hour of tape · December 2019",
+  then: { value: 0, prefix: "", suffix: "", label: "the host: dead as soon as it was announced" },
+  now: { value: 1, prefix: "$", suffix: " trillion", label: "the guest: easily, and nothing to stop it" },
+  note: "The record took two more years to choose." };
+const { scene, camera, composer } = K.stage({ voff: 150 });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = S.kicker; $("l1").textContent = S.then.label; $("l2").textContent = S.now.label; $("note").textContent = S.note;
+let B = null;
+const Y0 = 2.85, Y1 = 7.0, HH = Y1 - Y0;
+
+function leaf(w, h, color = "#39423b") {            // a louvred shutter leaf, hinged along its left edge
+  const g = new THREE.Group();
+  const st = 0.16;
+  [[st / 2, h / 2, st, h], [w - st / 2, h / 2, st, h], [w / 2, st / 2, w, st], [w / 2, h - st / 2, w, st], [w / 2, h / 2, w, st]].forEach(([x, y, ww, hh]) => { const b = K.box(ww, hh, 0.1, color); b.position.set(x, y, 0); g.add(b); });
+  const n = Math.floor((h - st) / 0.17);
+  for (let i = 0; i < n; i++) { const s = K.box(w - st * 2, 0.15, 0.025, color); s.position.set(w / 2, st + 0.1 + i * 0.17, 0); s.rotation.x = 0.7; g.add(s); }
+  return g;
+}
+function casing(x0, x1) {
+  const c = "#5b655d";
+  [[(x0 + x1) / 2, Y1 + 0.14, x1 - x0 + 0.56, 0.28], [(x0 + x1) / 2, Y0 - 0.12, x1 - x0 + 0.8, 0.24], [x0 - 0.14, (Y0 + Y1) / 2, 0.28, HH], [x1 + 0.14, (Y0 + Y1) / 2, 0.28, HH]].forEach(([x, y, w, h], i) => { const b = K.box(w, h, i === 1 ? 0.5 : 0.2, c); b.position.set(x, y, 0.1); scene.add(b); });
+}
+
+function build() {
+  K.lamps(scene, { amb: 1.3, key: 2.0, pos: [6, 9, 10] });
+  K.wall(scene, { z: 0 }); K.floor(scene);
+  // the narrow window: shut
+  const LX0 = -7.1, LX1 = -4.9;
+  casing(LX0, LX1);
+  const dark = new THREE.Mesh(new THREE.PlaneGeometry(2.2, HH), new THREE.MeshBasicMaterial({ color: "#050605" })); dark.position.set(-6, (Y0 + Y1) / 2, 0.02); scene.add(dark);
+  const la = leaf(1.1, HH); la.position.set(LX0, Y0, 0.12); scene.add(la);
+  const lb = leaf(1.1, HH); lb.position.set(LX1, Y0, 0.12); lb.scale.x = -1; scene.add(lb);
+  const zero = K.textPlane(2.0, 512, 768, (g, w, h) => {
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#e6e3da";
+    g.font = "800 620px InterTight"; g.fillText(`${S.then.prefix}${S.then.value}${S.then.suffix}`, w / 2, h / 2 + 20);
+  });
+  zero.position.set(-6, 4.95, 0.24); scene.add(zero);
+  // the wide window: opened
+  const RX0 = -2.4, RX1 = 6.6, RW = RX1 - RX0;
+  casing(RX0, RX1);
+  const night = new THREE.Mesh(new THREE.PlaneGeometry(RW, HH), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, map: K.ctex(1024, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#050807"); gr.addColorStop(1, "#0d1c15");
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const r = g.createRadialGradient(w * 0.86, h * 0.1, 0, w * 0.86, h * 0.1, 520);
+    r.addColorStop(0, "rgba(87,217,138,0.75)"); r.addColorStop(0.12, "rgba(87,217,138,0.32)"); r.addColorStop(1, "rgba(87,217,138,0)");
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#040504"; g.fillRect(w * 0.86 - 4, h * 0.1, 8, h);                       // the lamp post
+    g.fillRect(0, h - 26, w, 26);
+  }) }));
+  night.position.set((RX0 + RX1) / 2, (Y0 + Y1) / 2, 0.03); scene.add(night);
+  const fig = K.textPlane(8.3, 2048, 760, (g, w, h) => {
+    g.textBaseline = "middle"; const a = `${S.now.prefix}${S.now.value}`, b = S.now.suffix.trim();
+    const full = `${a} ${b}`; const px = K.fit(g, full, "% TBPTwelve", 400, w - 60);
+    const x0 = (w - g.measureText(full).width) / 2;
+    g.fillStyle = K.ORANGE; g.fillText(full, x0, h / 2 + px * 0.04);
+  });
+  fig.position.set((RX0 + RX1) / 2, 4.95, 0.06); scene.add(fig);
+  const lw = RW / 4, pairs = [];
+  [[RX0, 1], [RX1, -1]].forEach(([x, s]) => {
+    const A = new THREE.Group(); A.position.set(x, Y0, 0.12); A.scale.x = s;
+    const l1 = leaf(lw, HH); A.add(l1);
+    const A2 = new THREE.Group(); A2.position.set(lw, 0, 0.0); const l2 = leaf(lw, HH); l2.position.z = 0.07; A2.add(l2); A.add(A2);
+    scene.add(A); pairs.push({ A, A2, s });
+  });
+  const spill = K.glow(17, 12, K.GREEN, 0); spill.position.set(2.1, 4.6, 0.04); scene.add(spill);
+  const floorSpill = K.slatLight(11, 9, { n: 1, shear: -0.3, opacity: 0, color: "#8fe0b1" }); floorSpill.rotation.x = -Math.PI / 2; floorSpill.position.set(1.2, 0.02, 5.2); scene.add(floorSpill);
+  const mote = K.motes(scene, 260, [1.5, 4.5, 4], [18, 8, 7], "#bfeed2", 0.032);
+  return { pairs, spill, floorSpill, zero, fig, mote };
+}
+
+function renderAt(t) {
+  if (!B) B = build();
+  const pb = easeOut(t / 2.3);
+  const cx = 2.0 - 2.35 * pb - 0.02 * t;
+  K.aim(camera, [cx, 4.9, 8.4 + 5.5 * pb + 0.09 * t], [cx, 4.6, 0]);
+  const open = ease((t - 0.3) / 1.3), a = open * Math.PI * 0.5 + 0.02 * Math.sin(t * 1.1) * open;
+  B.pairs.forEach(({ A, A2, s }) => { A.rotation.y = -s * a; A2.rotation.y = 2 * a * 0.985; });
+  const fl = 1 + 0.06 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 5.1);
+  B.spill.material.opacity = 0.2 * open * fl; B.floorSpill.material.opacity = 0.2 * open * fl;
+  B.floorSpill.position.x = 1.2 + 0.12 * t;
+  B.zero.material.opacity = 0.12 + 0.84 * ease((t - 0.9) / 1.0);
+  B.mote(t);
+  composer.render();
+  $("kicker").style.opacity = ease(t / 0.5);
+  K.place($("l1"), camera, [-6, Y0 - 0.38, 0.3], ease((t - 1.5) / 0.6));
+  K.place($("l2"), camera, [2.1, Y0 - 0.38, 0.3], ease((t - 1.7) / 0.6));
+  K.place($("note"), camera, [2.1, Y0 - 0.38, 0.3], ease((t - 2.0) / 0.5), 0, 44);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

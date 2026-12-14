@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>zk-same</title>
+<!-- Ep 6 / C: the long count. Thirteen fingers of light come up out of the officials' table one at a time; the camera pulls from the first finger back to the whole row. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(8,8,9,.78) 0%, rgba(8,8,9,.55) 40%, rgba(8,8,9,0) 60%); }
+  #kicker { top: 96px; }
+  #date { top: 142px; font: 44px/1 TBPTwelveCut; color: #ff3b5c; letter-spacing: .02em; }
+  .hl { font: 100px/1 TBPTwelve; white-space: nowrap; }
+  .hl span, #sub span { opacity: 0; }
+  #l1 { top: 204px; opacity: 1; } #l2 { top: 312px; opacity: 1; }
+  #l2 { color: #f7931a; } #l2 i { font-style: normal; color: #f5f3ee; }
+  #sub { top: 438px; font: 600 38px/1.2 InterTight; color: #f5f3ee; opacity: 1; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">The blue corner, same problem</div>
+<div class="ov" id="date">March 2024</div>
+<div class="ov hl" id="l1">Polygon zkEVM stalls</div>
+<div class="ov hl" id="l2"><i>for</i> 13 hours.</div>
+<div class="ov" id="sub">ZKsync Era: “permissioned operators,” per ETHBEAT.</div>
+<script type="module">
+import { THREE, P, $, W, H, clamp, ease, easeOut, lerp, seg, rnd, show, ready, fonts, stage, tableTop, glow, motes, crowd, canvasTex } from "./_C-kit.js";
+await fonts();
+const { scene, camera, composer } = stage({ fov: 30, bloom: [0.75, 0.7, 0.6], env: 0.25, base: "#09090a", glows: [[0.5, 1.1, 900, "255,59,92", 0.05]] });
+scene.add(new THREE.AmbientLight("#ffffff", 0.22));
+const top = new THREE.DirectionalLight("#ffffff", 0.5); top.position.set(0, 10, 4); scene.add(top);
+tableTop(scene, { y: 0, color: "#191817", rough: 0.55 });
+const moteUp = motes(scene, { n: 240, box: [18, 4, 5], center: [0, 2, 0], size: 0.06, opacity: 0.6 });
+const crowdUp = crowd(scene, { z: -28, y0: 0.6, width: 100, rows: 7, flashes: 18, dim: 0.35 });
+
+// a brass strip let into the table, thirteen lenses, a finger of light over each
+const N = 13, GAP = 1.0, X0 = -(N - 1) * GAP / 2;
+const strip = new THREE.Mesh(new THREE.BoxGeometry(N * GAP + 0.8, 0.06, 0.9), new THREE.MeshStandardMaterial({ color: "#2a2018", roughness: 0.4, metalness: 0.7 })); strip.position.y = 0.03; scene.add(strip);
+const beamTex = canvasTex(8, 256, (g) => {
+  const gr = g.createLinearGradient(0, 256, 0, 0);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,.55)"); gr.addColorStop(0.7, "rgba(255,255,255,.16)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
+});
+const HT = 2.15, fingers = [];
+for (let i = 0; i < N; i++) {
+  const x = X0 + i * GAP;
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 28), new THREE.MeshBasicMaterial({ color: "#1c1a18" })); lens.position.set(x, 0.075, 0); scene.add(lens);
+  const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.03, 8, 32), new THREE.MeshStandardMaterial({ color: "#c9c7c0", roughness: 0.3, metalness: 1 })); ringM.rotation.x = Math.PI / 2; ringM.position.set(x, 0.08, 0); scene.add(ringM);
+  const mk = (r0, r1, op) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, HT, 24, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x, 0.1 + HT / 2, 0); scene.add(m); return m; };
+  const core = mk(0.07, 0.13, 0.9), outer = mk(0.18, 0.36, 0.3);
+  const pool = glow(scene, { color: P.crimson, size: 1.5, opacity: 0 }); pool.position.set(x, 0.2, 0.05);
+  fingers.push({ lens, core, outer, pool, at: 0.35 + i * 0.145 });
+}
+const cWhite = new THREE.Color("#fff3e2"), cCr = new THREE.Color(P.crimson), cOff = new THREE.Color("#1c1a18");
+
+// letters come on the way a lamp is struck, in step with the count
+const split = (el) => { const out = []; const walk = (n) => { for (const c of [...n.childNodes]) { if (c.nodeType === 3) { const f = document.createDocumentFragment(); for (const ch of c.textContent) { const s = document.createElement("span"); s.textContent = ch; f.appendChild(s); out.push(s); } n.replaceChild(f, c); } else walk(c); } }; walk(el); return out; };
+const chars = [...split($("l1")), ...split($("l2"))], subCh = split($("sub"));
+const strike = (d, i) => d < 0 ? 0 : d > 0.22 ? 1 : (Math.sin(d * 90 + i * 2.1) > -0.2 ? 0.35 + 3 * d : 0.05);
+
+function renderAt(t) {
+  const k = ease(seg(t, 0.2, 2.5)), p = seg(t, 2.5, 8.5);
+  camera.position.set(lerp(-9.6, 0.2, k) + 0.7 * p, lerp(0.75, 2.5, k) + 0.25 * p, lerp(2.2, 17.4, k) - 1.0 * p);
+  camera.lookAt(lerp(-3.5, 0.2, k) + 0.3 * p, lerp(1.2, 1.55, k), 0);
+  fingers.forEach((f, i) => {
+    const d = t - f.at, on = strike(d, i), fresh = 1 - seg(d, 0.1, 0.9);
+    const live = d > 0.3 ? 0.9 + 0.1 * Math.sin(t * 3.1 + i * 1.3) : 1;
+    const grow = easeOut(seg(d, 0, 0.3));
+    for (const m of [f.core, f.outer]) { m.scale.y = Math.max(0.001, grow); m.position.y = 0.1 + HT * grow / 2; }
+    f.core.material.opacity = 0.95 * on * live; f.core.material.color.copy(cWhite).lerp(cCr, fresh * 0.6);
+    f.outer.material.opacity = 0.34 * on * live; f.outer.material.color.copy(cCr).lerp(cWhite, 0.25);
+    f.lens.material.color.copy(cOff).lerp(cWhite, on);
+    f.pool.material.opacity = 0.75 * on * live; f.pool.scale.setScalar(1.5 + 0.8 * fresh);
+  });
+  moteUp(t); crowdUp(t);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.4), 0);
+  show($("date"), ease((t - 0.15) / 0.4), 0);
+  chars.forEach((s, i) => { s.style.opacity = strike(t - (0.4 + 1.3 * i / chars.length), i); });
+  subCh.forEach((s, i) => { s.style.opacity = strike(t - (1.6 + 0.5 * i / subCh.length), i + 7); });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

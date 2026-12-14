@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Round 5 score</title>
+<!-- The ring as a diamond, seen from above a neutral corner: the red corner on the left, the other on the right.
+     Each corner has its score painted in its own pool of light, and each rolls down a point like a counter
+     wheel. The camera dollies in over the near post. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker" style="top:54px"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import * as K from "./_A-kit.js";
+
+const spec = params({ kicker: "Round 5 · Who Rings the Bell", value: 9, prefix: "", suffix: "–9", decimals: 0,
+  label: "A point off each corner", note: "Both promised a ring anyone could step into." });
+const { scene, camera, composer } = K.ringStage({ fov: 30, bloom: [0.4, 0.6, 0.8], glow: [[0.5, 0.0, 0.8, "rgba(245,243,238,0.06)"]] });
+const ring = K.buildRing(scene, { canvas: "#423f39", ropeEmis: "#1c1b1a", padEmis: 0.3, postEmis: "#151514" });
+K.L.uAmb.value.set("#131315");
+const tickC = K.seats(scene, { r0: 7, rows: 15, size: 0.16, dim: 0.2, rake: 0.3 });
+const tickM = K.motes(scene, { n: 400, center: [0, 2.5, 0], box: [9, 5, 9], size: 0.03, opacity: 0.25 });
+
+const S2 = Math.SQRT1_2, ROT = -Math.PI / 4, AS = 1.22;
+const uw = (u, w) => [S2 * (u + w), S2 * (u - w)];              // diamond coords -> world x, z
+document.getElementById("kicker").textContent = spec.kicker;
+const rightFig = spec.suffix.replace(/^[–-]/, "");
+function place(b, u, w, widthM, o = {}) {
+  const [x, z] = uw(u, w);
+  return K.decal(scene, b, widthM, b.h / b.w * widthM * AS, x, z, { rot: ROT, paintMin: o.paintMin ?? 0.85, order: o.order ?? 2, gain: o.gain });
+}
+let nb = [], nd = [], dash, label, note;
+function drawNum(b, from, to, p) {
+  const g = b.g; g.clearRect(0, 0, b.w, b.h);
+  g.font = "300px TBPTwelve"; g.textAlign = "center"; g.fillStyle = K.COL.paper;
+  if (p < 1) g.fillText(from, b.w / 2, 268 - p * 340);
+  if (p > 0) g.fillText(to, b.w / 2, 268 + (1 - p) * 340);
+  b.tex.needsUpdate = true;
+}
+function init() {
+  for (let k = 0; k < 2; k++) { nb[k] = K.board(420, 330); nd[k] = place(nb[k], k ? 1.95 : -1.95, 0.9, 1.9, { paintMin: 0.95, order: 3 }); }
+  let b = K.board(160, 80); b.g.fillStyle = K.COL.orange; b.g.fillRect(14, 22, 132, 36); b.tex.needsUpdate = true;
+  dash = place(b, 0, 0.9, 0.62, { paintMin: 1 });
+  b = K.board(1900, 150); let g = b.g; g.textAlign = "center"; g.font = "118px TBPTwelve"; g.fillStyle = K.COL.paper;
+  g.fillText(spec.label.toUpperCase(), 950, 116); b.tex.needsUpdate = true;
+  label = place(b, 0, -0.5, 4.2);
+  const parts = [0].concat(K.lines(spec.note, [4], false).split("|"));
+  note = [1, 2].map((i, k) => {
+    b = K.board(900, 100); g = b.g; g.textAlign = "center"; g.font = "600 72px InterTight"; g.fillStyle = "#d9d5cb";
+    g.fillText(parts[i], 450, 74); b.tex.needsUpdate = true;
+    return place(b, 0, -1.2 - k * 0.42, 2.55);
+  });
+}
+let inited = false;
+
+function renderAt(t) {
+  if (!inited) { init(); inited = true; }
+  const q = ease(t / 8.5), el = (53 - 4 * q) * Math.PI / 180, D = 12.9 - 0.9 * q;
+  const [tx, tz] = uw(0, -0.55), dh = Math.cos(el) * D;
+  camera.position.set(tx - S2 * dh, Math.sin(el) * D, tz + S2 * dh); camera.lookAt(tx, 0, tz);
+  // the referee takes a point from each corner, one after the other
+  const T = [1.25, 1.55], on = ease((t - 0.15) / 0.5);
+  for (let k = 0; k < 2; k++) {
+    const p = ease((t - T[k]) / 0.5);
+    drawNum(nb[k], String(spec.value + 1), k ? rightFig : String(spec.value), p);
+    nd[k].material.uniforms.uOpacity.value = ease((t - 0.3 - k * 0.12) / 0.45);
+    const hit = Math.max(0, 1 - Math.abs(t - T[k] - 0.05) / 0.16);        // the lamp dips as the point goes
+    const [px, pz] = uw((k ? 1.95 : -1.95) + 0.1 * Math.sin(t * 0.7 + k * 2), 0.9 + 0.1 * Math.cos(t * 0.6 + k));
+    K.pool(k, px, pz, 1.75, 1.0 * on * (1 - 0.75 * hit) * (1 + 0.04 * Math.sin(t * 5 + k * 3)), k ? "#fff7ea" : "#ff93a4", 0.5);
+  }
+  const [cx, cz] = uw(0, -0.9);
+  K.pool(2, cx, cz, 3.4, 0.42 * ease((t - 1.7) / 0.8), "#ffffff", 0.8);
+  K.pool(3, -3.2, -3.2, 1.1, 1.0, K.COL.crimson, 0.9);
+  K.pool(4, 3.2, 3.2, 1.1, 0.7, "#ffffff", 0.9);
+  const [kx, kz] = uw(0, 2.7);
+  K.pool(5, kx, kz, 2.6, 0.35, "#ffffff", 0.9);
+  dash.material.uniforms.uOpacity.value = ease((t - 0.8) / 0.4);
+  show(document.getElementById("kicker"), ease((t - 0.2) / 0.5), 0);
+  label.material.uniforms.uOpacity.value = ease((t - 1.9) / 0.5);
+  note.forEach((n, k) => { n.material.uniforms.uOpacity.value = ease((t - 2.05 - k * 0.1) / 0.45); });
+  ring.ropes.forEach((side, s) => side.forEach((r, i) => {
+    let a = 0.008 * Math.sin(t * 5 + s * 2 + i);
+    T.forEach((t0, k) => { const u = t - t0; if (u > 0) a += 0.05 * Math.exp(-u * 2) * Math.sin(u * 19 + s + i); });
+    s % 2 ? r.vib(a, -0.03, 0, 1) : r.vib(0, -0.03, a, 1);
+  }));
+  tickC(t); tickM(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

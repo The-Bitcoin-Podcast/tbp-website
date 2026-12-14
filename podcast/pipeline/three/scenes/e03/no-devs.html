@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>no-devs</title>
+<!-- Table height. The deal's crowd of pieces stands at the back; in front, two place cards flip up beside two
+     chalk rings with nobody standing in them. The camera trucks sideways past the empty places. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="k">What it didn't have</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, army, canvasTex, fit, words, PIECE, HEX, mix, bounce, show } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 30, lamp: [0, 7.5, -5.5], angle: 0.6, penumbra: 0.8, power: 0.7, ambient: 0.22, mapSeed: 14, fog: [16, 46],
+  mapDraw(g, S, u, k) {   // chalk rings where two groups should be standing
+    for (const x of [-3.15, 3.15]) {
+      g.strokeStyle = "rgba(245,243,238,.8)"; g.lineWidth = 7; g.setLineDash([26, 16]);
+      g.beginPath(); g.ellipse(u(x), u(2.45), 1.9 * k, 1.0 * k, 0, 0, 7); g.stroke(); g.setLineDash([]);
+    }
+  } });
+const { scene, camera, composer } = R;
+// a second, low pool of light on the empty places
+const front = new THREE.SpotLight("#ffe3bd", 150, 0, 0.75, 0.9, 2);
+front.position.set(0, 6.5, 4.5); front.target.position.set(0, 0, 1.2); front.castShadow = true;
+front.shadow.mapSize.set(1024, 1024); front.shadow.bias = -0.0006; scene.add(front, front.target);
+
+function card(l1, l2, hot) {
+  const T = canvasTex(1560, 600), g = T.g;
+  g.fillStyle = "#151614"; g.fillRect(0, 0, 1560, 600);
+  g.strokeStyle = HEX.green; g.lineWidth = 6; g.strokeRect(22, 22, 1516, 556);
+  g.textBaseline = "alphabetic";
+  const s = Math.min(fit(g, l1, "TBPTwelve", 400, 1400, 190), fit(g, l2, "TBPTwelve", 400, 1400, 190));
+  g.font = `${s}px TBPTwelve`;
+  for (const [l, y] of [[l1, 265], [l2, 490]]) words(g, l, (1560 - g.measureText(l).width) / 2, y, hot);
+  const geo = new THREE.BoxGeometry(5.2, 2.0, 0.05); geo.translate(0, 1.0, 0);
+  const dark = new THREE.MeshStandardMaterial({ color: "#151614", roughness: 0.8 });
+  const face = new THREE.MeshStandardMaterial({ map: T.tex, roughness: 0.85, emissive: "#ffffff", emissiveMap: T.tex, emissiveIntensity: 0.55 });
+  const m = new THREE.Mesh(geo, [dark, dark, dark, dark, face, dark]);
+  m.castShadow = true;
+  const g3 = new THREE.Group(); g3.add(m); scene.add(g3);
+  // the back leg of the tent card
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.0, 0.04).translate(0, 1.0, 0), dark); leg.castShadow = true; g3.add(leg);
+  g3.face = m; g3.leg = leg;
+  return g3;
+}
+const cards = [card("Most of Bitcoin's", "developers.", ["developers."]), card("Or the users", "running nodes.", ["nodes."])];
+cards[0].position.set(-3.15, 0, 0.3); cards[1].position.set(3.15, 0, 0.3);
+cards[0].rotation.y = 0.07; cards[1].rotation.y = -0.07;
+
+// the room that did sign: a tight crowd at the back, under the lamp
+const crowd = army(scene, 46, PIECE.paper);
+const cols = [PIECE.orange, PIECE.paper, PIECE.muted, PIECE.orange, PIECE.paper];
+for (let i = 0; i < 46; i++) crowd.tint(i, cols[i % 5]);
+
+function renderAt(t) {
+  const x = -0.95 + 0.2 * t;
+  camera.position.set(x, 6.5, 10.6 - 0.05 * t); camera.up.set(0, 1, 0); camera.lookAt(x * 0.55, 0, 1.5);
+  R.lamp.set(0.4 * Math.sin(t * 0.8), -5.5, 0.6 * Math.sin(t * 0.8), -5.5, ease(t / 0.6));
+  front.intensity = 150 * ease((t - 0.2) / 0.8) * (0.94 + 0.06 * Math.sin(t * 2.1));
+  cards.forEach((c, i) => {
+    const a = bounce((t - 0.45 - i * 0.55) / 0.75);
+    c.face.rotation.x = mix(-Math.PI / 2, -0.2, a);
+    c.leg.rotation.x = mix(-Math.PI / 2, 0.2, a); c.leg.position.z = -0.8 * a; c.leg.visible = a > 0.5;
+  });
+  for (let i = 0; i < 46; i++) {
+    const r = 0.7 + 3.1 * Math.sqrt(rnd(i, 4)), th = rnd(i, 5) * 6.283;
+    const sh = 0.07 * Math.sin(t * (0.8 + rnd(i, 6)) + i);
+    crowd.put(i, r * Math.cos(th) * 1.5 + sh, -5.6 + r * Math.sin(th) * 0.8, { ry: i + 0.2 * Math.sin(t + i) });
+  }
+  crowd.done();
+  R.update(t); composer.render();
+  show(document.getElementById("k"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

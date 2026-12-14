@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>one-way</title>
+<!-- Ep 11 / E: the buffers at the end of a line, a red lamp on the beam. The camera starts on the lamp and
+     pulls back along the rails; the quote comes into focus word by word in its light. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(10,10,11,.9) 0%, rgba(10,10,11,.7) 40%, rgba(10,10,11,0) 62%); }
+  #kicker { top: 110px; }
+  #q { position: absolute; left: 120px; top: 164px; width: 1010px; font: 700 66px/1.14 InterTight; letter-spacing: -.012em; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+  #q span { display: inline-block; opacity: 0; }
+  #q span.hot { color: #f7931a; }
+  #who { top: 0; font: 500 26px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+  #who b { color: #ffe9b0; font-weight: 500; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="q"></div>
+<div class="ov" id="who"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import { night, ground, makeTrack, run, glow, motes, wordSpans, IVORY, RED } from "./_e-kit.js";
+
+const spec = params({ kicker: "The fare · September 2018",
+  text: "the ether can go from system one to system two and not necessarily back, at least on the short to medium term.",
+  hot: ["not", "necessarily", "back,"], who: "Danny Ryan", when: "Hashing It Out #22 · September 13, 2018", mark: true });
+const { scene, camera, composer } = night({ fov: 36, shift: 0.2, horizon: 0.46, glowX: 0.2, glowA: 0.07, fog: [14, 90], amb: 0.6 });
+ground(scene);
+makeTrack(scene, run((u) => [-140 + 140 * u, 0], 40), { headOp: 0.6 });
+makeTrack(scene, run((u) => [-140 + 150 * u, -6.5], 30), { headOp: 0.16, every: 0.9 });
+const drift = motes(scene, { n: 380, box: [9, 5, 8], centre: [-0.5, 2.3, 0.5], col: "#ffb0a6", op: 0.5, speed: 0.5 });
+
+// the buffer stop: bent-rail frames on each rail, a timber beam across, lamp on top
+const iron = new THREE.MeshLambertMaterial({ color: "#3b3731" }), wood = new THREE.MeshLambertMaterial({ color: "#2b2118" });
+for (const z of [-0.72, 0.72]) {
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.35, 0.13), iron); post.position.set(0.1, 0.3 + 0.675, z); scene.add(post);
+  const strut = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.12, 0.12), iron); strut.position.set(-1.15, 0.92, z); strut.rotation.z = 0.44; scene.add(strut);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.11, 0.11), iron); back.position.set(0.72, 0.9, z); back.rotation.z = -0.92; scene.add(back);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 16), new THREE.MeshLambertMaterial({ color: "#57524a" }));
+  pad.rotation.z = Math.PI / 2; pad.position.set(-0.24, 1.38, z * 1.2); scene.add(pad);
+}
+const beam = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 2.9), wood); beam.position.set(0, 1.4, 0); scene.add(beam);
+for (const z of [-1.2, 1.2]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.3), new THREE.MeshLambertMaterial({ color: "#d9d2c0" })); e.position.set(0, 1.4, z); scene.add(e); }
+const house = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.26), new THREE.MeshLambertMaterial({ color: "#141311" })); house.position.set(0, 1.78, 0); scene.add(house);
+const lens = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), new THREE.MeshBasicMaterial({ color: "#ffd0c8" })); lens.position.set(-0.13, 1.8, 0); scene.add(lens);
+const lamp = glow(RED, 2.6, 1); lamp.position.set(-0.2, 1.8, 0); scene.add(lamp);
+const halo = glow(RED, 9, 0.22); halo.position.set(-0.2, 1.8, 0); halo.material.depthTest = false; scene.add(halo);
+const red = new THREE.PointLight(RED, 30, 32, 1.25); red.position.set(-1.2, 2.0, 0.4); scene.add(red);
+for (let i = 0; i < 7; i++) { const l = glow(IVORY, 1.4 + rnd(i, 2), 0.5); l.position.set(-120 + i * 13, 5 + rnd(i, 3) * 2, -40 - rnd(i, 4) * 30); scene.add(l); }
+// grass and spoil beyond the stop: the line simply ends
+for (let i = 0; i < 60; i++) {
+  const b = new THREE.Mesh(new THREE.ConeGeometry(0.05 + rnd(i, 7) * 0.05, 0.3 + rnd(i, 8) * 0.5, 4), new THREE.MeshLambertMaterial({ color: "#23261c" }));
+  b.position.set(0.9 + rnd(i, 9) * 9, 0.2, (rnd(i, 10) - 0.5) * 7); scene.add(b);
+}
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const spans = wordSpans($("q"), spec.text, spec.hot);
+if (spec.mark) { spans[0].textContent = "“" + spans[0].textContent; spans.at(-1).textContent += "”"; }
+$("who").innerHTML = `<b>${spec.who}</b> · ${spec.when}`;
+
+function renderAt(t) {
+  const p = easeOut(t / 9.5), breathe = 0.86 + 0.14 * Math.sin(t * 1.7) * Math.sin(t * 0.9 + 1);
+  camera.position.set(-3.6 - 4.2 * p - 0.05 * t, 1.75 + 0.6 * p, 4.6 + 4.6 * p + 0.06 * t);
+  camera.lookAt(-0.6 - 0.5 * p, 1.35, 0);
+  lamp.scale.setScalar(2.3 + 0.6 * breathe); halo.material.opacity = 0.14 + 0.1 * breathe; red.intensity = 22 + 12 * breathe;
+  drift(t);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const step = 1.55 / spans.length;
+  spans.forEach((s, i) => {
+    const a = ease((t - 0.4 - i * step) / 0.5);
+    s.style.opacity = a; s.style.filter = a < 1 ? `blur(${(1 - a) * 16}px)` : "none";
+  });
+  const qb = $("q").getBoundingClientRect();
+  $("who").style.top = `${qb.bottom + 26}px`;
+  show($("who"), ease((t - 2.2) / 0.5), 12);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

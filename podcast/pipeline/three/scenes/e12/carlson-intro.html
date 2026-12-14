@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>carlson-intro</title>
+<!-- A statement folded in three is opened flat on the billing desk: the two flaps swing out and the account holder's name is under them. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, seg, lerp, ring, ready, fonts, office, aim, sheet, leaf, INK, OR, PRINT, MUTED } from "./_B-kit.js";
+
+const spec = { kicker: "Account opened by", date: "The Bitcoin Podcast #138 · July 16, 2017", headline: "Dave Carlson, Giga Watt",
+  sub: "Mining since 2012 · Wenatchee, Washington State" };
+await fonts();
+const { scene, camera, composer, spot } = office();
+
+const PW = 14.6, PH = 2.32, CY = 1.2, M = 0.46;
+const blank = () => { const P = sheet(PW, PH, { base: "#e4e0d4" }); P.tint(M + 0.12, 0.12, PW - 2 * M - 0.24, PH - 0.24); P.feedV(0).feedV(PW - M, 0, PH, { inner: "left" }); return P; };
+
+// top panel: the statement's head
+const top = sheet(PW, PH);
+top.bars(M, 0, PW - 2 * M, 0.72, 3).rect(M + 0.3, 0.2, 2.6, 0.32, "rgba(26,25,23,.82)").rect(M + 3.1, 0.2, 0.9, 0.32, "rgba(127,209,174,.9)");
+top.greek(PW - M - 4.3, 0.22, 4, 2, 0.2, 5, { amount: false });
+top.band(spec.kicker, M + 0.3, 1.2, { size: 0.3, h: 0.56 });
+top.text(spec.date, PW - M - 0.3, 1.62, { font: "JetBrainsMono", weight: 500, size: 0.27, align: "right", ls: 0.02 });
+top.line(M + 0.3, 2.02, PW - M - 0.3, 2.02, PRINT, 0.02);
+top.feedV(0).feedV(PW - M, 0, PH, { inner: "left" }).crease(PH, 0, PW, 0.1);
+// middle: the name
+const mid = sheet(PW, PH);
+mid.text(spec.headline, M + 0.28, 1.68, { font: "TBPTwelve", weight: 400, size: 1.3, maxW: PW - 2 * M - 0.6 });
+mid.feedV(0).feedV(PW - M, 0, PH, { inner: "left" }).crease(0, 0, PW, 0.1).crease(PH, 0, PW, 0.1);
+// bottom: where and since when, then the first lines of the account
+const bot = sheet(PW, PH);
+bot.text(spec.sub, M + 0.3, 0.72, { weight: 600, size: 0.46, maxW: PW - 2 * M - 0.6 });
+bot.line(M + 0.3, 1.02, PW - M - 0.3, 1.02, "rgba(26,25,23,.5)", 0.012);
+bot.bars(M, 1.14, PW - 2 * M, 1.18, 4).greek(M + 0.3, 1.24, PW - 2 * M - 0.6, 4, 0.295, 3);
+bot.feedV(0).feedV(PW - M, 0, PH, { inner: "left" }).crease(0, 0, PW, 0.1);
+
+const midM = leaf(mid, { cut: true }); midM.position.set(0, CY, 0.01); scene.add(midM);
+const hinge = (P, dir, z) => {
+  const g = new THREE.Group(); g.position.set(0, CY + dir * PH / 2, z);
+  const m = leaf(P, { cut: true, back: blank() }); m.position.y = dir * PH / 2; g.add(m); scene.add(g); return g;
+};
+const topG = hinge(top, 1, 0.022), botG = hinge(bot, -1, 0.034);
+
+function renderAt(t) {
+  // the lower flap first, then the head: each springs past flat and settles a little proud of the desk
+  const ob = ease(seg(t, 0.3, 1.2)), ot = ease(seg(t, 0.85, 1.85));
+  botG.rotation.x = -Math.PI * (1 - ob) - 0.085 - ring(t, 1.2, 0.09, 13, 3.4) - 0.012 * Math.sin(t * 0.9);
+  topG.rotation.x = Math.PI * (1 - ot) + 0.075 + ring(t, 1.85, 0.09, 13, 3.4) + 0.012 * Math.sin(t * 0.8 + 1);
+  const p = ease(seg(t, 0, 2.5)), d = Math.max(t - 1.2, 0);
+  aim(camera, lerp(1.6, 0.15, p) + 0.04 * d, lerp(-2.4, -0.3, p), lerp(15.5, 20.2, p) - 0.1 * d, lerp(0.3, 0, p), lerp(0.9, 0.05, p), 0, lerp(0.1, 0, p) - 0.0035 * d);
+  spot.intensity = 4.4 * (0.5 + 0.5 * easeOut(seg(t, 0, 1.4)));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

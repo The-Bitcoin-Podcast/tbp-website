@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e15 trillion-test</title>
+<!-- Two candles on the table, to one scale. The forecast is a tall candle that was never made: only its outline, drawn upwards in lamp green, ringed at each quarter. Beside it the real one is a stub with a flame, and a line carried across from its top shows how far up the outline it reaches. The figures are lit as each candle arrives; the camera backs away and rises. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  .lab2 { font: 600 33px/1.22 InterTight; white-space: normal; width: 520px; }
+  #note { font: 700 35px/1.22 InterTight; white-space: normal; width: 540px; color: #f5f3ee; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="c mono orange" id="kicker">The forecast, tested</div>
+<div class="c fig green" id="f1"></div><div class="c lab2" id="l1" style="width:680px">2019 forecast: Libra alone, “very easily”</div>
+<div class="c fig orange" id="f2"></div><div class="c lab2" id="l2">Nov 2026: every stablecoin in existence</div>
+<div class="c" id="note">A little over a quarter of it. Libra's share: nothing.</div>
+<script type="module">
+import { ready, pin } from "../stage.js";
+import * as Wk from "./_C-kit.js";
+const { THREE, K, rnd, clamp, ease, easeOut, V, mix } = Wk;
+await Wk.fonts();
+const spec = { then: { value: 1000, prefix: "$", suffix: "B" }, now: { value: 284, prefix: "$", suffix: "B" } };
+const fmt = (s, v) => s.prefix + Math.round(v).toLocaleString("en-US") + s.suffix;
+const st = Wk.hall({ fov: 30, lift: 145, amb: 0.42, key: 0.7, keyPos: [-4, 7, 8], rim: 0.3, fog: [12, 32] });
+const { scene, camera, composer } = st;
+Wk.floor(scene, { w: 40, d: 30, rep: [5, 4], color: "#8c8c8c", base: [27, 30, 28], rough: 0.85 });
+Wk.wall(scene, { z: -7, h: 9, w: 50, rep: [8, 1] });
+const far = Wk.farFlames(scene, [[-7.5, 1.2, -6.6], [6.8, 1.5, -6.6], [3.6, 2.6, -6.7], [-4.6, 3.0, -6.7], [8.6, 3.2, -6.7]], 0.8);
+const HT = 2.5, HN = HT * spec.now.value / spec.then.value, R = 0.26, X1 = -2.6, X2 = 0.9;
+// the forecast: an outline only
+const gm = Wk.std("#1d4a31", 0.4, 0, { emissive: K.green, emissiveIntensity: 1.25 });
+const ghost = new THREE.Group(); ghost.position.set(X1, 0, 0); scene.add(ghost);
+const posts = new THREE.Group(); ghost.add(posts);
+for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; posts.add(Wk.rod(V(Math.cos(a) * R, 0, Math.sin(a) * R), V(Math.cos(a) * R, HT, Math.sin(a) * R), 0.007, gm, 5)); }
+const fill = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.98, R * 0.98, HT, 32, 1, true), new THREE.MeshBasicMaterial({ color: K.green, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide })); fill.position.y = HT / 2; posts.add(fill);
+const rings = [0, 0.25, 0.5, 0.75, 1].map((q) => { const r = new THREE.Mesh(new THREE.TorusGeometry(R, q === 0 || q === 1 ? 0.012 : 0.008, 6, 48), gm); r.rotation.x = Math.PI / 2; ghost.add(r); return { r, q }; });
+const gwick = Wk.rod(V(0, HT, 0), V(0, HT + 0.14, 0), 0.006, gm, 5); ghost.add(gwick);
+// the real one
+const stub = Wk.candle({ r: R, h: HN, light: 7, dist: 14, flame: 3.2, glowSize: 2.6 }); stub.position.set(X2, 0, 0); scene.add(stub);
+const pool = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8), Wk.std("#d8d0bb", 0.5)); pool.scale.set(R * 1.5, 0.03, R * 1.4); pool.position.set(X2 + 0.03, 0.005, 0.02); scene.add(pool);
+for (const x of [X1, X2]) { const b = Wk.blob(1.8, 1.4, 0.55); b.position.set(x, 0.004, 0); scene.add(b); }
+// the level carried across
+const level = Wk.rod(V(0, 0, 0), V(1, 0, 0), 0.006, gm, 5); level.geometry.rotateZ(0); scene.add(level);
+const mark = new THREE.Mesh(new THREE.TorusGeometry(R * 1.04, 0.016, 6, 48), Wk.std("#3a2a10", 0.4, 0, { emissive: K.orange, emissiveIntensity: 1.1 })); mark.rotation.x = Math.PI / 2; mark.position.set(X1, HN, 0); scene.add(mark);
+const mote = Wk.motes(scene, 170, [14, 5, 8], "#8f8a7c", 0.028, [0, 2, 0]);
+const $ = (id) => document.getElementById(id), A = V(X1, 2.32, 0), B = V(X2, 1.82, 0);
+
+function renderAt(t) {
+  const v = t / 8.5;
+  Wk.orbit(camera, [0.3, 1.25, 0], 7.15 + 0.75 * v, 1 + 4 * v, 5 - 8 * v);
+  const grow = easeOut((t - 0.35) / 1.25), gy = Math.max(grow, 0.001);
+  posts.scale.y = gy; gwick.visible = grow > 0.98;
+  rings.forEach(({ r, q }) => { r.position.y = HT * q; r.visible = grow >= q - 0.001; });
+  gm.emissiveIntensity = 1.15 + 0.12 * Math.sin(t * 2.3);
+  const lit = ease((t - 1.15) / 0.45), f = Wk.flicker(stub, t, 1.7, lit);
+  const lv = ease((t - 2.0) / 0.6), x0 = X2 - R, x1 = mix(x0, X1 + R, lv);
+  level.position.set((x0 + x1) / 2, HN, 0); level.scale.set(1, Math.max(Math.abs(x1 - x0), 0.001), 1); level.rotation.z = Math.PI / 2; level.visible = lv > 0.01;
+  mark.visible = lv > 0.97; mark.scale.setScalar(1 + 0.03 * Math.sin(t * 3));
+  far(t); mote(t);
+  composer.render();
+  $("f1").textContent = fmt(spec.then, spec.then.value * grow);
+  $("f2").textContent = fmt(spec.now, spec.now.value * easeOut((t - 1.2) / 1.0));
+  pin($("kicker"), camera, A, 135, -58); pin($("f1"), camera, A, 130, 0); pin($("l1"), camera, A, 136, 158);
+  pin($("f2"), camera, B, 150, 0); pin($("l2"), camera, B, 156, 158); pin($("note"), camera, B, 156, 266);
+  $("kicker").style.opacity = ease((t - 0.2) / 0.4);
+  $("f1").style.opacity = ease((t - 0.35) / 0.4); $("l1").style.opacity = ease((t - 0.9) / 0.5);
+  $("f2").style.opacity = lit * (0.9 + 0.1 * f); $("l2").style.opacity = ease((t - 1.6) / 0.5);
+  $("note").style.opacity = ease((t - 2.1) / 0.5);
+  Wk.fadeIn(t, 0.3);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

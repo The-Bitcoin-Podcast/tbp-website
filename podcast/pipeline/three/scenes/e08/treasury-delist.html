@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sanctions withdrawn</title>
+<!-- Looking steeply down over the grille: a tray of chips that was held on the cage side is pushed back out
+     under the bars to the customer's side. The camera cranes up and away. The headline's lines come out from
+     under a brass bar, the way the tray comes out from under the grille. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,9,8,.93) 0%, rgba(8,9,8,.82) 34%, rgba(8,9,8,0) 56%); }
+  #kicker { left: 120px; top: 120px; color: #c6f432; }
+  #date { position: absolute; left: 120px; top: 172px; font: 500 34px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #f7931a; opacity: 0; }
+  #bar { position: absolute; left: 120px; top: 236px; width: 800px; height: 12px; transform-origin: 0 50%;
+    background: linear-gradient(180deg, #e4bb63 0%, #b98a34 45%, #6d4e17 100%); box-shadow: 0 6px 18px rgba(0,0,0,.7); }
+  .clip { position: absolute; left: 120px; overflow: hidden; }
+  .clip > div { white-space: nowrap; }
+  #c1 { top: 248px; height: 110px; } #c2 { top: 350px; height: 112px; } #c3 { top: 484px; height: 120px; width: 800px; }
+  .h { font: 96px/110px TBPTwelve; color: #f5f3ee; }
+  #sub { font: 600 36px/1.32 Inter; color: #d9d5cb; white-space: normal; width: 780px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">US Treasury</div>
+<div id="date">March 21, 2025</div>
+<div id="bar"></div>
+<div class="clip" id="c1"><div class="h" id="h1">Tornado Cash sanctions</div></div>
+<div class="clip" id="c2"><div class="h" id="h2">withdrawn.</div></div>
+<div class="clip" id="c3"><div id="sub">After a federal appeals court ruled against them in November 2024.</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { setup, chips, grille, tray, box, glowMat, fit, HEX } from "./_D-kit.js";
+
+const S = setup({ fov: 34, shift: 0.2, lamp: [1, 14, 4], aim: [0.5, 0, 1], power: 1350, cone: 0.6, glow: [0.75, 0.2, 0.08] });
+const { scene, camera, composer } = S;
+const g = grille(S.brass(), { w: 26, h: 3.6, n: 47, y0: 0.85, r: 0.07, mid: [0.5] }); g.position.z = -1.2; scene.add(g);
+const tr = tray(S.lacquer("#1a1511"), 5.0, 3.0, { hh: 0.2 }); scene.add(tr);
+const N = 72, ch = chips(N); scene.add(ch.mesh);
+const stacks = []; { let n = 0; for (let k = 0; k < 8 && n < N; k++) { const hgt = k === 7 ? N - n : 7 + Math.floor(rnd(k, 5) * 4); for (let j = 0; j < hgt && n < N; j++, n++) stacks.push({ x: ((k % 4) - 1.5) * 1.18, y: 0.105 + j * 0.11, z: (k < 4 ? -0.68 : 0.68), k }); } }
+const lime = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.02, 0.03), glowMat(HEX.lime)); scene.add(lime);
+const mark = new THREE.Mesh(new THREE.BoxGeometry(26, 0.015, 0.03), glowMat(HEX.lime, 0.5)); mark.position.set(0, 0.01, -0.55); scene.add(mark);
+
+const $ = (id) => document.getElementById(id);
+let inited = false;
+function renderAt(t) {
+  if (!inited) { inited = true; fit($("h1"), 800); }
+  const p = easeOut((t - 0.4) / 2.2);
+  const z = -5.6 + 7.4 * p + 0.045 * t;
+  tr.position.set(0.4, 0, z);
+  stacks.forEach((c, i) => ch.put(i, 0.4 + c.x + (rnd(i, 2) - 0.5) * 0.05, c.y, z + c.z + (rnd(i, 3) - 0.5) * 0.05, rnd(i, 1) * 6, (c.k % 3 === 1) ? HEX.orange : (i % 6 === 2 ? HEX.grey : HEX.bone)));
+  ch.flush();
+  lime.position.set(0.4, 0.01, z + 1.9);
+  const d = t / 8.5, e = 0.5 * d + 0.5 * ease(d);
+  camera.position.set(2.2 - 1.6 * e, 11.5 + 3.2 * e, 8.8 + 1.4 * e);
+  camera.lookAt(0.2, 0.2, 0.6);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  $("date").style.opacity = ease((t - 0.2) / 0.5);
+  $("bar").style.transform = `scaleX(${easeOut((t - 0.25) / 0.7)})`;
+  [["h1", 0.65], ["h2", 0.95], ["sub", 1.45]].forEach(([id, t0]) => { $(id).style.transform = `translateY(${-(1 - easeOut((t - t0) / 0.75)) * 106}%)`; });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

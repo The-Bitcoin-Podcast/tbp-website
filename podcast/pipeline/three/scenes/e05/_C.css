@@ -1,0 +1,12 @@
+/* Family C (Ep 5) overlay type. Everything stays above y=730 and 110px in from the sides. */
+.t12 { font-family: TBPTwelve; font-weight: 400; color: #f5f3ee; letter-spacing: .01em; }
+.cut { font-family: TBPTwelveCut; }
+.it { font-family: InterTight; font-weight: 800; color: #f5f3ee; letter-spacing: -.015em; }
+.mono { font: 500 26px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase; color: #f2c84b; white-space: nowrap; }
+.mono.dim { color: #9b978d; }
+.mono.or { color: #f7931a; }
+.abs { position: absolute; }
+.hot { color: #f7931a; }
+.sh { text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 40px rgba(0,0,0,.6); }
+.w { display: inline-block; }
+.c { display: inline-block; }

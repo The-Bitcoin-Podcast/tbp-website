@@ -1,0 +1,128 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>who-shows-up</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// A shadow board: every tool has a painted outline on the pegboard, but only some tools are on their pegs, and one
+// is taken down while we watch. The line is stencil-sprayed onto the board beside them.
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, DIST, stage, workLamp, pegWall, plate, redraw, font, fit, mats, shadowAll } from "./_E-kit.js";
+
+const spec = { kicker: "A host, on the spot", text: "It does depend on the nature of the participants in the auction.", hot: ["participants"],
+  who: "HIO host", when: "Hashing It Out #47 · 2019" };
+
+const { scene, camera, composer } = stage({ bloom: [0.22, 0.6, 0.85] });
+const lamp = workLamp(scene, { pos: [7, 9, 12], target: [2, 1, 0], intensity: 3.2, angle: 0.8, fill: 0.55 });
+const M = mats();
+let built = false, txt, lay, last = null; const hung = [];
+
+// ---- tool silhouettes: lists of polygons (y down from the hanging point), used for both paint and metal ----
+const circ = (cx, cy, r, n = 28) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i / n * 6.2832), cy + r * Math.sin(i / n * 6.2832)]);
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const TOOLS = {
+  wrench: [{ pts: circ(0, 0, 0.36), hole: circ(0, 0, 0.17, 20), mat: "steel" }, { pts: rect(-0.12, -0.3, 0.12, -2.5), mat: "steel" },
+    { pts: [[-0.38, -2.4], [0.38, -2.4], [0.38, -3.05], [0.17, -3.05], [0.17, -2.74], [-0.17, -2.74], [-0.17, -3.05], [-0.38, -3.05]], mat: "steel" }],
+  hammer: [{ pts: rect(-0.12, -0.2, 0.12, -3.0), mat: "wood" }, { pts: [[-0.62, 0.12], [0.5, 0.12], [0.78, 0.0], [0.78, -0.36], [0.5, -0.48], [-0.62, -0.48]], mat: "steel" }],
+  driver: [{ pts: [[-0.16, 0.1], [0.16, 0.1], [0.23, -0.1], [0.23, -1.0], [0.12, -1.2], [-0.12, -1.2], [-0.23, -1.0], [-0.23, -0.1]], mat: "orange" },
+    { pts: rect(-0.055, -1.2, 0.055, -2.8), mat: "steel" }, { pts: [[-0.11, -2.8], [0.11, -2.8], [0.07, -3.0], [-0.07, -3.0]], mat: "steel" }],
+  pliers: [{ pts: [[-0.22, 0.1], [0.22, 0.1], [0.17, -1.0], [-0.17, -1.0]], mat: "steel" },
+    { pts: [[-0.17, -0.95], [0.0, -0.95], [-0.3, -3.0], [-0.5, -3.0]], mat: "iron" }, { pts: [[0.17, -0.95], [0.0, -0.95], [0.3, -3.0], [0.5, -3.0]], mat: "iron" }],
+  file: [{ pts: rect(-0.14, 0.1, 0.14, -2.0), mat: "steel" }, { pts: [[-0.2, -2.0], [0.2, -2.0], [0.22, -2.9], [0.12, -3.05], [-0.12, -3.05], [-0.22, -2.9]], mat: "wood" }],
+};
+const SLOTS = [
+  { tool: "wrench", x: 3.55, y: 4.5, here: true, sway: 1, s: 1.22 }, { tool: "hammer", x: 5.85, y: 4.5, here: false, s: 1.22 }, { tool: "driver", x: 8.1, y: 4.5, here: true, leaves: 4.4, s: 1.22 },
+  { tool: "pliers", x: 3.55, y: 0.2, here: false, s: 1.22 }, { tool: "file", x: 5.85, y: 0.2, here: true, sway: 0.6, s: 1.22 }, { tool: "wrench", x: 8.1, y: 0.2, here: false, s: 1.05 },
+];
+
+function drawText(g, w, h, t) {
+  if (!lay) lay = fit(g, spec.text, w - 30, 4, 80, 58, "TBPTwelve", spec.hot);
+  const lh = lay.size * 1.1, y0 = 262;
+  // kicker and attribution: small painted lettering
+  font(g, 27, "JetBrainsMono", "600"); g.letterSpacing = "2px"; g.textBaseline = "alphabetic";
+  g.globalAlpha = ease(t / 0.5); g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 8, 40);
+  g.globalAlpha = ease((t - 0.2) / 0.5); font(g, 190); g.letterSpacing = "0px"; g.fillStyle = P.brass; g.fillText("“", 0, 226);
+  g.globalAlpha = 1;
+  lay.lines.forEach((ln, i) => {
+    const p = clamp((t - 0.45 - i * 0.4) / 0.62), edge = -30 + p * (ln.w + 110), y = y0 + i * lh;
+    if (p <= 0) return;
+    g.save(); g.beginPath(); g.rect(0, y - lay.size, edge, lay.size * 1.4); g.clip();
+    // overspray haze, then the stencilled letters
+    for (let k = 0; k < 70; k++) { g.fillStyle = `rgba(245,243,238,${0.03 + rnd(k, i + 5) * 0.05})`;
+      g.beginPath(); g.arc(rnd(k, i + 1) * (ln.w + 40) - 10, y - lay.size * 0.35 + (rnd(k, i + 2) - 0.5) * lay.size * 1.25, 2 + rnd(k, i + 3) * 7, 0, 6.3); g.fill(); }
+    for (const wd of ln.words) { font(g, lay.size, wd.hot ? "TBPTwelveCut" : "TBPTwelve"); g.fillStyle = wd.hot ? P.orange : P.paper; g.fillText(wd.t, 8 + wd.x, y); }
+    g.restore();
+    if (p < 1) { const gr = g.createRadialGradient(edge, y - lay.size * 0.35, 0, edge, y - lay.size * 0.35, 90);
+      gr.addColorStop(0, "rgba(245,243,238,.5)"); gr.addColorStop(1, "rgba(245,243,238,0)"); g.fillStyle = gr; g.fillRect(edge - 90, y - lay.size - 60, 180, lay.size + 150); }
+  });
+  const a = ease((t - 0.6 - lay.lines.length * 0.4) / 0.5);
+  g.globalAlpha = a; font(g, 26, "JetBrainsMono", "500"); g.letterSpacing = "1.5px"; g.fillStyle = "#b5b1a6";
+  g.fillText(`${spec.who} · ${spec.when}`.toUpperCase(), 8, y0 + (lay.lines.length - 1) * lh + 74); g.globalAlpha = 1; g.letterSpacing = "0px";
+}
+
+function build() {
+  pegWall(scene, { z: -0.7, base: "#261d15" });
+  // painted outlines for every slot, on one transparent sheet over the board
+  const OW = 7.6, OH = 9.4, OX = 5.85, OY = 0.6;
+  const paint = plate(OW, OH, (g, w, h) => {
+    for (const s of SLOTS) {
+      const k = (s.s || 1) * 100, ox = (s.x - OX + OW / 2) * 100, oy = (OY + OH / 2 - s.y) * 100;
+      const path = (pl) => { g.beginPath(); pl.pts.forEach(([x, y], i) => i ? g.lineTo(ox + x * k, oy - y * k) : g.moveTo(ox + x * k, oy - y * k)); g.closePath(); };
+      g.strokeStyle = P.brass; g.lineWidth = 22; g.lineJoin = "round";
+      for (const pl of TOOLS[s.tool]) { path(pl); g.stroke(); }
+      g.fillStyle = "#15110d"; g.strokeStyle = "#15110d"; g.lineWidth = 12;
+      for (const pl of TOOLS[s.tool]) { path(pl); g.fill(); g.stroke(); }
+    }
+  }, { lit: true, alpha: true, glow: 0.35, ppu: 110 });
+  paint.position.set(OX, OY, -0.69); paint.receiveShadow = true; scene.add(paint);
+
+  const matOf = { steel: M.steel, iron: M.iron, orange: M.orange, wood: M.wood(3, "#5a3d22", "#8a6238") };
+  for (const s of SLOTS) {
+    // peg
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 10), M.steel); peg.rotation.x = Math.PI / 2; peg.position.set(s.x, s.y, -0.45); scene.add(shadowAll(peg));
+    if (!s.here) continue;
+    const grp = new THREE.Group(); grp.position.set(s.x, s.y, -0.42); grp.scale.setScalar(s.s || 1);
+    for (const pl of TOOLS[s.tool]) {
+      const sh = new THREE.Shape(pl.pts.map(([x, y]) => new THREE.Vector2(x, y)));
+      if (pl.hole) sh.holes.push(new THREE.Path(pl.hole.map(([x, y]) => new THREE.Vector2(x, y))));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: pl.mat === "steel" ? 0.12 : 0.2, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 2 });
+      const m = new THREE.Mesh(geo, matOf[pl.mat]); m.position.z = pl.mat === "steel" ? 0.04 : 0; grp.add(m);
+    }
+    scene.add(shadowAll(grp)); hung.push({ s, grp });
+  }
+  txt = plate(11.0, 6.3, (g, w, h) => {}, { lit: false, soft: true, ppu: 130 });
+  txt.position.set(-3.0, 1.15, -0.66); scene.add(txt);
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const key = t >= 3.2 ? "final" : Math.round(t * 60);
+  if (key !== last) { redraw(txt, (g, w, h) => drawText(g, w, h, Math.min(t, 3.2))); last = key; }
+  for (const { s, grp } of hung) {
+    grp.rotation.z = (s.sway || 0.3) * 0.045 * Math.sin(t * 1.4 + s.x) * (1 + 2 * Math.exp(-t));
+    if (s.leaves) {
+      const p = clamp((t - s.leaves) / 1.5), e = p * p * (3 - 2 * p);
+      grp.position.set(s.x + 4.5 * e * e, s.y + 0.5 * Math.sin(e * Math.PI) - 2.5 * e * e, -0.42 + 9 * e);
+      grp.rotation.z += -0.9 * e; grp.rotation.y = 0.5 * e;
+    }
+  }
+  // along the wall, from an oblique look to nearly square on
+  const k = ease(t / 8.5);
+  camera.position.set(-5.2 + 6.4 * k, 0.9 - 0.5 * k, DIST + 0.9 - 0.8 * k);
+  camera.lookAt(-0.75 + 0.95 * k, 0.15, 0);
+  lamp.spot.target.position.set(1.5 + Math.sin(t * 0.5), 1 + 0.3 * Math.cos(t * 0.4), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -15,11 +15,12 @@ from audio import SAMPLE_RATE, duration, run, silence
 
 ELEMENT_LUFS = -18.0
 EPISODE_LUFS = -16.0   # Spotify / Apple podcast target (stereo)
+VIDEO_LUFS = -14.0     # YouTube target, for the mp4's audio
 TRUE_PEAK = -1.5
 
-GAP_AROUND_CLIP = 0.45
-GAP_BETWEEN_BLOCKS = 0.6
-GAP_AFTER_STING = 0.35
+GAP_AROUND_CLIP = 0.75
+GAP_BETWEEN_BLOCKS = 1.1
+GAP_AFTER_STING = 0.6
 
 
 def measure(path: Path, extra_filter: str = "") -> dict:
@@ -30,6 +31,23 @@ def measure(path: Path, extra_filter: str = "") -> dict:
     if not m:
         raise RuntimeError(f"loudness measurement failed for {path}")
     return json.loads(m.group(0))
+
+
+def to_loudness(src: Path, dest: Path, lufs: float, tp: float = TRUE_PEAK) -> Path:
+    """Bring `src` to `lufs` integrated loudness with true peaks under `tp`: exact gain into a true-peak limiter,
+    then up to three corrective passes (the limiter shaves loudness off hot peaks). loudnorm's linear mode can fall short."""
+    lim = 10 ** ((tp - 0.3) / 20)
+    gain = lufs - float(measure(src)["input_i"])
+    for _ in range(4):
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-af",
+             f"volume={gain:.2f}dB,alimiter=limit={lim:.4f}:level=false:attack=2:release=60,aresample=192000,"
+             f"alimiter=limit={lim:.4f}:level=false:attack=1:release=40,aresample={SAMPLE_RATE}",
+             "-ac", "2", str(dest)])
+        short = lufs - float(measure(dest)["input_i"])
+        if abs(short) < 0.25:
+            break
+        gain += short
+    return dest
 
 
 def level(src: Path, dest: Path, target: float = ELEMENT_LUFS) -> Path:
@@ -123,6 +141,9 @@ def assemble(items: list[dict], narration_blocks: list[dict | None], clip_wavs: 
                 local = int(local)
                 hit = [s0 for idx, s0, _ in blk["sentences"] if idx - blk["first"] >= local]
                 timeline.append({"kind": "chart", "chart": int(chart), "start": round(start + (hit[0] if hit else 0), 3)})
+            for local, bid in it.get("brolls", {}).items():
+                hit = [s0 for idx, s0, _ in blk["sentences"] if idx - blk["first"] >= int(local)]
+                timeline.append({"kind": "broll", "id": bid, "start": round(start + (hit[0] if hit else 0), 3)})
         prev = kind
 
     # Join, then master: two-pass loudnorm to the episode target, stereo MP3.
@@ -130,11 +151,8 @@ def assemble(items: list[dict], narration_blocks: list[dict | None], clip_wavs: 
     lst = work / "joined.txt"
     lst.write_text("".join(f"file '{p.resolve()}'\n" for p in seq))
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)])
-    m = measure(joined)
-    norm = (f"loudnorm=I={EPISODE_LUFS}:TP={TRUE_PEAK}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
-            f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-    master = work / "master.wav"
-    run(["ffmpeg", "-y", "-v", "error", "-i", str(joined), "-af", norm, "-ar", str(SAMPLE_RATE), "-ac", "2", str(master)])
+    master = to_loudness(joined, work / "master.wav", EPISODE_LUFS)
+    to_loudness(joined, out_mp3.with_name("episode-video-audio.wav"), VIDEO_LUFS)  # louder mix for the mp4
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
     run(["ffmpeg", "-y", "-v", "error", "-i", str(master), "-c:a", "libmp3lame", "-b:a", "160k", str(out_mp3)])
     timeline.sort(key=lambda e: (e["start"], 0 if e["kind"] == "section" else 1))

@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>dsr-eight</title>
+<!-- A hand crank winds a carriage along a lead screw past two stops. A lit rod rises from each stop as the carriage reaches it, and each phrase of the headline flips up letter by letter on top of its rod. The camera trucks sideways with the carriage; afterwards the crank slowly backs off. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  #veil { background: linear-gradient(180deg, rgba(13,12,11,.82) 0%, rgba(13,12,11,.5) 34%, rgba(13,12,11,0) 52%); }
+  #top { left: 120px; top: 104px; }
+  #date { margin-top: 12px; }
+  .ph { white-space: nowrap; font-size: 64px; transform: translate(-50%, -100%); }
+  .ph .n { font-size: 124px; line-height: .9; margin-left: 16px; }
+  #sub { font-size: 32px; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="veil" id="veil"></div>
+<div class="col" id="top"><div class="kick" id="kicker"></div><div class="date" id="date"></div></div>
+<div class="d t12 ph" id="p1"></div>
+<div class="d t12 ph" id="p2"></div>
+<div class="d sub" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, start, whenLoaded, workbench, mats, glow, M, box, cyl, ball, grp, inlays, place, tint, chars, screen, P } from "./_D-kit.js";
+whenLoaded(() => {
+
+const spec = { kicker: "Its moment", date: "August 2023 · March 2024", headline: "As high as 8%. Then, for a while, 15%.", sub: "Once Treasury bills started paying." };
+
+const st = workbench({ fov: 30, shift: 0, lamp: [-4, 11, 7], aim: [1, 0.5, 0], glow: [0.35, 0.0], power: 340, cone: 0.7, motesAt: [1, 3, 0], benchRot: 0.15 });
+const { scene, camera, composer } = st;
+const m = mats();
+const xs = (v) => -4.2 + v * 0.54, V1 = 8, V2 = 15, HK = 0.14;
+
+const G = grp(scene);
+box(12.2, 0.4, 2.5, m.iron, G, 0, 0.2, 0);
+for (const x of [-5.4, 5.4]) { box(0.5, 1.2, 1.9, m.iron, G, x, 1.0, 0); cyl(0.3, 0.56, m.brass, G, x, 1.05, 0, "x"); }
+for (const z of [-0.62, 0.62]) cyl(0.09, 10.8, m.steel, G, 0, 1.05, z, "x", 16);
+// lead screw with a thread that visibly turns
+const tc = document.createElement("canvas"); tc.width = tc.height = 64; const tg = tc.getContext("2d");
+tg.fillStyle = "#c9cdd1"; tg.fillRect(0, 0, 64, 64); tg.strokeStyle = "#30333a"; tg.lineWidth = 14;
+for (const o of [-64, 0, 64]) { tg.beginPath(); tg.moveTo(o, 0); tg.lineTo(o + 64, 64); tg.stroke(); }
+const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace; tt.wrapS = tt.wrapT = THREE.RepeatWrapping; tt.repeat.set(1, 44);
+const screwM = new THREE.MeshStandardMaterial({ map: tt, metalness: 0.7, roughness: 0.55 });
+const lead = cyl(0.17, 11.6, screwM, G, -0.4, 1.05, 0, "x", 24);
+// crank
+const Cr = grp(G, -6.3, 1.05, 0);
+cyl(0.78, 0.14, m.brass, Cr, 0, 0, 0, "x", 48);
+const armM = box(0.16, 1.25, 0.24, m.steel, Cr, -0.12, 0.5, 0);
+cyl(0.13, 0.9, m.bakelite, Cr, -0.62, 1.05, 0, "x"); cyl(0.2, 0.1, m.brass, Cr, -0.14, 0, 0, "x", 6);
+// carriage
+const Ca = grp(G, xs(0), 1.05, 0);
+box(1.15, 0.72, 2.0, m.brass, Ca, 0, 0, 0);
+box(0.9, 0.12, 1.5, m.steel, Ca, 0, 0.42, 0);
+box(0.1, 0.5, 0.1, m.steel, Ca, 0, 0.7, -0.85);
+const caGlow = glow(P.orange, 0.8); box(0.6, 0.05, 0.6, caGlow, Ca, 0, 0.5, 0.1);
+// two stops on the back edge, each with a rod that rises
+const poleGeo = new THREE.BoxGeometry(0.07, 1, 0.07); poleGeo.translate(0, 0.5, 0);
+const stops = [[V1, P.brass], [V2, P.orange]].map(([v, c]) => {
+  const x = xs(v), g = glow(c, 0);
+  cyl(0.2, 0.6, m.steel, G, x, 0.7, -1.05, "y", 6); cyl(0.26, 0.1, m.brass, G, x, 1.02, -1.05);
+  const pole = M(poleGeo, g, G, x, 1.05, -1.05); pole.castShadow = false;
+  const cap = ball(0.1, g, G, x, 1.05, -1.05); cap.castShadow = false;
+  return { x, h: v * HK, g, pole, cap };
+});
+const NT = 17, ticks = inlays(NT, new THREE.BoxGeometry(0.06, 0.03, 0.34), G);
+for (let i = 0; i < NT; i++) place(ticks, i, xs(i), 0.41, 1.0, 0, 0, 0, 1, 1, i % 5 === 0 ? 1.4 : 1);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const [h1, h2] = spec.headline.split(/(?<=\.)\s+/);
+const fig = (s, cls) => s.replace(/(\d+%\.?)$/, `<span class="n ${cls}">$1</span>`);
+$("p1").innerHTML = fig(h1, "brass"); $("p2").innerHTML = fig(h2, "hot");
+const c1 = chars($("p1")), c2 = chars($("p2"));
+const flip = (cs, t0, t) => cs.forEach((s, i) => { const p = ease((t - t0 - i * 0.022) / 0.28); s.style.opacity = p; s.style.transform = `translateY(${(1 - p) * 26}px) scaleY(${0.1 + 0.9 * p})`; s.style.transformOrigin = "50% 100%"; });
+
+function renderAt(t) {
+  st.live(t);
+  const v = V1 * ease((t - 0.3) / 0.7) + (V2 - V1) * ease((t - 1.3) / 0.7) - 1.7 * ease((t - 4.6) / 5.5);
+  Ca.position.x = xs(v);
+  Cr.rotation.x = -v * 2.4; lead.rotation.x = -v * 2.4;
+  const r1 = easeOut((t - 0.85) / 0.45), r2 = easeOut((t - 1.85) / 0.45), rr = [r1, r2];
+  stops.forEach((s, i) => {
+    s.pole.scale.y = Math.max(0.001, s.h * rr[i]); s.cap.position.y = 1.05 + s.h * rr[i];
+    s.g.emissiveIntensity = (i ? 3.0 : 2.4) * rr[i] * (0.86 + 0.14 * Math.sin(t * 2.6 + i));
+  });
+  const vmax = V1 * ease((t - 0.3) / 0.7) + (V2 - V1) * ease((t - 1.3) / 0.7);
+  for (let i = 0; i < NT; i++) tint(ticks, i, "#3a352b", i > V1 ? P.orange : P.brass, clamp(vmax - i + 0.5) * (i <= V2 ? 1 : 0), 1.3);
+
+  const cx = -1.4 + 3.2 * ease(t / 3) + 0.08 * Math.max(0, t - 3);
+  camera.position.set(cx, 5.2 + 0.03 * t, 12.6 - 0.03 * t);
+  camera.lookAt(cx * 0.9 + 0.6, 1.5, 0);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.4); $("date").style.opacity = ease((t - 0.15) / 0.4);
+  const [x1, y1] = screen(camera, stops[0].x, 1.05 + stops[0].h, -1.05), [x2, y2] = screen(camera, stops[1].x, 1.05 + stops[1].h, -1.05);
+  $("p1").style.left = `${x1}px`; $("p1").style.top = `${y1 - 22}px`;
+  $("p2").style.left = `${x2}px`; $("p2").style.top = `${y2 - 22}px`;
+  flip(c1, 0.95, t); flip(c2, 1.9, t);
+  const sb = ease((t - 2.45) / 0.4);
+  $("sub").style.left = `${x2 + 34}px`; $("sub").style.top = `${y2 + 22}px`; $("sub").style.opacity = sb;
+  $("sub").style.transform = `translateX(${(1 - sb) * -20}px)`;
+}
+start(renderAt);
+});
+</script>
+</body>
+</html>

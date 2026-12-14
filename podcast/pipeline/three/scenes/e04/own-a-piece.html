@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>own-a-piece</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// own-a-piece: a cassette recorder plays the tape back; the line is typed onto an index card and "piece" underlined twice.
+import { THREE, P, clamp, ease, rnd, ready, fonts, stage, desk, lamp, motes, canvasTex, paper, slab, box,
+  fitWrap, drawFit, cam, TW, IT, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "File this away", text: "Own a piece of what I'm building.", hot: ["piece"], who: "J.R. Willett", when: "TBP166 · 2017" };
+const { scene, camera, composer } = stage({ fov: 30 });
+desk(scene); lamp(scene, { pos: [-4, 16, -7], target: [0, 0, 0], angle: 0.68 });
+const mote = motes(scene);
+
+// the recorder
+const rec = new THREE.Group(); rec.position.set(-5.9, 0, -0.5); rec.rotation.y = 0.14; scene.add(rec);
+const top = slab(6.2, 4.3, canvasTex(992, 688, (g, w, h) => {
+  paper(g, w, h, "#2a2a2c", 4, 300);
+  g.fillStyle = "#101011"; for (let y = 60; y < 330; y += 22) for (let x = 60; x < 400; x += 22) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }   // speaker grille
+  g.fillStyle = "#0c0c0d"; g.beginPath(); g.roundRect(450, 50, 490, 300, 18); g.fill();                                       // cassette well
+  g.strokeStyle = "#55565a"; g.lineWidth = 6; g.beginPath(); g.roundRect(450, 50, 490, 300, 18); g.stroke();
+  g.fillStyle = "#3a2a1c"; g.fillRect(560, 240, 270, 60);                                                                    // tape seen through the window
+  g.fillStyle = "#3b3b3e"; g.fillRect(40, 400, w - 80, 8);
+}), { h: 1.1, edge: "#1d1d1f" });
+top.position.y = 0.55; rec.add(top);
+const reelTex = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = "#e9e5da"; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill();
+  g.fillStyle = "#151515"; g.beginPath(); g.arc(64, 64, 30, 0, 7); g.fill();
+  g.fillStyle = "#e9e5da"; for (let i = 0; i < 6; i++) { g.save(); g.translate(64, 64); g.rotate(i * Math.PI / 3); g.fillRect(-5, 12, 10, 18); g.restore(); } });
+const reels = [-0.63, 1.37].map((x) => { const r = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), new THREE.MeshLambertMaterial({ map: reelTex, transparent: true }));
+  r.rotation.x = -Math.PI / 2; r.position.set(x + 0.9, 1.115, -1.0); rec.add(r); return r; });
+const keys = [0, 1, 2, 3, 4].map((i) => { const k = box(0.95, 0.3, 0.95, i === 1 ? P.red : "#d9d5ca", { x: -2.3 + i * 1.15, y: 1.2, z: 1.35 }); rec.add(k); return k; });
+const led = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: P.red })); led.position.set(-2.6, 1.14, 0.35); rec.add(led);
+const handle = box(6.6, 0.5, 0.35, "#1a1a1b", { y: 0.75, z: -2.4 }); rec.add(handle);
+
+// the index card
+const CW = 1880, CH = 1120;
+let F, boxes, total;
+const cardTex = canvasTex(CW, CH, (g) => { F = fitWrap(g, S.text, TW, CW - 190, 600, 3, 400, 0.44); });
+total = S.text.replace(/\s+/g, "").length;
+function drawCard(g, n, u1, u2) {
+  paper(g, CW, CH, P.card, 9);
+  g.fillStyle = P.ink; g.font = MONO(52, 700); g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(S.kicker.toUpperCase(), 95, 110);
+  g.fillStyle = P.magenta; g.fillRect(0, 138, CW, 7);
+  g.fillStyle = P.orange; g.font = IT(230); g.fillText("“", 80, 345);
+  const top = 300 + (640 - (F.cap + F.step * (F.L.length - 1))) / 2;
+  boxes = drawFit(g, F, 95, top, { color: P.ink, hot: S.hot, chars: n });
+  const hb = boxes.find((b) => b.hot);
+  g.strokeStyle = P.orange; g.lineCap = "round"; g.lineWidth = 13;
+  if (u1 > 0) { g.beginPath(); g.moveTo(hb.x - 6, hb.y + F.cap * 0.2); g.lineTo(hb.x - 6 + (hb.wd + 14) * u1, hb.y + F.cap * 0.17); g.stroke(); }
+  if (u2 > 0) { g.beginPath(); g.moveTo(hb.x + 4, hb.y + F.cap * 0.38); g.lineTo(hb.x + 4 + (hb.wd + 4) * u2, hb.y + F.cap * 0.36); g.stroke(); }
+  g.fillStyle = "#55514a"; g.font = MONO(46, 600); g.fillText(`${S.who} · ${S.when}`.toUpperCase(), 95, CH - 60);
+}
+const card = slab(9.4, 5.6, cardTex, { h: 0.04 }); card.position.set(3.5, 0.02, -0.4); card.rotation.y = -0.035; scene.add(card);
+let key = "";
+
+function renderAt(t) {
+  const n = Math.floor(clamp((t - 0.45) / 1.7) * total + 0.001), u1 = ease((t - 2.5) / 0.35), u2 = ease((t - 2.9) / 0.35);
+  const k = `${n}|${u1.toFixed(3)}|${u2.toFixed(3)}`;
+  if (k !== key) { key = k; cardTex.redraw((g) => drawCard(g, n, u1, u2)); }
+  reels[0].rotation.z = -t * 2.3; reels[1].rotation.z = -t * 1.5;
+  led.material.color.set(Math.sin(t * 5) > -0.3 ? P.red : "#3a0f0c");
+  keys[1].position.y = 1.08;
+  const a = -0.17 + 0.34 * (t / 8.5);
+  cam(camera, [Math.sin(a) * 13.5 - 0.6, 16.5, Math.cos(a) * 13.5], [-0.6, 0, -0.45]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>recap-b</title>
+<!-- The weights go back in their case: three sockets, numbered 4, 5 and 6. A thin one (the backstop), one of
+     another metal (the peg), one exactly as turned (the savings rate). Each line slides out as its weight seats. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .row { transform: translate(0, -50%); }
+  .row .ld { font-family: TBPTwelve; font-size: 40px; color: #f2c84b; line-height: 1; }
+  .row .st { font: 800 66px/1.1 InterTight; letter-spacing: -.02em; margin-top: 8px; }
+  .no { font-family: TBPTwelve; font-size: 46px; color: #f2c84b; transform: translate(-50%, -50%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t k" id="kicker" style="left:760px;top:60px">Back in the case · 4, 5, 6</div>
+<div class="t no" id="n0">4</div><div class="t no" id="n1">5</div><div class="t no" id="n2">6</div>
+<div class="t row" id="r0"><div class="ld">Backstop:</div><div class="st">fired once, <span class="hot">thinner</span> now.</div></div>
+<div class="t row" id="r1"><div class="ld">Peg:</div><div class="st"><span class="hot">someone else's</span> dollars.</div></div>
+<div class="t row" id="r2"><div class="ld">Savings rate:</div><div class="st">as drawn.</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, land, workbench, mats, motes, knobWeight, shadows, proj, orbit, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer } = workbench({ lamp: [1, 14, 5], aim: [-4.5, 0, 0], power: 1.5, angle: 0.6 });
+const M = mats(), dustAt = motes(scene, 200, [18, 8, 12], [-2, 4, 0]);
+const CX = -5.6, TOPY = 0.9, ZS = [-2.7, 0, 2.7], T0 = [0.4, 1.0, 1.6];
+const box = new THREE.Group(); box.position.set(CX, 0, 0); scene.add(box);
+const body = new THREE.Mesh(new THREE.BoxGeometry(3.6, TOPY, 9.2), M.wood); body.position.y = TOPY / 2; box.add(body);
+const lid = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 9.2), M.wood); lid.position.set(-1.8 - 1.75, TOPY + 0.6, 0); lid.rotation.z = Math.PI / 2 - 0.25; box.add(lid);
+const trim = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.06, 9.3), M.brass); trim.position.y = TOPY - 0.2; box.add(trim);
+const felt = new THREE.MeshStandardMaterial({ color: "#0c0b0a", roughness: 1 });
+ZS.forEach((z) => {
+  const d = new THREE.Mesh(new THREE.CircleGeometry(1.12, 48), felt); d.rotation.x = -Math.PI / 2; d.position.set(0, TOPY + 0.004, z); box.add(d);
+  const r = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.03, 8, 48), M.brass); r.rotation.x = Math.PI / 2; r.position.set(0, TOPY + 0.01, z); box.add(r);
+});
+shadows(box);
+const SINK = 0.35, hs = [0.75, 1.5, 1.5], ms = [M.brass, M.steel, M.brass];
+const ws = ZS.map((z, i) => { const m = new THREE.Mesh(knobWeight(1.0, hs[i], 48), ms[i]); m.castShadow = m.receiveShadow = true; m.position.set(CX, 0, z); scene.add(m); return m; });
+
+function renderAt(t) {
+  ws.forEach((m, i) => {
+    const x = t - T0[i], p = easeOut(x / 0.6), b = Math.max(0, x - 0.55);
+    m.position.y = TOPY - SINK + (1 - p) * 6 + 0.07 * Math.exp(-7 * b) * Math.abs(Math.sin(14 * b)) + 0.008 * Math.sin(t * 1.4 + i);
+    m.rotation.y = (1 - clamp(p)) * 2.5 + 0.02 * t; m.visible = x > 0;
+  });
+  dustAt(t);
+  const u = t / 8.5;
+  orbit(camera, [-0.4, 0.4, 1.15], 0.02 + 0.05 * u, 0.95 - 0.07 * u, 17.6 - 1.3 * u);
+  camera.rotateZ(-0.035 + 0.06 * u);
+  composer.render();
+
+  ZS.forEach((z, i) => {
+    const N = proj(camera, CX + 1.5, TOPY, z), no = $("n" + i), row = $("r" + i);
+    no.style.left = `${N[0]}px`; no.style.top = `${N[1]}px`; no.style.opacity = ease((t - 0.2 - i * 0.1) / 0.4);
+    const e = easeOut((t - T0[i] - 0.4) / 0.55);
+    row.style.left = `${N[0] + 70}px`; row.style.top = `${N[1] - 6}px`; row.style.opacity = e > 0 ? 1 : 0;
+    row.style.clipPath = `inset(-20px ${(1 - e) * 100}% -20px -10px)`;
+  });
+  $("kicker").style.opacity = ease(t / 0.5);
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

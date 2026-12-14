@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>four-links</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kk { position: absolute; left: 120px; top: 84px; font: 500 25px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kk"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, fonts, table, tex, redraw, makeCard, cardGeo, faceMat, pose, rich, rr, backArt, faceBase, diamond, feltPrint, motes, deckBlock, mono } from "./_A-kit.js";
+await fonts();
+const KK = document.getElementById("kk");
+// Four ink cards dealt in a stepped cascade, each turning face up as it lands; a face-down card is then passed down the chain.
+const spec = { kicker: "The chain of collection since September 15, 2022 · MEV-Boost", words: ["Searcher", "Builder", "Relay", "Validator"], hot: ["Builder", "Validator"] };
+KK.style.display = "none";
+const { scene, camera, composer, lampAt } = table({ lamp: [0, 13, -2], angle: 0.8, penumbra: 0.8, intensity: 2.6, ambient: 0.4 });
+const drift = motes(scene, 200);
+const CW = 5.0, CH = 3.2, T = 160, back = tex(717, 460, backArt);
+const at = (i) => ({ x: -5.6 + i * 3.75, z: -3.4 + i * 0.85 });
+const cards = spec.words.map((w, i) => {
+  const face = tex(CW * T, CH * T, (g, W, H) => {
+    faceBase(g, W, H, true);
+    rich(g, w, 0.36 * T, 0.98 * T, { size: 0.74 * T, family: "TBPTwelve", color: spec.hot.includes(w) ? P.orange : P.paper });
+    if (i < 3) {   // the arrow to the next link
+      g.strokeStyle = P.lime; g.lineWidth = 9; g.lineCap = "round"; g.lineJoin = "round";
+      const y = 1.95 * T, x0 = 0.4 * T, x1 = 3.1 * T;
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.moveTo(x1 - 34, y - 28); g.lineTo(x1, y); g.lineTo(x1 - 34, y + 28); g.stroke();
+    } else { g.fillStyle = P.orange; diamond(g, 0.62 * T, 1.95 * T, 0.24 * T); g.fill(); }
+  });
+  const c = makeCard({ w: CW, h: CH, r: 0.18, face, back, emissive: 0.5 }); scene.add(c); return c;
+});
+const mb = tex(260, 180, backArt);
+const runners = [0, 1].map(() => { const c = makeCard({ w: 1.5, h: 1.05, r: 0.08, face: mb, back: mb }); scene.add(c); return c; });
+const kick = feltPrint(scene, 13, 0.5, 100, (g) => mono(g, spec.kicker, 4, 36, 27, P.orange), { emissive: 0.6 });
+kick.position.set(-1.6, 0.006, -5.72);
+
+function renderAt(t) {
+  camera.up.set(0, 0, -1);
+  const cx = -0.35 + 0.08 * t, cz = -1.75 + 0.035 * t;
+  camera.position.set(cx, 20.6 - 0.12 * t, cz); camera.lookAt(cx, 0, cz);
+  lampAt(-3 + 0.75 * t, -2.6 + 0.2 * t);
+  cards.forEach((c, i) => {
+    const p = easeOut((t - 0.15 - i * 0.5) / 0.65), a = at(i);
+    pose(c, { x: 7 + (a.x - 7) * p, y: 0.03 + i * 0.03 + 2.4 * Math.sin(Math.PI * p) * (1 - p * 0.5), z: -10 + (a.z + 10) * p,
+      yaw: (1 - p) * 1.3 - 0.02 + 0.012 * i + 0.004 * Math.sin(t * 0.7 + i), flip: Math.PI * (1 - ease(p * 1.15)) });
+    c.visible = t > 0.15 + i * 0.5;
+  });
+  runners.forEach((c, r) => {
+    const s = (t - 2.6 - r * 2.95) / 0.9;      // one hop per 0.9 s
+    c.visible = s > -0.35;
+    const k = clamp(Math.floor(s), 0, 2), u = s < 0 ? 0 : s >= 3 ? 1 : ease(s - k);
+    const A = at(k), B = at(Math.min(3, k + 1));
+    const into = easeOut((s + 0.35) / 0.35);
+    pose(c, { x: A.x + (B.x - A.x) * u - 0.9 + r * 0.25, y: 0.22 + r * 0.03 + 0.5 * Math.sin(Math.PI * u) + (1 - into) * 2,
+      z: A.z + (B.z - A.z) * u + 0.85 - r * 0.12 + (1 - into) * 2, yaw: 0.1 * Math.sin(s * 2 + r), flip: Math.PI });
+  });
+  kick.material.opacity = ease((t - 0.3) / 0.6);
+  drift(t); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>vitalik-two</title>
+<!-- A cloth banner drops from the rafters and unrolls; the quote is printed on it and appears as the roll
+     runs down. Camera starts on the trusses and tilts down with the roll, then sways. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, stageB, canvasTex, paper, distress, typeset, fitSize, label, bill, rig, haze, std, box, rod, brickWall } from "./_B-kit.js";
+
+const spec = { kicker: "The count · 2020", text: "ZK roll-ups,\nhuge progress.\nWe have two of them\non mainnet.",
+  hot: ["two", "mainnet."], who: "Vitalik Buterin", when: "Hashing It Out · 2020" };
+
+const { scene, camera, composer } = stageB();
+rig(scene, { amb: 0.16, pos: [0.5, 7, 9], at: [0, 0, 0], power: 3.6, angle: 0.62, pen: 0.7 });
+const BW = 9.3, BH = 4.45, TOP = 2.32, SX = 36, SY = 24;
+let banner, roll, base, built = false;
+
+function build() {
+  const back = brickWall(scene, { z: -7, seed: 3, tint: 0.55 });
+  banner = bill(BW, BH, (g, w, h) => {
+    paper(g, w, h, { base: "#171615", dark: true, age: 0.45, folds: 0, seed: 9 });
+    g.fillStyle = P.orange; g.fillRect(0, 0, w, 26); g.fillRect(0, h - 26, w, 26);
+    g.fillStyle = P.crimson; g.fillRect(0, 34, w, 5); g.fillRect(0, h - 39, w, 5);
+    g.font = "330px TBPTwelve"; g.fillStyle = P.orange; g.fillText("“", 64, 372);
+    label(g, spec.kicker, 250, 128, { size: 42, color: P.orange });
+    const size = fitSize(g, spec.text.split("\n"), { maxW: w - 330, max: 134 });
+    const r = typeset(g, spec.text, { x: 250, y: 168, size, lh: 1.1, color: P.paper, hot: spec.hot });
+    label(g, `${spec.who} · ${spec.when}`, 250, h - 82, { size: 40, color: P.muted });
+    distress(g, w, h, "#171615", 1100, 5);
+  }, { seg: 1 });
+  banner.geometry.dispose();
+  banner.geometry = new THREE.PlaneGeometry(BW, BH, SX, SY);
+  base = banner.geometry.attributes.position.array.slice();
+  scene.add(banner);
+
+  const cloth = std("#1b1a19", 0.9);
+  roll = rod(1, BW + 0.3, cloth, 24); roll.rotation.z = Math.PI / 2; scene.add(roll);
+  const steel = std("#2c2b29", 0.5, 0.6);
+  const bar = rod(0.06, BW + 0.5, steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, TOP + 0.04, 0); scene.add(bar);
+  for (const sx of [-1, 1]) { const r = rod(0.018, 5, std("#55504a", 0.8)); r.position.set(sx * (BW / 2 - 0.3), TOP + 2.5, 0); scene.add(r); }
+  // rafters: two trusses with struts
+  for (const [y, z] of [[4.3, -0.6], [5.6, -2.4]]) {
+    for (const dy of [0, 0.9]) { const b = box(30, 0.16, 0.16, steel); b.position.set(0, y + dy, z); scene.add(b); }
+    for (let i = -12; i <= 12; i++) { const s = box(0.1, 1.28, 0.1, steel); s.position.set(i * 1.2 + 0.6, y + 0.45, z); s.rotation.z = (i % 2 ? 1 : -1) * 0.74; scene.add(s); }
+  }
+  // lamp cans with shafts
+  for (const [x, i] of [[-5.4, 0], [5.2, 1], [-0.4, 2]]) {
+    const can = rod(0.28, 0.55, std("#121212", 0.5, 0.4)); can.position.set(x, 3.75, 1.2 - i * 0.4); scene.add(can);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.24, 24), new THREE.MeshBasicMaterial({ color: "#fff6e6" }));
+    lens.rotation.x = Math.PI / 2; lens.position.set(x, 3.46, 1.2 - i * 0.4); scene.add(lens);
+    const h = haze(scene, 11, 2.6, 0.02); h.aim(new THREE.Vector3(x, 3.5, 1.2 - i * 0.4), new THREE.Vector3(x * 0.55, -6, 0.6));
+  }
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  // unroll: the cloth is paid out to length L; what is still wound sits in the roll at the bottom edge
+  const p = clamp((t - 0.25) / 1.75);
+  const L = BH * (1 - Math.pow(1 - p, 2.4)) * (1 - 0.012 * Math.sin(p * 9) * (1 - p));
+  const pos = banner.geometry.attributes.position;
+  const rr = 0.07 + 0.3 * (1 - L / BH);
+  for (let j = 0, n = 0; j <= SY; j++) for (let i = 0; i <= SX; i++, n++) {
+    const x = base[n * 3], len = (j / SY) * BH;
+    const d = Math.min(len, L), k = d / BH;
+    const z = 0.085 * k * Math.sin(x * 0.9 + t * 1.5 + d * 1.1) + 0.05 * k * Math.sin(x * 0.37 - t * 0.8) + 0.02 * k * Math.sin(t * 2.3 + x * 2.1);
+    pos.setXYZ(n, x + 0.02 * k * Math.sin(t * 0.9), TOP - d, z);
+  }
+  pos.needsUpdate = true; banner.geometry.computeVertexNormals();
+  roll.scale.set(rr, 1, rr);
+  roll.position.set(0.02 * (L / BH) * Math.sin(t * 0.9), TOP - L - rr * 0.6, rr * 0.5 + 0.05 * (L / BH) * Math.sin(t * 0.8));
+  roll.rotation.x = L * 2.2;
+
+  const tilt = ease((t - 0.2) / 2.0);
+  camera.position.set(0.5 * Math.sin(t * 0.33 + 0.4), 2.6 - 2.5 * tilt + 0.03 * t, 10.9 - 0.9 * tilt - 0.035 * t);
+  camera.lookAt(0.1 * Math.sin(t * 0.33 + 0.4), 3.6 - 3.5 * tilt, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

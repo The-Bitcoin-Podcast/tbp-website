@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>process-score</title>
+<!-- Machinery: a teletype. The type carriage runs along a platen roller, striking each character as the line
+     types out; a carriage return and line feed between the two lines; the camera tracks with the carriage. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #l1 { position: absolute; left: 150px; top: 205px; font: 120px/1 TBPTwelve; color: #f5f3ee; white-space: pre; }
+  #l2 { position: absolute; left: 150px; top: 360px; font: 700 60px/1.1 InterTight; letter-spacing: -.01em; color: #f5f3ee; white-space: pre; }
+  #l1 b { color: #f7931a; font-weight: normal; }
+  .car { display: inline-block; width: .5em; height: .9em; background: #f7931a; vertical-align: -0.08em; margin-left: .06em; }
+  #paper { position: absolute; left: 110px; top: 175px; width: 1700px; height: 480px; background: linear-gradient(rgba(20,20,18,.8) 70%, rgba(20,20,18,0)); border-left: 2px solid #34322d; border-right: 2px solid #34322d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="paper"></div>
+<div class="ov kicker" id="kicker" style="top:118px; left:150px"></div>
+<div id="l1"></div>
+<div id="l2"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, ready } from "../stage.js";
+
+const spec = { kicker: "Check one", a: "Process score:", b: "does the team document, test and publish its code?", hotA: "Process" };
+const { scene, camera, composer } = makeStage({ fov: 36, shift: 0, bloom: [0.55, 0.45, 0.4] });
+dust(scene, 1000, 20, 60);
+
+// platen roller with ridges, carriage riding on a rail in front of it
+const ROLL_Y = -2.6;
+const roll = new THREE.Group(); roll.position.set(0, ROLL_Y, 0); scene.add(roll);
+const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 19, 40), new THREE.MeshBasicMaterial({ color: "#151513" }));
+cyl.rotation.z = Math.PI / 2; roll.add(cyl);
+const ridges = new THREE.Group(); roll.add(ridges);
+for (let i = 0; i < 16; i++) {
+  const a = i / 16 * Math.PI * 2;
+  const r = new THREE.Mesh(new THREE.BoxGeometry(19, 0.025, 0.025), new THREE.MeshBasicMaterial({ color: i % 4 === 0 ? "#5a564e" : "#2e2c28" }));
+  r.position.set(0, 0.76 * Math.cos(a), 0.76 * Math.sin(a)); ridges.add(r);
+}
+for (const sx of [-1, 1]) {
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.5, 32), new THREE.MeshBasicMaterial({ color: "#23221f" }));
+  knob.rotation.z = Math.PI / 2; knob.position.x = sx * 9.8; roll.add(knob);
+  const ke = new THREE.LineSegments(new THREE.EdgesGeometry(knob.geometry, 20), new THREE.LineBasicMaterial({ color: "#4f4c45" }));
+  ke.rotation.z = Math.PI / 2; ke.position.x = sx * 9.8; roll.add(ke);
+}
+const rail = new THREE.Mesh(new THREE.BoxGeometry(19, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: "#6a665e" }));
+rail.position.set(0, ROLL_Y - 1.15, 0.9); scene.add(rail);
+const carriage = new THREE.Group(); scene.add(carriage);
+const cbody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.8), new THREE.MeshBasicMaterial({ color: "#26241f" }));
+carriage.add(cbody);
+const ce = new THREE.LineSegments(new THREE.EdgesGeometry(cbody.geometry), new THREE.LineBasicMaterial({ color: "#77736a" })); carriage.add(ce);
+const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.16), new THREE.MeshBasicMaterial({ color: C.orange }));
+carriage.add(hammer);
+const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.14), new THREE.MeshBasicMaterial({ color: "#5a1f18" }));
+ribbon.position.set(0, 0.45, 0.2); carriage.add(ribbon);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const A = [...spec.a], B = [...spec.b];
+const T0 = 0.35, DT_A = 0.035, CR = 0.22, DT_B = 0.02;
+const tA = T0 + A.length * DT_A, tB = tA + CR, tEnd = tB + B.length * DT_B;
+const mk = (s, n, hot) => {
+  const txt = s.slice(0, n).join("");
+  if (!hot) return txt.replace(/&/g, "&amp;");
+  const h = Math.min(txt.length, spec.hotA.length);
+  return `<b>${txt.slice(0, h)}</b>${txt.slice(h)}`;
+};
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.0), hit = new THREE.Vector3();
+let camX = 0;
+function screenToX(px) {
+  ndc.set(px / 960 - 1, 0);
+  ray.setFromCamera(ndc, camera);
+  ray.ray.intersectPlane(plane, hit);
+  return hit.x;
+}
+
+function renderAt(t) {
+  // which line, how many characters
+  let nA = clamp(Math.floor((t - T0) / DT_A) + 1, 0, A.length), nB = 0, line = 1, frac = 0;
+  if (t < T0) nA = 0;
+  if (t >= tB) { line = 2; nB = clamp(Math.floor((t - tB) / DT_B) + 1, 0, B.length); frac = ((t - tB) / DT_B) % 1; }
+  else frac = ((t - T0) / DT_A) % 1;
+  const typing = (line === 1 && t >= T0 && t < tA) || (line === 2 && t < tEnd);
+  const blink = t > tEnd ? (Math.floor(t * 2.2) % 2 === 0) : true;
+  const car = `<span class="car" style="opacity:${blink ? 1 : 0}"></span>`;
+  $("l1").innerHTML = mk(A, nA, true) + (line === 1 ? car : "");
+  $("l2").innerHTML = mk(B, nB, false) + (line === 2 ? car : "");
+
+  // caret screen x -> carriage world x
+  const el = line === 1 ? $("l1") : $("l2");
+  const cEl = el.querySelector(".car");
+  const caretPx = cEl ? cEl.getBoundingClientRect().left : 150;
+  const k = t / 8.5;
+  // camera drifts along the roller
+  camX = 0.35 * Math.sin(t * 0.45) + 1.2 * (k - 0.5);
+  camera.position.set(camX, 0.4 - 0.5 * k, 16 - 1.2 * k);
+  camera.lookAt(camX * 0.9, -0.9, 0);
+  camera.updateMatrixWorld();
+  let cx = screenToX(caretPx);
+  // carriage return sweep between lines
+  if (t >= tA && t < tB) {
+    const p = easeOut((t - tA) / CR);
+    const xa = screenToX($("l1").getBoundingClientRect().right), xb = screenToX(150);
+    cx = xa + (xb - xa) * p;
+  }
+  carriage.position.set(cx, ROLL_Y - 0.75, 1.0);
+  const strike = typing ? Math.exp(-frac * 7) : 0;
+  hammer.position.set(0, 0.25 + 0.25 * strike, 0.45 - 0.35 * strike);
+  hammer.rotation.x = -0.6 * strike;
+  // roller turns at the line feed and creeps afterwards
+  roll.rotation.x = -(0.9 * easeOut((t - tA) / CR) + 0.05 * t);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.4);
+  $("paper").style.opacity = ease(t / 0.3);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

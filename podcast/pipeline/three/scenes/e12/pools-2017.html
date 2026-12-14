@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pools 2017</title>
+<!--
+  Ep 12 · C (switch room). The supplier board: thirteen knife switches on one busbar, thrown shut one by one. Ten small feeders and three big ones whose enamel nameplates light as each is closed. Camera starts tight on the first big switch and pulls back to take in the whole board.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import { stage, M, box, cyl, plate, wall, words, wrap, small, mix, rgba, lamp, knifeSwitch, insulator, bolts, fit, runs, runsW, VERD, ORANGE, PAPER, MUTED, D } from "./_C-kit.js";
+const spec = params({ kicker: "Blocks found, July 10–16, 2017 · 1,133 blocks · mempool.space", date: "13 pools above 2 percent",
+  headline: "AntPool 22% · BTC.TOP 13% · F2Pool 9%", sub: "Top three: 44 percent" });
+const { scene, camera, composer } = stage({ glows: [[0.5, 0.0, 1000, "127,209,174", 0.1], [0.1, 1.0, 800, "247,147,26", 0.07]], keyI: 1.9, key: [-5, 8, 12] });
+scene.add(wall(38, 18, { y: 0.6, z: -0.3, seams: 5.6, tints: [[0.2, 0.25, VERD, 0.12, 0.4], [0.75, 0.6, ORANGE, 0.1, 0.4]] }));
+
+const names = spec.headline.split(" · "), BXS = [-5.6, 0, 5.6], BIGY = 2.05;
+// main busbar and droppers
+const busMat = M.copper();
+scene.add(box(17.6, 0.3, 0.16, busMat, 0, 3.52, 0.2));
+for (const x of [-8.3, -2.8, 2.8, 8.3]) scene.add(cyl(0.2, 0.3, M.porcelain(), "z", x, 3.52, 0, 14));
+const big = BXS.map((x) => { const s = knifeSwitch({ h: 1.75, poles: 2, pitch: 0.55 }); s.position.set(x, BIGY, 0); scene.add(s);
+  for (const d of [-0.275, 0.275]) scene.add(box(0.14, 0.4, 0.1, busMat, x + d, 3.3, 0.2)); return s; });
+const SM = 10, small_ = [];
+for (let i = 0; i < SM; i++) {
+  const x = -7.65 + i * 1.7, s = knifeSwitch({ h: 1.9, poles: 1 }); s.scale.setScalar(0.36); s.position.set(x, -1.68, 0); scene.add(s);
+  const l = lamp(0.07, VERD); l.position.set(x, -1.16, 0.02); scene.add(l); small_.push({ s, l, t0: 0.3 + 1.75 * rnd(i, 12) });
+}
+const tBig = [0.85, 1.3, 1.75];
+const pulseMat = new THREE.MeshBasicMaterial({ color: "#ffb866", transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+const pulses = []; for (let i = 0; i < 5; i++) { const m = box(0.9, 0.3, 0.02, pulseMat, 0, 3.52, 0.3); scene.add(m); pulses.push(m); }
+
+// everything printed on the board: one clear sheet over the slate
+const P = plate(17.6, 6.7); P.mesh.position.set(0, 1.25, 0.13); scene.add(P.mesh);
+const X = (x) => (x + 8.8) * 100, Y = (y) => (4.6 - y) * 100;
+const flick = (x) => x <= 0 ? 0 : x < 0.05 ? 1 : x < 0.1 ? 0.3 : x < 0.16 ? 0.9 : x < 0.2 ? 0.6 : 1;
+function drawBoard(g, w, h, t) {
+  g.globalAlpha = ease((t - 0.2) / 0.5); small(g, spec.kicker, X(-8.25), Y(4.3), { size: 27 });
+  g.globalAlpha = 1;
+  names.forEach((nm, i) => {
+    const on = flick(t - tBig[i] - 0.12), x0 = X(BXS[i] - 2.65), y0 = Y(0.72), ww = 530, hh = 96;
+    g.beginPath(); g.roundRect(x0, y0, ww, hh, 8); g.fillStyle = "#0c0f0e"; g.fill(); g.strokeStyle = rgba(VERD, 0.25 + 0.4 * on); g.lineWidth = 2; g.stroke();
+    for (const [bx, by] of [[14, 14], [ww - 14, 14], [14, hh - 14], [ww - 14, hh - 14]]) { g.fillStyle = "#3a403e"; g.beginPath(); g.arc(x0 + bx, y0 + by, 4, 0, 7); g.fill(); }
+    const k = nm.lastIndexOf(" "), F = fit(g, nm, "70px TBPTwelve", ww - 70), list = [[nm.slice(0, k + 1), F, PAPER], [nm.slice(k + 1), F, ORANGE]];
+    g.globalAlpha = 0.07 + 0.93 * on; runs(g, list, x0 + (ww - runsW(g, list)) / 2, y0 + 72); g.globalAlpha = 1;
+  });
+  // the count of pools rides above the busbar
+  const aD = ease((t - 0.35) / 0.5); g.globalAlpha = aD; g.font = "46px TBPTwelve"; g.fillStyle = VERD; g.fillText(spec.date, X(-8.25), Y(3.8));
+  const aS = ease((t - 2.0) / 0.4), bx0 = X(-8.25), bx1 = bx0 + (X(8.25) - bx0) * aS, by = Y(-0.42);
+  g.globalAlpha = 1; g.strokeStyle = ORANGE; g.lineWidth = 4; g.beginPath(); g.moveTo(bx0, by - 16); g.lineTo(bx0, by); g.lineTo(bx1, by); if (aS >= 1) g.lineTo(bx1, by - 16); g.stroke();
+  g.globalAlpha = ease((t - 2.15) / 0.35); g.font = "700 46px InterTight"; g.textAlign = "center";
+  g.fillStyle = ORANGE; g.fillText(spec.sub, X(0), by + 52); g.textAlign = "left"; g.globalAlpha = 1;
+}
+
+const P0 = new THREE.Vector3(-5.9, 1.9, 6.2), T0 = new THREE.Vector3(-5.5, 1.75, 0), P1 = new THREE.Vector3(0, 0.95, D + 0.25), T1 = new THREE.Vector3(0, 0.02, 0), _p = new THREE.Vector3(), _t = new THREE.Vector3();
+function renderAt(t) {
+  P.draw(t < 2.7 ? Math.round(t * 240) : -1, (g, w, h) => drawBoard(g, w, h, t));
+  big.forEach((s, i) => { const c = easeIn((t - tBig[i]) / 0.22); s.open(1 - c + (c >= 1 ? 0.02 * Math.exp(-(t - tBig[i] - 0.22) * 10) * Math.abs(Math.sin((t - tBig[i]) * 30)) : 0)); });
+  small_.forEach(({ s, l, t0 }, i) => { const c = easeIn((t - t0) / 0.16); s.open(1 - c); l.set(c * (0.7 + 0.2 * Math.sin(t * 1.9 + i * 1.3))); });
+  pulses.forEach((m, i) => { m.position.x = ((i * 3.6 + t * 2.6) % 17.6) - 8.8; });
+  pulseMat.opacity = 0.45 * ease((t - 0.8) / 1.2);
+  const m = ease((t - 0.25) / 1.95);
+  _p.lerpVectors(P0, P1, m); _t.lerpVectors(T0, T1, m);
+  camera.position.set(_p.x + 0.04 * t, _p.y, _p.z + 0.05 * t); camera.lookAt(_t.x + 0.02 * t, _t.y, _t.z);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

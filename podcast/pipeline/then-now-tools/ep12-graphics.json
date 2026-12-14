@@ -1,0 +1,941 @@
+[
+ {
+  "id": "account-header",
+  "section": "Statement of Account",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Statement of account",
+   "date": "Billing period: July 16, 2017 – November 29, 2026",
+   "headline": "Account name: Bitcoin mining",
+   "sub": "8 lines · amount due at the bottom"
+  },
+  "line": "It runs to 8 lines, and I'll go through each one with you. At the bottom we will get to the amount due."
+ },
+ {
+  "id": "carlson-intro",
+  "section": "Statement of Account",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Account opened by",
+   "date": "The Bitcoin Podcast #138 · July 16, 2017",
+   "headline": "Dave Carlson, Giga Watt",
+   "sub": "Mining since 2012 · Wenatchee, Washington State"
+  },
+  "line": "The guest was Dave Carlson, who had been mining since 2012 and ran a hosting company in central Washington State called Giga Watt. Before anyone asked about chips or pools, he told our hosts which line of the statement to read first:"
+ },
+ {
+  "id": "crossover",
+  "section": "Statement of Account",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The rule behind every line · Dave Carlson, TBP138",
+   "text": "“…at that crossover point, that's when it makes sense to just sort of turn them off”",
+   "hot": [
+    "crossover",
+    "turn them off"
+   ],
+   "mark": true
+  },
+  "line": "A mining machine earns bitcoin and spends electricity. When the second number passes the first, the machine is switched off. Every line on this statement moves one of those two numbers."
+ },
+ {
+  "id": "brand-line",
+  "section": "Statement of Account",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "From The Bitcoin Podcast archive",
+   "date": "Episode 12",
+   "headline": "TBP's: Then to Now",
+   "sub": "The bill they expected, and the bill that arrived."
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. From 2017 to 2020, miners came on our shows and described the bill they expected. This is the bill that arrived."
+ },
+ {
+  "id": "meter-counts",
+  "section": "Line 1: Meter Reading",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Line 1 · Meter reading",
+   "text": "A mining meter counts guesses. The total across the network is the hashrate.",
+   "hot": [
+    "guesses.",
+    "hashrate."
+   ],
+   "mark": false
+  },
+  "line": "Line 1 is your meter reading. A mining meter counts guesses. Each machine guesses at a number trillions of times a second, and the total across the network is called the hashrate."
+ },
+ {
+  "id": "reading-2017",
+  "section": "Line 1: Meter Reading",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Previous reading · July 2017 average",
+   "value": 6,
+   "prefix": "~",
+   "suffix": " EH/s",
+   "decimals": 0,
+   "label": "exahashes per second, whole network",
+   "note": "mempool.space estimate · 1 exahash = a million trillion guesses"
+  },
+  "line": "In July 2017 the network averaged about 6 exahashes per second. Carlson gave our hosts an older reading for comparison, from a project his company built in 2013:"
+ },
+ {
+  "id": "room-to-shelf",
+  "section": "Line 1: Meter Reading",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "100 terahashes per second",
+   "then": {
+    "value": 2000,
+    "suffix": " sq ft",
+    "label": "2013: Carlson's 100 terahash project, and the whole network"
+   },
+   "now": {
+    "value": 7,
+    "suffix": " machines",
+    "label": "2017: 7 or 8 Antminer S9s"
+   },
+   "scale": "log",
+   "note": "Network first passed 100 TH/s on May 28, 2013 (mempool.space estimate)"
+  },
+  "line": "By mempool.space's estimate, the whole network first passed 100 terahashes in late May 2013. Four years later, that fit on one shelf."
+ },
+ {
+  "id": "power-draw",
+  "section": "Line 1: Meter Reading",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Line 1, second reading · Cambridge Bitcoin Electricity Consumption Index",
+   "value": 1.5,
+   "prefix": "~",
+   "suffix": " GW",
+   "decimals": 1,
+   "label": "continuous draw, best guess for July 16, 2017",
+   "note": "Annualised: about 13 terawatt-hours"
+  },
+  "line": "The second reading on this line is the one a power company cares about. The Cambridge Bitcoin Electricity Consumption Index puts its best guess for July 16th, 2017 at about 1.5 gigawatts of continuous draw."
+ },
+ {
+  "id": "seventeen-gw",
+  "section": "Line 1: Meter Reading",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Power draw, best guess · Cambridge CBECI",
+   "then": {
+    "value": 1.5,
+    "suffix": " GW",
+    "label": "July 16, 2017"
+   },
+   "now": {
+    "value": 17,
+    "suffix": " GW",
+    "label": "November 29, 2026 (range 9–29)"
+   },
+   "scale": "log",
+   "note": "Usage up ~166× · power up ~11×"
+  },
+  "line": "Its best guess for November 29th, 2026 is about 17 gigawatts, inside a range of 9 to 29.  Usage is up about 166 times. Power is up about 11 times. The difference is the equipment, which has its own line further down."
+ },
+ {
+  "id": "slower-meter",
+  "section": "Line 1: Meter Reading",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Same 30 days, one year apart · mempool.space",
+   "then": {
+    "value": 1084,
+    "suffix": " EH/s",
+    "label": "Oct 31 – Nov 29, 2025"
+   },
+   "now": {
+    "value": 998,
+    "suffix": " EH/s",
+    "label": "Oct 31 – Nov 29, 2026"
+   },
+   "scale": "linear",
+   "note": "About 8 percent lower. See line 8."
+  },
+  "line": "One note before we move on. The reading is lower than it was a year ago. The same 30 days of 2025 averaged about 1,084 exahashes, so the meter has slowed by about 8 percent.  We will come back to that.  ---"
+ },
+ {
+  "id": "seven-and-27",
+  "section": "Line 2: The Tariff",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "The household version · Power Ledger on TBP144, August 6, 2017 (Australian cents)",
+   "text": "“…you sell it to your retailer for 7 cents. But then your neighbour buys it back for 27 cents.”",
+   "hot": [
+    "7 cents.",
+    "27 cents."
+   ],
+   "mark": true
+  },
+  "line": "Two and a half cents. Three weeks later, on episode 144, a guest from the Australian energy company Power Ledger quoted the household version. Sell your spare solar power to the retailer for 7 cents, he said, and your neighbour buys it back for 27."
+ },
+ {
+  "id": "cann-intro",
+  "section": "Line 2: The Tariff",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Customer reference",
+   "date": "The Bitcoin Podcast #317 · August 17, 2020",
+   "headline": "Russell Cann, Core Scientific",
+   "sub": "Data centres in North Carolina, Georgia and Kentucky"
+  },
+  "line": "That gap is the whole business. In August 2020, Russell Cann of Core Scientific, one of the largest mining hosts in North America, put a number on it:"
+ },
+ {
+  "id": "median-miner",
+  "section": "Line 2: The Tariff",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Cambridge Digital Mining Industry Report · April 2025 · 49 firms",
+   "value": 4.5,
+   "prefix": "",
+   "suffix": "¢",
+   "decimals": 1,
+   "label": "per kilowatt-hour: the median miner's electricity",
+   "note": "$45 per megawatt-hour · about a quarter of the U.S. home rate"
+  },
+  "line": "The most recent survey of miners themselves comes from the University of Cambridge, published in April 2025. The median miner in it paid 45 dollars a megawatt-hour. That is 4.5 cents, about a quarter of the home rate."
+ },
+ {
+  "id": "three-megawatts",
+  "section": "Line 2: The Tariff",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Chelan County PUD · Wenatchee, Washington",
+   "value": 3,
+   "prefix": "",
+   "suffix": " MW",
+   "decimals": 0,
+   "label": "the most any one mining connection may draw (approved August 21, 2023)",
+   "note": "Moratorium on new mining connections: March 19, 2018"
+  },
+  "line": "The river did not stay open, though. Chelan County's utility, in Wenatchee, declared a moratorium on new mining connections on March 19th, 2018. In August 2023 its commissioners capped each one at 3 megawatts."
+ },
+ {
+  "id": "credit-vs-coins",
+  "section": "Line 2: The Tariff",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Riot Platforms, August 2023 · company figures",
+   "then": {
+    "value": 333,
+    "suffix": " BTC",
+    "label": "mined that month"
+   },
+   "now": {
+    "value": 1136,
+    "suffix": " BTC",
+    "label": "value of $31.7M in power and demand response credits"
+   },
+   "scale": "linear",
+   "note": "A credit for switching off"
+  },
+  "line": "And Texas added an entry this line never had in 2017: a credit for switching off. For August 2023, Riot Platforms reported 31.7 million dollars in power and demand response credits. It mined 333 bitcoin that month. By the company's own arithmetic, the credits were worth about 1,136.  ---"
+ },
+ {
+  "id": "chip-bill",
+  "section": "Line 3: Equipment Charge",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Line 3 · Equipment · Dave Carlson, TBP138",
+   "text": "“if the chip is 20% less power efficient, it's the equivalent to paying 20% more in your power bill.”",
+   "hot": [
+    "20%",
+    "power bill."
+   ],
+   "mark": true
+  },
+  "line": "Line 3 is equipment. Carlson told our hosts that the era of machines improving 5 or 10 times over had ended. Thirty percent, he said, was now the target, and even that mattered. \"If the chip is 20% less power efficient,\" he said, \"it's the equivalent to paying 20% more in your power bill.\""
+ },
+ {
+  "id": "joules",
+  "section": "Line 3: Equipment Charge",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Joules per terahash · Bitmain ratings",
+   "then": {
+    "value": 98,
+    "suffix": " J/TH",
+    "label": "Antminer S9 · 2016"
+   },
+   "now": {
+    "value": 9.5,
+    "suffix": " J/TH",
+    "label": "Antminer S23 Hydro · January 2026 (retail listings)"
+   },
+   "scale": "log",
+   "note": "S19 Pro, 2020: 29.5 · S21 Pro: 15"
+  },
+  "line": "The S9 used 98 joules for every terahash. The S19 Pro, announced on February 27th, 2020, used 29.5. The chip in the S21 Pro is rated at 15, and retail listings for the S23 Hydro, released in January 2026, quote 9.5."
+ },
+ {
+  "id": "hundred-million",
+  "section": "Line 3: Equipment Charge",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Maxwell's estimate, April 5, 2017",
+   "value": 100,
+   "prefix": "$",
+   "suffix": "M",
+   "decimals": 0,
+   "label": "a year: the most the shortcut could be worth",
+   "note": "“up-to 30% of their energy costs (though closer to 20% is more likely)”"
+  },
+  "line": "It could save up to 30 percent of a miner's energy costs, he said, and be worth as much as 100 million dollars a year. Used covertly, it also happened to be incompatible with the SegWit upgrade then waiting for miners' approval. Four days later, our hosts sat down to work out what they made of it:"
+ },
+ {
+  "id": "zero-proof",
+  "section": "Line 3: Equipment Charge",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "TBP123 · “AsicBoost Catch 22” · April 9, 2017",
+   "text": "“…he provided absolutely zero proof”",
+   "hot": [
+    "zero proof"
+   ],
+   "mark": true
+  },
+  "line": "The hosts were careful. Maxwell said he had reverse engineered a chip, one of them noted, and had published no evidence of it."
+ },
+ {
+  "id": "never-settled",
+  "section": "Line 3: Equipment Charge",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Never settled in public",
+   "date": "August 24, 2017 · block 481,824",
+   "headline": "SegWit activates",
+   "sub": "The covert method loses its cover."
+  },
+  "line": "Whether anyone did was never settled in public. SegWit activated anyway, on August 24th, 2017, and the covert method lost its cover."
+ },
+ {
+  "id": "bits-set",
+  "section": "Line 3: Equipment Charge",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 9,
+   "kicker": "Blocks 977,848 – 978,147 · mempool.space",
+   "value": 294,
+   "prefix": "",
+   "suffix": " of 300",
+   "decimals": 0,
+   "label": "recent blocks with the BIP 320 bits set",
+   "note": "The better pickaxe is now the standard pickaxe."
+  },
+  "line": "You can read the result off the chain. Of the 300 most recent blocks as we record, 294 have those bits set.  The better pickaxe is now the standard pickaxe.  ---"
+ },
+ {
+  "id": "supplier-line",
+  "section": "Line 4: Your Supplier",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Line 4 · Your supplier",
+   "text": "Machines point at a pool. The pool assembles the blocks. The pool shares out the pay.",
+   "hot": [
+    "pool."
+   ],
+   "mark": false
+  },
+  "line": "Line 4 names your supplier. Hardly any miner deals with the network directly. Machines point at a pool, the pool assembles the blocks, and the pool shares out the pay. Carlson had run a pool of his own, and he had a warning about this line:"
+ },
+ {
+  "id": "pools-2017",
+  "section": "Line 4: Your Supplier",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Blocks found, July 10–16, 2017 · 1,133 blocks · mempool.space",
+   "date": "13 pools above 2 percent",
+   "headline": "AntPool 22% · BTC.TOP 13% · F2Pool 9%",
+   "sub": "Top three: 44 percent"
+  },
+  "line": "In the week that episode came out, 13 pools each found more than 2 percent of Bitcoin's blocks. The largest, AntPool, found 22 percent. The top 3 together found 44."
+ },
+ {
+  "id": "forty-percent",
+  "section": "Line 4: Your Supplier",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "b10c's estimate · “AntPool & friends”, 2024",
+   "value": 40,
+   "prefix": "~",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "of the hashrate, counted as one group",
+   "note": "Inferred from matching block templates; not confirmed by the pools"
+  },
+  "line": "Counted as one, he estimated, that group made up about 40 percent of the hashrate in 2024."
+ },
+ {
+  "id": "broken-up",
+  "section": "Line 4: Your Supplier",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Dave Carlson, TBP138 · July 2017",
+   "text": "“…networks of large pools that have been broken up into small pools…”",
+   "hot": [
+    "broken up",
+    "small pools"
+   ],
+   "mark": true
+  },
+  "line": "Carlson's phrase in 2017 was \"networks of large pools that have been broken up into small pools.\" It is close to what b10c says he found 8 years later. For balance, a pool does not own the machines, and as Carlson told our hosts, miners will switch pools for 2 percent more revenue.  ---"
+ },
+ {
+  "id": "china-share",
+  "section": "Line 5: Location Surcharge",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Line 5 · Location · Cambridge Bitcoin mining map",
+   "value": 75.5,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 1,
+   "label": "China's share of Bitcoin mining at its high, September 2019",
+   "note": "Cambridge Centre for Alternative Finance"
+  },
+  "line": "Line 5 is a location surcharge, and it is the largest correction on the statement. When the account was opened, most of the meter was in one country. Cambridge's index puts China's share of Bitcoin mining at a high of 75.5 percent in September 2019."
+ },
+ {
+  "id": "dee-asks",
+  "section": "Line 5: Location Surcharge",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Dee, The Bitcoin Podcast #317 · August 2020",
+   "text": "“Can other countries compete with China?”",
+   "hot": [
+    "compete"
+   ],
+   "mark": true
+  },
+  "line": "In August 2020 our host Dee asked Russell Cann whether any other country could compete. Cann's answer came in two halves:"
+ },
+ {
+  "id": "unplugged",
+  "section": "Line 5: Location Surcharge",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Network hashrate, 7-day averages · mempool.space",
+   "then": {
+    "value": 179,
+    "suffix": " EH/s",
+    "label": "week to May 13, 2021"
+   },
+   "now": {
+    "value": 84,
+    "suffix": " EH/s",
+    "label": "week to July 3, 2021"
+   },
+   "scale": "linear",
+   "note": "More than half the usage, unplugged"
+  },
+  "line": "The meter shows what followed. In the week to May 13th the network averaged about 179 exahashes per second. In the week to July 3rd it averaged about 84. More than half the usage on the account had been unplugged."
+ },
+ {
+  "id": "difficulty-drop",
+  "section": "Line 5: Location Surcharge",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Difficulty adjustment · July 3, 2021 · block 689,472",
+   "value": -27.94,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 2,
+   "label": "the largest single drop on record",
+   "note": "mempool.space"
+  },
+  "line": "On July 3rd, 2021, Bitcoin's difficulty fell by 27.94 percent. It is still the largest single drop on record."
+ },
+ {
+  "id": "new-address",
+  "section": "Line 5: Location Surcharge",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Share of hashrate, end of August 2021 · Cambridge",
+   "date": "China: effectively zero",
+   "headline": "United States 35.4% · Kazakhstan 18.1%",
+   "sub": "U.S. share at the end of April: 16.8%"
+  },
+  "line": "The United States now led with 35.4 percent, and Kazakhstan was second with 18.1. By December the network's average was higher than it had been in May."
+ },
+ {
+  "id": "underground",
+  "section": "Line 5: Location Surcharge",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Cambridge Judge Business School · May 17, 2022",
+   "text": "“This strongly suggests that significant underground mining activity has formed in the country.”",
+   "hot": [
+    "underground"
+   ],
+   "mark": true
+  },
+  "line": "Cann was not entirely wrong about China. In May 2022 Cambridge reported that Chinese mining had reappeared in its data at about 21 percent, and concluded that significant underground activity had formed there."
+ },
+ {
+  "id": "seventy-five",
+  "section": "Line 5: Location Surcharge",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "The largest share of Bitcoin mining · Cambridge",
+   "then": {
+    "value": 75.5,
+    "suffix": "%",
+    "label": "China · September 2019 (mining map)"
+   },
+   "now": {
+    "value": 75.4,
+    "suffix": "%",
+    "label": "United States · 2025 survey of reported activity"
+   },
+   "scale": "linear",
+   "note": "Different methods: the 2025 survey covered 49 firms, about half the network"
+  },
+  "line": "But the account had changed address. In Cambridge's April 2025 survey, which covered about half the network, the United States made up 75.4 percent of reported mining. That is almost exactly the share China had held 6 years before.  ---"
+ },
+ {
+  "id": "printed-in-advance",
+  "section": "Line 6: Halving Adjustment",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Line 6 · Adjustment",
+   "text": "Every 210,000 blocks, the new bitcoin paid per block is cut in half.",
+   "hot": [
+    "210,000",
+    "half."
+   ],
+   "mark": false
+  },
+  "line": "Line 6 is an adjustment. No other line on this statement was printed in advance. Every 210,000 blocks, the new bitcoin paid to whoever finds a block is cut in half."
+ },
+ {
+  "id": "three-rates",
+  "section": "Line 6: Halving Adjustment",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "New bitcoin per block",
+   "date": "July 2017: 12.5",
+   "headline": "6.25 from May 11, 2020 · 3.125 from April 20, 2024",
+   "sub": "Blocks 630,000 and 840,000 · about 1,800 a day, then 900, now 450"
+  },
+  "line": "When the account was opened the payment was 12.5 bitcoin. On May 11th, 2020, it became 6.25. On April 20th, 2024, at block 840,000, it became 3.125."
+ },
+ {
+  "id": "fee-share",
+  "section": "Line 6: Halving Adjustment",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Fees as a share of what a block pays · mempool.space",
+   "then": {
+    "value": 9.7,
+    "suffix": "%",
+    "label": "July 2017"
+   },
+   "now": {
+    "value": 0.7,
+    "suffix": "%",
+    "label": "30 days to November 29, 2026"
+   },
+   "scale": "log",
+   "note": "Average fees per block: 1.34 BTC then, 0.02 BTC now"
+  },
+  "line": "Fees were supposed to fill the gap in time. In July 2017 they were about 10 percent of what a block paid. Over the last 30 days they have been under 1 percent."
+ },
+ {
+  "id": "hashprice",
+  "section": "Line 6: Halving Adjustment",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Hashprice: what 1 petahash per second earns in a day (our arithmetic, mempool.space data)",
+   "then": {
+    "value": 750,
+    "prefix": "~$",
+    "label": "July 2017"
+   },
+   "now": {
+    "value": 27,
+    "prefix": "~$",
+    "label": "November 29, 2026"
+   },
+   "scale": "log",
+   "note": "Bitcoin price: about $2,250 then, about $60,300 now"
+  },
+  "line": "Put the meter and the adjustment together and you get what the industry calls hashprice. By our arithmetic from mempool.space's figures, 1 petahash per second of hashrate earned about 750 dollars a day in July 2017. Today it earns about 27.   ---"
+ },
+ {
+  "id": "last-man",
+  "section": "Line 7: Arrears",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Line 7 · Arrears · Dave Carlson, TBP138, July 2017",
+   "text": "“…you have better economics than China or any of these other operators, which lets you be sort of the last man standing.”",
+   "hot": [
+    "last man standing."
+   ],
+   "mark": true
+  },
+  "line": "Line 7 is arrears, and I'm sorry to say there are some. The first name on the list is the one this account opened with. In 2017 Carlson told our hosts that cheap power \"lets you be sort of the last man standing.\""
+ },
+ {
+  "id": "gigawatt-filing",
+  "section": "Line 7: Arrears",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "U.S. Bankruptcy Court, Eastern District of Washington · case 18-03197",
+   "date": "November 19, 2018",
+   "headline": "Giga Watt files for Chapter 11",
+   "sub": "16 months after the episode"
+  },
+  "line": "Giga Watt filed for Chapter 11 protection in the Eastern District of Washington on November 19th, 2018, 16 months after that episode. Press reports said Carlson had left as chief executive that August."
+ },
+ {
+  "id": "core-petition",
+  "section": "Line 7: Arrears",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "U.S. Bankruptcy Court, Southern District of Texas · case 22-90341",
+   "date": "December 21, 2022",
+   "headline": "Core Scientific files for Chapter 11",
+   "sub": "Listed on Nasdaq January 20, 2022 · bitcoin near $16,800"
+  },
+  "line": "The larger arrears came in 2022. Core Scientific began trading on Nasdaq that January, reporting about 67,000 machines of its own. On December 21st, 11 months later, it filed for Chapter 11 in the Southern District of Texas. Bitcoin was trading near 16,800 dollars that week."
+ },
+ {
+  "id": "meter-kept-turning",
+  "section": "Line 7: Arrears",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Network hashrate while Core Scientific was in Chapter 11 · mempool.space",
+   "then": {
+    "value": 248,
+    "suffix": " EH/s",
+    "label": "December 2022"
+   },
+   "now": {
+    "value": 524,
+    "suffix": " EH/s",
+    "label": "January 2024"
+   },
+   "scale": "linear",
+   "note": "The meter did not notice."
+  },
+  "line": "Here is the detail I would point out to any customer. The meter did not notice. In December 2022 the network averaged about 248 exahashes per second. In January 2024 it averaged about 524."
+ },
+ {
+  "id": "donut",
+  "section": "Line 8: New Service Added",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Line 8 · New service · Russell Cann, The Bitcoin Podcast #317, August 2020",
+   "text": "“…there's a 6-megawatt Tier 3 center in the middle of the donut, And then the outside of a donut is another 50 megawatts of ASIC machines.”",
+   "hot": [
+    "middle of the donut,",
+    "50 megawatts"
+   ],
+   "mark": true
+  },
+  "line": "Line 8 is new. It was not on the account in 2017, though two of our guests described it early. Cann told our hosts in 2020 that Core Scientific's site in Dalton, Georgia, already held a 6 megawatt hall of high-performance computers, the middle of what he called a donut, with 50 megawatts of mining machines around the outside."
+ },
+ {
+  "id": "scaffolding",
+  "section": "Line 8: New Service Added",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Three years earlier",
+   "date": "The Bitcoin Podcast #138 · July 16, 2017",
+   "headline": "Mining as scaffolding",
+   "sub": "Dave Carlson on what the buildings were really for"
+  },
+  "line": "And Carlson, 3 years before that, had described mining itself as scaffolding for something else:"
+ },
+ {
+  "id": "building-stays",
+  "section": "Line 8: New Service Added",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "A TBP host, TBP138 · July 2017",
+   "text": "“if the algorithm changes, you still, I guess, have all of the foundational infrastructure, like the building, the electricity, and so forth.”",
+   "hot": [
+    "the building,",
+    "the electricity,"
+   ],
+   "mark": true
+  },
+  "line": "One of our hosts put it more plainly in the same conversation. If the algorithm changes, he said, you still have \"the building, the electricity, and so forth.\""
+ },
+ {
+  "id": "two-hundred-mw",
+  "section": "Line 8: New Service Added",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Core Scientific press release",
+   "date": "June 3, 2024",
+   "headline": "About 200 megawatts, 12-year contracts",
+   "sub": "High-performance computing hosted for CoreWeave · not mining machines"
+  },
+  "line": "That is the service on line 8. On June 3rd, 2024, less than 5 months out of bankruptcy, Core Scientific signed 12-year contracts to host about 200 megawatts of high-performance computing for a cloud company called CoreWeave. Not mining machines. Racks of graphics processors."
+ },
+ {
+  "id": "second-tenant",
+  "section": "Line 8: New Service Added",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Core Scientific and AMD press release",
+   "date": "July 28, 2026",
+   "headline": "A second tenant: more than 500 megawatts",
+   "sub": "From 2027 · room to grow to 2.5 gigawatts"
+  },
+  "line": "On July 28th, 2026, the company announced a second tenant, the chipmaker AMD, taking more than 500 megawatts from 2027."
+ },
+ {
+  "id": "donut-inverted",
+  "section": "Line 8: New Service Added",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Core Scientific · mining for itself as a share of revenue",
+   "then": {
+    "value": 71,
+    "suffix": "%",
+    "label": "third quarter 2025 · $57.4M of $81.1M"
+   },
+   "now": {
+    "value": 5,
+    "suffix": "%",
+    "label": "third quarter 2026 · $12.3M of $232.9M"
+   },
+   "scale": "linear",
+   "note": "The donut has turned inside out."
+  },
+  "line": "Mining bitcoin for itself brought in 12.3 million, about 5 percent. A year earlier it had been 71 percent. The donut has turned inside out."
+ },
+ {
+  "id": "another-tenant",
+  "section": "Line 8: New Service Added",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Back to the note on line 1",
+   "text": "The meter alone cannot say why it has slowed. Some of the buildings behind it now have another tenant.",
+   "hot": [
+    "another tenant."
+   ],
+   "mark": false
+  },
+  "line": "Which returns us to the note on line 1. We cannot tell you from the meter alone why it has slowed. What the filings show is that some of the buildings behind it now have another tenant.  ---"
+ },
+ {
+  "id": "home-outlet",
+  "section": "Amount Due",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Russell Cann, The Bitcoin Podcast #317 · August 2020",
+   "text": "“15 years from now, we might be plugging in something the size of a phone into a regular 110 outlet. And all of a sudden, it's our Bitcoin miner.”",
+   "hot": [
+    "15 years",
+    "size of a phone"
+   ],
+   "mark": true
+  },
+  "line": "Before the total, one small item for the customer at home. Cann guessed in 2020 that in 15 years you might plug something the size of a phone into an ordinary outlet and call it a Bitcoin miner."
+ },
+ {
+  "id": "bill-summary",
+  "section": "Amount Due",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Summary of charges · July 16, 2017 – November 29, 2026",
+   "date": "Usage ×166 · Power ×11 · Pay per block ÷4",
+   "headline": "Three suppliers find 62% of the blocks",
+   "sub": "Address changed once"
+  },
+  "line": "So, the total. Usage is up 166 times since the account was opened. Power is up 11 times, to about 17 gigawatts. Pay per block has been cut to a quarter. Three suppliers find 62 percent of all blocks."
+ },
+ {
+  "id": "amount-due",
+  "section": "Amount Due",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Amount due · our arithmetic: 149 TWh a year × 4.5¢",
+   "value": 6.7,
+   "prefix": "~$",
+   "suffix": "B",
+   "decimals": 1,
+   "label": "a year for electricity",
+   "note": "Cambridge best-guess consumption at the Cambridge median rate. An estimate, not a filing."
+  },
+  "line": "In money, and this is our own arithmetic, not anyone's filing: Cambridge's best guess works out to about 149 terawatt-hours a year. At the 4.5 cent median, that is roughly 6.7 billion dollars a year for electricity."
+ },
+ {
+  "id": "income-line",
+  "section": "Amount Due",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "One year at today's rates (our arithmetic)",
+   "then": {
+    "value": 10,
+    "prefix": "~$",
+    "suffix": "B",
+    "label": "paid to miners: 453 BTC a day at about $60,000"
+   },
+   "now": {
+    "value": 6.7,
+    "prefix": "~$",
+    "suffix": "B",
+    "label": "paid for electricity"
+   },
+   "scale": "linear",
+   "note": "About two thirds goes back out on line 2"
+  },
+  "line": "Against that, the network paid miners about 453 bitcoin over the last day. At about 60,000 dollars each, that is roughly 10 billion dollars a year.  On those figures, two thirds of the income goes straight back out on line 2."
+ },
+ {
+  "id": "crossover-again",
+  "section": "Amount Due",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "2017: a warehouse on the Columbia · 2026: a line in a quarterly report",
+   "text": "When the power costs more than the bitcoin, you turn the machine off.",
+   "hot": [
+    "turn the machine off."
+   ],
+   "mark": false
+  },
+  "line": "Carlson said it at the start. When the power costs more than the bitcoin, you turn the machine off. In 2017 that was advice for a warehouse on the Columbia. In 2026 it is a line in a quarterly report."
+ },
+ {
+  "id": "payment-terms",
+  "section": "Amount Due",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Payment terms",
+   "text": "Taken automatically, about every 10 minutes. No grace period. Not investment advice.",
+   "hot": [
+    "10 minutes."
+   ],
+   "mark": false
+  },
+  "line": "Payment is taken automatically, about every 10 minutes. There is no grace period, and nothing on this statement is investment advice."
+ },
+ {
+  "id": "next-statement",
+  "section": "Amount Due",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Next statement",
+   "date": "Episode 13",
+   "headline": "Taproot: The Upgrade That Took Four Years",
+   "sub": "Thank you for calling."
+  },
+  "line": "Thank you for calling. Next time, Episode 13. Taproot: The Upgrade That Took Four Years."
+ }
+]

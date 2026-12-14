@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>rapid-fire</title>
+<!--
+  A blank scorecard on a clipboard, lying on the desk. The camera crash-zooms down onto it; the headline's words
+  slam onto the card one after another, each hit kicking the camera, then the five empty score rows rule themselves
+  in. Afterwards a slow push and drift.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, makeStage, ready } from "../stage.js";
+import { fonts, setup, canvas, ctex, stock, wrap, lights, desk, sheet, std, spaced } from "./_e-kit.js";
+
+const S = params({ kicker: "Then / Now", date: "Rapid fire", headline: "Five claims from the archive. Scored." });
+await fonts();
+const { renderer, scene, camera, composer, bloom } = makeStage({ fov: 34, shift: 0 });
+setup(renderer, bloom, 0);
+lights(scene, { pos: [-8, 16, 6], i: 2.6, hemi: 1.25, size: 14 });
+desk(scene, { seed: 21, base: [26, 24, 21] });
+
+// clipboard
+const board = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.12, 15.4), std("#5b412a", 0.75));
+board.position.set(0, 0.06, 0.2); board.castShadow = board.receiveShadow = true; scene.add(board);
+const clip = new THREE.Group(); scene.add(clip);
+const steel = std("#b7b4ad", 0.28, 0.9);
+const cb = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 1.3), steel); cb.position.y = 0.32; clip.add(cb);
+const lever = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.09, 10, 24, Math.PI), steel);
+lever.rotation.x = -Math.PI / 2 + 0.35; lever.position.set(0, 0.55, -0.4); clip.add(lever);
+for (const m of [cb, lever]) m.castShadow = true;
+clip.position.set(0, 0, -6.8);
+
+// the scorecard
+const PW = 10, PH = 13.8, PX = 160, [c, g] = canvas(PW * PX, PH * PX);
+const base = stock(c.width, c.height, { base: "#f0ece2", seed: 22, age: 0.12 });
+const M = 120, TW = c.width - 2 * M;
+g.font = "150px TBPTwelve";
+const sentences = S.headline.split(/(?<=\.)\s+/);
+const lines = sentences.slice(0, -1).flatMap((s) => wrap(g, s, TW)).concat(sentences.slice(-1));
+const words = [];
+let tw = 0.5;
+lines.forEach((l, li) => {
+  let x = M; const sp = g.measureText(" ").width;
+  for (const w of l.split(" ")) {
+    const last = li === lines.length - 1;
+    const width = g.measureText(w).width;
+    words.push({ w, x, y: 470 + li * 158, width, t0: last ? tw + 0.12 : tw, hot: last });
+    tw += last ? 0.3 : 0.16; x += width + sp;
+  }
+});
+const rowsTop = 470 + (lines.length - 1) * 158 + 110;
+const tex = ctex(c);
+function drawCard(t) {
+  g.drawImage(base, 0, 0);
+  g.fillStyle = "#1a1917"; g.font = "700 44px JetBrainsMono";
+  spaced(g, S.kicker.toUpperCase(), M, 300, 6);
+  g.fillStyle = "#e8830c"; spaced(g, S.date.toUpperCase(), c.width - M, 300, 6, "right");
+  g.fillStyle = "#1a1917"; g.fillRect(M, 326, TW, 8); g.fillRect(M, 342, TW, 3);
+  g.font = "150px TBPTwelve";
+  for (const w of words) {
+    const k = clamp((t - w.t0) / 0.13); if (k <= 0) continue;
+    const s = 1 + 1.8 * Math.pow(1 - k, 2);
+    g.save(); g.translate(w.x + w.width / 2, w.y - 50); g.scale(s, s);
+    g.globalAlpha = Math.min(1, k * 1.6);
+    g.fillStyle = w.hot ? "#f08a12" : "#151413"; g.fillText(w.w, -w.width / 2, 50);
+    g.restore();
+  }
+  // five empty score rows, ruled in quickly
+  for (let i = 0; i < 5; i++) {
+    const k = easeOut((t - 2.0 - i * 0.09) / 0.3); if (k <= 0) continue;
+    const y = rowsTop + i * 118;
+    g.fillStyle = "rgba(40,38,34,0.55)"; g.fillRect(M, y + 86, (TW - 170) * k, 3);
+    g.strokeStyle = `rgba(30,29,27,${0.8 * k})`; g.lineWidth = 5; g.strokeRect(c.width - M - 96, y + 4, 92, 86);
+  }
+  tex.needsUpdate = true;
+}
+const card = sheet(PW, PH, tex);
+card.rotation.x = -Math.PI / 2; card.position.set(0, 0.125, 0.15); scene.add(card);
+// a pencil lying across the corner
+const pencil = new THREE.Group(); scene.add(pencil);
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 7, 6), std("#e8830c", 0.5)); pencil.add(shaft);
+const wood = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.7, 6), std("#d9b98a", 0.8)); wood.position.y = -3.85; wood.rotation.x = Math.PI; pencil.add(wood);
+const lead = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.25, 6), std("#222", 0.5)); lead.position.y = -4.3; lead.rotation.x = Math.PI; pencil.add(lead);
+const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.5, 12), std("#c9c4b7", 0.3, 0.8)); ferrule.position.y = 3.75; pencil.add(ferrule);
+const eraser = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 12), std("#d77a6c", 0.9)); eraser.position.y = 4.2; pencil.add(eraser);
+pencil.traverse((m) => { m.castShadow = true; });
+pencil.rotation.set(Math.PI / 2, 0, 0.9); pencil.position.set(4.6, 0.36, 4.8);
+
+const hits = words.map((w) => [w.t0 + 0.13, w.hot ? 0.16 : 0.07]);
+function renderAt(t) {
+  drawCard(t);
+  // crash zoom: from high and far down onto the card in half a second, then a slow push
+  const z = easeOut(t / 0.55), D = 17.0 + 40 * (1 - z) - 0.14 * t, el = 1.12 + 0.2 * (1 - z) + 0.004 * t;
+  let sx = 0, sy = 0;
+  for (const [ti, a] of hits) if (t > ti) { const e = Math.exp(-(t - ti) * 16) * a; sx += e * Math.sin((t - ti) * 70); sy += e * Math.cos((t - ti) * 55); }
+  const zl = -1.2 - 0.05 * t, yaw = -0.05 + 0.012 * t;
+  camera.position.set(D * Math.cos(el) * Math.sin(yaw) + sx, D * Math.sin(el), zl + D * Math.cos(el) * Math.cos(yaw) + sy);
+  camera.up.set(Math.sin(0.25 * (1 - z) + 0.4 * sx), 1, 0).normalize();
+  camera.lookAt(sx * 0.5, 0, zl);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

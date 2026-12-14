@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>halving-ahead</title>
+<!--
+  Ep 14 · E · halving-ahead. A street seen from straight above at night: gabled roofs either side, and a
+  pavement of thirty flagstones, one for each day of April. A light walks the flags; at the third the
+  child's house lights orange, at the twentieth the parent's house lights. The camera hangs overhead and
+  slowly turns. Each date counts up in its top corner as the light reaches its house.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(9,10,15,.9) 0%, rgba(9,10,15,.6) 30%, rgba(9,10,15,0) 44%), linear-gradient(0deg, rgba(9,10,15,.7) 0%, rgba(9,10,15,0) 30%); }
+  #kick { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+  .fig { position: absolute; top: 150px; opacity: 0; }
+  #a { left: 120px; } #b { right: 120px; text-align: right; }
+  .fig .v { font: 92px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  .fig .l { margin-top: 14px; font: 600 40px Inter; }
+  #a .l { color: #f7931a; } #b .l { color: #6f8cff; }
+  #note { position: absolute; left: 110px; right: 110px; top: 676px; text-align: center; font: 500 28px JetBrainsMono; letter-spacing: .05em; color: #c9c4b8; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div id="kick"></div>
+<div class="fig" id="a"><div class="v"></div><div class="l"></div></div>
+<div class="fig" id="b"><div class="v"></div><div class="l"></div></div>
+<div id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { night, P, ORA, COB, PAP, segs, canvasTex } from "./_E-kit.js";
+
+const spec = { kicker: "Block 840,000 · the fourth halving",
+  then: { value: 3, prefix: "April ", suffix: ", 2024", label: "Bitcoin Cash" },
+  now: { value: 20, prefix: "April ", suffix: ", 2024", label: "Bitcoin" }, note: "The child got there 16 days before its parent" };
+const { scene, camera, composer } = night({ fov: 34, shift: 0, bloom: [0.7, 0.55, 0.75], top: "#0c0e16", bottom: "#0c0e16" });
+scene.add(new THREE.HemisphereLight("#6a76a8", "#191510", 0.5));
+const moonL = new THREE.DirectionalLight("#a9b8ff", 1.0); moonL.position.set(-12, 20, 6); scene.add(moonL);
+
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker; $("note").textContent = spec.note;
+document.querySelector("#a .l").textContent = spec.then.label; document.querySelector("#b .l").textContent = spec.now.label;
+
+// ground, road with a centre line, kerbs
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: "#14130f", roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(120, 3.2), new THREE.MeshStandardMaterial({ color: "#1d1d20", roughness: 1 }));
+road.rotation.x = -Math.PI / 2; road.position.y = 0.01; scene.add(road);
+const dash = []; for (let x = -60; x < 60; x += 2) dash.push([x, 0.02, 0, x + 1, 0.02, 0]);
+scene.add(segs(dash, "#5a5850", 0.6));
+scene.add(segs([[-60, 0.02, -1.6, 60, 0.02, -1.6], [-60, 0.02, 1.6, 60, 0.02, 1.6]], P.cobalt, 0.5));
+
+// thirty flagstones, one per day of April, along the far pavement
+const N = 30, X0 = -14.5, DX = 1.0, ZP = -2.3;
+const dayX = (d) => X0 + (d - 1) * DX;
+const flags = [];
+for (let d = 1; d <= N; d++) {
+  const m = new THREE.MeshBasicMaterial({ color: "#2b2a27" });
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), m); f.rotation.x = -Math.PI / 2; f.position.set(dayX(d), 0.02, ZP); scene.add(f);
+  flags.push(m);
+}
+// houses: gabled roofs from above, a row each side
+const roofShape = (w, h) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath(); return s; };
+const houses = [];
+function house(x, z, w, d, back, seed) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), new THREE.MeshStandardMaterial({ color: "#2a2622" })); walls.position.y = 0.6; g.add(walls);
+  const rg = new THREE.ExtrudeGeometry(roofShape(w + 0.2, 0.9), { depth: d + 0.2, bevelEnabled: false }); rg.translate(0, 0, -(d + 0.2) / 2);
+  const roofM = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.2 + rnd(seed, 1) * 0.06, 0.19, 0.2), roughness: 0.9 });
+  const roof = new THREE.Mesh(rg, roofM); roof.position.y = 1.2; g.add(roof);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(rg), new THREE.LineBasicMaterial({ color: P.cobalt, transparent: true, opacity: 0.3 }));
+  edges.position.y = 1.2; g.add(edges);
+  const ch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.3), new THREE.MeshStandardMaterial({ color: "#221e1a" })); ch.position.set(w * 0.25, 2.0, (rnd(seed, 2) - 0.5) * d * 0.6); g.add(ch);
+  // a garden path from the door to the pavement
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 1.2), new THREE.MeshStandardMaterial({ color: "#2c2b27" })); path.rotation.x = -Math.PI / 2;
+  path.position.set(0, 0.015, back * (d / 2 + 0.6)); g.add(path);
+  const h = { g, edges, roofM }; houses.push(h); return h;
+}
+for (let d = 1; d <= N; d += 2) house(dayX(d) + 0.5, -4.6, 1.7, 2.6, 1, d);
+for (let i = 0; i < 16; i++) house(-15 + i * 2 + 0.6, 4.6, 1.6 + rnd(i, 4) * 0.3, 2.6, -1, i + 50);
+// the two houses that will light: over flags 3 and 20 (the far row has a house every second flag)
+const child = houses.find((h) => Math.abs(h.g.position.x - (dayX(3) + 0.5)) < 0.01);
+const parent = houses.find((h) => Math.abs(h.g.position.x - (dayX(19) + 0.5)) < 0.01);
+child.g.position.x = dayX(3); parent.g.position.x = dayX(20);
+const glowTex = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, "rgba(255,255,255,.9)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+function glowFor(h, color) {
+  const m = new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), m); s.rotation.x = -Math.PI / 2; s.position.set(h.g.position.x, 0.05, h.g.position.z); scene.add(s);
+  return m;
+}
+const gA = glowFor(child, ORA), gB = glowFor(parent, new THREE.Color("#8fa6ff"));
+// the walking light
+const walker = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: "#fff1d8" }));
+walker.rotation.x = -Math.PI / 2; scene.add(walker);
+const wg = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ map: glowTex, color: ORA, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+wg.rotation.x = -Math.PI / 2; scene.add(wg);
+// street lamps along the near kerb
+const lamps = [];
+for (let i = 0; i < 6; i++) { const m = new THREE.MeshBasicMaterial({ map: glowTex, color: "#ffd9a0", transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), m); s.rotation.x = -Math.PI / 2; s.position.set(-15 + i * 6, 0.04, 2.1); scene.add(s); lamps.push(m); }
+
+// main text must be up by 2.5s: the walker reaches day 20 by then on an eased curve
+const dayAt = (t) => { const u = clamp((t - 0.3) / 4.6); return 1 + 29 * (1 - Math.pow(1 - u, 1.9)); };
+const fmt = (o, v) => `${o.prefix}${Math.round(v)}${o.suffix}`;
+function renderAt(t) {
+  const day = dayAt(t);
+  const x = dayX(day);
+  walker.position.set(x, 0.06, ZP); wg.position.set(x, 0.05, ZP);
+  const end = clamp((t - 4.9) / 0.8); walker.material.opacity = 1; wg.material.opacity = 0.7 * (1 - 0.6 * end);
+  flags.forEach((m, i) => { const d = i + 1; const passed = clamp(day - d + 0.5);
+    const near = Math.exp(-Math.pow(day - d, 2) * 2);
+    m.color.setRGB(0.035, 0.034, 0.03).lerp(d === 3 ? ORA : d === 20 ? COB : PAP.clone().multiplyScalar(0.12), passed * (d === 3 || d === 20 ? 0.9 : 0.5)).lerp(ORA, near * 0.7); });
+  const aOn = ease((day - 3) / 0.6), bOn = ease((day - 20) / 0.8);
+  gA.opacity = 0.75 * aOn * (0.9 + 0.1 * Math.sin(t * 3)); gB.opacity = 0.65 * bOn * (0.9 + 0.1 * Math.sin(t * 2.6 + 1));
+  child.edges.material.color.copy(COB).lerp(ORA, aOn); child.edges.material.opacity = 0.3 + 0.7 * aOn;
+  parent.edges.material.color.copy(COB).lerp(new THREE.Color("#c8d3ff"), bOn); parent.edges.material.opacity = 0.3 + 0.7 * bOn;
+  lamps.forEach((m, i) => m.opacity = 0.18 + 0.06 * Math.sin(t * 1.7 + i));
+  // overhead, turning slowly and sinking a little
+  const a = -0.06 + 0.014 * t;
+  camera.position.set(-0.6 + 0.15 * t, 41 - 0.6 * t, -1.3);
+  camera.up.set(Math.sin(a), 0, -Math.cos(a));
+  camera.lookAt(-0.6 + 0.15 * t, 0, -1.3 - 0.001);
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  const A = $("a"), B = $("b");
+  A.style.opacity = ease((t - 0.3) / 0.4); B.style.opacity = ease((t - 0.5) / 0.4);
+  A.querySelector(".v").textContent = fmt(spec.then, Math.min(day, spec.then.value));
+  B.querySelector(".v").textContent = fmt(spec.now, Math.min(day, spec.now.value));
+  A.style.textShadow = `0 0 ${30 * aOn}px rgba(247,147,26,${0.35 * aOn})`;
+  B.style.textShadow = `0 0 ${30 * bOn}px rgba(111,140,255,${0.35 * bOn})`;
+  $("note").style.opacity = ease((t - 2.8) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>uahf-rules</title>
+<!-- Ep 14 · A (the tree chart): the chart laid sideways. The parent's line runs along the top; at one entry the
+     child's line drops away to an entry drawn visibly larger than any of the parent's. A cobalt rule rises from it
+     and the two requirements slide out from behind the rule as margin notes. The camera trucks left to right. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, rect, ghostBox, ghostChain, scribble, nib, wrap, label, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "UAHF specification · REQ-3 and REQ-4-1",
+  text: "The fork block: larger than 1,000,000 bytes. Every node: ready for at least 8,000,000.", hot: ["larger", "8,000,000."] });
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1440, units: 32, seed: 5 });
+
+const PY = 200, JX = 840;                         // parent's line, the junction entry
+const FX = 1000, FY = 760, FW = 540, FH = 190;    // the fork block's entry (larger than the parent's)
+const RX = 1080, TX = 1112;                       // the rule and the notes
+const sentences = spec.text.split(/(?<=\.)\s+(?=[A-Z])/);
+let notes = null;
+function layout() {
+  notes = sentences.map((s) => wrap(S.g, s, { size: 70, fam: "InterTight", weight: "800", maxW: 1130, lh: 1.08, hot: spec.hot }));
+}
+
+function renderAt(t) {
+  if (!notes) layout();
+  const g = S.begin(1500 + 200 * Math.sin(t * 0.35), 560, 1650);
+  // the parent's line along the top
+  ghostChain(g, 200, PY, 320, 0, 8, 11, { bw: 240, bh: 100, alpha: 0.42 });
+  ink(g, rect(JX - 120, PY - 50, 240, 100), 1, { color: K.cobalt, width: 3, alpha: 0.8 });
+  // the child's line drops from the junction entry
+  ink(g, [[JX, PY + 50], [JX, FY + FH / 2], [FX, FY + FH / 2]], ease(t / 0.6), { color: K.cobalt, width: 5 });
+  ink(g, rect(FX, FY, FW, FH), ease((t - 0.4) / 0.6), { color: K.cobalt, width: 6 });
+  ink(g, rect(FX + 14, FY + 14, FW - 28, FH - 28), ease((t - 0.6) / 0.6), { color: K.orange, width: 2, alpha: 0.8 });
+  scribble(g, FX + 40, FY + 80, (FW - 120) * ease((t - 0.9) / 0.6), 91, { alpha: 0.55 });
+  scribble(g, FX + 40, FY + 135, (FW - 260) * ease((t - 1.1) / 0.6), 92, { alpha: 0.45 });
+  ink(g, [[FX + FW, FY + FH / 2], [FX + FW + 160, FY + FH / 2]], ease((t - 0.9) / 0.4), { color: K.cobalt, width: 4 });
+  ghostChain(g, FX + FW + 280, FY + FH / 2, 330, 0, 4, 140, { bw: 240, bh: 100, alpha: 0.38 });
+  // junction marker
+  g.save(); g.fillStyle = K.cobalt; g.globalAlpha = 0.7 + 0.3 * Math.sin(t * 3); g.translate(JX, PY + 50); g.rotate(Math.PI / 4);
+  g.fillRect(-9, -9, 18, 18); g.restore();
+
+  // the cobalt rule rising from the fork block's entry
+  const rt = ink(g, [[RX, FY], [RX, 395]], ease((t - 0.45) / 0.45), { color: K.cobalt, width: 4 });
+  if (t > 0.45 && t < 0.95) nib(g, rt[0], rt[1], 0.8, "111,140,255");
+  label(g, spec.kicker, TX, 375, { size: 30, color: K.orange, alpha: ease((t - 0.3) / 0.5) });
+  // notes slide out from behind the rule
+  let y = 470, k = 0;
+  notes.forEach((L, ni) => {
+    L.lines.forEach((ln) => {
+      const a = easeOut((t - 0.75 - k * 0.27 - ni * 0.2) / 0.5);
+      if (a > 0) {
+        g.save(); g.beginPath(); g.rect(RX + 6, y - 90, 1500, 120); g.clip();
+        g.font = L.font;
+        const ox = TX - (1 - a) * (ln.width + 40);
+        for (const w of ln.words) { g.fillStyle = w.hot ? K.orange : K.paper; g.fillText(w.w, ox + w.x, y); }
+        g.restore();
+      }
+      y += L.lh; k++;
+    });
+    y += 14;
+  });
+  S.end();
+
+  // truck left to right along the chart, low over the desk
+  const u = t / 8.5;
+  frame(camera, S, 1470 + 230 * ease(u) + 20 * u, 590, 20.5 - 0.8 * u, { yaw: -0.17 + 0.22 * ease(u), pitch: 0.2 - 0.04 * u });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

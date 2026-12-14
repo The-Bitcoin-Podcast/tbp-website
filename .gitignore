@@ -13,3 +13,8 @@ replit.nix
 
 # Podcast pipeline output (audio/video renders, downloads, caches)
 podcast/build/
+
+# Then / Now pipeline
+podcast/pipeline/__pycache__/
+podcast/pipeline/three/node_modules/
+plans/episodes/*/*.v[0-9]*

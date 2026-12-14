@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>indictment</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kk { position: absolute; left: 120px; top: 84px; font: 500 25px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kk"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, fonts, table, tex, redraw, makeCard, cardGeo, faceMat, pose, rich, rr, backArt, faceBase, diamond, feltPrint, motes, deckBlock, mono } from "./_A-kit.js";
+await fonts();
+const KK = document.getElementById("kk");
+// One oversized ink card is thrown down spinning and settles; three pale cards, one per count, are dealt onto its corner.
+const spec = { kicker: "Southern District of New York · 24-CR-293", date: "May 2024",
+  headline: "United States v.\nAnton and James\nPeraire-Bueno",
+  counts: ["Wire fraud", "conspiracy to commit wire fraud", "conspiracy to commit money laundering"] };
+KK.style.display = "none";
+const { scene, camera, composer, lampAt } = table({ lamp: [0, 13, -2], angle: 0.8, penumbra: 0.8, intensity: 2.6, ambient: 0.4 });
+const drift = motes(scene, 200);
+const BW = 12.5, BH = 4.3, T = 150, back = tex(1024, 352, backArt);
+const face = tex(BW * T, BH * T, (g, W, H) => {
+  faceBase(g, W, H, true);
+  mono(g, spec.kicker, 0.42 * T, 0.56 * T, 0.27 * T, P.orange);
+  mono(g, spec.date, W - 0.42 * T, 0.56 * T, 0.27 * T, P.lime, "right");
+  rich(g, spec.headline, 0.4 * T, 1.52 * T, { size: 0.78 * T, family: "TBPTwelve", lh: 1.15, color: P.paper });
+});
+const big = makeCard({ w: BW, h: BH, r: 0.22, face, back, emissive: 0.5 }); scene.add(big);
+const sb = tex(370, 512, backArt);
+const counts = spec.counts.map((c, i) => {
+  const f = tex(468, 648, (g, W, H) => {
+    faceBase(g, W, H);
+    rich(g, c, 40, 108, { size: 62, family: "InterTight", weight: 800, maxW: W - 120, lh: 1.1, color: P.ink, spacing: "-1px" });
+    g.fillStyle = P.hotp; diamond(g, W - 70, H - 84, 34); g.fill();
+  });
+  const m = makeCard({ w: 2.6, h: 3.6, r: 0.14, face: f, back: sb, emissive: 0.16 }); scene.add(m); return m;
+});
+const FY = [-0.07, 0.02, 0.09];
+function renderAt(t) {
+  camera.up.set(0, 0, -1);
+  const D = 26 - 7.2 * easeOut(t / 2.2) - 0.1 * t, cx = 0.35 + 0.035 * t;
+  camera.position.set(cx, D, -1.6); camera.lookAt(cx, 0, -1.6);
+  lampAt(0.8 * Math.sin(t * 0.4), -2 + 0.5 * Math.cos(t * 0.33));
+  const p = easeOut((t - 0.1) / 1.0);
+  pose(big, { x: 2 * (1 - p), y: 0.03 + 3.2 * (1 - p), z: -3.0 - 12 * (1 - p), yaw: 2.7 * (1 - p) - 0.012 + 0.003 * Math.sin(t * 0.6) });
+  counts.forEach((c, i) => {
+    const q = easeOut((t - 1.15 - i * 0.3) / 0.5);
+    c.visible = t > 1.15 + i * 0.3;
+    pose(c, { x: 1.7 + i * 2.45 + 9 * (1 - q), y: 0.07 + i * 0.03 + 2.2 * (1 - q), z: -0.8 + 7 * (1 - q),
+      yaw: FY[i] - 1.7 * (1 - q) + 0.006 * Math.sin(t * 0.8 + i * 2) });
+  });
+  drift(t); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

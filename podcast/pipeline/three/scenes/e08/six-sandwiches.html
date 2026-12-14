@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>six-sandwiches</title>
+<!-- The rope line, side on: six people queuing, and the same lime pair hops the rope to stand either side of each.
+     Three sign boards telescope up behind the queue carrying the headline. Camera trucks along the rope. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .sm { position: absolute; top: 398px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; opacity: 0; white-space: nowrap; text-shadow: 0 2px 10px #000; }
+  #k { left: 120px; color: #f7931a; } #d { right: 120px; color: #c6f432; }
+  #sub { position: absolute; left: 110px; width: 1700px; top: 446px; text-align: center; font: 62px/1 TBPTwelve; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 14px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="sm" id="k"></div><div class="sm" id="d"></div><div id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+await K.fonts();
+
+const spec = { kicker: "Blocks 22,029,746 – 22,029,771 · EigenPhi", date: "March 12, 2025",
+  headline: [["Six", "sandwiches."], ["Five", "minutes."], ["$714,000", "lost."]], sub: "One searcher. One builder." };
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.3, 0.5, 0.8] });
+K.backdrop(scene, [[0.5, 0.1, 1000, "247,147,26", 0.07], [0.15, 0.9, 700, "198,244,50", 0.04]], "#090a09");
+K.aim(camera, 170);
+
+K.feltFloor(scene, 0, 90, 20, [15, 15, 14]);
+const walk = K.pool(scene, 9, "255,200,140", 0.2); walk.scale.set(1.4, 0.35, 1); walk.position.set(0, 0.01, 0.3);
+scene.add(new THREE.AmbientLight("#ffffff", 0.55));
+const sun = new THREE.DirectionalLight("#ffe6c4", 1.6); sun.position.set(-3, 6, 7); scene.add(sun);
+
+// the rope line in front of the queue
+const RZ = 1.0, posts = [];
+for (let i = -5; i <= 5; i++) { const s = K.stanchion(1.0); s.position.set(i * 2 - 0.0, 0, RZ); scene.add(s); posts.push(s); }
+const ropes = [];
+for (let i = 0; i < posts.length - 1; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), K.velvet()); scene.add(m); ropes.push(m); }
+
+// six in the queue, and the pair that takes its place around each
+const XS = [-5, -3, -1, 1, 3, 5].map((x) => x + 0.0);
+const victims = XS.map((x) => { const f = K.figure("#e9e6df", 0.98); f.position.set(x, 0, 0); scene.add(f); return f; });
+const cutters = [];
+XS.forEach((x, i) => { for (const s of [-1, 1]) { const f = K.figure(K.LIME, 0.98); f.userData = { ...f.userData, x: x + s * 0.47, i, s }; scene.add(f); cutters.push(f); } });
+
+// three sign boards on posts behind the queue
+const SW = 3.2, SH = 1.95, SZ = -1.3, SY = 3.42;
+const signs = spec.headline.map((lines, i) => {
+  const g = new THREE.Group(); g.position.set((i - 1) * (SW + 0.32), 0, SZ); scene.add(g);
+  const tex = K.canvasTex(1024, 624, (c, w, h) => {
+    c.fillStyle = "#121311"; c.fillRect(0, 0, w, h);
+    c.strokeStyle = i === 2 ? K.ORANGE : K.LIME; c.lineWidth = 6; c.strokeRect(18, 18, w - 36, h - 36);
+    c.fillStyle = i === 2 ? K.ORANGE : K.PAPER; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    const s1 = K.fit(c, lines[0], w - 110, 270, (s) => `${s}px TBPTwelve`), s2 = K.fit(c, lines[1], w - 110, 270, (s) => `${s}px TBPTwelve`);
+    const tot = s1 * 0.8 + s2 * 0.8 + 50, y0 = (h - tot) / 2;
+    c.font = `${s1}px TBPTwelve`; c.fillText(lines[0], w / 2, y0 + s1 * 0.78);
+    c.font = `${s2}px TBPTwelve`; c.fillText(lines[1], w / 2, y0 + s1 * 0.8 + 50 + s2 * 0.78);
+  });
+  const board = new THREE.Group(); g.add(board);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(SW + 0.12, SH + 0.12, 0.08), K.brass()); back.position.z = -0.05;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex }));
+  board.add(back, face);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 12), K.brass()); post.geometry.translate(0, 0.5, 0); post.position.z = -0.06; g.add(post);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.3, 12), K.brass()); sleeve.position.set(0, 0.65, -0.06); g.add(sleeve);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.06, 24), K.brass()); base.position.set(0, 0.03, -0.06); g.add(base);
+  return { g, board, post };
+});
+const dust = K.motes(scene, 200, [16, 5, 5], [0, 2.4, 0]);
+
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker; $("d").textContent = spec.date; $("sub").textContent = spec.sub;
+const back = (p) => { p = clamp(p); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const A = new THREE.Vector3(), B = new THREE.Vector3();
+
+function renderAt(t) {
+  // signs telescope up, with a settle and a slight sway that never quite stops
+  signs.forEach((S, i) => {
+    const p = back((t - 0.25 - i * 0.38) / 0.7);
+    const y = 0.9 + (SY - 0.9) * p + 0.012 * Math.sin(t * 1.3 + i * 2);
+    S.board.position.y = y; S.post.scale.y = y - SH / 2 + 0.05;
+    S.board.rotation.z = 0.012 * Math.sin(t * 0.9 + i * 1.7) * p;
+    S.board.rotation.y = 0.05 * Math.sin(t * 0.5 + i);
+  });
+  // the pair hops the rope at each place in turn
+  cutters.forEach((f) => {
+    const { x, i, s } = f.userData, p = clamp((t - 0.7 - i * 0.24 - (s > 0 ? 0.1 : 0)) / 0.5), e = ease(p);
+    f.position.set(x + s * 0.15 * (1 - e), Math.sin(Math.PI * p) * 1.25 + 0.02 * Math.abs(Math.sin(t * 2.1 + i + s)), 2.6 - 2.6 * e);
+    f.rotation.z = -s * 0.25 * Math.sin(Math.PI * p);
+  });
+  victims.forEach((f, i) => {
+    const sq = ease((t - 1.05 - i * 0.24) / 0.4);
+    f.scale.set(1 - 0.2 * sq, 1 - 0.1 * sq + 0.012 * Math.sin(t * 1.7 + i * 1.3), 1 - 0.2 * sq);
+    f.userData.mat.color.set("#e9e6df").lerp(new THREE.Color("#8d8a82"), sq);
+    f.rotation.z = 0.03 * Math.sin(t * 1.1 + i * 2.2);
+  });
+  ropes.forEach((m, i) => {
+    A.set(posts[i].position.x, 0.9, RZ); B.set(posts[i + 1].position.x, 0.9, RZ);
+    const pts = K.ropePoints(A, B, 0.2 + 0.015 * Math.sin(t * 1.4 + i), 10);
+    pts.forEach((q, j) => { q.z += 0.03 * Math.sin(t * 1.1 + i + j * 0.5) * Math.sin(Math.PI * j / 10); });
+    m.geometry.dispose(); m.geometry = K.ropeGeo(pts, 0.04, 14);
+  });
+  dust(t);
+  camera.position.set(-0.62 + 0.146 * t, 2.25, 9.75 - 0.05 * t);
+  camera.lookAt(camera.position.x * 0.55, 2.25, 0);
+  composer.render();
+  $("k").style.opacity = $("d").style.opacity = ease((t - 0.2) / 0.5);
+  const a = ease((t - 1.9) / 0.5); $("sub").style.opacity = a; $("sub").style.letterSpacing = `${(1 - a) * 0.12}em`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

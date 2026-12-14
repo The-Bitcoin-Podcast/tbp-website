@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>three-judges</title>
+<!-- Three bills side by side, one per judge: each is slapped onto the wall from its top edge.
+     Two paper, the third dark with the verdict in orange. Camera backs away to hold all three. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, SANS, DISP, stageB, paper, distress, typeset, fitSize, label, bill, rig, brickWall } from "./_B-kit.js";
+
+const spec = { kicker: "It depends which judge you ask",
+  parts: ["Score\nsecurity,\nand ZK won.", "Score the\ngate, and\noptimistic\nwon nine\nto one.", "A split\ndraw."],
+  hot: ["security,", "gate,", "split", "draw."] };
+
+const { scene, camera, composer } = stageB();
+const { spot } = rig(scene, { amb: 0.2, pos: [-3, 8, 8], at: [0, 0, 0], power: 3.8, angle: 0.66, pen: 0.8 });
+const BW = 3.3, BH = 3.95, TOPY = 1.78, XS = [-3.5, 0, 3.5];
+const leaves = [];
+let head, built = false;
+
+function stars(g, cx, y, color) {
+  g.fillStyle = color;
+  for (let k = -1; k <= 1; k++) { g.save(); g.translate(cx + k * 54, y); g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 7 : 17, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); }
+}
+
+function build() {
+  brickWall(scene, { seed: 14 });
+  head = bill(4.3, 0.44, (g, w, h) => {
+    paper(g, w, h, { base: "#1a1917", dark: true, age: 0.4, seed: 2, folds: 0 });
+    label(g, spec.kicker, w / 2, h * 0.5 + 14, { size: 40, color: P.orange, align: "center", weight: "600" });
+  });
+  head.position.set(0, 2.1, 0.03); head.rotation.z = -0.004; scene.add(head);
+
+  spec.parts.forEach((txt, i) => {
+    const dark = i === 2;
+    const b = bill(BW, BH, (g, w, h) => {
+      paper(g, w, h, dark ? { base: "#161514", dark: true, age: 0.45, seed: 30 } : { age: 0.5, seed: 31 + i, folds: 1 });
+      g.strokeStyle = dark ? P.orange : P.ink; g.lineWidth = 7; g.strokeRect(20, 20, w - 40, h - 40);
+      g.fillStyle = dark ? P.orange : P.ink; g.fillRect(44, 92, w - 88, 5);
+      stars(g, w / 2, 62, dark ? P.orange : P.crimson);
+      const lines = txt.split("\n");
+      if (dark) {
+        const size = fitSize(g, lines, { maxW: w - 100, max: 210 });
+        const total = size * 1.1 * lines.length;
+        typeset(g, txt, { x: 50, y: 110 + (h - 160 - total) / 2, size, lh: 1.1, maxW: w - 100, align: "center", color: P.paper, hot: spec.hot });
+        g.fillStyle = P.crimson; g.fillRect(w / 2 - 90, h - 92, 180, 8);
+      } else {
+        const size = fitSize(g, "optimistic", { font: SANS, weight: "800", maxW: w - 104, max: 112 });
+        const total = size * 1.12 * lines.length;
+        typeset(g, txt, { x: 52, y: 118 + (h - 170 - total) / 2, size, lh: 1.12, font: SANS, weight: "800", maxW: w - 96, hot: spec.hot, bar: true });
+        distress(g, w, h, P.paper, 700, 5 + i);
+      }
+    });
+    const pv = new THREE.Group(); pv.position.set(XS[i], TOPY, 0.04 + i * 0.003);
+    b.position.set(0, -BH / 2, 0); pv.add(b); pv.rotation.z = [0.012, -0.008, 0.01][i]; scene.add(pv);
+    leaves.push(pv);
+  });
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  leaves.forEach((pv, i) => {
+    const t0 = 0.3 + i * 0.55, p = clamp((t - t0) / 0.7);
+    pv.visible = t > t0;
+    const slap = -1.35 * Math.pow(1 - p, 2.2) - 0.07 * Math.sin(p * Math.PI * 2.5) * (1 - p);
+    // once up, the loose bottom edge keeps lifting a little in the draught
+    pv.rotation.x = slap - 0.012 * (1 + Math.sin(t * 1.3 + i * 2.1)) * clamp((t - t0 - 0.7) / 0.5);
+    pv.position.y = TOPY + 1.2 * Math.pow(1 - p, 2);
+  });
+  const hk = clamp((t - 0.1) / 0.5); head.material.opacity = 1; head.visible = t > 0.1;
+  head.position.y = 2.1 + 0.8 * Math.pow(1 - hk, 2); head.position.z = 0.03 + 1.5 * Math.pow(1 - hk, 2);
+  spot.position.x = -3 + 1.2 * Math.sin(t * 0.6); spot.target.position.set(0.6 * Math.sin(t * 0.6 + 1), 0, 0);
+  const back = ease(t / 2.5);
+  camera.position.set(-0.35 + 0.05 * t, 0.55 - 0.3 * back, 8.3 + 1.75 * back + 0.05 * t);
+  camera.lookAt(-0.1 + 0.02 * t, 0.0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

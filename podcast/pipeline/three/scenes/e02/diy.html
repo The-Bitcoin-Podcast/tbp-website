@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 diy: three lit houses on a dark hill</title>
+<!-- A hillside at night, most houses dark. Three have a light on, and a rooftop sign that stutters on
+     like a neon tube. A wire runs between them with a bead sliding back and forth; a lookout mast blinks
+     at the top of the hill. The camera tracks slowly along the street. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 120px; top: 104px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  .sign { position: absolute; transform: translate(-50%, -100%); font: 78px/1.04 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-align: center; opacity: 0;
+    text-shadow: 0 0 26px rgba(255,201,138,.55), 0 0 4px rgba(255,220,170,.5); }
+  .sign b { font-weight: 400; color: #f7931a; text-shadow: 0 0 30px rgba(247,147,26,.8); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div>
+<div class="sign" id="s0"></div><div class="sign" id="s1"></div><div class="sign" id="s2"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, pin, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, discTex, flicker } from "./_E-kit.js";
+
+const spec = { kicker: "Still out there",
+  signs: [["Running their", "<b>own</b> nodes."], ["Balancing", "channels."], ["Watchtowers", "on."]] };
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker;
+spec.signs.forEach((s, i) => { $("s" + i).innerHTML = s.join("<br>"); });
+const ON = [0.15, 0.85, 1.5];
+
+const { scene, camera, composer } = makeStage({ fov: 35, shift: 0, bloom: [0.6, 0.55, 0.6] });
+backdrop(scene, (g) => {
+  const sky = g.createLinearGradient(0, 0, 0, 1080); sky.addColorStop(0, "#07080c"); sky.addColorStop(0.7, "#0c1220"); sky.addColorStop(1, "#111a2c");
+  g.fillStyle = sky; g.fillRect(0, 0, 1920, 1080); glow(g, 1750, 500, 800, RGB.volt, 0.1);
+});
+scene.add(new THREE.AmbientLight("#8fa8d0", 0.55));
+const moon = new THREE.DirectionalLight("#9fc0ff", 1.3); moon.position.set(8, 10, 6); scene.add(moon);
+
+// stars
+const SN = 420, spos = new Float32Array(SN * 3), scol = new Float32Array(SN * 3);
+for (let i = 0; i < SN; i++) spos.set([(rnd(i, 1) - 0.5) * 120, -6 + rnd(i, 2) * 40, -60 - rnd(i, 3) * 20], i * 3);
+const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute("position", new THREE.BufferAttribute(spos, 3)); sgeo.setAttribute("color", new THREE.BufferAttribute(scol, 3));
+scene.add(new THREE.Points(sgeo, new THREE.PointsMaterial({ size: 0.42, map: discTex(0.3), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+
+// the hill: a long slope rising to the right
+const SL = 0.2, baseY = (x) => -2.1 + x * SL;
+const hill = new THREE.Mesh(new THREE.BoxGeometry(90, 30, 30), new THREE.MeshStandardMaterial({ color: "#10141b", roughness: 1 }));
+hill.rotation.z = Math.atan(SL); hill.position.set(0, -2.1 - 15 / Math.cos(Math.atan(SL)), -8); scene.add(hill);
+
+// houses: body and a pitched roof
+const roofShape = new THREE.Shape(); roofShape.moveTo(-1, 0); roofShape.lineTo(1, 0); roofShape.lineTo(0, 1); roofShape.lineTo(-1, 0);
+const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 1, bevelEnabled: false }); roofGeo.translate(0, 0, -0.5);
+const darkBody = new THREE.MeshStandardMaterial({ color: "#161a22", roughness: 0.9 }), darkRoof = new THREE.MeshStandardMaterial({ color: "#0e1117", roughness: 0.9 });
+function house(x, z, w, h, d, rh, bodyMat = darkBody, roofMat = darkRoof) {
+  const g = new THREE.Group(); g.position.set(x, baseY(x), z);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h + 1.2, d), bodyMat); body.position.y = h / 2 - 0.6; g.add(body);
+  const roof = new THREE.Mesh(roofGeo, roofMat); roof.scale.set(w / 2 + 0.22, rh, d + 0.3); roof.position.y = h; g.add(roof);
+  scene.add(g); return g;
+}
+for (let i = 0; i < 34; i++) {   // the dark ones
+  const x = -30 + rnd(i, 11) * 60, z = -4 - rnd(i, 12) * 16, s = 0.8 + rnd(i, 13) * 0.5;
+  house(x, z, 2.6 * s, 1.5 * s, 2.2, 0.9 * s);
+}
+const HX = [-7.42, 0, 7.42], H = { w: 3.1, h: 1.75, d: 2.5, rh: 1.05 };
+const litBody = new THREE.MeshStandardMaterial({ color: "#434a59", roughness: 0.85 }), litRoof = new THREE.MeshStandardMaterial({ color: "#262b36", roughness: 0.8 });
+const homes = HX.map((x, i) => {
+  const g = house(x, 0, H.w, H.h, H.d, H.rh, litBody, litRoof);
+  const win = new THREE.MeshBasicMaterial({ color: "#ffcf8a" });
+  for (const wx of [-0.78, 0.78]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.8), win); w.position.set(wx, 0.92, H.d / 2 + 0.01); g.add(w);
+    const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.8), new THREE.MeshBasicMaterial({ color: "#3a2a14" })); bar.position.set(wx, 0.92, H.d / 2 + 0.02); g.add(bar); }
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ color: HEX.volt })); led.position.set(-0.62, 0.66, H.d / 2 + 0.03); g.add(led);
+  const lamp = new THREE.PointLight("#ffb766", 0, 9, 1.2); lamp.position.set(0, 0.9, H.d / 2 + 1.4); g.add(lamp);
+  // struts that hold the rooftop sign
+  for (const sx of [-0.9, 0.9]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.05), new THREE.MeshStandardMaterial({ color: "#3a3f4a" })); st.position.set(sx, H.h + H.rh * (1 - 0.9 / (H.w / 2 + 0.22)) + 0.3, 0); g.add(st); }
+  return { g, win, led, lamp, top: new THREE.Vector3(x, baseY(x) + H.h + H.rh + 0.42, 0) };
+});
+// the wire between them, and the bead that keeps its two ends even
+const eave = (i, s) => new THREE.Vector3(HX[i] + s * (H.w / 2 + 0.1), baseY(HX[i]) + H.h + 0.12, 0.9);
+const wires = [[eave(0, 1), eave(1, -1)], [eave(1, 1), eave(2, -1)]];
+const wireAt = (w, u, o = new THREE.Vector3()) => o.lerpVectors(w[0], w[1], u).setY(THREE.MathUtils.lerp(w[0].y, w[1].y, u) - 0.75 * 4 * u * (1 - u));
+for (const w of wires) { const pts = []; for (let k = 0; k <= 40; k++) pts.push(wireAt(w, k / 40));
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#56627a" }))); }
+const beads = wires.map((w, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex(0.3), color: i ? HEX.volt : HEX.orange, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.setScalar(0.42); scene.add(s); return s; });
+// the lookout mast at the top of the hill
+const mast = new THREE.Group(); mast.position.set(12.7, baseY(12.7) - 0.3, -1.2); scene.add(mast);
+const mm = new THREE.MeshStandardMaterial({ color: "#2b313d", roughness: 0.7 });
+for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 6.3, 0.07), mm); leg.position.set(s * 0.3, 3.1, 0); leg.rotation.z = s * 0.075; mast.add(leg); }
+for (let k = 0; k < 6; k++) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.95 - k * 0.12, 0.05, 0.05), mm); br.position.y = 0.6 + k * 1.0; mast.add(br); }
+const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex(0.25), color: HEX.volt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+beacon.position.y = 6.4; mast.add(beacon);
+
+function renderAt(t) {
+  for (let i = 0; i < SN; i++) { const k = (0.35 + 0.65 * rnd(i, 4)) * (0.6 + 0.4 * Math.sin(t * (0.8 + 2 * rnd(i, 5)) + i)); scol.set([k * 0.8, k * 0.88, k], i * 3); }
+  sgeo.attributes.color.needsUpdate = true;
+  homes.forEach((h, i) => {
+    const f = flicker(t, ON[i], i * 3);
+    h.win.color.setRGB(1.0 * f + 0.05, 0.78 * f + 0.05, 0.5 * f + 0.06);
+    h.lamp.intensity = 5 * f; h.led.visible = Math.sin(t * (5 + i) + i * 2) > -0.2 && f > 0.3;
+  });
+  beads.forEach((b, i) => { wireAt(wires[i], 0.5 + 0.4 * Math.sin(t * (0.85 + 0.2 * i) + i * 1.7), b.position); b.material.opacity = clamp((t - ON[i + 1]) / 0.4); });
+  const bk = flicker(t, ON[2], 9) * (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.6), 4));
+  beacon.scale.setScalar(0.5 + 1.1 * bk); beacon.material.opacity = bk;
+
+  const cx = -0.62 + 0.146 * t;
+  camera.position.set(cx, 0.05 * t, 24.4 - 0.09 * t); camera.lookAt(cx, 0.05 * t, 0);
+  composer.render();
+
+  $("k").style.opacity = ease(t / 0.5);
+  homes.forEach((h, i) => { const el = $("s" + i); pin(el, camera, h.top); el.style.opacity = flicker(t, ON[i], i * 3 + 1); });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

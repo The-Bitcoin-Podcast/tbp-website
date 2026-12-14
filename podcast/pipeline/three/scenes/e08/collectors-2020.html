@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>collectors-2020</title>
+<!-- Burn cards: five dealt off the deck and set aside face down, never turned. The lamp swings from the deck to the
+     lettering printed on the felt in the arc of a table layout, and that is how the words arrive. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<style>
+  #kicker { left: 120px; top: 96px; line-height: 1.35; white-space: pre; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t mono lime" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, show, ready } from "../stage.js";
+import { LIME, ORANGE, PAPER, fonts, tex, room, sway, motes, card, backTex, print, $ } from "./_E-kit.js";
+
+const spec = params({ kicker: "Section 3 · Who collects", date: "2020", headline: "Collectors: anonymous bots.",
+  sub: "Miners were paid by accident, through the fees the bots bid." });
+await fonts();
+const R = room({ lampPos: [0, 10, 3], lampAt: [0, 0, 0.6], power: 470, angle: 0.6, amb: 0.1 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 80, 12, 5, 7);
+$("kicker").textContent = spec.kicker.toUpperCase().replace(" · ", " ·\n");
+
+const ci = spec.headline.indexOf(":");
+const h1 = spec.headline.slice(0, ci + 1).toUpperCase(), h2 = spec.headline.slice(ci + 1).trim().toUpperCase();
+
+// the layout lettering: two arcs about a centre well below the frame, and the sub line straight beneath
+const CZ0 = 16, PXU = 341.33, PW = 12, PH = 5, Z0 = -1.2;
+function arc(g, str, size, r, a0, a1, color, family = "TBPTwelve") {
+  g.font = `${size}px ${family}`; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  const adv = [...str].map((ch) => g.measureText(ch).width), total = adv.reduce((x, y) => x + y, 0);
+  const span = total / (r * PXU);
+  let a = a0 === null ? a1 - span : a0, cx = PW / 2 * PXU, cy = (CZ0 - Z0) * PXU;
+  [...str].forEach((ch, i) => {
+    const th = a + adv[i] / 2 / (r * PXU);
+    g.save(); g.translate(cx + r * PXU * Math.sin(th), cy - r * PXU * Math.cos(th)); g.rotate(th); g.fillText(ch, 0, 0); g.restore();
+    a += adv[i] / (r * PXU);
+  });
+  return span;
+}
+const HALF = 0.25;
+const pr = print(scene, PW, PH, 4096, 1707, (g, w, h) => {
+  // fit the main arc to the span
+  let s = 330; g.font = `${s}px TBPTwelve`; s *= (2 * HALF * 14.75 * PXU) / g.measureText(h2).width;
+  arc(g, h2, s, 14.75, -HALF, 0, ORANGE);
+  const a = (2 * HALF * 14.75) / 16.02 / 2;
+  arc(g, h1, s * 0.62, 16.02, -a, 0, PAPER);
+  arc(g, spec.date, s * 0.62, 16.02, null, a, LIME);
+  // a hairline rule under the upper arc
+  g.strokeStyle = LIME; g.lineWidth = 5; g.beginPath();
+  g.arc(w / 2, (CZ0 - Z0) * PXU, 15.78 * PXU, -Math.PI / 2 - a, -Math.PI / 2 + a); g.stroke();
+  g.font = "600 84px InterTight"; g.fillStyle = PAPER; g.textAlign = "center"; g.fillText(spec.sub, w / 2, (2.12 - Z0) * PXU);
+});
+pr.position.set(0, 0.004, Z0 + PH / 2);
+
+// the deck they came off, at the dealer's right
+const bt = backTex(false);
+const deckM = new THREE.MeshStandardMaterial({ color: "#a8a499", roughness: 0.8 });
+const deck = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.42, 1.76),
+  [deckM, deckM, new THREE.MeshStandardMaterial({ map: bt, color: "#cfcbc0", roughness: 0.6 }), deckM, deckM, deckM]);
+deck.position.set(5.1, 0.21, -1.75); deck.rotation.y = -0.3; deck.castShadow = true; scene.add(deck);
+
+const N = 5, RC = 17.95, cards = [];
+for (let i = 0; i < N; i++) {
+  const c = card({ back: bt }); c.rotation.z = Math.PI; scene.add(c); cards.push(c);
+}
+
+const look = new THREE.Vector3();
+function renderAt(t) {
+  for (let i = 0; i < N; i++) {
+    const th = (i - (N - 1) / 2) * 0.064, k = easeOut((t - 0.25 - i * 0.24) / 0.6);
+    const tx = RC * Math.sin(th), tz = CZ0 - RC * Math.cos(th);
+    const c = cards[i];
+    c.visible = t > 0.25 + i * 0.24;
+    c.position.set(5.1 + (tx - 5.1) * k, 0.45 * (1 - k) + 0.012 + i * 0.002 + 0.12 * Math.sin(Math.PI * k), -1.75 + (tz + 1.75) * k);
+    c.rotation.y = -0.3 + (-th + 0.3) * k + 0.006 * Math.sin(t * 0.8 + i);
+  }
+  // the lamp: on the deck first, then swung across and opened onto the lettering
+  const p = ease((t - 0.7) / 1.5);
+  lamp.target.position.set(4.2 * (1 - p), 0, -1.6 + 2.2 * p);
+  lamp.angle = 0.26 + 0.36 * p;
+  lamp.intensity = 470 * (0.3 + 0.7 * ease(t / 0.5)) * (1.35 - 0.35 * p);
+  sway(R, t); dustAt(t);
+  show($("kicker"), ease((t - 0.3) / 0.6), 0);
+
+  const x = -0.55 + 0.13 * t;
+  camera.position.set(x, 8.9 - 0.035 * t, 7.6 - 0.03 * t);
+  look.set(x * 0.6, 0, 1.4); camera.lookAt(look);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

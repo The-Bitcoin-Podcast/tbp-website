@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Median miner</title>
+<!--
+  Ep 12 · C (switch room). A control desk with one row of 49 pilot lamps, one per firm in the survey: they light from both ends inward until only the middle lamp is left, and it lights orange. The annunciator windows above flick on with the figure. Camera cranes from straight above the lamps down to face the panel.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import { stage, M, box, cyl, plate, wall, words, wrap, small, mix, rgba, lamp, knifeSwitch, insulator, bolts, fit, runs, runsW, VERD, ORANGE, PAPER, MUTED, D } from "./_C-kit.js";
+const spec = params({ kicker: "Cambridge Digital Mining Industry Report · April 2025 · 49 firms", value: 4.5, prefix: "", suffix: "¢", decimals: 1,
+  label: "per kilowatt-hour: the median miner's electricity", note: "$45 per megawatt-hour · about a quarter of the U.S. home rate" });
+const { scene, camera, composer } = stage({ glows: [[0.5, 0.0, 1000, "127,209,174", 0.1], [0.5, 1.0, 800, "247,147,26", 0.06]], keyI: 1.3, key: [-4, 10, 10] });
+
+scene.add(wall(34, 16, { y: 1.5, z: -0.7, seams: 4.2 }));
+scene.add(box(18.2, 5.7, 0.6, M.steel({ color: "#232827" }), 0, 1.7, -0.33));
+const P = plate(17.2, 4.9); P.mesh.position.set(0, 1.75, 0); scene.add(P.mesh);
+scene.add(bolts(12, -8.8, 8.8, 4.38, -0.02), bolts(12, -8.8, 8.8, -0.98, -0.02));
+
+// the desk
+const desk = new THREE.Group(); desk.position.set(0, -1.95, 1.9); desk.rotation.x = 0.57; scene.add(desk);
+desk.add(box(18.2, 0.22, 3.8, M.slate({ color: "#141716" }), 0, 0, 0), box(18.2, 0.1, 0.12, M.steel(), 0, 0.14, -0.55), box(18.2, 0.1, 0.12, M.steel(), 0, 0.14, -1.6));
+scene.add(box(18.2, 4, 0.3, M.slate({ color: "#101312" }), 0, -5, 3.4));
+const N = 49, lamps = [];
+for (let i = 0; i < N; i++) {
+  const mid = i === 24, l = lamp(mid ? 0.14 : 0.095, mid ? ORANGE : VERD);
+  l.rotation.x = -Math.PI / 2; l.position.set(-8.2 + i * 16.4 / 48, 0.11, -1.08); desk.add(l); lamps.push(l);
+  desk.add(box(0.07, 0.2, 0.07, M.steel(), -8.2 + i * 16.4 / 48, 0.2, -0.05));
+}
+const midGlow = new THREE.PointLight(ORANGE, 0, 7, 1.5); midGlow.position.set(0, -0.75, 1.5); scene.add(midGlow);
+const rowGlow = new THREE.PointLight(VERD, 0, 14, 1.4); rowGlow.position.set(0, -0.2, 2.6); scene.add(rowGlow);
+
+const flick = (x) => x <= 0 ? 0 : x < 0.06 ? 1 : x < 0.12 ? 0.25 : x < 0.2 ? 0.9 : x < 0.26 ? 0.55 : 1;
+let lab, note, kick;
+function tile(g, x, y, w, h, on, hex = VERD) {
+  g.beginPath(); g.roundRect(x, y, w, h, 10); g.fillStyle = rgba(hex, 0.025 + 0.075 * on); g.fill();
+  g.strokeStyle = rgba(hex, 0.22 + 0.45 * on); g.lineWidth = 2; g.stroke();
+}
+function drawPanel(g, w, h, a) {
+  tile(g, 0, 0, w, 66, a[0]); g.globalAlpha = 0.07 + 0.93 * a[0]; small(g, spec.kicker, 48, 43, { size: 27 });
+  tile(g, 0, 90, 600, 400, a[1], ORANGE); g.globalAlpha = 0.06 + 0.94 * a[1];
+  const v = spec.value.toFixed(spec.decimals), list = [[v, "250px TBPTwelve", PAPER], [spec.suffix, "800 230px InterTight", ORANGE]];
+  runs(g, list, (600 - runsW(g, list)) / 2, 378);
+  tile(g, 630, 90, 1090, 215, a[2]); g.globalAlpha = 0.06 + 0.94 * a[2];
+  g.font = "700 58px InterTight"; g.fillStyle = PAPER; for (const o of lab) g.fillText(o.w, 668 + o.x, 180 + o.y);
+  tile(g, 630, 325, 1090, 165, a[3]); g.globalAlpha = 0.06 + 0.94 * a[3];
+  note.forEach((ln, i) => small(g, ln, 668, 394 + i * 46, { size: 28, color: PAPER }));
+  g.globalAlpha = 1;
+}
+
+const P0 = new THREE.Vector3(-1.2, 8.8, 7.2), T0 = new THREE.Vector3(0, -1.27, 1.0), P1 = new THREE.Vector3(0, 0.9, D), T1 = new THREE.Vector3(0, 0, 0), _p = new THREE.Vector3(), _t = new THREE.Vector3();
+function renderAt(t) {
+  if (!lab) { lab = words(spec.label); wrap(P.g, lab, "700 58px InterTight", 1020, 72); note = spec.note.split(" · "); }
+  const a = [flick(t - 0.5), flick(t - 1.72), flick(t - 1.95), flick(t - 2.15)];
+  P.draw(t < 2.6 ? Math.round(t * 240) : -1, (g, w, h) => drawPanel(g, w, h, a));
+  let lit = 0;
+  lamps.forEach((l, i) => {
+    const r = Math.min(i, 48 - i), on = ease((t - (0.3 + 1.3 * Math.pow(r / 24, 0.9))) / 0.1);
+    const wave = Math.exp(-Math.pow(r - (24 - ((t * 7) % 34)), 2) / 5);
+    l.set(i === 24 ? on * (1.0 + 0.25 * Math.sin(t * 2.4)) : on * (0.38 + 0.08 * Math.sin(t * 1.7 + i * 0.7) + (t > 2.2 ? 0.4 * wave : 0)));
+    lit += on;
+  });
+  midGlow.intensity = 14 * ease((t - 1.6) / 0.2); rowGlow.intensity = 9 * lit / N;
+  const m = ease((t - 0.15) / 2.0);
+  _p.lerpVectors(P0, P1, m); _t.lerpVectors(T0, T1, m);
+  camera.position.set(_p.x + 0.05 * t, _p.y + 0.012 * t, _p.z - 0.06 * t); camera.lookAt(_t.x + 0.03 * t, _t.y, _t.z);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

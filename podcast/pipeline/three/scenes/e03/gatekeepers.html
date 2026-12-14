@@ -1,0 +1,87 @@
+<!doctype html><html><head><meta charset="utf-8"><title>gatekeepers</title>
+<!-- A knife switch on a concrete wall, held open: the lever starts to close, stops short, and is pulled back.
+     A work lamp sweeps the wall and the stencilled line appears where its light passes. Diagonal push-in. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, grit, words, mono, col, sstep, mix, std, box, cyl, G, O } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "The third player", text: "Whatever the developers wrote, the miners held the switch.", hot: ["switch."] };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.55, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#060707", glows: [] });
+
+const wallT = grit("#3a3c38", { n: 14000, seams: 3, a: 0.09 }); wallT.repeat.set(4, 2);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(48, 24), std("#ffffff", 0.96, 0, { map: wallT }));
+scene.add(wall);
+scene.add(new THREE.AmbientLight("#9fb3a8", 0.22));
+const work = new THREE.PointLight("#ffdcb0", 26, 0, 1.7); scene.add(work);
+const fill = new THREE.PointLight("#ffe2bd", 9, 0, 1.8); fill.position.set(5.2, 2.4, 3.2); scene.add(fill);
+
+// the switch
+const sw = new THREE.Group(); sw.position.set(5.0, 0.7, 0); scene.add(sw);
+const steel = std("#2b2f33", 0.55, 0.6), copper = std("#c27a3c", 0.35, 0.85), dark = std("#141516", 0.6, 0.4);
+const plate = box(2.4, 4.1, 0.2, steel); plate.position.z = 0.1; sw.add(plate);
+for (const [x, y] of [[-1, 1.85], [1, 1.85], [-1, -1.85], [1, -1.85]]) { const b = cyl(0.07, 0.1, dark, 10); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.24); sw.add(b); }
+for (const x of [-0.45, 0.45]) {
+  for (const dx of [-0.09, 0.09]) { const j = box(0.05, 0.62, 0.5, copper); j.position.set(x + dx, 1.25, 0.46); sw.add(j); }
+  const h = box(0.3, 0.34, 0.5, copper); h.position.set(x, -1.25, 0.44); sw.add(h);
+}
+const lever = new THREE.Group(); lever.position.set(0, -1.25, 0.5); sw.add(lever);
+for (const x of [-0.45, 0.45]) { const b = box(0.09, 2.75, 0.24, copper); b.position.set(x, 1.3, 0); lever.add(b); }
+const grip = cyl(0.17, 1.7, std(O, 0.5, 0.1, { emissive: col(O), emissiveIntensity: 0.25 }), 20); grip.rotation.z = Math.PI / 2; grip.position.set(0, 2.78, 0); lever.add(grip);
+const yoke = box(1.0, 0.16, 0.2, dark); yoke.position.set(0, 2.4, 0); lever.add(yoke);
+// pilot lamp that never quite comes on, and conduit
+const pilotM = new THREE.MeshBasicMaterial({ color: "#0c1a12" });
+const pilot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 12), pilotM); pilot.position.set(0, 2.75, 0.3); sw.add(pilot);
+const bezel = cyl(0.27, 0.16, dark, 20); bezel.rotation.x = Math.PI / 2; bezel.position.set(0, 2.75, 0.14); sw.add(bezel);
+const pipeM = std("#3a3d40", 0.5, 0.7);
+const p1 = cyl(0.08, 12, pipeM, 10); p1.position.set(0.7, 8.9, 0.1); sw.add(p1);
+const p2 = cyl(0.08, 12, pipeM, 10); p2.position.set(-0.7, -8.05, 0.1); sw.add(p2);
+// stencilled frame around it
+const frameM = std(O, 0.9, 0);
+for (const [w, h, x, y] of [[3.4, 0.07, 0, 2.6], [3.4, 0.07, 0, -2.6], [0.07, 5.2, -1.7, 0], [0.07, 5.2, 1.7, 0]]) {
+  if (y > 0) { for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.25, h), frameM); f.position.set(s * 1.08, y, 0.012); sw.add(f); } continue; }
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), frameM); f.position.set(x, y, 0.012); sw.add(f);
+}
+
+// words stencilled on the wall
+const X0 = -6.6;
+const kick = mono(spec.kicker); kick.group.position.set(X0, 4.05, 0.02); scene.add(kick.group);
+const q = words(spec.text, { size: 0.84, maxW: 9.3, hot: spec.hot, lineH: 1.12 }); q.group.position.set(X0, 3.0, 0.02); scene.add(q.group);
+const all = [...kick.parts.map((p) => ({ p, cx: X0 + 1.2 })), ...q.parts.map((p) => ({ p, cx: X0 + p.x + p.w / 2 }))];
+
+function renderAt(t) {
+  const sweep = ease((t - 0.15) / 2.0);
+  const lx = mix(-10.5, 3.4, sweep) + (t > 2.15 ? 0.9 * Math.sin((t - 2.15) * 0.55) : 0);
+  work.position.set(lx, 1.7 + 0.35 * Math.sin(t * 0.8), 3.0);
+  for (const { p, cx } of all) {
+    const a = sstep(cx - 1.6, cx + 0.5, mix(-10.5, 3.6, ease((t - 0.15) / 2.0)) + 1.4);
+    const near = clamp(1 - Math.abs(lx - cx) / 9);
+    p.mesh.material.opacity = a;
+    p.mesh.material.color.setScalar(0.8 + 0.2 * near);
+  }
+  // the hand on the switch: nearly closes it, stops, takes it back
+  let th = 1.12;
+  th = mix(th, 0.34, ease((t - 2.7) / 1.5));
+  th = mix(th, 0.98, ease((t - 5.3) / 1.6));
+  th = mix(th, 0.52, ease((t - 7.4) / 1.4));
+  th += 0.012 * Math.sin(t * 9) * sstep(3.8, 4.4, t) * (1 - sstep(5.2, 5.6, t));
+  lever.rotation.x = th;
+  const tease = clamp(1 - (th - 0.3) / 0.35);
+  const fl = tease * (0.25 + 0.75 * (rnd(Math.floor(t * 24), 3) > 0.55 ? 1 : 0.15));
+  pilotM.color.set("#0c1a12").lerp(col(G), 0.5 * fl);
+
+  const p = t / 8.5;
+  camera.position.set(mix(-2.0, 0.3, p), mix(1.5, 1.15, p), mix(15.4, 13.5, ease(p * 0.9) * 0.6 + p * 0.4));
+  camera.lookAt(mix(-0.4, 0.5, p), 1.2, 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

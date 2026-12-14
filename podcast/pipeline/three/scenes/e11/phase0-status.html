@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>phase0-status</title>
+<!-- Ep 11 / E: one train seen from above, braking to a stand between two mileposts. A long measure runs back to
+     the post it missed, a short one forward to the post it beat; each count grows with its measure. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { top: 98px; }
+  .fig { position: absolute; opacity: 0; white-space: nowrap; text-shadow: 0 2px 18px rgba(0,0,0,.85); }
+  .fig .n { font: 150px/1 TBPTwelve; }
+  .fig .n small { font-size: 78px; }
+  .fig .l { margin-top: 10px; font: 600 31px/1.2 InterTight; color: #f5f3ee; }
+  #then { transform: translateX(-50%); text-align: center; color: #f7931a; }
+  #now { text-align: right; color: #ffe9b0; }
+  #note { top: 140px; width: 480px; line-height: 1.4; font: 500 26px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="fig" id="then"><div class="n"></div><div class="l"></div></div>
+<div class="fig" id="now"><div class="n"></div><div class="l"></div></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, W, clamp, ease, easeOut, rnd, params, show, pin, ready } from "../stage.js";
+import { night, ground, makeTrack, run, textTex, makeWagon, glow, IVORY, ORANGE, V } from "./_e-kit.js";
+
+const spec = params({ kicker: "Phase 0 · status: arrived",
+  then: { value: 333, prefix: "", suffix: " days", label: "late on the January 3, 2020 target" },
+  now: { value: 30, prefix: "", suffix: " days", label: "early on “certainly this year”" },
+  note: "Same train, measured against two different announcements" });
+const { scene, camera, composer } = night({ fov: 30, horizon: 0.02, glowA: 0, stars: 0, fog: [70, 190], amb: 1.5, bloom: [0.4, 0.5, 0.75] });
+const moon = new THREE.DirectionalLight("#aab6d6", 1.3); moon.position.set(-20, 30, 12); scene.add(moon);
+ground(scene, { col: "#1b1915" });
+const S = 0.1, A = -spec.then.value * S, B = spec.now.value * S;      // metres per day; the two posts
+makeTrack(scene, run((u) => [-120 + 200 * u, 0], 30), { headOp: 0.6 });
+makeTrack(scene, run((u) => [-120 + 200 * u, 7.5], 30), { headOp: 0.2 });
+makeTrack(scene, run((u) => [-120 + 200 * u, -12], 30), { headOp: 0.2 });
+
+// the train: a lit set of coaches behind a locomotive
+const train = new THREE.Group(); scene.add(train);
+const LEN = 9.4, GAP = 0.9;
+const sideLit = textTex(940, 250, (g, w, h) => {
+  g.fillStyle = "#1a1917"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#ffe9b0"; for (let i = 0; i < 9; i++) g.fillRect(40 + i * 98, 50, 70, 90);
+});
+for (let i = 0; i < 7; i++) {
+  const w = makeWagon({ len: LEN, h: i ? 2.5 : 2.8, side: i ? sideLit : null, col: i ? "#1f1d1a" : "#3a2108", roofCol: i ? "#34312b" : "#5a330c" });
+  w.position.set(-LEN / 2 - i * (LEN + GAP), 0.3, 0); train.add(w);
+}
+const head = glow(IVORY, 3.2, 1); head.position.set(0.3, 2.1, 0); train.add(head);
+const headL = new THREE.PointLight(IVORY, 60, 40, 1.2); headL.position.set(3, 2.5, 0); train.add(headL);
+
+// mileposts and the two measures laid on the ground beside the line
+const ZB = -5.6;
+const posts = [[A, ORANGE], [B, IVORY]].map(([x, c]) => {
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.2, 0.34), new THREE.MeshLambertMaterial({ color: "#d9d4c6" })); p.position.set(x, 1.1, -4.4); scene.add(p);
+  const l = glow(c, 2.4, 1); l.position.set(x, 2.5, -4.4); scene.add(l);
+  const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 2.2), new THREE.MeshBasicMaterial({ color: c })); tick.rotation.x = -Math.PI / 2; tick.position.set(x, 0.05, ZB); scene.add(tick);
+  return l;
+});
+const bar = (c) => { const g = new THREE.PlaneGeometry(1, 0.42); g.translate(0.5, 0, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c })); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; scene.add(m); return m; };
+const barThen = bar(ORANGE), barNow = bar(IVORY);
+const noseTick = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 2.2), new THREE.MeshBasicMaterial({ color: "#f5f3ee" })); noseTick.rotation.x = -Math.PI / 2; scene.add(noseTick);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("note").textContent = spec.note;
+$("then").children[1].textContent = spec.then.label; $("now").children[1].textContent = spec.now.label;
+const fig = (o, v) => `${o.prefix}${Math.round(v)}<small>${o.suffix}</small>`;
+
+function renderAt(t) {
+  const nose = -58 * Math.pow(1 - clamp(t / 1.9), 3);
+  train.position.x = nose;
+  const k1 = clamp((nose - A) / -A), k2 = easeOut((t - 2.0) / 0.45);
+  barThen.position.set(A, 0.05, ZB); barThen.scale.x = Math.max(0.001, -A * k1); barThen.visible = k1 > 0;
+  barNow.position.set(0, 0.05, ZB); barNow.scale.x = Math.max(0.001, B * k2); barNow.visible = k2 > 0;
+  noseTick.position.set(Math.max(nose, A), 0.06, ZB); noseTick.visible = k1 > 0;
+  posts[0].scale.setScalar(2.2 + 0.4 * Math.sin(t * 2.2)); posts[1].scale.setScalar(2.2 + 0.4 * Math.sin(t * 2.2 + 2));
+  head.scale.setScalar(3 + 0.3 * Math.sin(t * 6.1) * Math.sin(t * 1.7));
+  const cx = -15.9 + 0.11 * t;
+  camera.position.set(cx - 1.5 + 0.2 * t, 38 - 0.12 * t, 28.5 - 0.1 * t);
+  camera.lookAt(cx, 0, -1.8);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  $("then").children[0].innerHTML = fig(spec.then, spec.then.value * k1);
+  $("now").children[0].innerHTML = fig(spec.now, spec.now.value * k2);
+  pin($("then"), camera, V(A / 2, 0, ZB), 0, -286); $("then").style.opacity = ease((t - 0.45) / 0.4);
+  pin($("now"), camera, V(B, 0, ZB), 0, -286); $("now").style.left = "auto"; $("now").style.right = "112px"; $("now").style.opacity = k2;
+  show($("note"), ease((t - 2.3) / 0.5), 12);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

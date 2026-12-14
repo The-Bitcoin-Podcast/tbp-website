@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>full-cheap</title>
+<!-- A crate packed past its rim, "Full," rolled onto its side in orange paint; a freight tag swings in on a string reading "cheap". Low-angle rise. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  .w { font-size: 56px; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, easeOut, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, crate, box, tube, steel, textPlane, woodTex, motes, el, at, rnd } from "./_B-kit.js";
+await fonts();
+
+// kicker: "Block space today" · text: "Full, and cheap at the same time."
+const { scene, camera, composer, spot, renderer } = yard({ fov: 34, lift: 150 });
+renderer.localClippingEnabled = true;
+spot.position.set(5, 17, 14); spot.target.position.set(-1, 2, 0); spot.angle = 0.55;
+const rim = new THREE.PointLight(0x7fe3a0, 22, 34, 1.1); rim.position.set(-11, 6, -5); scene.add(rim);
+
+// the crate, loaded past its rim
+const CX = -2.3, CW = 5.3, CH = 3.6, CD = 3.6;
+const cr = crate(CW, CH, CD, { seed: 14, base: [92, 66, 44] }); cr.position.x = CX; scene.add(cr);
+const card = (i) => new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.3 * (0.75 + 0.5 * rnd(i, 1)), 0.21 * (0.75 + 0.5 * rnd(i, 2)), 0.12), roughness: 0.9 });
+for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+  const n = i * 4 + j, hgt = 0.35 + 0.75 * rnd(n, 5);
+  const b = box(scene, card(n), CW / 6 - 0.1, hgt, CD / 4 - 0.1, CX - CW / 2 + (i + 0.5) * (CW / 6), CH + hgt / 2, -CD / 2 + (j + 0.5) * (CD / 4));
+  b.rotation.y = (rnd(n, 6) - 0.5) * 0.12;
+}
+const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), -20);
+const full = textPlane("Full,", { px: 320, color: "#ff8408", height: 2.5, worn: 260, seed: 3 });
+full.material.clippingPlanes = [clip]; full.position.set(CX, CH / 2 + 0.05, CD / 2 + 0.14); scene.add(full);
+// the paint roller that lays it down
+const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.3, 16), new THREE.MeshStandardMaterial({ color: 0xf7931a, roughness: 0.6 }));
+roller.position.set(CX, CH / 2 + 0.05, CD / 2 + 0.27); roller.castShadow = true; scene.add(roller);
+
+// the freight tag on its string
+const PVX = 2.5, PVY = 4.05, PVZ = CD / 2 - 0.1, STR = 0.75, TW = 3.3, TH = 1.55;
+box(scene, steel(0x2a2d2c, 0.5), PVX - (CX + CW / 2) + 0.2, 0.09, 0.09, (PVX + CX + CW / 2) / 2, PVY, PVZ);
+const tag = new THREE.Group(); tag.position.set(PVX, PVY, PVZ); scene.add(tag);
+tube(tag, new THREE.MeshStandardMaterial({ color: 0xd9d5cb, roughness: 0.9 }), [0, 0, 0], [0, -STR - 0.12, 0], 0.012);
+box(tag, new THREE.MeshStandardMaterial({ color: 0x191918, roughness: 0.8 }), TW, TH, 0.03, 0, -STR - TH / 2, 0);
+const edge = new THREE.MeshBasicMaterial({ color: 0xcfcbc1 });
+for (const s of [-1, 1]) { box(tag, edge, TW - 0.2, 0.02, 0.01, 0, -STR - TH / 2 + s * (TH / 2 - 0.1), 0.02, false); box(tag, edge, 0.02, TH - 0.2, 0.01, s * (TW / 2 - 0.1), -STR - TH / 2, 0.02, false); }
+const cheap = textPlane("cheap", { px: 300, color: "#ff8408", height: 1.42 }); cheap.position.set(0, -STR - TH / 2 - 0.02, 0.03); tag.add(cheap);
+if (cheap.userData.w > TW - 0.3) cheap.scale.setScalar((TW - 0.3) / cheap.userData.w);
+
+const kicker = el("Block space today", "kick", "left:120px; top:84px");
+const and = el("and", "t12 w c"), tail = el("at the same time.", "t12 w c");
+const dustAt = motes(scene, 300, [22, 10, 10], [0, 5, 3]);
+
+function renderAt(t) {
+  const q = t / 8.5, p = ease(q);
+  look(camera, -1.9 + 2.8 * q, 0.7 + 2.1 * p, 17.2 - 1.2 * q, -0.2, 2.5, 0);
+  const roll = ease((t - 0.3) / 0.9), rx = CX - CW / 2 + 0.2 + (CW - 0.4) * roll;
+  clip.constant = rx;
+  roller.position.x = rx; roller.position.y = CH / 2 + 0.05 + 7 * ease((t - 1.2) / 0.6); roller.rotation.x = rx * 6; roller.visible = t < 1.85;
+  const tau = Math.max(t - 0.55, 0);
+  tag.visible = t > 0.45;
+  tag.rotation.z = 1.3 * Math.exp(-1.2 * tau) * Math.cos(3.5 * tau) + 0.035 * Math.sin(t * 1.5);
+  tag.rotation.y = 0.05 * Math.sin(t * 1.1);
+  dustAt(t);
+  composer.render();
+
+  kicker.style.opacity = ease(t / 0.4);
+  at(and, camera, 1.35, 4.62, PVZ); at(tail, camera, PVX, PVY - STR - TH - 0.6, PVZ, 34, 0);
+  and.style.opacity = ease((t - 1.15) / 0.4); tail.style.opacity = ease((t - 1.8) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

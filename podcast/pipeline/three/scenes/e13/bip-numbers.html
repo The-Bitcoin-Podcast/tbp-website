@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BIP numbers</title>
+<!-- The wings: three unlit dressing-room mirror frames in a row, a number written on each glass and a
+     name card stood up beneath it. The camera dollies along the row at an angle. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { P, DIST, sx, sy, swing, wings, lights, canvasTex, hessianTex, std, woodMat, box, motes, textMesh, place, wipe, words, measure, loadFonts } from "./_E-kit.js";
+
+const spec = params({ kicker: "Numbers assigned · January 19, 2020", date: "Proposal sent May 6, 2019 · Wuille, Nick, Towns",
+  headline: "BIP 340 · BIP 341 · BIP 342", sub: "Schnorr signatures · Taproot · Tapscript" });
+await loadFonts();
+const { scene, camera, composer } = wings({});
+lights(scene, { key: [-10, 9, 14], at: [0, 0.5, 0], keyI: 3.0, angle: 0.8, fill: 0.45, rose: [8, -7, 6], roseI: 1.5 });
+
+const wt = canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#2a2226"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd(i, 1) < 0.5 ? "0,0,0" : "120,100,110"},${0.03 + rnd(i, 2) * 0.07})`; g.fillRect(rnd(i, 3) * w, rnd(i, 4) * h, 2 + rnd(i, 5) * 26, 1 + rnd(i, 6) * 5); }
+  for (let i = 0; i < 8; i++) { g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(0, i * 64, w, 2); } });
+wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(9, 5);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(70, 40), std({ map: wt })); wall.position.z = -0.5; scene.add(wall);
+const counter = box(70, 0.5, 4, woodMat(2, [62, 46, 36], [8, 1])); counter.position.set(0, sy(672) - 0.25, 1.2); scene.add(counter);
+
+// what the glass shows: the dark wings behind us, a few lines and a rose spill
+const refl = canvasTex(1024, 256, (g, w, h) => {
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#0b0a0d"); bg.addColorStop(1, "#1a1118"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) { const x = rnd(i, 1) * w; g.fillStyle = `rgba(150,125,95,${0.05 + rnd(i, 2) * 0.1})`; g.fillRect(x, 0, 2 + rnd(i, 3) * 5, h); }
+  for (let i = 0; i < 4; i++) { const x = (i + 0.4) * w / 4, r = g.createRadialGradient(x, h * 1.1, 0, x, h * 1.1, 190); r.addColorStop(0, "rgba(255,122,168,0.3)"); r.addColorStop(1, "rgba(255,122,168,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); }
+});
+refl.wrapS = THREE.RepeatWrapping;
+const sheenTex = canvasTex(256, 8, (g) => { const r = g.createLinearGradient(0, 0, 256, 0); r.addColorStop(0, "rgba(255,255,255,0)"); r.addColorStop(0.5, "rgba(255,236,226,0.5)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 8); });
+
+const heads = spec.headline.split("·").map((s) => s.trim()), subs = spec.sub.split("·").map((s) => s.trim());
+const FW = 5.0, FH = 3.5, CY = sy(388), frameM = woodMat(7, [58, 44, 40], [2, 1]), sock = std({ color: "#0c0b0c", roughness: 0.5 }), rim = std({ color: "#7a726c", metalness: 0.8, roughness: 0.35 });
+const mirrors = heads.map((h, i) => {
+  const g = new THREE.Group(); g.position.set((i - (heads.length - 1) / 2) * 5.6, CY, 0);
+  const tex = refl.clone(); tex.needsUpdate = true; tex.repeat.set(0.3, 1); tex.offset.x = i * 0.31;
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(FW - 0.5, FH - 0.5), new THREE.MeshBasicMaterial({ map: tex })); glass.position.z = 0.05; g.add(glass);
+  for (const [w, hh, x, y] of [[FW, 0.34, 0, FH / 2 - 0.17], [FW, 0.34, 0, -FH / 2 + 0.17], [0.34, FH, -FW / 2 + 0.17, 0], [0.34, FH, FW / 2 - 0.17, 0]]) { const b = box(w, hh, 0.36, frameM); b.position.set(x, y, 0.1); g.add(b); }
+  // thin rose bead round the glass, and the empty lamp sockets
+  for (const [w, hh, x, y] of [[FW - 0.62, 0.03, 0, FH / 2 - 0.36], [FW - 0.62, 0.03, 0, -FH / 2 + 0.36], [0.03, FH - 0.7, -FW / 2 + 0.36, 0], [0.03, FH - 0.7, FW / 2 - 0.36, 0]]) {
+    const b = box(w, hh, 0.02, std({ color: P.rose, emissive: P.rose, emissiveIntensity: 0.55 })); b.position.set(x, y, 0.1); g.add(b); }
+  const sockets = []; for (let k = 0; k < 7; k++) sockets.push([(k - 3) * 0.72, FH / 2 - 0.17]); for (let k = 0; k < 4; k++) { sockets.push([-FW / 2 + 0.17, 1.02 - k * 0.68]); sockets.push([FW / 2 - 0.17, 1.02 - k * 0.68]); }
+  for (const [x, y] of sockets) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 6, 16), rim); r.position.set(x, y, 0.29); const d = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), sock); d.position.set(x, y, 0.285); g.add(r, d); }
+  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(1.5, FH - 0.5), new THREE.MeshBasicMaterial({ map: sheenTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sheen.position.z = 0.06; g.add(sheen);
+  // the number, written on the glass
+  const parts = h.split(/\s+/), size = 92, sp = size * 0.3;
+  const ms = parts.map((p, k) => textMesh(p, { size, color: k === parts.length - 1 ? P.orange : P.paper, gain: 1.08 }));
+  const total = ms.reduce((a, m) => a + m.userData.wpx, 0) + sp * (ms.length - 1); let x = -total / 2;
+  for (const m of ms) { m.position.set(x / 100, -0.34 * size / 100, 0.07); m.userData.bx = x / 100; x += m.userData.wpx + sp; g.add(m); }
+  // its name card, stood up on the counter
+  const nm = subs[i] || "", cw = measure(nm, 36) + 64;
+  const cardT = canvasTex(Math.ceil(cw * 2), 148, (c, w, hh) => { c.fillStyle = "#e9e4d8"; c.fillRect(0, 0, w, hh); c.fillStyle = "rgba(0,0,0,0.06)"; for (let q = 0; q < 60; q++) c.fillRect(rnd(q, i + 3) * w, rnd(q, i + 4) * hh, 30, 1);
+    c.strokeStyle = "#ff7aa8"; c.lineWidth = 4; c.strokeRect(10, 10, w - 20, hh - 20); c.fillStyle = "#141212"; c.font = "72px TBPTwelve"; c.textBaseline = "middle"; c.textAlign = "center"; c.fillText(nm, w / 2, hh / 2 + 4); });
+  const cg = new THREE.Group(), card = new THREE.Mesh(new THREE.PlaneGeometry(cw / 100, 0.74), std({ map: cardT, roughness: 0.9, side: THREE.DoubleSide })); card.position.y = 0.37; cg.add(card);
+  cg.position.set(0, sy(672) - CY, 0.55); g.add(cg);
+  scene.add(g); return { g, glass, tex, sheen, ms, cg, t0: 0.45 + 0.5 * i };
+});
+const kicker = place(textMesh(spec.kicker.toUpperCase(), { size: 27, fam: "JetBrainsMono", weight: "500", color: P.orange, ls: 1.5, gain: 1.1 }), 156, 112, 0.3);
+const date = place(textMesh(spec.date.toUpperCase(), { size: 26, fam: "JetBrainsMono", weight: "500", color: "#b3aea3", ls: 1.2 }), 156, 160, 0.3);
+scene.add(kicker, date);
+const dustM = motes(scene, { n: 220, box: [22, 10, 6], center: [0, 1, 4], opacity: 0.4 });
+
+function renderAt(t) {
+  const cx = -4.4 + 0.88 * t;
+  camera.position.set(cx, 0.35, DIST + 0.9); camera.lookAt(cx * 0.12, 0.15, 0);
+  mirrors.forEach((m, i) => {
+    m.tex.offset.x = i * 0.31 + cx * 0.05 + t * 0.006;
+    const s = (t - m.t0) / 0.7, drift = ((t * 0.16 + i * 0.37) % 1);
+    const sp = s >= 0 && s <= 1 ? s : drift, a = s >= 0 && s <= 1 ? Math.sin(s * Math.PI) : 0.4 * Math.sin(drift * Math.PI) * clamp((t - m.t0 - 0.9) / 0.5);
+    m.sheen.position.x = -1.5 + sp * 3.0; m.sheen.material.opacity = a; m.sheen.rotation.z = -0.25;
+    m.ms.forEach((w, k) => wipe(w, ease((t - m.t0 - 0.12 - 0.22 * k) / 0.34)));
+    const f = easeOut((t - m.t0 - 0.5) / 0.45);
+    m.cg.rotation.x = -1.45 * (1 - f) - 0.13 + swing(t, m.t0 + 0.95, 0.07, 14, 5) * (t > m.t0 + 0.95 ? 1 : 0); m.cg.visible = t > m.t0 + 0.45;
+  });
+  kicker.material.opacity = ease((t - 0.1) / 0.5); date.material.opacity = ease((t - 1.9) / 0.5);
+  dustM.update(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

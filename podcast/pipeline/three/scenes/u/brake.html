@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The brake</title>
+<!--
+  A railway emergency-brake lever on a cast pedestal beside a track that runs off into the dark, under one
+  hard work lamp. The lever trembles where it is held. The camera does a slow dolly zoom (tracks back while
+  the lens narrows) so the lever holds its size while the track behind it stretches. The line types itself
+  in, low on the left, behind an orange caret.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k3 { top: 452px; }
+  #q { position: absolute; left: 120px; top: 506px; width: 1240px; font: 86px/1.04 TBPTwelve; color: #f5f3ee; text-shadow: 0 4px 22px rgba(0,0,0,.85); }
+  #q .wd { display: inline-block; white-space: nowrap; margin-right: .24em; }
+  #q .c { visibility: hidden; }
+  #q .hot { color: #f7931a; }
+  #caret { position: absolute; width: 14px; height: 74px; background: #f7931a; opacity: 0; }
+  #shade { background: linear-gradient(0deg, rgba(15,15,15,0) 20%, rgba(15,15,15,.75) 40%, rgba(15,15,15,.75) 68%, rgba(15,15,15,0) 80%),
+                       linear-gradient(90deg, rgba(15,15,15,.6) 0%, rgba(15,15,15,0) 60%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="k3"></div>
+<div id="q"></div>
+<div id="caret"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, easeIn, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+import { $, norm, shadows, std, grain, floor, fog, wob, env } from "./_a-kit.js";
+
+const spec = params({ kicker: "Emergency brakes", text: "The new risk: whoever holds the brake.", hot: ["brake."] });
+const { renderer, scene, camera, composer } = makeStage({ fov: 50, shift: 0.22, bloom: [0.6, 0.5, 0.55] });
+shadows(renderer); env(renderer, scene, 0.22);
+fog(scene, 14, 70);
+dust(scene, 1200, 18, 70);
+floor(scene, { y: 0, color: "#1a1917", map: grain(91, { base: [76, 73, 68], amp: 34, rep: 14 }), size: 200 });
+scene.add(new THREE.HemisphereLight("#d4cdbf", "#0f0f0f", 0.2));
+
+const mk = (g, m, x, y, z, p = scene) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+// track running away behind the lever
+const railM = std("#8d8b86", 0.35, 0.85), tieM = std("#2e2a25", 0.9, 0.05);
+for (const x of [-0.75, 0.75]) mk(new THREE.BoxGeometry(0.12, 0.16, 200), railM, x + 3.2, 0.36, -60);
+const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.2, 0.36), tieM, 140);
+const M = new THREE.Matrix4();
+for (let i = 0; i < 140; i++) { M.makeTranslation(3.2 + (rnd(i, 1) - 0.5) * 0.12, 0.1, 36 - i * 1.15); ties.setMatrixAt(i, M); }
+ties.receiveShadow = true; scene.add(ties);
+// a row of posts on the far side, to show the stretch
+for (let i = 0; i < 14; i++) mk(new THREE.BoxGeometry(0.18, 3.2, 0.18), tieM, -3.4, 1.6, 2 - i * 7);
+
+// the lever
+const iron = std("#3b3936", 0.55, 0.6, { map: grain(92, { base: [120, 118, 114], amp: 26 }) });
+mk(new THREE.BoxGeometry(1.5, 1.4, 1.2), iron, 0, 0.7, 0);
+mk(new THREE.BoxGeometry(1.1, 0.25, 0.9), iron, 0, 1.52, 0);
+const quad = mk(new THREE.TorusGeometry(1.5, 0.07, 10, 40, Math.PI * 0.55), std("#9a9690", 0.35, 0.8), 0, 1.6, 0.42);
+quad.rotation.z = Math.PI * 0.22;
+for (let i = 0; i < 9; i++) { const a = Math.PI * 0.22 + i / 8 * Math.PI * 0.55; mk(new THREE.BoxGeometry(0.1, 0.18, 0.12), std("#9a9690", 0.35, 0.8), Math.cos(a) * 1.5, 1.6 + Math.sin(a) * 1.5, 0.42); }
+const arm = new THREE.Group(); arm.position.set(0, 1.6, 0.2); scene.add(arm);
+mk(new THREE.BoxGeometry(0.18, 3.0, 0.18), std("#6a6864", 0.35, 0.85), 0, 1.5, 0, arm);
+const grip = mk(new THREE.CylinderGeometry(0.14, 0.14, 0.9, 20), std("#f7931a", 0.4, 0.2, { emissive: new THREE.Color("#f7931a"), emissiveIntensity: 0.35 }), 0, 3.05, 0, arm);
+grip.rotation.x = Math.PI / 2;
+const lampR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: "#300", toneMapped: false }));
+lampR.position.set(0.5, 1.75, 0.5); scene.add(lampR);
+
+{ const f = new THREE.DirectionalLight("#ffe4c2", 0.7); f.position.set(6, 3, 10); scene.add(f); }
+const work = new THREE.SpotLight("#fff0da", 11, 0, 0.42, 0.5, 0); work.position.set(-3, 11, 3); work.target.position.set(0, 1.5, 0);
+work.castShadow = true; work.shadow.mapSize.set(2048, 2048); scene.add(work, work.target);
+const back = new THREE.PointLight("#f7931a", 40, 40, 1.4); back.position.set(3, 4, -14); scene.add(back);
+
+// typewriter text
+$("k3").textContent = spec.kicker;
+const hot = new Set(spec.hot.map(norm));
+$("q").innerHTML = spec.text.split(/\s+/).map((w) => `<span class="wd${hot.has(norm(w)) ? " hot" : ""}">${[...w].map((ch) => `<span class="c">${ch}</span>`).join("")}</span>`).join(" ");
+const chars = [...document.querySelectorAll("#q .c")];
+const K = Math.tan(THREE.MathUtils.degToRad(25)) * 9;   // keeps the lever's size through the dolly zoom
+const TY0 = 0.45, TY1 = 2.25;
+
+function renderAt(t) {
+  const p = ease(t / 8.5);
+  const d = 9 + 12 * p;
+  camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(K / d));
+  camera.updateProjectionMatrix();
+  const dir = new THREE.Vector3(0.55, 0.16, 1).normalize();
+  const tgt = new THREE.Vector3(0.2, 2.0, 0);
+  camera.position.copy(tgt).addScaledVector(dir, d);
+  camera.position.x += 0.03 * wob(t, 1) * d / 9; camera.position.y += 0.03 * wob(t, 2) * d / 9;
+  camera.lookAt(tgt);
+  arm.rotation.z = 0.55 - 0.18 * ease((t - 0.3) / 2) + 0.025 * Math.sin(t * 7.3) * Math.sin(t * 1.1) + 0.012 * wob(t * 3, 5);
+  const bl = Math.sin(t * 3.2) > 0 ? 1 : 0.1;
+  lampR.material.color.setRGB(2.4 * bl, 0.25 * bl, 0.15 * bl);
+  composer.render();
+
+  show($("k3"), ease(t / 0.5), 0);
+  const n = Math.floor(chars.length * clamp((t - TY0) / (TY1 - TY0)));
+  chars.forEach((c, i) => (c.style.visibility = i < n ? "visible" : "hidden"));
+  const last = chars[Math.max(0, n - 1)].getBoundingClientRect();
+  const car = $("caret");
+  car.style.left = `${n ? last.right + 8 : chars[0].getBoundingClientRect().left}px`;
+  car.style.top = `${(n ? last.top : chars[0].getBoundingClientRect().top) + 6}px`;
+  car.style.opacity = t < TY0 - 0.2 ? 0 : (t < TY1 + 0.2 ? 1 : (Math.floor(t * 2.2) % 2 ? 0.15 : 1));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

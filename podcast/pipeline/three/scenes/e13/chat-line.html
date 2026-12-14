@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>chat-line</title>
+<!-- The house curtains part on a line from the chat, lettered on the backcloth behind them. Slow walk down the aisle. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, lerp, ready, theatre, makeCanvas, wrap, drawLines, litMat, setPool, boardsTex, floorMesh, velvet, motes, line, fade, flat,
+  ORANGE, ROSE, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "The show's chat · The Bitcoin Podcast #325 · October 19, 2020",
+  text: "This sounds like hocus pocus. You cannot hocus pocus people's money.", hot: ["hocus", "pocus.", "money."],
+  who: "Alicia, in the chat", when: "read out on air by a host" };
+
+const { scene, camera, composer } = theatre({ lift: 150 });
+
+// the backcloth, washed warm from the front and rose from the footlights
+const cloth = litMat({ color: "#4a4350", amb: "#09080b" });
+const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 16), cloth); back.position.set(0, 0.5, -0.05); scene.add(back);
+const boards = litMat({ map: boardsTex(2), amb: "#0b0a0a" });
+const floor = floorMesh(30, 5.8, boards, [4, 1.3]); floor.position.set(0, -3.7, 2.8); scene.add(floor);
+const apron = new THREE.Mesh(new THREE.PlaneGeometry(30, 5), flat("#0a080a")); apron.position.set(0, -6.2, 5.7); scene.add(apron);
+const lip = new THREE.Mesh(new THREE.PlaneGeometry(30, 0.05), flat(ROSE, 0.9)); lip.position.set(0, -3.74, 5.72); scene.add(lip);
+
+// footlights along the front of the stage: dark hoods, rose spill
+for (let i = 0; i < 9; i++) {
+  const x = (i - 4) * 2.1;
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), flat("#050405"));
+  hood.position.set(x, -3.7, 5.2); scene.add(hood);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), flat(ROSE, 2.2)); glow.position.set(x, -3.52, 5.0); glow.rotation.x = -0.9; scene.add(glow);
+}
+
+// the two halves of the house curtain and the pelmet above them
+const cw = 11.6, cL = velvet(cw, 10.4, { folds: 12 }), cR = velvet(cw, 10.4, { folds: 12 });
+cL.position.set(-cw / 2 + 0.15, 6.7, 1.6); cL.material.uniforms.uAnchor.value = -cw / 2;
+cR.position.set(cw / 2 - 0.15, 6.7, 1.6); cR.material.uniforms.uAnchor.value = cw / 2; cR.material.uniforms.uSide.value = -1;
+const pel = velvet(26, 2.7, { folds: 34, depth: 0.12, color: "#2c0915" }); pel.position.set(0, 6.6, 2.1);
+scene.add(cL, cR, pel);
+const dustA = motes(240, [18, 8, 3], [0, 0.4, 0.9], { opacity: 0.4 }); scene.add(dustA);
+
+const kick = line(S.kicker, "sm k c", 960, 92);
+
+let panel = null;
+function build() {
+  const cv = makeCanvas(2048, 1024), g = cv.g;
+  const font = "800 104px InterTight", hotFont = "110px TBPTwelve";
+  const lines = wrap(g, S.text, 1640, font, { hot: S.hot, hotFont });
+  const lh = 134, y0 = 512 - (lines.length - 1) * lh / 2 + 4;
+  const x0 = 1024 - Math.max(...lines.map((L) => L.width)) / 2;
+  g.font = "800 280px InterTight"; g.fillStyle = ORANGE; g.fillText("“", x0 - 18, y0 + 24);
+  drawLines(g, lines, x0, y0, lh, font, { hotFont });
+  g.font = "500 40px JetBrainsMono"; g.letterSpacing = "2px"; g.fillStyle = MUTED;
+  g.fillText(`${S.who} · ${S.when}`.toUpperCase(), x0, y0 + (lines.length - 1) * lh + 104);
+  cv.tex.needsUpdate = true;
+  panel = new THREE.Mesh(new THREE.PlaneGeometry(18, 9), new THREE.MeshBasicMaterial({ map: cv.tex, transparent: true, depthWrite: false }));
+  panel.position.set(0, 0, 0); scene.add(panel);
+}
+
+function renderAt(t) {
+  if (!panel) build();
+  camera.position.set(0.55 * Math.sin(t * 0.42), 0.25 + 0.12 * Math.sin(t * 0.3 + 1), 27 - 0.42 * t);
+  camera.lookAt(0, 0, 0);
+  const open = ease((t - 0.3) / 1.75), gth = lerp(1, 0.2, open);
+  for (const c of [cL, cR, pel]) c.material.uniforms.uT.value = t;
+  cL.material.uniforms.uGather.value = gth; cR.material.uniforms.uGather.value = gth;
+  const lit = 0.35 + 0.5 * ease(t / 1.2);
+  cL.material.uniforms.uLit.value = cR.material.uniforms.uLit.value = lit; pel.material.uniforms.uLit.value = 0.2;
+  const breathe = 1 + 0.06 * Math.sin(t * 1.3);
+  setPool([cloth, boards], 0, 1.2 * Math.sin(t * 0.25), 0.4, 4, 11.5, "#ffd2a6", 0.5 * ease((t - 0.2) / 1.2) * breathe, 0.25);
+  setPool([cloth, boards], 1, 0, -7.5, 1.5, 8.5, ROSE, 0.55 * breathe, 0.1);
+  dustA.material.uniforms.uT.value = t;
+  composer.render();
+  fade(kick, ease((t - 0.5) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

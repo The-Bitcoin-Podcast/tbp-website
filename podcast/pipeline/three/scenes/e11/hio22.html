@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hio22</title>
+<!-- An indicator rack: three enamel boards are slotted in along their rails, one after another. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, rig, box, steel, lights, bokeh, motes, plate, at, back, lerp, IVORY, ORANGE, PAPER, MONO, SANS } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.45, -0.15, 0.16], vault: [0.62, 0.5], bloom: [0.22, 0.5, 0.85] });
+const bk = bokeh(scene, { seed: 31 }), mt = motes(scene, { n: 160 });
+const L = lights(scene, { amb: 0.42, key: [-6, 8, 9], keyI: 1.5, lamp: [0, 5.4, 3.2, 120] });
+
+// the rack: two posts, and a pair of rails for each board that gets slotted in
+const iron = steel("#4a4843", 0.4, 0.35), X0 = 250, X1 = 1680;
+const rack = new THREE.Group(); scene.add(rack);
+for (const x of [X0 - 34, X1]) rack.add(box(x, 30, 34, 1400, 0.5, iron, -0.05));
+const SLOTS = [[148, 92], [262, 262], [546, 92]];
+for (const [y, h] of [...SLOTS, [660, 92], [774, 92], [888, 92]]) for (const yy of [y - 12, y + h + 2]) { rack.add(box(X0, yy, X1 - X0, 10, 0.34, iron, 0)); }
+rack.add(box(X0 - 34, 62, X1 - X0 + 68, 70, 0.5, steel("#2a2927"), -0.05));                  // head fascia
+const kick = plate([{ t: "FROM THE ARCHIVE · HASHING IT OUT #22", s: 26, font: MONO, weight: 500, color: ORANGE, ls: 1.5 }], { padY: 10 });
+rack.add(at(kick, X0 + 6, 68, kick.userData.w, kick.userData.h, 0.22));
+
+const PL = [
+  { m: plate([{ t: "September 13, 2018", s: 54, color: ORANGE }], { rivets: true, lit: true, padX: 40, padY: 18 }), slot: 0, t0: 0.3, dur: 0.75 },
+  { m: plate([{ t: "Danny Ryan", s: 112, color: PAPER }, { t: "explains the change.", s: 112, color: PAPER }], { w: 1330, rivets: true, lit: true, padX: 44, padY: 14, gap: 2 }), slot: 1, t0: 0.75, dur: 0.85 },
+  { m: plate([{ t: "Three reasons for leaving the old design behind.", s: 42, font: SANS, weight: 700, color: IVORY }], { rivets: true, lit: true, padX: 40, padY: 20 }), slot: 2, t0: 1.35, dur: 0.75 },
+];
+for (const p of PL) { const [y, h] = SLOTS[p.slot]; p.y = y + (h - p.m.userData.h) / 2; rack.add(p.m); }
+
+function renderAt(t) {
+  let jolt = 0;
+  for (const p of PL) {
+    const u = (t - p.t0) / p.dur, s = back(u, 0.9), { w, h } = p.m.userData;
+    at(p.m, X0 + 40 + (1 - s) * 1750, p.y, w, h, 0.1);
+    const d = t - (p.t0 + p.dur * 0.82); if (d > 0) jolt += Math.exp(-d * 7) * Math.sin(d * 46);
+  }
+  rack.rotation.z = 0.0022 * jolt; rack.position.x = 0.012 * jolt;
+  kick.material.opacity = ease(t / 0.5);
+  L.lamp.position.x = 1.6 * Math.sin(t * 0.62); L.lamp.position.z = 3.2 + 0.4 * Math.cos(t * 0.62);
+  bk.update(t); mt.update(t);
+  const p = t / 8.5, r = ease(p);
+  rig(camera, { x: 960, y: lerp(430, 385, r), cx: 960, cy: 395, yaw: lerp(-13, -7, p), pitch: lerp(-10, 3, r), k: lerp(95, 100, easeOut(p)) });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

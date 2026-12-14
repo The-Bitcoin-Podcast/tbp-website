@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ssf</title>
+<!-- The platform clock: the minute hand jumps fifteen times and leaves a wedge on the dial. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, tex, rig, face, box, rod, steel, lights, bokeh, motes, line, back, lerp, IVORY, ORANGE, PAPER, MUTED, MONO } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.22, 0.36, 0.12], vault: [0.66, 0.5], bloom: [0.3, 0.6, 0.86] });
+const bk = bokeh(scene, { seed: 101 }), mt = motes(scene, { n: 120 });
+lights(scene, { amb: 0.5, key: [3, 7, 9], keyI: 1.8 });
+
+// the platform clock: its minute hand moves in jumps, and fifteen of them leave a wedge on the dial
+const CX = 425, CY = 385, RPX = 250, FS = 1024;
+const dial = tex(FS, FS), TJ = (j) => 0.55 + j * 0.1;      // the j-th jump starts (j = 1..15)
+function paint(t) {
+  const g = dial.g, c = FS / 2, R = FS / 2 - 6; g.clearRect(0, 0, FS, FS);
+  const q = g.createRadialGradient(c, c, 0, c, c, R); q.addColorStop(0, "#f3dfa9"); q.addColorStop(0.8, "#e9d39a"); q.addColorStop(1, "#b9a570");
+  g.fillStyle = q; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();
+  let mins = 0; for (let j = 1; j <= 15; j++) { const u = (t - TJ(j)) / 0.1; if (u > 0) mins = j - 1 + back(u, 2.2); }
+  const A = (m) => (m / 60) * Math.PI * 2 - Math.PI / 2;
+  if (mins > 0) { g.fillStyle = "rgba(247,147,26,.78)"; g.beginPath(); g.moveTo(c, c); g.arc(c, c, R * 0.9, A(0), A(Math.min(mins, 15))); g.closePath(); g.fill(); }
+  g.fillStyle = "#151513";
+  for (let i = 0; i < 60; i++) { g.save(); g.translate(c, c); g.rotate((i / 60) * Math.PI * 2); const big = i % 5 === 0;
+    g.fillRect(big ? -9 : -3.5, -R * 0.93, big ? 18 : 7, big ? R * 0.2 : R * 0.07); g.restore(); }
+  const hand = (ang, len, w, tail, col) => { g.save(); g.translate(c, c); g.rotate(ang); g.fillStyle = col; g.fillRect(-w / 2, -len, w, len + tail); g.restore(); };
+  g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 14; g.shadowOffsetY = 8;
+  hand(((10 + mins / 60) / 12) * Math.PI * 2, R * 0.55, 30, R * 0.14, "#151513");
+  hand((mins / 60) * Math.PI * 2, R * 0.86, 22, R * 0.16, "#151513");
+  hand(((34 + t * 1.0) / 60) * Math.PI * 2, R * 0.82, 7, R * 0.22, "#c2410c");
+  g.fillStyle = "#151513"; g.beginPath(); g.arc(c, c, 26, 0, 7); g.fill(); g.shadowColor = "transparent";
+  dial.needsUpdate = true; return Math.round(clamp(mins, 0, 15));
+}
+scene.add(face(dial, RPX * 2, RPX * 2, { x: CX - RPX, y: CY - RPX, z: 0.3, transparent: true, bright: 1.02 }));
+const ctr = (m, z) => { m.position.set((CX - 960) / 100, (540 - CY) / 100, z); scene.add(m); return m; };
+ctr(new THREE.Mesh(new THREE.TorusGeometry(2.56, 0.11, 14, 96), steel("#2c2c29", 0.35, 0.5)), 0.3);
+const drum = ctr(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.6, 72, 1, true), steel("#1b1b1a", 0.5, 0.4)), 0); drum.rotation.x = Math.PI / 2;
+scene.add(box(CX - 16, -700, 32, 700 + CY - 256, 0.3, steel("#222220"), 0));
+scene.add(box(CX + 250, CY - 14, 130, 28, 0.25, steel("#222220"), 0));              // the arm to the indicator
+
+// the indicator beside it
+const PX = 800, PY = 150, PW = 1000, PH = 480, pan = tex(PW * 2, PH * 2);
+let shown = -2;
+function panel(n, t) {
+  const key = n + (t < 2.6 ? Math.floor(t * 20) / 1000 : 0); if (key === shown) return; shown = key;
+  const g = pan.g; g.fillStyle = "#111110"; g.fillRect(0, 0, PW * 2, PH * 2);
+  g.strokeStyle = "rgba(255,233,176,.28)"; g.lineWidth = 3; g.strokeRect(16, 16, PW * 2 - 32, PH * 2 - 32);
+  g.globalAlpha = ease(t / 0.5);
+  line(g, "SINGLE SLOT FINALITY · NO TIME SHOWN", 90, 130, PW * 2 - 180, 52, { font: MONO, weight: 500, color: ORANGE, ls: 3 });
+  g.globalAlpha = ease((t - 0.4) / 0.3);
+  line(g, `~${Math.max(1, n)} min`, 90, 500, PW * 2 - 180, 420, { color: n >= 15 ? ORANGE : PAPER });
+  g.globalAlpha = ease((t - 1.5) / 0.5);
+  line(g, "for a block to become final today", 90, 690, PW * 2 - 180, 96, { color: PAPER });
+  g.globalAlpha = ease((t - 2.0) / 0.5);
+  line(g, "ETHEREUM.ORG ROADMAP: LISTED, WITHOUT A DATE", 90, 840, PW * 2 - 180, 52, { font: MONO, weight: 500, color: IVORY, ls: 2 });
+  g.globalAlpha = 1; pan.needsUpdate = true;
+}
+scene.add(face(pan, PW, PH, { x: PX, y: PY, z: 0.26, bright: 1.12 }));
+scene.add(box(PX - 16, PY - 16, PW + 32, PH + 32, 0.5, steel("#1b1b1a"), 0));
+for (const x of [PX + 160, PX + PW - 160]) scene.add(rod(x, -700, PY - 16, 0.05, steel("#222220"), 0));
+
+function renderAt(t) {
+  panel(paint(t), t); bk.update(t); mt.update(t);
+  const p = t / 8.5;
+  rig(camera, { x: 960, y: 390, yaw: lerp(9, -6, ease(p)), pitch: lerp(-4, 1, p), k: lerp(105, 99, easeOut(p)) });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

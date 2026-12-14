@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>april-2023</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kk { position: absolute; left: 120px; top: 84px; font: 500 25px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kk"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, fonts, table, tex, redraw, makeCard, cardGeo, faceMat, pose, rich, rr, backArt, faceBase, diamond, feltPrint, motes, deckBlock, mono } from "./_A-kit.js";
+await fonts();
+const KK = document.getElementById("kk");
+// A tuck box of cards on the felt: the flap lifts and the headline card slides out of it; a second card follows, face down.
+const spec = { kicker: "Section 5 · Rebates", date: "April 2023", headline: "MEV-Share and\nMEV Blocker\nopen.",
+  sub: ["Send privately.", "Bots bid to trade behind you.", "Most of the bid comes back."] };
+KK.textContent = spec.kicker;
+const { scene, camera, composer, lampAt } = table({ lamp: [-0.4, 12, -1], angle: 0.8, penumbra: 0.8, intensity: 2.6, ambient: 0.4 });
+const drift = motes(scene, 200, [20, 8, 12], [0, 4, 0]);
+const BL = 5.6, BH = 0.9, BD = 3.9, BX = -3.9, BZ = -1.3, T = 200;
+const lid = tex(BL * T, BD * T, (g, W, H) => {
+  backArt(g, W, H);
+  g.fillStyle = "#161211"; rr(g, W * 0.12, H * 0.3, W * 0.76, H * 0.4, 20); g.fill();
+  g.strokeStyle = P.orange; g.lineWidth = 6; g.stroke();
+  rich(g, spec.date, W / 2, H * 0.5 + 46, { size: 132, family: "TBPTwelve", color: P.paper, align: "center" });
+});
+const sideT = tex(256, 64, (g, W, H) => { g.fillStyle = "#161211"; g.fillRect(0, 0, W, H); g.fillStyle = P.lime; g.fillRect(0, 8, W, 3); g.fillRect(0, H - 11, W, 3); });
+const sideM = faceMat(sideT, 0.3), hole = new THREE.MeshBasicMaterial({ color: "#030101" });
+const box = new THREE.Mesh(new THREE.BoxGeometry(BL, BH, BD), [hole, sideM, faceMat(lid, 0.4), sideM, sideM, sideM]);
+box.position.set(BX, BH / 2, BZ); box.castShadow = box.receiveShadow = true; scene.add(box);
+const hinge = new THREE.Group(); hinge.position.set(BX + BL / 2 + 0.01, BH, BZ); scene.add(hinge);
+const flap = new THREE.Mesh(new THREE.BoxGeometry(0.03, BH, BD), sideM); flap.position.y = -BH / 2; flap.castShadow = true; hinge.add(flap);
+
+const CW = 5.3, CH = 3.6, back = tex(717, 487, backArt);
+const face = tex(CW * T, CH * T, (g, W, H) => {
+  faceBase(g, W, H, true);
+  rich(g, spec.headline, 0.42 * T, 1.02 * T, { size: 0.56 * T, family: "TBPTwelve", lh: 1.2, color: P.paper, hot: ["open."] });
+  g.fillStyle = P.lime; diamond(g, W - 0.5 * T, H - 0.55 * T, 0.2 * T); g.fill();
+});
+const head = makeCard({ w: CW, h: CH, r: 0.18, face, back, emissive: 0.5 }); scene.add(head);
+const second = makeCard({ w: CW, h: CH, r: 0.18, face: back, back }); scene.add(second);
+
+// the three short sentences, printed along the felt in front
+const meas = document.createElement("canvas").getContext("2d"); meas.font = "600 31px InterTight";
+const ws = spec.sub.map((s) => meas.measureText(s).width / 100), gap = 0.42, total = ws.reduce((a, b) => a + b, 0) + gap * 2;
+let sx = -0.4 - total / 2;
+const subs = spec.sub.map((s, i) => {
+  const m = feltPrint(scene, ws[i] + 0.2, 0.6, 100, (g) => { g.font = "600 31px InterTight"; g.fillStyle = i === 2 ? P.lime : P.paper; g.textBaseline = "alphabetic"; g.fillText(s, 8, 40); }, { emissive: 0.6 });
+  m.position.set(sx + ws[i] / 2, 0.006, 0.98); sx += ws[i] + gap; return m;
+});
+
+function renderAt(t) {
+  const az = (-8 + 1.4 * t) * Math.PI / 180, el = 62 * Math.PI / 180, D = 15.3 - 0.06 * t;
+  camera.position.set(-0.4 + D * Math.sin(az) * Math.cos(el), D * Math.sin(el), -0.3 + D * Math.cos(az) * Math.cos(el));
+  camera.lookAt(-0.4, 0, -0.3);
+  lampAt(-0.4 + 0.7 * Math.sin(t * 0.45), -1 + 0.4 * Math.cos(t * 0.4));
+  hinge.rotation.z = 2.55 * easeOut((t - 0.15) / 0.75) + 0.05 * Math.sin(t * 1.3) * clamp(t - 1);
+  const p = easeOut((t - 0.7) / 1.4);
+  pose(head, { x: BX + (2.9 - BX) * p + 0.02 * t, y: 0.1, z: BZ, yaw: 0.02 * p });
+  const q = ease((t - 2.4) / 6.5);
+  pose(second, { x: BX + 3.3 * q, y: 0.05, z: BZ, flip: Math.PI });
+  subs.forEach((m, i) => { m.material.opacity = ease((t - 1.3 - i * 0.4) / 0.45); });
+  KK.style.opacity = ease((t - 0.2) / 0.6);
+  drift(t); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

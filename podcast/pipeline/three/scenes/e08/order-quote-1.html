@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>order-quote-1</title>
+<!-- The sentence is the table's layout print, three arcs across the felt, found by the lamp one arc at a time; at its end a chip spins on edge and will not come down on either face. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kick { left: 0; width: 1920px; text-align: center; top: 56px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="o kick" id="kick">Judge Jessica G. L. Clarke · Opinion and Order · November 16, 2026</div>
+<script type="module">
+import { THREE, clamp, ease, rnd, show, ready } from "../stage.js";
+import { P, TH, room, chipSet, heroChip, decal, motes, lerp } from "./_B-kit.js";
+
+await Promise.all([document.fonts.load("64px TBPTwelve"), document.fonts.load("800 64px InterTight")]);
+const { scene, camera, composer, lamp } = room({ fov: 36, lampAt: [0, 15, 3], lampTo: [0, 0, -1], angle: 0.3, power: 5.2, amb: 0.22, rim: 0.35 });
+const dustAt = motes(scene, { at: [0, 0, -1], r: 10, h: 9, n: 200 });
+
+// arcs share a centre far up the table (the dealer's side)
+const CZ = -19, U = 4096 / 24, PZ = -1, RAD = [16.15, 17.85, 19.55], SHIFT = [0, 0, -0.085];
+const LINES = ["“ The question before the Court", "is not whether the Peraire-Buenos' conduct", "was right or moral"];
+const HOT = new Set(["not", "right", "moral", "“"]);
+const ends = [];
+const c = document.createElement("canvas"); c.width = 4096; c.height = 2048;
+{
+  const g = c.getContext("2d"), cx = 2048, cy = (CZ - (PZ - 6)) * U, SZ = 150;
+  LINES.forEach((line, li) => {
+    const R = RAD[li] * U, words = line.split(" ");
+    const fontOf = (w) => HOT.has(w) ? (w === "“" ? `800 ${SZ * 1.5}px InterTight` : `${SZ * 0.98}px TBPTwelve`) : `800 ${SZ}px InterTight`;
+    const gapW = SZ * 0.3;
+    const ws = words.map((w) => { g.font = fontOf(w); return g.measureText(w).width; });
+    const total = ws.reduce((a, b) => a + b, 0) + gapW * (words.length - 1);
+    let a = -total / 2 / R + SHIFT[li];
+    words.forEach((w, wi) => {
+      g.font = fontOf(w); g.fillStyle = HOT.has(w) ? P.orange : P.paper;
+      let x = 0;
+      for (const ch of w) {
+        const cw = g.measureText(ch).width, am = a + (x + cw / 2) / R;
+        g.save(); g.translate(cx + R * Math.sin(am), cy + R * Math.cos(am)); g.rotate(-am);
+        g.textAlign = "center"; g.fillText(ch, 0, w === "“" ? SZ * 0.55 : 0); g.restore();
+        x += cw;
+      }
+      a += (ws[wi] + gapW) / R;
+    });
+    ends.push(a - gapW / R);
+  });
+}
+const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+const uni = { map: { value: tex }, edge: { value: new THREE.Vector3(-2, -2, -2) }, mid: { value: new THREE.Vector2((RAD[0] + RAD[1]) / 2 - 0.25, (RAD[1] + RAD[2]) / 2 - 0.25) } };
+const print = new THREE.Mesh(new THREE.PlaneGeometry(24, 12), new THREE.ShaderMaterial({
+  uniforms: uni, transparent: true, depthWrite: false,
+  vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
+  fragmentShader: `uniform sampler2D map; uniform vec3 edge; uniform vec2 mid; varying vec2 vUv; varying vec3 vW;
+    void main(){ vec4 c = texture2D(map, vUv); vec2 d = vW.xz - vec2(0., ${CZ.toFixed(1)}); float r = length(d), a = atan(d.x, d.y);
+      float e = r < mid.x ? edge.x : (r < mid.y ? edge.y : edge.z);
+      float m = 1. - smoothstep(e - .05, e + .02, a);
+      gl_FragColor = vec4(c.rgb * 1.12, c.a * m); }`,
+}));
+print.rotation.x = -Math.PI / 2; print.position.set(0, 0.014, PZ); print.renderOrder = 2; scene.add(print);
+
+// lime layout lines above and below the sentence
+decal(scene, 24, 12, 2048, 1024, (g) => {
+  const u = 2048 / 24, cy = (CZ - (PZ - 6)) * u;
+  g.strokeStyle = P.lime; g.lineWidth = 3;
+  [[15.05, 0.5, []], [20.65, 0.5, [16, 12]]].forEach(([r, w, dash]) => { g.setLineDash(dash); g.beginPath(); g.arc(1024, cy, r * u, Math.PI / 2 - w, Math.PI / 2 + w); g.stroke(); });
+}, { z: PZ, y: 0.012, gain: 0.8 });
+
+// the chip that will not land, just past the last word
+const A3 = ends[2] + 0.16, SPX = RAD[2] * Math.sin(A3), SPZ = CZ + RAD[2] * Math.cos(A3) + 0.45;
+const spin = heroChip(scene, P.orange, 0.78); spin.body.rotation.x = Math.PI / 2;
+// stacks waiting at the edges of the light
+const side = chipSet(scene, 16, P.clay, { insertCol: P.coal }), side2 = chipSet(scene, 9, P.coal);
+for (let i = 0; i < 16; i++) side.put(i, -10.4 + (i > 8 ? 1.9 : 0) + (rnd(i, 1) - 0.5) * 0.05, TH * 0.8 * ((i > 8 ? i - 9 : i) + 0.5), 3.3 + (i > 8 ? 0.9 : 0), 0, i, 0, 0.8);
+for (let i = 0; i < 9; i++) side2.put(i, 10.3 + (rnd(i, 2) - 0.5) * 0.05, TH * 0.8 * (i + 0.5), 3.6, 0, i, 0, 0.8);
+side.done(); side2.done();
+
+const SW = [[0.35, 1.1, -0.62, ends[0] + 0.1], [1.05, 1.85, -0.72, ends[1] + 0.1], [1.8, 2.4, -0.5, A3 + 0.04]];
+function renderAt(t) {
+  let tx = 0, tz = -1, live = 0;
+  SW.forEach(([t0, t1, a0, a1], i) => {
+    const q = clamp((t - t0) / (t1 - t0)), e = lerp(a0, a1, q);
+    uni.edge.value.setComponent(i, t < t0 ? -2 : e);
+    if (t >= t0 && (i === 2 || t < SW[i + 1][0])) { live = i; tx = RAD[i] * Math.sin(e); tz = CZ + RAD[i] * Math.cos(e); }
+  });
+  if (t < 0.35) { tx = RAD[0] * Math.sin(-0.62); tz = CZ + RAD[0] * Math.cos(0.62); }
+  const open = ease((t - 2.4) / 1.6);
+  lamp.angle = lerp(0.2, 0.72, open) + 0.01 * Math.sin(t * 1.3);
+  lamp.target.position.set(lerp(tx, 0.6 * Math.sin(t * 0.5), open), 0, lerp(tz, -1.2, open));
+  spin.position.set(SPX + 0.07 * Math.cos(t * 1.7), 0.78 + 0.01 * Math.sin(t * 9), SPZ + 0.07 * Math.sin(t * 1.7));
+  spin.rotation.y = t * 7.3; spin.rotation.z = 0.07 * Math.sin(t * 2.1);
+
+  const p = t / 8.5;
+  camera.position.set(lerp(-0.7, 0.7, p), lerp(16.6, 15.9, p), lerp(9.6, 9.0, p));
+  camera.lookAt(0, 0, -0.75);
+  dustAt(t);
+  composer.render();
+  show(document.getElementById("kick"), ease((t - 2.2) / 0.6), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · ice-age</title>
+<!-- The waiting-room front on a freezing night: ice creeps up the glass from the sill, and the words are the
+     places where the pane stays clear and the stove light comes through. Icicles lengthen; snow drifts past. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, MONO, fonts, night, tex, platformTex, wallTex, sign, enamel, fit, mono, glow, metal, box, cyl, strip, flick, NOISE } from "./_B-kit.js";
+
+const S = { kicker: "The difficulty bomb", date: "Armed at block 200,000 · September 2015",
+  h1: "An Ice Age,", h2: "set as a deadline.", s1: "Mining gets harder until the chain freezes,", s2: "unless someone moves the date." };
+await fonts();
+const { scene, camera, composer } = night({ fov: 30, haze: [[0.4, 0.5, 0.6, P.ivory, 0.04]] });
+scene.add(new THREE.HemisphereLight("#454a58", "#101010", 0.9));
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 9), new THREE.MeshStandardMaterial({ map: wallTex({ boards: 9, dado: 0.2 }), roughness: 0.9 }));
+wall.material.map.wrapS = THREE.RepeatWrapping; wall.material.map.repeat.set(5, 1);
+wall.position.set(0, 4.5, 0); scene.add(wall);
+const fl = strip(3.8, 40, platformTex({ lineAt: 0.6, coping: 0.9 })); fl.position.set(0, 0, 1.9); scene.add(fl);
+
+// the frosted glass (window with the words, and the pane in the door beside it)
+const WX = -2.2, WY = 3.3, WW = 7.4, WH = 3.4;
+const mask = tex(WW * 180, WH * 180, (g, W, H) => {
+  const u = 180; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#f00";
+  const s = Math.min(fit(g, S.h1, TW, 0.7 * u, (WW - 0.9) * u), fit(g, S.h2, TW, 0.7 * u, (WW - 0.9) * u));
+  g.font = `${s}px ${TW}`; g.fillText(S.h1, 0.45 * u, 0.98 * u); g.fillText(S.h2, 0.45 * u, 1.72 * u);
+  g.font = `600 ${0.225 * u}px ${IT}`; g.fillText(S.s1, 0.45 * u, 2.28 * u); g.fillText(S.s2, 0.45 * u, 2.6 * u);
+  mono(g, S.date, 0.45 * u, 3.06 * u, 0.175 * u, "#0f0", { weight: 700 });
+});
+const blank = tex(4, 4, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, 4, 4); });
+const glassMat = (map, w, h, stove) => new THREE.ShaderMaterial({
+  uniforms: { uMap: { value: map }, uT: { value: 0 }, uG: { value: 0 }, uS: { value: new THREE.Vector2(w, h) }, uStove: { value: new THREE.Vector2(...stove) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D uMap; uniform float uT, uG; uniform vec2 uS, uStove; varying vec2 vUv; ${NOISE}
+  void main(){
+    vec2 p = vUv*uS;
+    float f1 = fbm(p*1.25 + 3.), f2 = fbm(p*6. + 7. + uT*0.015);
+    float border = min(min(p.x, uS.x - p.x), uS.y - p.y);
+    float front = uG*(uS.y + 1.3) - p.y + (f1 - .5)*1.7 + max(0., uG*1.7 - border)*1.2;
+    float fr = smoothstep(0., .55, front);
+    float cryst = pow(abs(sin(f2*6. + f1*9.)), 3.);
+    float stove = exp(-1.5*length(p - uStove)) * (.9 + .1*sin(uT*9.)*sin(uT*5.3));
+    vec3 inside = vec3(.13,.10,.07) + vec3(.80,.50,.16)*stove;
+    vec3 frost = vec3(.22,.22,.23)*(.75 + .5*f2) + vec3(.09)*cryst + vec3(.35,.22,.08)*stove;
+    float sp = pow(n1(p*34.), 14.) * (.5 + .5*sin(uT*2.6 + h1(floor(p*34.))*40.));
+    frost += vec3(1.,.95,.8)*sp*1.6*fr;
+    vec4 m = texture2D(uMap, vUv);
+    vec3 col = mix(inside, frost, fr);
+    vec3 lit = vec3(1.,.94,.76)*m.r + vec3(.97,.58,.10)*m.g;
+    col = mix(col, lit, clamp(max(m.r, m.g)*fr*1.15, 0., 1.));
+    gl_FragColor = vec4(pow(col, vec3(2.2)), 1.);
+  }` });
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), glassMat(mask, WW, WH, [5.4, 0.7])); glass.position.set(WX, WY, 0.05); scene.add(glass);
+const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.2), glassMat(blank, 1.7, 2.2, [-0.6, 0.2])); pane.position.set(3.7, 3.6, 0.135); scene.add(pane);
+
+const wood = new THREE.MeshStandardMaterial({ color: "#4a4036", roughness: 0.75 }), m = metal();
+const frame = (x, y, w, h, d = 0.22, t = 0.2) => {
+  for (const [dx, dy, fw, fh] of [[0, h / 2 + t / 2, w + 2 * t, t], [0, -h / 2 - t / 2, w + 2 * t, t], [-w / 2 - t / 2, 0, t, h], [w / 2 + t / 2, 0, t, h]]) {
+    const b = box(fw, fh, d, wood); b.position.set(x + dx, y + dy, d / 2); scene.add(b);
+  }
+};
+frame(WX, WY, WW, WH);
+const sill = box(WW + 0.9, 0.14, 0.5, wood); sill.position.set(WX, WY - WH / 2 - 0.27, 0.25); scene.add(sill);
+// door: leaf, frosted pane, lower panel, handle
+const leaf = box(2.6, 5.2, 0.12, new THREE.MeshStandardMaterial({ color: "#3a322b", roughness: 0.8 })); leaf.position.set(3.7, 2.6, 0.04); scene.add(leaf);
+frame(3.7, 2.6, 2.6, 5.2, 0.26, 0.18); frame(3.7, 3.6, 1.7, 2.2, 0.2, 0.1); frame(3.7, 1.25, 1.7, 1.5, 0.16, 0.08);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshStandardMaterial({ color: "#b89a5a", roughness: 0.3, metalness: 0.8 })); knob.position.set(2.72, 2.35, 0.3); scene.add(knob);
+// name plate over the window: the kicker
+const plate = sign(4.3, 0.58, 200, (g, u, W, H) => { enamel(g, W, H, u, { r: 0.08, inset: 0.06, bolts: false }); mono(g, S.kicker, W / 2, 0.37 * u, 0.2 * u, P.orange, { weight: 700, align: "center" }); });
+plate.position.set(WX - 1.55, 5.62, 0.24); scene.add(plate);
+// wall lamp between window and door
+const lampPos = new THREE.Vector3(1.95, 6.0, 0.9);
+const arm = cyl(0.03, 0.03, 0.9, m, 6); arm.rotation.x = Math.PI / 2; arm.position.set(1.95, 6.2, 0.45); scene.add(arm);
+const shade = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.24, 18, 1, true), new THREE.MeshStandardMaterial({ color: "#1b1b1d", side: THREE.DoubleSide })); shade.position.set(1.95, 6.15, 0.9); scene.add(shade);
+const halo = glow(P.ivory, 2.4, 1); halo.position.copy(lampPos); scene.add(halo);
+const pl = new THREE.PointLight(P.ivory, 45, 18, 2); pl.position.copy(lampPos).add(new THREE.Vector3(0, -0.1, 0.5)); scene.add(pl);
+
+// icicles: under the sill, the window head, the door head, the plate
+const iceM = new THREE.MeshBasicMaterial({ color: "#a9a8a2", transparent: true, opacity: 0.72 });
+const ice = [];
+const hang = (x0, x1, y, z, n, len, seed) => {
+  for (let i = 0; i < n; i++) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.035 + rnd(i, seed) * 0.03, 1, 6), iceM);
+    c.rotation.x = Math.PI; c.position.set(x0 + (x1 - x0) * (i + rnd(i, seed + 1) * 0.8) / n, y, z);
+    c.userData = { y, len: len * (0.35 + rnd(i, seed + 2) * 0.9), d: rnd(i, seed + 3) * 1.2 }; scene.add(c); ice.push(c);
+  }
+};
+hang(WX - WW / 2 - 0.4, WX + WW / 2 + 0.4, WY - WH / 2 - 0.34, 0.42, 30, 0.8, 21);
+hang(WX - WW / 2, WX + WW / 2, WY + WH / 2, 0.2, 22, 0.22, 31);
+hang(2.4, 5.0, 5.2, 0.24, 9, 0.5, 41);
+hang(WX - 3.6, WX + 0.5, 5.33, 0.26, 8, 0.2, 51);
+
+// snow drifting past the lamp
+const N = 420, sp = new Float32Array(N * 3), sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+const snow = new THREE.Points(sg, new THREE.PointsMaterial({ color: "#d9d6cc", size: 0.05, transparent: true, opacity: 0.75 })); snow.frustumCulled = false; scene.add(snow);
+
+function renderAt(t) {
+  const g = ease((t - 0.25) / 1.75) + 0.045 * Math.max(0, t - 2);
+  for (const o of [glass, pane]) { o.material.uniforms.uT.value = t; o.material.uniforms.uG.value = g; }
+  for (const c of ice) { const L = c.userData.len * (0.12 + 0.88 * clamp((t + 1.5 - c.userData.d) / 10)); c.scale.y = L; c.position.y = c.userData.y - L / 2; }
+  for (let i = 0; i < N; i++) {
+    const v = 0.35 + rnd(i, 3) * 0.5;
+    sp[i * 3] = -10 + rnd(i, 1) * 20 + 0.3 * Math.sin(t * 0.7 + i) + 0.12 * t;
+    sp[i * 3 + 1] = 7.5 - ((rnd(i, 2) * 8 + t * v) % 8);
+    sp[i * 3 + 2] = 0.6 + rnd(i, 4) * 8;
+  }
+  sg.attributes.position.needsUpdate = true;
+  const f = flick(t, 2, 0.05); halo.material.opacity = f; pl.intensity = 45 * f;
+  camera.position.set(-0.64 + 0.014 * t, 2.72 + 0.02 * t, 13.75 - 0.9 * ease(t / 8.5) - 0.03 * t);
+  camera.lookAt(-0.64 + 0.014 * t, 2.74 + 0.02 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

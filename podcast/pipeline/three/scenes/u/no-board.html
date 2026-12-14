@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>No board</title>
+<!--
+  Three stone plinths in a dark hall, each holding an absence: an empty board chair, an empty key rack
+  (no custodian), a switch plate with no toggle. Spotlights clank on one by one and each sentence lights
+  with its plinth, pinned above it. The camera trucks slowly right along the row.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .lab { position: absolute; opacity: 0; transform: translate(-50%, -100%); white-space: nowrap;
+         font: 60px/1 TBPTwelve; color: #f5f3ee; letter-spacing: .01em; }
+  .lab .hot { color: #f7931a; }
+  #shade { background: linear-gradient(180deg, rgba(15,15,15,.55) 0%, rgba(15,15,15,0) 40%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="lab" id="l0"></div><div class="lab" id="l1"></div><div class="lab" id="l2"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, pin, ready } from "../stage.js";
+import { $, spans, shadows, std, grain, floor, fog, wob } from "./_a-kit.js";
+
+const spec = params({ kicker: "The DAO's design", text: "No board. No custodian. No off switch.", hot: ["off", "switch."] });
+const { renderer, scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.45, 0.5, 0.7] });
+shadows(renderer);
+fog(scene, 22, 60);
+dust(scene, 900, 20, 60);
+floor(scene, { y: 0, color: "#191816" });
+scene.add(new THREE.HemisphereLight("#d8d2c4", "#0f0f0f", 0.18));
+{ const f = new THREE.DirectionalLight("#ffe2bf", 0.32); f.position.set(-3, 4, 14); scene.add(f); }
+
+const stone = std("#2c2a27", 0.85, 0.05, { map: grain(3, { base: [120, 116, 108], amp: 40 }) });
+const dark = std("#1d1c1a", 0.6, 0.3);
+const paper = std("#d9d5cc", 0.5, 0.0);
+const X = [-5.4, 0, 5.4], T = [0.45, 1.15, 1.85];
+const add = (m, g, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || scene).add(o); return o; };
+
+const groups = X.map((x) => { const g = new THREE.Group(); g.position.x = x; scene.add(g); add(stone, new THREE.BoxGeometry(2.4, 1.2, 2.4), 0, 0.6, 0, g); return g; });
+
+// 1. the empty board chair
+{ const c = new THREE.Group(); c.position.y = 1.2; c.rotation.y = 0.45; groups[0].add(c);
+  add(dark, new THREE.BoxGeometry(1.0, 0.1, 1.0), 0, 0.62, 0, c);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(dark, new THREE.BoxGeometry(0.08, 0.6, 0.08), a * 0.44, 0.3, b * 0.44, c);
+  add(dark, new THREE.BoxGeometry(1.0, 1.05, 0.08), 0, 1.18, -0.46, c);
+  add(dark, new THREE.BoxGeometry(0.08, 0.9, 0.08), -0.44, 1.0, -0.46, c); }
+// 2. the empty key rack
+{ const k = new THREE.Group(); k.position.y = 1.2; k.rotation.y = 0.12; groups[1].add(k);
+  add(dark, new THREE.BoxGeometry(0.14, 0.9, 0.14), 0, 0.45, 0, k);
+  add(std("#3a2e22", 0.7, 0.1), new THREE.BoxGeometry(1.6, 1.0, 0.1), 0, 1.4, 0.05, k);
+  const brass = std("#b08a55", 0.35, 0.8);
+  for (let i = 0; i < 4; i++) {
+    const hx = -0.55 + i * 0.37;
+    const h = add(brass, new THREE.CylinderGeometry(0.03, 0.03, 0.22, 10), hx, 1.5, 0.2, k); h.rotation.x = Math.PI / 2;
+    add(brass, new THREE.CylinderGeometry(0.03, 0.03, 0.1, 10), hx, 1.54, 0.3, k);
+    const tag = add(std("#2a2a28", 0.9, 0), new THREE.BoxGeometry(0.22, 0.32, 0.01), hx, 1.12, 0.11, k);  // pale patches where keys hung
+    tag.material = std("#4a3c2e", 0.9, 0);
+  } }
+// 3. the switch plate with no switch
+let slot;
+{ const s = new THREE.Group(); s.position.y = 1.2; s.rotation.y = -0.3; groups[2].add(s);
+  add(std("#24231f", 0.9, 0.05), new THREE.BoxGeometry(1.5, 2.0, 0.3), 0, 1.0, -0.2, s);
+  add(paper, new THREE.BoxGeometry(0.56, 0.86, 0.05), 0, 1.15, -0.03, s);
+  slot = add(new THREE.MeshStandardMaterial({ color: "#100c08", emissive: new THREE.Color("#f7931a"), emissiveIntensity: 0 }),
+             new THREE.BoxGeometry(0.1, 0.34, 0.03), 0, 1.15, 0.0, s);
+  for (const yy of [0.82, 1.48]) add(std("#8c887f", 0.3, 0.9), new THREE.CylinderGeometry(0.03, 0.03, 0.03, 12), 0, yy, 0.0, s).rotation.x = Math.PI / 2; }
+
+// spotlights + faint beams
+const tint = ["#fff1dc", "#fff1dc", "#ffd39a"];
+const spots = X.map((x, i) => {
+  const L = new THREE.SpotLight(tint[i], 0, 0, 0.36, 0.55, 0);
+  L.position.set(x, 10, 2.6); L.target.position.set(x, 1.4, 0); scene.add(L, L.target);
+  L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.bias = -0.0004;
+  const h = 9.2, beam = new THREE.Mesh(new THREE.ConeGeometry(2.7, h, 40, 1, true),
+    new THREE.MeshBasicMaterial({ color: tint[i], transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  beam.position.set(x, 10 - h / 2 + 0.2, 1.3); beam.rotation.x = -0.14; scene.add(beam);
+  return { L, beam };
+});
+// a clank: flicker for a moment, then hold
+const on = (t, t0, k) => {
+  if (t < t0) return 0;
+  const u = t - t0; if (u > 0.32) return 1;
+  return rnd(Math.floor(u * 32), k + 5) > 0.42 ? 0.55 + 0.45 * rnd(Math.floor(u * 32), k + 9) : 0.05;
+};
+
+$("kicker").textContent = spec.kicker;
+const parts = spec.text.split(/(?<=\.)\s+/).filter(Boolean);
+const labs = [0, 1, 2].map((i) => { const el = $(`l${i}`); spans(el, parts[i] || "", spec.hot); return el; });
+const P = new THREE.Vector3();
+
+function renderAt(t) {
+  const cx = -1.2 + 0.27 * t;
+  camera.position.set(cx + 0.08 * wob(t, 1), 3.9 + 0.05 * wob(t, 2), 18.2 - 0.16 * t);
+  camera.lookAt(cx * 0.55, 2.2, 0);
+  spots.forEach(({ L, beam }, i) => {
+    const a = on(t, T[i], i);
+    L.intensity = 5.5 * a;
+    L.target.position.x = X[i] + 0.15 * Math.sin(t * 0.6 + i);
+    beam.material.opacity = 0.026 * a * (0.9 + 0.1 * Math.sin(t * 2.3 + i * 2));
+  });
+  slot.material.emissiveIntensity = 0.9 * on(t, T[2], 2) * (0.75 + 0.25 * Math.sin(t * 2.2));
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  labs.forEach((el, i) => {
+    const a = on(t, T[i], i);
+    P.set(X[i], 4.35, 0); camera.updateMatrixWorld(); pin(el, camera, P);
+    el.style.opacity = a;
+    const glow = clamp(1 - (t - T[i]) / 0.9);
+    el.style.textShadow = `0 0 ${10 + 30 * glow}px rgba(247,147,26,${0.55 * glow}), 0 2px 18px rgba(0,0,0,.7)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

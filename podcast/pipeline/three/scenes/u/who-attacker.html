@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Who was the attacker</title>
+<!-- Designer C. Anamorphic: every letter floats at a different depth and scale, a scattered cloud of type with a
+     thread from each letter back to its true place. The camera flies round to the one viewpoint where the cloud
+     reads as a sentence (the threads collapse to points), then holds there and only pans while a light sweeps. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">The open question</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+import { loadFonts, textLine, lightRig } from "./_c_kit.js";
+
+const F = await loadFonts();
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.35, 0.4, 0.88] });
+scene.add(new THREE.HemisphereLight("#d8d4cc", "#1a1612", 0.7));
+const key = new THREE.DirectionalLight("#fff6ea", 1.6); key.position.set(3, 6, 12); scene.add(key);
+const sweep = new THREE.PointLight("#f7931a", 7, 40, 1.4); scene.add(sweep);
+const motes = dust(scene, 1100, 24, 70);
+
+const P0 = new THREE.Vector3(0, 1.3, 16);      // the one viewpoint where it all lines up
+const LINES = [["So who was", 2.05], ["the attacker?", 0.15]];
+const SZ = 1.45, D = 0.5;
+const parts = [], lp = [];
+let n = 0;
+for (const [s, y] of LINES) {
+  const l = textLine(F.solid, s, SZ, D, { hot: ["attacker?"] });
+  for (const it of l.items) {
+    const T = new THREE.Vector3(it.x, y, 0);
+    const f = 0.42 + 1.45 * rnd(n, 3) ;                 // depth factor: < 1 nearer, > 1 further
+    it.mesh.removeFromParent(); scene.add(it.mesh);
+    it.mesh.position.copy(P0).addScaledVector(T.clone().sub(P0), f);
+    it.mesh.scale.setScalar(f);
+    parts.push({ m: it.mesh, T, f });
+    // a thread from the letter back to its place on the picture plane
+    lp.push(...it.mesh.position.toArray(), ...T.toArray());
+    n++;
+  }
+}
+const threads = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(lp, 3)),
+  new THREE.LineBasicMaterial({ color: "#6b675f", transparent: true, opacity: 0.55 }));
+scene.add(threads);
+// small tick marks at each letter's true place
+const ticks = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(parts.flatMap((p) => p.T.toArray()), 3)),
+  new THREE.PointsMaterial({ color: "#f7931a", size: 0.09 }));
+scene.add(ticks);
+
+const S0 = new THREE.Vector3(13, 7.5, 6.5), L0 = new THREE.Vector3(-1, 1, -4), L1 = new THREE.Vector3(0, 1.3, 0);
+function renderAt(t) {
+  const p = ease(t / 2.3);
+  // swing in on an arc rather than a straight line
+  const a = (1 - p) * 0.95, r = 16 + (1 - p) * 0.0;
+  const cam = new THREE.Vector3(Math.sin(a) * r, 1.3 + (S0.y - 1.3) * (1 - p) * (1 - p), Math.cos(a) * r - 0 * a);
+  cam.lerp(P0, p * p);
+  camera.position.copy(cam);
+  const look = L0.clone().lerp(L1, ease(t / 2.0));
+  // after it locks, the camera only pans (rotation about its own centre keeps the alignment exact)
+  const hold = clamp((t - 2.3) / 1.5);
+  look.x += hold * 0.55 * Math.sin((t - 2.3) * 0.45);
+  look.y += hold * 0.25 * Math.sin((t - 2.3) * 0.33);
+  camera.lookAt(look);
+  threads.material.opacity = 0.55 - 0.3 * p;
+  sweep.position.set(-12 + 24 * ((t * 0.12) % 1.4) / 1.4, 3, 6 - 10 * Math.sin(t * 0.4));
+  key.intensity = 1.4 + 0.3 * Math.sin(t * 0.8);
+  motes.rotation.y = t * 0.03;
+  composer.render();
+  show(document.getElementById("kicker"), ease((t - 0.2) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

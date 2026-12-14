@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>edges</title>
+<!--
+  Designer G. A small icosahedron core whose edges glow orange, then larger wireframe shells drawn
+  around it one stroke at a time (dodecahedron, geodesic, outer geodesic with twinkling vertices), each
+  turning at its own rate. The camera makes a wide orbiting arc around the whole structure.
+  Text: letters fly in from scattered positions and assemble.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #q { position: absolute; left: 120px; top: 230px; width: 840px; font: 700 68px/1.12 InterTight; letter-spacing: -.015em; color: #f5f3ee; }
+  #q .w { display: inline-block; white-space: nowrap; margin-right: .25em; }
+  #q .c { display: inline-block; opacity: 0; }
+  #q .hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="q"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "What changed", text: "Solidity changed at the edges. The big shift was everything built around it.", hot: ["around"], who: "", when: "" });
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0.25, bloom: [0.85, 0.5, 0.12] });
+dust(scene, 1400, 24, 75);
+
+const shells = [];
+function shell(geo, color, start, dur, spin) {
+  const g = new THREE.EdgesGeometry(geo, 1);
+  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true }));
+  scene.add(m); shells.push({ m, n: g.attributes.position.count, start, dur, spin }); return m;
+}
+shell(new THREE.IcosahedronGeometry(1.5, 0), C.orange.clone().multiplyScalar(2.0), 0.2, 0.7, [0.25, 0.4, 0]);
+const coreFill = new THREE.Mesh(new THREE.IcosahedronGeometry(1.47, 0), new THREE.MeshBasicMaterial({ color: "#2a1704", transparent: true, opacity: 0.9 }));
+scene.add(coreFill);
+shell(new THREE.DodecahedronGeometry(3.1, 0), C.paper.clone().multiplyScalar(0.62), 0.9, 1.0, [-0.12, 0.18, 0.05]);
+shell(new THREE.IcosahedronGeometry(4.6, 1), C.paper.clone().multiplyScalar(0.36), 1.5, 1.3, [0.06, -0.1, 0.04]);
+const outer = shell(new THREE.IcosahedronGeometry(6.4, 2), C.orange.clone().multiplyScalar(0.55), 2.1, 1.6, [-0.03, 0.05, -0.02]);
+// twinkling vertices on the outermost shell
+const vg = new THREE.IcosahedronGeometry(6.4, 2); vg.deleteAttribute("normal"); vg.deleteAttribute("uv");
+const vp = vg.attributes.position.array, uniq = new Map();
+for (let i = 0; i < vp.length; i += 3) uniq.set(`${vp[i].toFixed(2)},${vp[i + 1].toFixed(2)},${vp[i + 2].toFixed(2)}`, [vp[i], vp[i + 1], vp[i + 2]]);
+const verts = [...uniq.values()], ph = new Float32Array(verts.length);
+verts.forEach((_, i) => { ph[i] = rnd(i, 7); });
+const ng = new THREE.BufferGeometry(); ng.setAttribute("position", new THREE.Float32BufferAttribute(verts.flat(), 3)); ng.setAttribute("ph", new THREE.BufferAttribute(ph, 1));
+const nodes = new THREE.Points(ng, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uT: { value: 0 }, uK: { value: 0 } },
+  vertexShader: `attribute float ph; uniform float uT; varying float vA; void main(){ vA = pow(0.5+0.5*sin(uT*2.0 + ph*40.0), 6.0); vec4 mv = modelViewMatrix*vec4(position,1.); gl_PointSize = (3.0 + 9.0*vA) * 24.0 / -mv.z; gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uK; varying float vA; void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.0,d) * (0.25 + vA) * uK; gl_FragColor = vec4(vec3(1.0,0.7,0.3)*a, a); }` }));
+scene.add(nodes);
+
+// text: scattered letters
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set((spec.hot || []).map(norm));
+$("q").innerHTML = spec.text.split(/\s+/).map((w) => `<span class="w ${hot.has(norm(w)) ? "hot" : ""}">${[...w].map((ch) => `<span class="c">${ch}</span>`).join("")}</span>`).join("");
+const chars = [...document.querySelectorAll("#q .c")];
+const sc = chars.map((_, i) => ({ dx: (rnd(i, 1) - 0.5) * 520, dy: (rnd(i, 2) - 0.5) * 360, r: (rnd(i, 3) - 0.5) * 140, d: rnd(i, 4) * 0.7 + i * 0.004 }));
+
+function renderAt(t) {
+  // wide orbiting arc
+  const yaw = -0.9 + 1.5 * (t / 8.5) + 0.12 * ease(t / 2), el = 0.32 + 0.12 * Math.sin(t * 0.35), R = 24 - 1.0 * t / 8.5;
+  camera.position.set(R * Math.cos(el) * Math.sin(yaw), R * Math.sin(el), R * Math.cos(el) * Math.cos(yaw));
+  camera.lookAt(0, 0, 0);
+
+  shells.forEach((s) => {
+    const p = easeOut((t - s.start) / s.dur);
+    s.m.geometry.setDrawRange(0, Math.floor(s.n * p / 2) * 2);
+    s.m.rotation.set(s.spin[0] * t, s.spin[1] * t, s.spin[2] * t);
+  });
+  coreFill.rotation.copy(shells[0].m.rotation);
+  coreFill.scale.setScalar(Math.max(ease((t - 0.2) / 0.7), 0.001));
+  shells[0].m.material.color.copy(C.orange).multiplyScalar(1.7 + 0.5 * Math.sin(t * 3.0));
+  nodes.rotation.copy(outer.rotation);
+  nodes.material.uniforms.uT.value = t; nodes.material.uniforms.uK.value = ease((t - 3.0) / 1.0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  chars.forEach((c, i) => {
+    const s = sc[i], p = easeOut((t - 0.3 - s.d) / 0.9);
+    c.style.opacity = ease((t - 0.3 - s.d) / 0.5);
+    c.style.transform = `translate(${s.dx * (1 - p)}px, ${s.dy * (1 - p)}px) rotate(${s.r * (1 - p)}deg)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

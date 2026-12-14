@@ -1,0 +1,162 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ep3-pointer</title>
+<!--
+  Ep 14 · E · ep3-pointer. A family house cut open like a doll's house; its rooms switch on one by one.
+  Then one lamp walks out of the side door and away down the garden path while the rest stay lit.
+  Camera trucks right along the house. Words are ghosted on the wall of night and switch on like lamps.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(10,11,16,.88) 0%, rgba(10,11,16,.6) 36%, rgba(10,11,16,0) 54%); }
+  #kick { position: absolute; left: 120px; top: 150px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; max-width: 760px; }
+  #q { position: absolute; left: 120px; top: 232px; width: 760px; font: 92px/1.1 TBPTwelve; color: #f5f3ee; }
+  #q span { opacity: .07; }
+  #q span.hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div id="kick"></div>
+<div id="q"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { night, moon, P, ORA, COB, flick, segs, woodTex, wordSpans } from "./_E-kit.js";
+
+const spec = { kicker: "The quarrel is Episode 3. Its last line:", text: "One side stayed in the house, and one side left.", hot: ["stayed", "left."] };
+const { scene, camera, composer } = night({ fov: 34, shift: 0.25, bloom: [0.6, 0.55, 0.78], stars: 160,
+  glows: [[0.75, 0.05, 0.6, "111,140,255", 0.10], [0.2, 1.0, 0.5, "247,147,26", 0.05]] });
+moon(scene, { hemi: 0.5, key: 0.55, at: [-10, 14, 12] });
+scene.fog = new THREE.Fog("#0d0e14", 26, 66);
+
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker;
+const spans = wordSpans($("q"), spec.text, spec.hot);
+
+// ground
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 80), new THREE.MeshStandardMaterial({ color: "#16140f", roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+// the house, front cut away: 3 rooms x 2 floors, an attic under the gable
+const W = 9, D = 4.2, FH = 2.6, RH = 2.9, T = 0.18;
+const house = new THREE.Group(); scene.add(house);
+const shell = new THREE.MeshStandardMaterial({ color: "#2b251f", roughness: 0.95 });
+const cut = new THREE.MeshStandardMaterial({ color: "#4a4038", roughness: 0.9 });
+const box = (w, h, d, x, y, z, m = shell) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); house.add(b); return b; };
+for (const y of [0, FH, 2 * FH]) box(W + T, T, D, 0, y, 0, cut);               // slabs
+box(T, 2 * FH, D, -W / 2, FH, 0, cut);                                           // left wall
+const rw1 = box(T, FH, D, W / 2, FH * 1.5, 0, cut);                               // right wall, upper
+box(T, FH - 1.9, D, W / 2, 1.9 + (FH - 1.9) / 2, 0, cut);                       // over the side door
+box(T, 1.9, D - 1.3 - 0.4, W / 2, 0.95, -0.85, cut);                             // beside the door (door near the front)
+for (const x of [-W / 6, W / 6]) for (const f of [0, 1]) box(T * 0.8, FH, D, x, FH * f + FH / 2, 0, cut); // partitions
+const slope = Math.atan2(RH, W / 2), sl = Math.hypot(RH, W / 2) + 0.5;
+for (const s of [-1, 1]) { const r = box(sl, T * 1.2, D + 0.5, s * W / 4, 2 * FH + RH / 2, 0, cut); r.rotation.z = -s * slope; }
+// roof tiles: a dark skin over the slopes
+for (const s of [-1, 1]) { const r = box(sl, 0.08, D + 0.6, s * (W / 4 + 0.07), 2 * FH + RH / 2 + 0.12, 0, new THREE.MeshStandardMaterial({ color: "#1d1a17", roughness: 1 })); r.rotation.z = -s * slope; }
+// chimney
+box(0.7, 1.8, 0.7, -W / 4, 2 * FH + RH * 0.75, -0.8, shell);
+
+// rooms: back walls that glow, lamp shades, a few pieces of furniture in silhouette
+const rooms = [];
+const cols = [-W / 3, 0, W / 3];
+const order = [[0, 0], [1, 1], [2, 0], [0, 1], [1, 0], [2, 1]];
+for (const [c, f] of order) {
+  const x = cols[c], y = FH * f;
+  const mat = new THREE.MeshBasicMaterial({ color: "#120f0c" });
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(W / 3 - T, FH - T), mat);
+  back.position.set(x, y + FH / 2, -D / 2 + 0.02); house.add(back);
+  const shadeM = new THREE.MeshBasicMaterial({ color: "#1a140e" });
+  const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.32, 18, 1, true), shadeM);
+  lamp.position.set(x + (rnd(c + f * 3, 1) - 0.5) * 1.2, y + FH - 0.55, -0.6 + rnd(c, f + 2) * 0.8); house.add(lamp);
+  const cord = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.4, 0.02), new THREE.MeshBasicMaterial({ color: "#0c0b0a" }));
+  cord.position.set(lamp.position.x, y + FH - 0.25, lamp.position.z); house.add(cord);
+  // furniture silhouettes: a table, a chair back, a bookcase
+  const fm = new THREE.MeshStandardMaterial({ color: "#100d0b", roughness: 1 });
+  const fx = x + (rnd(c, f + 5) - 0.5) * 1.0;
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.7), fm); tab.position.set(fx, y + 0.8, -0.4); house.add(tab);
+  for (const lx of [-0.5, 0.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), fm); l.position.set(fx + lx, y + 0.42, -0.4); house.add(l); }
+  const bc = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.7, 0.35), fm); bc.position.set(x - W / 6 + 0.6, y + 0.95, -D / 2 + 0.3); house.add(bc);
+  const pl = new THREE.PointLight("#ffb062", 0, 7, 1.6); pl.position.set(lamp.position.x, y + FH - 0.8, lamp.position.z + 0.6); house.add(pl);
+  rooms.push({ mat, shadeM, pl, c, f });
+}
+// cobalt cut-lines: the section drawn like a plan
+const L = [], fx0 = -W / 2, fx1 = W / 2, zf = D / 2 + 0.01;
+for (const y of [0, FH, 2 * FH]) L.push([fx0, y, zf, fx1, y, zf]);
+L.push([fx0, 0, zf, fx0, 2 * FH, zf], [fx1, 1.9, zf, fx1, 2 * FH, zf], [fx0 - 0.3, 2 * FH, zf, 0, 2 * FH + RH, zf], [0, 2 * FH + RH, zf, fx1 + 0.3, 2 * FH, zf]);
+for (const x of [-W / 6, W / 6]) L.push([x, 0, zf, x, 2 * FH, zf]);
+house.add(segs(L, P.cobalt, 0.7));
+
+// the side door (open), its step, and the path away into the dark
+const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.85, 1.2), new THREE.MeshStandardMaterial({ map: woodTex(3, [60, 44, 30]), roughness: 0.9 }));
+door.geometry.translate(0, 0, 0.6); door.position.set(W / 2 + 0.05, 0.95, 0.75 - 0.6 + 0.05); door.rotation.y = -1.25; house.add(door);
+const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.9), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.0 }));
+const pathPts = [];
+const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(W / 3, 0.02, 0.2), new THREE.Vector3(W / 2 + 0.4, 0.02, 0.75), new THREE.Vector3(W / 2 + 2.2, 0.02, 1.8),
+  new THREE.Vector3(W / 2 + 3.8, 0.02, -1.5), new THREE.Vector3(W / 2 + 4.6, 0.02, -7), new THREE.Vector3(W / 2 + 5.5, 0.02, -15), new THREE.Vector3(W / 2 + 6.5, 0.02, -27)]);
+const stones = [];
+const NS = 34;
+for (let i = 0; i < NS; i++) {
+  const u = 0.06 + (i / NS) * 0.94, p = curve.getPointAt(u), tg = curve.getTangentAt(u);
+  const m = new THREE.MeshBasicMaterial({ color: "#2a2a2c" });
+  const s = new THREE.Mesh(new THREE.CircleGeometry(0.28 + rnd(i, 3) * 0.08, 7), m);
+  s.rotation.x = -Math.PI / 2; s.rotation.z = rnd(i, 4) * 3;
+  const side = (i % 2 ? 1 : -1) * 0.22;
+  s.position.set(p.x - tg.z * side, 0.03, p.z + tg.x * side); scene.add(s);
+  stones.push({ m, u });
+}
+// the lamp that leaves
+const lampOut = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), new THREE.MeshBasicMaterial({ color: "#ffd29a" }));
+const halo = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 14), new THREE.MeshBasicMaterial({ color: P.orange, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
+const lampLight = new THREE.PointLight("#ffa850", 0, 6, 1.5);
+scene.add(lampOut, halo, lampLight);
+
+// a garden wall and hedge line far behind
+for (let i = 0; i < 18; i++) {
+  const h = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9 + rnd(i, 6) * 0.5, 1), new THREE.MeshStandardMaterial({ color: "#121410", roughness: 1 }));
+  h.position.set(-16 + i * 2.1, 0.5, -10 - rnd(i, 7)); scene.add(h);
+}
+
+const dark = new THREE.Color("#120f0c"), warm = new THREE.Color("#8a4b14"), shadeDark = new THREE.Color("#1a140e"), shadeLit = new THREE.Color("#ffd39a");
+function renderAt(t) {
+  camera.position.set(0.6 + 0.24 * t, 4.4, 23.5 - 0.22 * t);
+  camera.lookAt(2.4 + 0.24 * t, 3.2, -2);
+
+  rooms.forEach((r, i) => {
+    const on = flick(t, 0.25 + i * 0.26);
+    r.mat.color.copy(dark).lerp(warm, on * (0.85 + 0.15 * Math.sin(t * 2.1 + i)));
+    r.shadeM.color.copy(shadeDark).lerp(shadeLit, on);
+    r.pl.intensity = on * 2.2;
+  });
+  // the lamp leaves from the right ground-floor room and walks away
+  const u = clamp((t - 2.7) / 5.6);
+  const pu = u * 0.98;
+  const p = curve.getPointAt(Math.min(pu, 1));
+  const bob = 0.04 * Math.abs(Math.sin(t * 6));
+  const appear = ease((t - 2.2) / 0.5);
+  lampOut.position.set(p.x, 0.95 + bob, p.z); halo.position.copy(lampOut.position);
+  lampOut.scale.setScalar(appear); halo.scale.setScalar(appear * (1 + 0.08 * Math.sin(t * 9)));
+  lampLight.position.copy(lampOut.position); lampLight.intensity = 3 * appear;
+  stones.forEach((s, i) => {
+    const d = pu - s.u;   // how long ago the lamp passed
+    const lit = d > 0 ? Math.exp(-d * 9) : Math.exp(d * 40) * 0.4;
+    s.m.color.setRGB(0.16, 0.16, 0.17).lerp(ORA, clamp(lit) * appear).lerp(COB, d > 0 ? 0.25 * clamp(d * 6) * (1 - clamp(lit)) : 0);
+  });
+  door.rotation.y = -1.25 + 0.06 * Math.sin(t * 1.3);
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  spans.forEach((s, i) => { const a = flick(t, 0.35 + i * 0.17); s.style.opacity = 0.07 + 0.93 * a;
+    s.style.textShadow = s.classList.contains("hot") ? `0 0 ${24 * a}px rgba(247,147,26,${0.55 * a})` : `0 0 ${18 * a}px rgba(255,214,160,${0.25 * a})`; });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>taproot</title>
+<!-- A printer's line gauge with year ticks: five hollow quads for the guess, 2.1 inked quads for what it took. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { left: 120px; top: 70px; }
+  .lab { font: 600 30px InterTight; }
+  #n { left: 0; width: 1920px; text-align: center; top: 678px; color: #2dd4bf; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Known issue 4, closed · Taproot</div>
+<div class="a lab" id="l1">October 2019: “two months … five years”</div>
+<div class="a lab" id="l2">Active November 14, 2021 · supported in v1.3.0, October 29</div>
+<div class="a d" id="n">BTCPay shipped support 16 days before activation</div>
+<script type="module">
+import { ready, pin } from "../stage.js";
+import { THREE, shop, loadType, setLine, box, edged, motes, overlays, $, fade, thud, ease, clamp, M, ORANGE, TEAL } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL, lamp } = shop({ fov: 28 });
+const U = 2.45, body = 0.9, size = 1.3, zT = -2.0, zN = 1.9, zR = -3.9;
+const thenFig = setLine(font, "5 years?", { size, body }), nowFig = setLine(font, "2.1 years", { size, body, face: M.ink(ORANGE, 0.6) });
+const figW = Math.max(thenFig.w, nowFig.w), total = figW + 1.2 + 5 * U, xF = -total / 2, xB = xF + figW + 1.2;
+thenFig.position.set(xF + thenFig.w / 2, body, zT); nowFig.position.set(xF + nowFig.w / 2, body, zN);
+scene.add(thenFig, nowFig);
+// the gauge
+const teal = new THREE.MeshBasicMaterial({ color: TEAL });
+scene.add(edged(box(5 * U + 0.9, 0.14, 1.0, M.dull(), xB + 5 * U / 2, 0.07, zR), TEAL, 0.5));
+for (let i = 0; i <= 50; i++) {
+  const len = i % 10 === 0 ? 0.7 : i % 5 === 0 ? 0.45 : 0.25;
+  const tk = new THREE.Mesh(new THREE.BoxGeometry(i % 10 === 0 ? 0.05 : 0.03, 0.01, len), teal);
+  tk.position.set(xB + i * U / 10, 0.15, zR + 0.5 - len / 2); scene.add(tk);
+}
+const guide = new THREE.LineBasicMaterial({ color: TEAL, transparent: true, opacity: 0.3 });
+for (let i = 0; i <= 5; i++) {
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xB + i * U, 0.02, zR + 0.5), new THREE.Vector3(xB + i * U, 0.02, zN + 1.2)]);
+  scene.add(new THREE.Line(g, guide));
+}
+// then: five hollow quads
+const ghosts = [];
+for (let i = 0; i < 5; i++) {
+  const m = new THREE.MeshStandardMaterial({ color: "#1c2423", transparent: true, opacity: 0.5, roughness: 0.7, metalness: 0.2 });
+  const q = edged(box(U - 0.1, body * 0.8, 1.5, m, xB + (i + 0.5) * U, body * 0.4, zT), TEAL, 0.9);
+  q.castShadow = false; scene.add(q); ghosts.push(q);
+}
+// now: 2.1 quads, inked
+const inks = [];
+[[0, 1], [1, 1], [2, 0.1]].forEach(([i, w]) => {
+  const g = new THREE.Group(); g.position.set(xB + i * U + w * U / 2, 0, zN); scene.add(g);
+  const im = M.ink(ORANGE, 0.6);
+  g.add(box(w * U - 0.05, body, 1.5, M.lead(), 0, body / 2, 0), box(w * U - 0.05 - (w < 1 ? 0 : 0.2), 0.08, w < 1 ? 1.5 : 1.3, im, 0, body + 0.04, 0));
+  inks.push({ g, im, t0: 1.0 + i * 0.4 });
+});
+const dust = motes(scene, 220, [26, 8, 14], 0.3);
+const P1 = new THREE.Vector3(xB, body, zT + 0.75), P2 = new THREE.Vector3(xB, body, zN + 0.75);
+
+function renderAt(t) {
+  ghosts.forEach((q, i) => {
+    const a = ease((t - 0.5 - i * 0.22) / 0.35);
+    q.visible = a > 0; q.scale.y = 0.05 + 0.95 * a; q.position.y = body * 0.4 * q.scale.y;
+    q.material.opacity = 0.5 * a * (0.8 + 0.2 * Math.sin(t * 1.6 - i));
+  });
+  inks.forEach(({ g, im, t0 }) => {
+    const a = ease((t - t0) / 0.4);
+    im.emissiveIntensity = 0.02 + 0.6 * a; im.color.set("#3a3835").lerp(new THREE.Color("#b45200"), a);
+    g.position.y = Math.abs(thud(t, t0, 0.06, 22, 8));
+  });
+  const k = ease(t / 2.3), el = 1.12;
+  const cx = xF + 4 + (0.1 - xF - 4) * k + 0.05 * t, R = 17 + 15 * k - 0.1 * t, cz = 2.0;
+  camera.position.set(cx - 1.2 * (1 - k), R * Math.sin(el), cz + R * Math.cos(el));
+  camera.lookAt(cx, 0, cz);
+  keyL.position.set(6 - 0.5 * t, 13, 6); lamp.position.set(-8 + 1.6 * t, 9.5, 3);
+  dust(t);
+  composer.render();
+  fade($("k"), ease((t - 1.5) / 0.5));
+  pin($("l1"), camera, P1, 0, 12); pin($("l2"), camera, P2, 0, 12);
+  fade($("l1"), ease((t - 1.6) / 0.5)); fade($("l2"), ease((t - 2.0) / 0.5));
+  fade($("n"), ease((t - 2.4) / 0.5), 0, 12);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

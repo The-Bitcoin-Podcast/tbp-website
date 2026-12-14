@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>escape-hatch</title>
+<!-- Ep 6 · D the corners. From inside the ring, at the corner: the two middle ropes are hauled apart the way a
+     cornerman holds them for his fighter, and the way out is written in the gap. The camera pushes toward the opening. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, makeStage, ready } from "../stage.js";
+import { P, backdrop, tex, fit, mat, ringLight, motes, floor, rope, V, post, wob, back, RoundedBoxGeometry } from "./_D-kit.js";
+
+const spec = { kicker: "The fire exit",
+  text: "If the sequencer ignores you, send it through Ethereum. Wait 12 hours to a day.", hot: ["Ethereum.", "12", "day."],
+  when: "Base and OP Mainnet: up to 12 hours · Arbitrum One: up to 1 day" };
+const w = spec.text.split(" ");
+const lines = [w.slice(0, 5).join(" "), w.slice(5, 9).join(" "), w.slice(9).join(" ")];   // line breaks only
+const hot = new Set(spec.hot);
+
+const { scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.35, 0.6, 0.8] });
+backdrop(scene, { pool: [0.5, -0.5, 0.7, 0.1], glow: [0.52, 0.42, 0.42, 0.2], base: "#080809" });
+ringLight(scene, { key: [0, 10, 14], target: [0, 1, 0], k: 2.4, angle: 0.9, fill: 0.4, rim: [0, 2, -9], rimK: 3.5 });
+const drift = motes(scene, 420, [26, 10, 12], [0, 1, -4]);
+floor(scene, { y: -4.2, color: "#26272a" });
+
+// the corner at the left: post, turnbuckle pads, four ropes running off to the right
+const PXX = -7.2, RY = [2.85, 1.55, 0.25, -1.05], XR = 16;
+post(scene, PXX, 0, -4.2, 3.6, 0.28);
+RY.forEach((y, i) => {
+  const pad = new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.0, 1.0, 4, 0.3), mat(i % 2 ? "#1c1c1f" : "#b3203a", { roughness: 0.5 }));
+  pad.position.set(PXX + 0.25, y, 0.25); scene.add(pad);
+  rope(scene, [V(PXX, y, 0), V(PXX, y, 30)], { r: 0.1, color: "#5d5a52", segs: 4 });
+});
+const ropes = RY.map((y, i) => rope(scene, [V(PXX, y, 0), V(XR, y, 0)], { r: 0.115, color: i === 1 || i === 2 ? P.paper : "#c7c2b5", segs: 64 }));
+const bow = (x) => ease((x - PXX) / 3.4) * ease((XR - 2 - x) / 5);
+
+// the way out, written beyond the ropes
+const S = 107, TW = 1320, TH = 420, TZ = -4;
+let words, built = false;
+function build() {
+  const t = tex(TW, TH, (g, cw, ch) => {
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = P.orange; g.font = "500 28px JetBrainsMono"; try { g.letterSpacing = "2px"; } catch (e) {}
+    g.fillText(spec.kicker.toUpperCase(), cw / 2, 26);
+    try { g.letterSpacing = "0px"; } catch (e) {}
+    let px = 400; for (const l of lines) px = Math.min(px, fit(g, l, (p) => `${p}px TBPTwelve`, cw - 60, 90));
+    g.font = `${px}px TBPTwelve`; g.textAlign = "left";
+    lines.forEach((l, i) => {
+      let x = cw / 2 - g.measureText(l).width / 2;
+      for (const wd of l.split(" ")) { g.fillStyle = hot.has(wd) ? P.orange : "#f5f3ee"; g.fillText(wd, x, 112 + i * (px + 12)); x += g.measureText(wd + " ").width; }
+    });
+    g.textAlign = "center"; g.fillStyle = "#b5b0a4"; g.font = "500 26px JetBrainsMono";
+    g.fillText(spec.when.toUpperCase(), cw / 2, ch - 22);
+  });
+  words = new THREE.Mesh(new THREE.PlaneGeometry(TW / S, TH / S), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+  words.position.set(0, 1.17, TZ); scene.add(words);
+}
+// the exit light: a tall soft slab of crimson far beyond
+const glowT = tex(128, 128, (g, cw, ch) => {
+  const q = g.createRadialGradient(cw / 2, ch / 2, 2, cw / 2, ch / 2, cw / 2);
+  q.addColorStop(0, "rgba(255,59,92,.55)"); q.addColorStop(0.45, "rgba(255,59,92,.2)"); q.addColorStop(1, "rgba(255,59,92,0)");
+  g.fillStyle = q; g.fillRect(0, 0, cw, ch);
+});
+const exit = new THREE.Mesh(new THREE.PlaneGeometry(34, 30), new THREE.MeshBasicMaterial({ map: glowT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+exit.position.set(0.5, 1, -26); scene.add(exit);
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const k = t / 8.5;
+  camera.position.set(0.5 - 0.7 * k, 0.15 * Math.sin(k * 2.6), 16.4 - 3.9 * (0.5 * ease(t / 3) + 0.5 * k));
+  camera.lookAt(0.2 - 0.3 * k, 0, TZ);
+  drift(t);
+  const open = back((t - 0.45) / 0.9), D = 1.02 * open;
+  RY.forEach((y, i) => {
+    const dir = i === 1 ? 1 : i === 2 ? -1 : 0;
+    const tw = 0.05 * wob(t, 1.3, 15, 1.4) + 0.008 * Math.sin(t * 4.3 + i * 1.7);
+    const pts = [];
+    for (let s = 0; s <= 22; s++) {
+      const x = PXX + (XR - PXX) * s / 22;
+      const push = dir ? dir * (D + 0.1 * open) * bow(x) : 0.1 * (i === 0 ? 1 : -1) * open * bow(x) * 0.6;
+      pts.push(V(x, y + push + tw * Math.sin(x * 1.3 + t * 6 + i), 0));
+    }
+    ropes[i].set(pts);
+  });
+  const o = clamp(open);
+  words.scale.set(0.96 + 0.04 * o, 0.12 + 0.88 * o, 1);
+  words.material.opacity = ease((t - 0.7) / 0.7);
+  exit.material.opacity = 0.4 + 0.3 * o + 0.08 * Math.sin(t * 1.3);
+  exit.scale.x = 0.7 + 0.3 * o + 0.03 * Math.sin(t * 0.9);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

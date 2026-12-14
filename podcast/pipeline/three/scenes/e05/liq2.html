@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>liq2</title>
+<!-- A ratchet windlass lets a brass weight down click by click until the pawl catches and holds. The headline's lower lines step down with each click; the camera cranes down with the weight. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  #veil { background: linear-gradient(90deg, rgba(13,12,11,.88) 0%, rgba(13,12,11,.66) 40%, rgba(13,12,11,0) 58%); }
+  #top { left: 120px; top: 108px; }
+  #date { margin-top: 12px; }
+  .l { white-space: nowrap; }
+  #l1 { left: 120px; top: 212px; font-size: 86px; }
+  #l2 { left: 190px; top: 322px; font-size: 70px; }
+  #l3 { left: 260px; top: 410px; font-size: 70px; }
+  #sub { left: 120px; top: 548px; width: 800px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="veil" id="veil"></div>
+<div class="col" id="top"><div class="kick" id="kicker"></div><div class="date" id="date"></div></div>
+<div class="d t12 l" id="l1"></div>
+<div class="d t12 l" id="l2"></div>
+<div class="d t12 l" id="l3"></div>
+<div class="d sub" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, start, whenLoaded, workbench, mats, glow, M, box, cyl, ball, grp, rod, setRod, ratchetGeo, P } from "./_D-kit.js";
+whenLoaded(() => {
+
+const spec = { kicker: "The replacement · Liquidations 2.0", date: "April 19, 2021", headline: "Start high. Drop the price until someone buys.",
+  sub: "A Dutch auction: it needs one buyer, not a crowd." };
+
+const st = workbench({ fov: 30, shift: 0.2, lamp: [6, 13, 8], aim: [0, 4, 0], glow: [0.78, 0.0], power: 620, cone: 0.5, motesAt: [0, 5, 0], benchRot: -0.2 });
+const { scene, camera, composer } = st;
+const m = mats();
+const D = Math.PI / 180, CY = 6.6;
+
+const G = grp(scene);
+cyl(1.6, 0.4, m.iron, G, 0, 0.2, -1.65, "y", 8);
+box(0.55, 7.6, 0.55, m.iron, G, 0, 3.8, -1.65);
+cyl(0.16, 2.5, m.steel, G, 0, CY, -0.7, "z");
+const Wg = grp(G, 0, CY, 0);
+M(ratchetGeo(36, 2.25, 0.16, 0.3, 0.22, 6, 0.8, 1.78), m.brass, Wg, 0, 0, 0.1);   // spoked ratchet wheel, in front
+cyl(0.5, 0.44, m.steel, Wg, 0, 0, 0.1, "z");
+cyl(0.24, 0.14, m.steel, Wg, 0, 0, 0.36, "z", 6);
+cyl(1.25, 0.8, m.steel, Wg, 0, 0, -0.75, "z");                                   // cord drum, behind it
+cyl(1.42, 0.08, m.iron, Wg, 0, 0, -1.17, "z"); cyl(1.42, 0.08, m.iron, Wg, 0, 0, -0.33, "z");
+for (let i = 0; i < 6; i++) M(new THREE.TorusGeometry(1.28, 0.055, 8, 60), m.fibre, Wg, 0, 0, -1.08 + i * 0.13);
+// cord and weight
+const ZC = -0.75;
+const cord = rod(0.045, m.fibre, G, [-1.29, CY, ZC], [-1.29, 5, ZC]);
+const Wt = grp(G);
+cyl(0.44, 1.1, m.brass, Wt, 0, -0.75, 0); cyl(0.3, 0.16, m.brass, Wt, 0, -0.14, 0);
+M(new THREE.TorusGeometry(0.12, 0.035, 8, 24), m.steel, Wt, 0, -0.02, 0);
+cyl(0.46, 0.06, m.steel, Wt, 0, -1.3, 0);
+// the pawl on its own post
+box(0.45, 5.2, 0.45, m.iron, G, 3.3, 2.6, -0.5);
+cyl(0.9, 0.3, m.iron, G, 3.3, 0.15, -0.5, "y", 8);
+cyl(0.11, 0.9, m.steel, G, 3.3, 5.0, -0.1, "z");
+const Pw = grp(G, 3.3, 5.0, 0.1);
+box(1.55, 0.3, 0.22, m.steel, Pw, 0.72, 0, 0);
+cyl(0.24, 0.24, m.steel, Pw, 0, 0, 0, "z");
+const pawlGlow = glow(P.orange, 0); box(1.0, 0.08, 0.04, pawlGlow, Pw, 0.85, 0, 0.12);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const hm = spec.headline.match(/^(.*?\.)\s+(.*?)\s+(until.*)$/);
+$("l1").textContent = hm[1]; $("l2").textContent = hm[2];
+$("l3").innerHTML = hm[3].replace(/(\S+)$/, '<span id="buy">$1</span>');
+const TK = [0, 1, 2, 3, 4, 5].map((k) => 0.6 + 0.3 * k), TC = 2.3;
+
+function renderAt(t) {
+  st.live(t);
+  let kf = 0, lift = 0;
+  for (const tk of TK) { const p = (t - tk) / 0.16; kf += easeOut(p); if (p > 0 && p < 1) lift += Math.sin(Math.PI * p); }
+  Wg.rotation.z = kf * 10 * D;
+  Pw.rotation.z = (152.6 + 5 * lift) * D;
+  const caught = ease((t - TC) / 0.25);
+  pawlGlow.emissiveIntensity = 3 * caught * (0.85 + 0.15 * Math.sin(t * 2.8));
+  const drop = 0.225 * kf, len = 1.45 + drop;
+  const sw = (t > 2.1 ? 0.05 * Math.exp(-(t - 2.1) * 0.3) * Math.sin((t - 2.1) * 2.7) : 0) + 0.012 * Math.sin(t * 1.7);
+  const ex = -1.29 + len * Math.sin(sw), ey = CY - len * Math.cos(sw);
+  setRod(cord, [-1.29, CY, ZC], [ex, ey, ZC]);
+  Wt.position.set(ex, ey, ZC); Wt.rotation.z = sw;
+
+  const k = ease((t - 0.5) / 2.2), s = Math.max(0, t - 2.7);
+  camera.position.set(-1.3 + 0.1 * t, 7.3 - 2.2 * k - 0.04 * s, 17.6 - 0.1 * t);
+  camera.lookAt(0.3, 6.05 - 1.65 * k - 0.025 * s, 0);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.4); $("date").style.opacity = ease((t - 0.15) / 0.4);
+  const a1 = ease((t - 0.2) / 0.35); $("l1").style.opacity = a1; $("l1").style.transform = `scale(${1.08 - 0.08 * a1})`; $("l1").style.transformOrigin = "0 50%";
+  $("l2").style.opacity = clamp(kf); $("l2").style.transform = `translateY(${-(6 - kf) * 18}px)`;
+  $("l3").style.opacity = clamp(kf - 2); $("l3").style.transform = `translateY(${-(6 - kf) * 30}px)`;
+  document.getElementById("buy").style.color = caught > 0.5 ? "#f7931a" : "";
+  const sb = ease((t - 2.25) / 0.35); $("sub").style.opacity = sb; $("sub").style.transform = `translateY(${(1 - sb) * -14}px)`;
+}
+start(renderAt);
+});
+</script>
+</body>
+</html>

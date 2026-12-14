@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>No proof, no batch</title>
+<!-- Close on one side of the ring: four ropes run across the frame like ruled lines. Each line of the rule is
+     pulled out of the corner pad along its own rope; the rope sags under it and twangs. The camera booms up. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .lane { position: absolute; overflow: hidden; height: 190px; width: 1800px; transform-origin: 0 100%; }
+  .lane span.in { position: absolute; left: 96px; bottom: 0; white-space: nowrap; color: #f5f3ee; font: 112px/0.9 TBPTwelve;
+    text-shadow: 0 3px 22px rgba(0,0,0,.8); }
+  .lane span.in b { font-weight: normal; color: #f7931a; }
+  .lane.k span.in { font: 500 27px/1.2 JetBrainsMono; letter-spacing: .07em; color: #f7931a; text-transform: uppercase; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="lane k"><span class="in"></span></div>
+<div class="lane"><span class="in"></span></div>
+<div class="lane"><span class="in"></span></div>
+<div class="lane"><span class="in"></span></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_A-kit.js";
+
+const spec = params({ kicker: "The blue corner's rule", text: "No proof, no batch. From the first day.", hot: ["No", "proof,", "first"] });
+const { scene, camera, composer } = K.ringStage({ fov: 30, glow: [[0.3, 0.2, 0.8, "rgba(245,243,238,0.07)"]] });
+const ring = K.buildRing(scene, { pads: ["#e9e6de", "#3b3a37", K.COL.crimson, "#3b3a37"], ropeR: 0.034 });
+const tickC = K.seats(scene, { r0: 8, rows: 16, size: 0.13, dim: 0.2, rake: 0.3 });
+const tickM = K.motes(scene, { n: 350, center: [-1, 1, -2], box: [7, 3, 4], size: 0.022, opacity: 0.22 });
+K.L.uAmb.value.set("#18181b");
+
+const isHot = K.hotTest(spec.hot);
+const rows = [spec.kicker].concat(K.lines(spec.text, [2, 2, 4]).split("|"));
+const lanes = [...document.querySelectorAll(".lane")];
+lanes.forEach((l, i) => { l.firstChild.innerHTML = i === 0 ? rows[0] : rows[i].split(" ").map((w) => isHot(w) ? `<b>${w}</b>` : w).join(" "); });
+const ropes = ring.ropes[0];                 // the far side, seen from inside the ring
+const ropeOf = [3, 2, 1, 0], T0 = [0.15, 0.45, 0.9, 1.35], X0 = -2.86, v = new THREE.Vector3();
+const D0 = 4.95;
+
+function renderAt(t) {
+  const p = ease(t / 8.5), D = D0 - 0.42 * p, cy = 0.5 + 0.13 * p;
+  camera.position.set(-1.12 + 0.06 * p, cy, -3.05 + D); camera.lookAt(-1.12 + 0.06 * p, cy, -3.05);
+  K.pool(0, -1.4 + 0.5 * Math.sin(t * 0.37), -3.0, 3.6, 1.25 + 0.05 * Math.sin(t * 5), "#fff7ea", 0.7);
+  K.pool(1, -3.3, -3.3, 1.3, 1.1, "#ffffff", 0.9);
+  K.pool(2, 1.5 + 0.4 * Math.cos(t * 0.3), -1.0, 3, 0.35, "#ffffff", 0.8);
+  const disp = [0, 0, 0, 0];
+  lanes.forEach((l, i) => {
+    const u = t - T0[i] - 0.5, arr = ease((t - T0[i]) / 0.55);
+    const a = -0.03 - (i ? 0.05 : 0.012) * arr + (u > 0 ? (i ? 0.075 : 0.02) * Math.exp(-u * 1.9) * Math.sin(u * 21) : 0) + 0.004 * Math.sin(t * 3.1 + i * 1.7);
+    disp[ropeOf[i]] = a;
+  });
+  ropes.forEach((r, li) => r.vib(0, disp[li], 0.004 * Math.sin(t * 4 + li), 1));
+  tickC(t); tickM(t);
+  composer.render();
+  const sc = D0 / D;
+  lanes.forEach((l, i) => {
+    const li = ropeOf[i], y = ring.heights[li] + (i ? 0.036 : 0.07) + disp[li] * Math.sin(Math.PI * (X0 + 1.2 + 3.05) / 6.1);
+    v.set(X0, y, -3.05).project(camera);
+    const sx = (v.x * 0.5 + 0.5) * 1920, sy = (-v.y * 0.5 + 0.5) * 1080;
+    l.style.left = `${sx}px`; l.style.top = `${sy - 190}px`; l.style.transform = `scale(${sc})`;
+    const s = easeOut((t - T0[i]) / 0.7);
+    l.firstChild.style.transform = `translateX(${-(1 - s) * 1500}px)`;
+    l.firstChild.style.opacity = t > T0[i] ? 1 : 0;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

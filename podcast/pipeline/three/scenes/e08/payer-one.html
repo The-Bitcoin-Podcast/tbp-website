@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>payer-one</title>
+<!-- Straight down on the felt: one card turned face up, then a face-down card dealt over its top edge and another
+     over its bottom edge. The trader is the card in the middle. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready } from "../stage.js";
+import { LIME, ORANGE, PAPER, fonts, tex, fit, room, sway, motes, card, backTex, print } from "./_E-kit.js";
+
+const spec = params({ kicker: "Section 2 · Who pays", headline: "First payer: the trader in the middle." });
+await fonts();
+const R = room({ lampPos: [0.2, 10.5, 0.3], lampAt: [-0.3, 0, -0.5], power: 450, angle: 0.7 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 70, 11, 4, 6);
+
+// split the headline at the colon: the charge on the felt, the payer on the card
+const ci = spec.headline.indexOf(":");
+const lead = spec.headline.slice(0, ci + 1).toUpperCase().split(" ");
+const rest = spec.headline.slice(ci + 1).trim().toUpperCase().split(" ");
+const r1 = rest.slice(0, 2).join(" "), r2 = rest.slice(2).join(" ");
+
+const CW = 5.4, CH = 2.9, CX = 1.75, CZ = -0.85;
+const face = tex(2048, 1100, (g, w, h) => {
+  g.fillStyle = "#f1ede2"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#16130f"; g.lineWidth = 5; g.strokeRect(150, 150, w - 300, h - 300);
+  const s = fit(g, r2, "TBPTwelve", w - 420, 250);
+  g.textAlign = "center"; g.textBaseline = "alphabetic"; g.font = `${s}px TBPTwelve`;
+  g.fillStyle = "#16130f"; g.fillText(r1, w / 2, h / 2 - 28);
+  g.fillStyle = "#e07d05"; g.fillText(r2, w / 2, h / 2 + s * 0.78 + 16);
+  // index marks in two corners
+  for (const [x, y] of [[92, 92], [w - 92, h - 92]]) {
+    g.fillStyle = "#f7931a"; g.beginPath(); g.moveTo(x, y - 40); g.lineTo(x + 28, y); g.lineTo(x, y + 40); g.lineTo(x - 28, y); g.fill();
+  }
+});
+const bt = backTex(true, ORANGE, 1340, 720);
+const mid = card({ w: CW, h: CH, r: 0.16, thick: 0.03, face, back: bt });
+const topC = card({ w: CW, h: CH, r: 0.16, thick: 0.03, back: bt });
+const botC = card({ w: CW, h: CH, r: 0.16, thick: 0.03, back: bt });
+scene.add(mid, topC, botC);
+
+// felt print: the charge, the kicker, and the box the middle card sits in
+const PW = 4.2, PH = 3.4;
+const pr = print(scene, PW, PH, 1680, 1360, (g, w, h) => {
+  g.fillStyle = LIME; g.font = "500 62px JetBrainsMono"; g.letterSpacing = "4px"; g.textBaseline = "alphabetic";
+  g.fillText(spec.kicker.toUpperCase(), 40, 250); g.letterSpacing = "0px";
+  g.fillRect(40, 300, 150, 7);
+  const s = fit(g, lead[1] || lead[0], "TBPTwelve", w - 120, 420);
+  g.font = `${s}px TBPTwelve`; g.fillStyle = PAPER;
+  g.fillText(lead[0], 34, 360 + s * 0.8); if (lead[1]) g.fillText(lead[1], 34, 360 + s * 1.72);
+}, { y: 0.004 });
+pr.position.set(-3.45, 0.004, -0.75);
+const boxLine = print(scene, CW + 0.9, CH + 0.9, 1260, 760, (g, w, h) => {
+  g.strokeStyle = LIME; g.lineWidth = 5; g.setLineDash([26, 16]); g.strokeRect(20, 20, w - 40, h - 40);
+});
+boxLine.position.set(CX, 0.003, CZ);
+
+const up = new THREE.Vector3();
+function renderAt(t) {
+  // the trader's card: dealt face down, then turned over
+  const k0 = easeOut(t / 0.5), f = ease((t - 0.55) / 0.85);
+  const pinch = t > 2.3 ? 0.006 * Math.sin((t - 2.3) * 2.1) : 0;
+  mid.position.set(CX, 0.03 + 1.5 * Math.sin(Math.PI * f), CZ - (1 - k0) * 6);
+  mid.rotation.set(Math.PI * (1 - f), pinch + (1 - k0) * 0.4, 0);
+  // the two that close on it
+  const a = easeOut((t - 1.35) / 0.65), b = easeOut((t - 1.7) / 0.65), sq = Math.max(0, t - 2.35) * 0.014;
+  topC.rotation.set(0, 0.035 - (1 - a) * 0.5 + 0.004 * Math.sin(t * 0.9), Math.PI);
+  topC.position.set(CX + 0.12 - (1 - a) * 2, 0.075, CZ - CH + 0.34 + sq - (1 - a) * 7);
+  botC.rotation.set(0, -0.03 + (1 - b) * 0.5 - 0.004 * Math.sin(t * 0.8 + 1), Math.PI);
+  botC.position.set(CX - 0.1 + (1 - b) * 2, 0.075, CZ + CH - 0.34 - sq + (1 - b) * 7);
+
+  pr.material.opacity = ease((t - 0.15) / 0.7);
+  boxLine.material.opacity = 0.75 * ease(t / 0.5) * (0.8 + 0.2 * Math.sin(t * 2.4));
+  const flick = t < 0.8 ? 0.8 + 0.2 * Math.sin(t * 50) * (1 - t / 0.8) : 1;
+  lamp.intensity = 450 * (0.2 + 0.8 * ease(t / 0.6)) * flick;
+  sway(R, t, 1.3); dustAt(t);
+
+  const roll = -0.035 + 0.0085 * t;
+  camera.position.set(0.15 * Math.sin(t * 0.3), 12.9 - 0.13 * t, 0.02);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.lookAt(camera.position.x, 0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

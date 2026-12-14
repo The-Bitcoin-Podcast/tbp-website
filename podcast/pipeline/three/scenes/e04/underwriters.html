@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e04 underwriters: 175 sacks, counted and strapped</title>
+<!-- 175 money sacks in wholesale rows. A count runs down the rows lighting each one while the camera cranes up
+     from the near corner; then one long strap is drawn across the front of the lot. The headline is stencilled
+     on a letter at a time, its "175" ticking with the count. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  .scrim { background: linear-gradient(180deg, rgba(12,11,11,.92) 0%, rgba(12,11,11,.72) 30%, rgba(12,11,11,0) 50%); }
+  #kicker { left: 120px; top: 110px; }
+  #kicker i { font-style: normal; color: #9b978d; margin-left: 28px; }
+  #head { left: 116px; top: 152px; font-size: 96px; line-height: 1.04; white-space: nowrap; opacity: 1; }
+  #head span { display: inline-block; opacity: 0; white-space: pre; }
+  #head #cnt { color: #f7931a; min-width: 1.74em; }
+  #sub { left: 120px; top: 376px; font: 700 40px/1.15 InterTight; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="scrim"></div>
+<div class="d dk" id="kicker">SEC v. Telegram · S.D.N.Y.<i>March 24, 2020</i></div>
+<div class="d tw" id="head"></div>
+<div class="d" id="sub">Judge P. Kevin Castel blocks the Gram distribution.</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, start, cashStage, table, sackGeo, sackMat, tieGeo, metal, box, P, put, $, W } from "./_D-kit.js";
+
+start(() => {
+  const { scene, camera, composer } = cashStage({ fov: 34, up: -75, bloom: [0.3, 0.5, 0.9], key: 2.0, env: 0.25,
+    glows: [[0.85, 0.75, 620, "247,147,26", 0.12], [0.1, 0.8, 520, "255,111,181", 0.12]] });
+  table(scene, { size: 110, pool: "#352d28" });
+
+  const COLS = 25, ROWS = 7, N = COLS * ROWS, DX = 1.55, DZ = 1.75;
+  const sacks = new THREE.InstancedMesh(sackGeo(12), sackMat("#a98d63"), N);
+  const ties = new THREE.InstancedMesh(tieGeo(), metal(P.mag, 0.6, 0.1), N);
+  const shGeo = new THREE.CircleGeometry(0.85, 16); shGeo.rotateX(-Math.PI / 2);
+  const shadows = new THREE.InstancedMesh(shGeo, new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.45, depthWrite: false }), N);
+  scene.add(shadows, sacks, ties);
+  const pos = [], o = new THREE.Object3D(), col = new THREE.Color();
+  // count order: column by column from the near corner
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+    const i = pos.length;
+    pos.push({ x: (c - (COLS - 1) / 2) * DX + (rnd(i, 1) - 0.5) * 0.12, z: ((ROWS - 1) / 2 - r) * DZ + (rnd(i, 2) - 0.5) * 0.12, ry: rnd(i, 3) * 6.28, s: 0.6 + rnd(i, 4) * 0.08, c });
+    o.position.set(pos[i].x, 0.01, pos[i].z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); shadows.setMatrixAt(i, o.matrix);
+  }
+  const strap = box(1, 0.7, 0.06, metal(P.mag, 0.65, 0.05), 0, 0.42, (ROWS / 2) * DZ + 0.15); scene.add(strap);
+  const strapB = box(0.06, 0.7, 1, metal(P.mag, 0.65, 0.05), -(COLS / 2) * DX - 0.1, 0.42, 0); scene.add(strapB);
+  const X0 = -(COLS / 2) * DX - 0.1, XL = COLS * DX + 0.2, ZL = ROWS * DZ + 0.3;
+
+  // headline, one letter at a time; "175" is a live counter
+  const head = $("head"), chars = [];
+  const add = (txt, cls) => { for (const ch of txt) { const s = document.createElement("span"); s.textContent = ch; if (cls) s.className = cls; head.appendChild(s); chars.push(s); } };
+  add("The ");
+  const cnt = document.createElement("span"); cnt.id = "cnt"; head.appendChild(cnt); chars.push(cnt);
+  add(" first buyers:"); head.appendChild(document.createElement("br")); add("underwriters.");
+
+  const T0 = 0.35, TD = 1.85;
+  return function renderAt(t) {
+    const counted = Math.floor(clamp((t - T0) / TD) * N + 0.0001);
+    for (let i = 0; i < N; i++) {
+      const p = pos[i], ti = T0 + (i / N) * TD, k = easeOut((t - ti) / 0.35), lit = t >= ti;
+      const breathe = 1 + 0.018 * Math.sin(t * 1.6 + p.c * 0.45 + i);
+      const pop = 1 + 0.22 * Math.sin(Math.PI * clamp((t - ti) / 0.35));
+      o.position.set(p.x, 0, p.z); o.rotation.set(0, p.ry, 0); o.scale.set(p.s * pop, p.s * pop * breathe, p.s * pop); o.updateMatrix();
+      sacks.setMatrixAt(i, o.matrix); ties.setMatrixAt(i, o.matrix);
+      const v = (lit ? 0.42 + 0.58 * k + 0.5 * (1 - k) : 0.3) * (0.74 + 0.26 * rnd(i, 8));
+      col.setRGB(v * (lit ? 1.05 : 1), v * (lit ? 0.97 : 1), v * (lit ? 0.86 : 1)); sacks.setColorAt(i, col);
+    }
+    sacks.instanceMatrix.needsUpdate = true; ties.instanceMatrix.needsUpdate = true; sacks.instanceColor.needsUpdate = true;
+    const s1 = easeOut((t - 2.5) / 0.9), s2 = easeOut((t - 2.2) / 0.5);
+    strapB.visible = s2 > 0; strapB.scale.z = Math.max(0.001, ZL * s2); strapB.position.z = (ROWS / 2) * DZ + 0.15 - ZL * s2 / 2;
+    strap.visible = s1 > 0; strap.scale.x = Math.max(0.001, XL * s1); strap.position.x = X0 + XL * s1 / 2;
+
+    const u = ease(t / 3.2), a = -0.95 + 0.34 * u + 0.032 * t;
+    const d = 23 + 7 * u + 0.25 * t, hgt = 2.6 + 7.5 * u + 0.22 * t;
+    camera.position.set(-4 + d * Math.sin(a), hgt, d * Math.cos(a));
+    camera.lookAt(-2.5 + 2.5 * u, 0.4, 0);
+    composer.render();
+
+    put($("kicker"), ease(t / 0.5));
+    cnt.textContent = String(Math.max(1, counted));
+    chars.forEach((s, k) => {
+      const f = clamp((t - 0.3 - k * 0.045) / 0.12);
+      s.style.opacity = f; s.style.transform = `scale(${1 + (1 - f) * 0.5})`;
+    });
+    const sb = ease((t - 1.8) / 0.55); $("sub").style.clipPath = `inset(0 ${(1 - sb) * 100}% 0 0)`; put($("sub"), sb * 3);
+  };
+});
+</script>
+</body>
+</html>

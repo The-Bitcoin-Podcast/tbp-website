@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>99.9%: the ticket and its stub</title>
+<!-- An admission ticket swings round to face us in front of the house drape while its figure is numbered up;
+     then the stub with the note tears off along the perforation and hangs loose. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, glide, mix, flicker, sheet, tex, leaf, put, para, star, slab, spot, glow, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "Andrew Poelstra · Hashing It Out · July 4, 2019", value: 99.9, prefix: "", suffix: "%", decimals: 1,
+  label: "of use cases covered by one key and one signature, in his estimate", note: "Keep this number. It is measured in the third part." });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, rose: 0.1 });
+
+// the house drape, far behind, in folds
+const dc = document.createElement("canvas"); dc.width = 1024; dc.height = 256;
+{ const g = dc.getContext("2d");
+  for (let x = 0; x < 1024; x++) { const v = 0.5 + 0.5 * Math.sin(x * 0.085 + 1.7 * Math.sin(x * 0.011)); const b = Math.round(26 + 66 * v * v); g.fillStyle = `rgb(${b},${Math.round(b * 0.86)},${Math.round(b * 0.88)})`; g.fillRect(x, 0, 1, 256); }
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "rgba(0,0,0,0.55)"); gr.addColorStop(0.6, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 1024, 256); }
+const drape = slab(dc, 60, 30, { repeat: [1.5, 1] }); drape.position.set(0, 0, -9); scene.add(drape);
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.5));
+const key = spot(scene, { at: [6, 7, 12], to: [0, 0, 0], color: "#ffd9ae", power: 3.5, angle: 0.5, soft: 0.9 });
+const foot = spot(scene, { at: [-3, -10, 4], to: [0, -2, -9], color: K.rose, power: 3.2, angle: 0.9, soft: 1 });
+const lights = [];
+for (let i = 0; i < 9; i++) { const s = glow(i % 3 ? K.rose : K.orange, 1.6 + rnd(i, 2) * 1.6, 0.16); s.position.set((i - 4) * 3.6 + rnd(i, 1) * 1.5, -4.6 + rnd(i, 3) * 0.8, -7.5); scene.add(s); lights.push(s); }
+const dustAt = motes(scene, 150, [0, 0, 4, 18, 9, 7]);
+
+const BW = 7, SW = 3, TH = 3.9, PX = 300;
+// guilloche: a band of interleaved waves, in footlight rose
+function waves(g, x0, x1, y, amp, n = 3) {
+  g.strokeStyle = K.rose; g.lineWidth = 3;
+  for (let k = 0; k < n; k++) { g.beginPath(); for (let x = x0; x <= x1; x += 6) { const yy = y + amp * Math.sin(x * 0.03 + (k * Math.PI * 2) / n); x === x0 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); }
+}
+const holes = (g, x, h) => { g.fillStyle = "#14110f"; for (let y = 24; y < h; y += 44) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); } };
+const base = sheet(BW * PX, TH * PX, (g, w, h) => {
+  g.strokeStyle = K.ink; g.lineWidth = 8; g.strokeRect(40, 40, w - 80, h - 80);
+  waves(g, 70, w - 70, 205, 16); waves(g, 70, w - 70, h - 92, 16);
+  put(g, spec.kicker.toUpperCase(), w / 2, 150, { fam: F.m, px: 55, color: K.ink, align: "center", track: 4, maxW: w - 200 });
+  para(g, spec.label, w / 2, 935, 1180, { px: 64, wt: 700, align: "center", color: "#1b1814", lh: 1.22 });
+  holes(g, w - 4, h);
+}, { seed: 4 });
+const live = document.createElement("canvas"); live.width = base.width; live.height = base.height;
+const lg = live.getContext("2d"), liveTex = tex(live);
+let shown = null;
+function number(v) {
+  const s = `${spec.prefix}${v.toFixed(spec.decimals)}${spec.suffix}`;
+  if (s === shown) return; shown = s;
+  lg.drawImage(base, 0, 0);
+  put(lg, s, live.width / 2 + 10, 770, { px: 610, align: "center", color: K.ink });
+  put(lg, s, live.width / 2, 760, { px: 610, align: "center", color: K.orange });
+  liveTex.needsUpdate = true;
+}
+const [n1, n2] = (() => { const i = spec.note.indexOf(". "); return i < 0 ? [spec.note, ""] : [spec.note.slice(0, i + 1), spec.note.slice(i + 2)]; })();
+const stubC = sheet(SW * PX, TH * PX, (g, w, h) => {
+  holes(g, 4, h);
+  g.strokeStyle = K.ink; g.lineWidth = 8; g.strokeRect(56, 40, w - 96, h - 80);
+  star(g, w / 2 + 8, 190, 60, K.orange);
+  let y = para(g, n1, w / 2 + 8, 420, w - 190, { fam: F.d, px: 132, align: "center", lh: 1.02 });
+  g.fillStyle = K.ink; g.fillRect(150, y - 70, w - 284, 8);
+  para(g, n2, w / 2 + 8, y + 40, w - 230, { px: 66, wt: 700, align: "center", color: "#1b1814", lh: 1.2 });
+  waves(g, 90, w - 70, h - 92, 16);
+}, { seed: 6 });
+
+const ticket = new THREE.Group(); scene.add(ticket);
+const body = new THREE.Mesh(new THREE.PlaneGeometry(BW, TH), new THREE.MeshStandardMaterial({ map: liveTex, roughness: 0.9, side: THREE.DoubleSide }));
+body.position.x = -SW / 2; ticket.add(body);
+const hinge = new THREE.Group(); hinge.position.set(BW - SW / 2 - BW / 2, TH / 2, 0); ticket.add(hinge);   // top of the perforation
+const stub = leaf(stubC, SW, { side: THREE.DoubleSide }); stub.position.set(SW / 2, -TH / 2, 0); hinge.add(stub);
+
+function renderAt(t) {
+  const p = glide(t);
+  camera.position.set(mix(1.6, 0.2, p), mix(-1.5, 0.5, p), mix(15, 13.5, p));
+  camera.lookAt(-0.15, 0.02, 0);
+  const turn = easeOut(t / 2.1);
+  ticket.position.set(-0.35, 0.02 + 0.05 * Math.sin(t * 0.9), 0);
+  ticket.rotation.set(0.05 * Math.sin(t * 0.7 + 1), -0.85 * (1 - turn) + 0.055 * Math.sin(t * 0.8), 0.012 * Math.sin(t * 0.6));
+  number(spec.value * easeOut((t - 0.45) / 1.6));
+  const tear = ease((t - 3.1) / 0.8), hang = clamp((t - 3.1) / 5.4);
+  hinge.position.set(BW / 2 - SW / 2 + 0.34 * tear + 0.05 * hang, TH / 2 - 0.1 * tear, 0.35 * tear);
+  hinge.rotation.set(0, 0.16 * tear, -0.085 * tear - 0.03 * hang + 0.012 * tear * Math.sin(t * 1.7));
+  key.intensity = 3.5 * flicker(t, 2);
+  foot.intensity = 3.2 * flicker(t, 4);
+  lights.forEach((s, i) => { s.material.opacity = 0.16 * flicker(t * 0.7, i * 3) + 0.04 * Math.sin(t * 1.3 + i); });
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

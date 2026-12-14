@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>flaw-or-point</title>
+<!-- A coin balanced on its edge that turns one face, then the other, and never falls. Each reading is lit as its face comes round. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .t { position: absolute; color: #f5f3ee; font-family: TBPTwelve; text-shadow: 0 2px 18px rgba(0,0,0,.8); white-space: nowrap; }
+  #kick { left: 0; width: 1920px; top: 96px; text-align: center; font: 500 26px JetBrainsMono; letter-spacing: .08em; text-transform: uppercase; color: #7fe3a0; }
+  #top { left: 0; width: 1920px; top: 150px; text-align: center; font-size: 80px; }
+  #L { right: 1226px; top: 428px; font-size: 104px; text-align: right; }
+  #R { left: 1226px; top: 382px; font-size: 86px; line-height: 1.08; }
+  b { font-weight: normal; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="t" id="kick">Two readings</div>
+<div class="t" id="top">A system that resists change:</div>
+<div class="t" id="L">the <b>flaw,</b></div>
+<div class="t" id="R">or the whole<br><b>point?</b></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { K, fonts, stageE, lights, table, blob, coinGeo, coinMats, motes } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ pools: [[0.5, 0.52, 620, "rgba(247,147,26,.13)"], [0.1, 1.0, 800, "rgba(127,227,160,.07)"]] });
+const L = lights(scene, { keyI: 2.4, rimI: 1.2 });
+table(scene, { r: 20 });
+const shadow = blob(scene, 0, 0, 0, 2.2, 0.8);
+const g = new THREE.Group(); scene.add(g);
+const coin = new THREE.Mesh(coinGeo(1.4, 0.17, 72), coinMats(K.gold));
+coin.rotation.x = Math.PI / 2; g.add(coin);
+const rimRing = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.045, 10, 72), coinMats(K.gold)[0]); g.add(rimRing);
+const drift = motes(scene, 220, [16, 7, 8], [0, 3, 0]);
+const $ = (id) => document.getElementById(id);
+
+function renderAt(t) {
+  // the coin leans one way, then the other, and never comes down on either face
+  const s = Math.sin(1.05 * t - 0.15) * (0.82 + 0.18 * Math.sin(0.37 * t));
+  g.rotation.y = s * 0.95;
+  g.rotation.z = 0.05 * Math.sin(2.1 * t + 1);
+  g.position.set(0.22 * Math.sin(1.05 * t + 0.6), 1.4, 0.1 * Math.cos(0.8 * t));
+  shadow.position.x = g.position.x;
+  L.key.position.set(5 * s + 1, 8, 8);
+  const a = -0.13 + 0.26 * ease(t / 8.5), R = 11.2 - 0.6 * t / 8.5;
+  camera.position.set(Math.sin(a) * R, 1.9 + 0.02 * t, Math.cos(a) * R);
+  camera.lookAt(0, 1.0, 0);
+  drift(t);
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  const at = easeOut((t - 0.3) / 0.9);
+  $("top").style.clipPath = `inset(-20px ${(1 - at) * 50}% -20px ${(1 - at) * 50}%)`;
+  const aL = easeOut((t - 1.0) / 0.6), aR = easeOut((t - 1.55) / 0.7);
+  const gl = clamp(s), gr = clamp(-s);
+  $("L").style.clipPath = `inset(-20px 0 -20px ${(1 - aL) * 100}%)`;
+  $("R").style.clipPath = `inset(-20px ${(1 - aR) * 100}% -20px 0)`;
+  $("L").style.opacity = 0.74 + 0.26 * gl;
+  $("R").style.opacity = 0.74 + 0.26 * gr;
+  $("L").style.textShadow = `0 2px 18px rgba(0,0,0,.8), 0 0 ${36 * gl}px rgba(247,147,26,${0.55 * gl})`;
+  $("R").style.textShadow = `0 2px 18px rgba(0,0,0,.8), 0 0 ${36 * gr}px rgba(247,147,26,${0.55 * gr})`;
+  $("L").style.transform = `translateX(${-6 * gl}px)`;
+  $("R").style.transform = `translateX(${6 * gr}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

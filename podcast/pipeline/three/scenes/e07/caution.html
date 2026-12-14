@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>caution</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #txt { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 420px; }
+  #kick { position: absolute; left: 160px; top: 132px; font: 500 28px JetBrainsMono; letter-spacing: .1em; text-transform: uppercase; color: #a78bfa; opacity: 0; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+  .ln { position: absolute; left: 190px; white-space: nowrap; font: 114px/1 TBPTwelve; color: #f5f3ee; text-shadow: 0 0 22px rgba(0,0,0,.9); }
+  .ln .hot { color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="txt"><div id="kick"></div></div>
+<script type="module">
+// caution: a rain-streaked window, the city out of focus behind it; a hand wipes three clear strokes through the
+// condensation and the sentence is standing in them. Slow push toward the glass.
+import { THREE, P, clamp, ease, easeOut, seg, fonts, stage, bokeh, screenQuad, words, fit, ready, $ } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Before we walk", text: "Every legal status is exact, dated, and as of November 29, 2026.", hot: ["exact,", "dated,"] };
+const LINES = ["Every legal status is", "exact, dated, and as of", "November 29, 2026."];
+console.assert(LINES.join(" ") === S.text);
+
+const { scene, camera, composer } = stage({ fov: 34, bloom: [0.7, 0.8, 0.5], glows: [[0.72, 0.35, 900, "167,139,250", 0.16], [0.15, 0.75, 800, "247,147,26", 0.14]] });
+camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0);
+const b1 = bokeh(scene, { n: 80, box: [56, 20], z: -24, size: 5.2, seed: 3, opacity: 0.6, speed: 0.5 });
+const b2 = bokeh(scene, { n: 40, box: [44, 15], z: -12, size: 2.6, seed: 9, opacity: 0.7, speed: -0.3 });
+
+$("kick").textContent = S.kicker;
+const YC = [285, 437, 589], ends = [];
+const lines = LINES.map((s, i) => {
+  const d = document.createElement("div"); d.className = "ln"; $("txt").appendChild(d);
+  words(d, s, S.hot); fit(d, 1540);
+  const fs = parseFloat(getComputedStyle(d).fontSize);
+  d.style.top = `${YC[i] - fs * 0.5}px`;
+  ends.push(190 + d.getBoundingClientRect().width + 70);
+  return d;
+});
+
+const glass = screenQuad(`
+  uniform vec3 prog; uniform vec3 ends; uniform float zoom;
+  void main(){
+    vec2 p = px();
+    p = (p - vec2(960.,420.))/zoom + vec2(960.,420.);
+    float n = fbm(p*0.0042 + vec2(0., t*0.015));
+    float n2 = vnoise(p*0.035 + vec2(t*0.05, 0.));
+    float wipe = 0., rim = 0.;
+    for(int i=0;i<3;i++){
+      float yc = 285. + 152.*float(i);
+      float pr = i==0 ? prog.x : (i==1 ? prog.y : prog.z);
+      float xe = i==0 ? ends.x : (i==1 ? ends.y : ends.z);
+      vec2 a = vec2(150., yc + 5.*sin(float(i)*2.1)), b = vec2(mix(150., xe, pr), yc - 4.*sin(float(i)*1.3));
+      float d = sdSeg(p, a, b) - 71. + 15.*(n2-.5) + 12.*(n-.5) + 2.*sin(t*0.7 + p.x*0.01);
+      float on = step(0.002, pr);
+      wipe = max(wipe, smoothstep(9., -9., d)*on);
+      rim = max(rim, exp(-d*d/40.)*on);
+    }
+    float clr = 0., glint = 0.;
+    for(int i=0;i<26;i++){
+      float fi = float(i);
+      float x = hash1(fi*1.7+0.3)*1920.;
+      float sp = 0.045 + 0.07*hash1(fi*3.1+1.);
+      float hy = fract(t*sp + hash1(fi*5.3))*2400. - 200.;
+      float wob = 7.*sin(p.y*0.021 + fi) + 4.*sin(p.y*0.0073 + fi*2.);
+      float dx = abs(p.x - x - wob);
+      float tr = step(p.y, hy)*exp(-(hy - p.y)/300.);
+      clr += tr*smoothstep(6.5, 2., dx);
+      glint += smoothstep(8., 3., length(vec2(dx, (p.y - hy)*0.6)));
+    }
+    clr = clamp(clr, 0., 1.);
+    float vg = smoothstep(500., 1150., length((px()-vec2(960.,440.))*vec2(1.,1.25)));
+    float a = (0.42 + 0.3*n + 0.3*vg)*(1. - 0.8*clr);
+    vec3 c = (vec3(0.035, 0.032, 0.058) + 0.035*n)*(1. - 0.7*vg);
+    a = mix(a, 0.72, wipe); c = mix(c, vec3(0.006, 0.006, 0.012), wipe);
+    c += rim*(0.35 + 0.65*n2)*vec3(0.16, 0.15, 0.24);
+    c += glint*vec3(0.55, 0.55, 0.62); a = max(a, glint*0.9);
+    gl_FragColor = vec4(c, a);
+  }`, { prog: { value: new THREE.Vector3() }, ends: { value: new THREE.Vector3(...ends) }, zoom: { value: 1 } });
+scene.add(glass);
+
+function renderAt(t) {
+  const zoom = 1 + 0.055 * (t / 8.5);
+  b1(t); b2(t);
+  camera.position.z = 10 - 1.2 * (t / 8.5);
+  const pr = [0, 1, 2].map((i) => ease(seg(t, 0.45 + 0.55 * i, 1.2 + 0.55 * i)));
+  glass.material.uniforms.t.value = t; glass.material.uniforms.zoom.value = zoom;
+  glass.material.uniforms.prog.value.set(...pr);
+  composer.render();
+  $("txt").style.transform = `scale(${zoom})`;
+  $("kick").style.opacity = ease(seg(t, 0.1, 0.6));
+  lines.forEach((d, i) => {
+    const x = clamp((pr[i] * (ends[i] - 150) - 62) / (ends[i] - 260));
+    d.style.clipPath = `inset(-30px ${(1 - x) * 100}% -30px 0)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

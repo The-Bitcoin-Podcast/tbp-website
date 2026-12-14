@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The meter has slowed</title>
+<!-- One machine's front, close: two fans turning at speeds in the ratio of the two readings, so the marked
+     blades drift apart. Each reading is a label slapped under its fan. Camera swings a few degrees across. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { HEX, K, lerp, seg, num, fonts, F, hall, plate, txt, fit, bars, bigFan, cv, texOf } from "./_E-kit.js";
+
+const spec = params({ kicker: "Same 30 days, one year apart · mempool.space",
+  then: { value: 1084, suffix: " EH/s", label: "Oct 31 – Nov 29, 2025" }, now: { value: 998, suffix: " EH/s", label: "Oct 31 – Nov 29, 2026" },
+  note: "About 8 percent lower. See line 8." });
+await fonts();
+const { scene, camera, composer } = hall({ fov: 30, bloom: [0.28, 0.5, 0.8], fog: 0, hemi: 0.5, sun: 1.5, sunPos: [-5, 6, 8] });
+const S = 201.5;                                   // px per unit at the face, camera 10 away
+const X = (px) => (px - 960) / S, Y = (py) => (540 - py) / S;
+const lamp = new THREE.PointLight(0xfff0dc, 170, 0, 2); lamp.position.set(-5.5, 5, 4.5); scene.add(lamp);
+const lamp2 = new THREE.PointLight(0x7fd1ae, 40, 0, 2); lamp2.position.set(6, -3, 3); scene.add(lamp2);
+
+const FR = 1.06, FX = 1.99, FY = Y(345);
+// the faceplate with its two openings
+const sh = new THREE.Shape();
+sh.moveTo(-7, -5); sh.lineTo(7, -5); sh.lineTo(7, 5); sh.lineTo(-7, 5); sh.closePath();
+for (const s of [-1, 1]) { const h = new THREE.Path(); h.absarc(s * FX, FY, FR, 0, Math.PI * 2, true); sh.holes.push(h); }
+scene.add(new THREE.Mesh(new THREE.ShapeGeometry(sh, 64), new THREE.MeshStandardMaterial({ color: "#202121", roughness: 0.62, metalness: 0.1 })));
+// seams, vents and screws
+const det = [[0, 0, 0.005, 0.02, 10, 0.01], [0, Y(118), 0.005, 14, 0.015, 0.01], [0, Y(735), 0.005, 14, 0.015, 0.01]];
+for (let k = 0; k < 34; k++) det.push([-4.4 + k * 0.266, Y(790), 0.005, 0.12, 0.5, 0.01]);
+scene.add(bars(det, "#0d0e0e"));
+const screws = [];
+for (const s of [-1, 1]) for (const [dx, dy] of [[-1.25, -1.25], [1.25, -1.25]]) screws.push([s * FX + dx, FY + dy, 0.02, 0.09, 0.09, 0.04]);
+scene.add(bars(screws, "#5d5f5c"));
+
+const [gc, gg] = cv(256, 256);
+const rg = gg.createRadialGradient(128, 128, 0, 128, 128, 128);
+rg.addColorStop(0, "rgba(127,209,174,0.5)"); rg.addColorStop(0.6, "rgba(127,209,174,0.12)"); rg.addColorStop(1, "rgba(127,209,174,0)");
+gg.fillStyle = "#050606"; gg.fillRect(0, 0, 256, 256); gg.fillStyle = rg; gg.fillRect(0, 0, 256, 256);
+const glowTex = texOf(gc);
+const steel = new THREE.MeshStandardMaterial({ color: "#8a8d89", roughness: 0.35, metalness: 0.1 });
+const fans = [-1, 1].map((s) => {
+  const well = new THREE.Mesh(new THREE.CylinderGeometry(FR, FR, 0.9, 64, 1, true), new THREE.MeshStandardMaterial({ color: "#161717", roughness: 0.8, side: THREE.BackSide }));
+  well.rotation.x = Math.PI / 2; well.position.set(s * FX, FY, -0.45); scene.add(well);
+  const back = new THREE.Mesh(new THREE.CircleGeometry(FR, 64), new THREE.MeshBasicMaterial({ map: glowTex })); back.position.set(s * FX, FY, -0.9); scene.add(back);
+  const f = bigFan(FR * 0.97); f.group.position.set(s * FX, FY, -0.3); scene.add(f.group);
+  for (const r of [0.27, 0.53, 0.79, 1.03]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(FR * r, 0.017, 8, 96), steel); ring.position.set(s * FX, FY, 0.05); scene.add(ring); }
+  for (let k = 0; k < 4; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(FR * 2.08, 0.03, 0.03), steel); sp.rotation.z = k * Math.PI / 4 + 0.39; sp.position.set(s * FX, FY, 0.045); scene.add(sp); }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 40), new THREE.MeshStandardMaterial({ color: "#313332", roughness: 0.5 })); cap.rotation.x = Math.PI / 2; cap.position.set(s * FX, FY, 0.06); scene.add(cap);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 20), new THREE.MeshBasicMaterial({ color: HEX.verd })); dot.position.set(s * FX, FY, 0.09); scene.add(dot);
+  return f;
+});
+
+// the two labels
+function label(side, d, color) {
+  const p = plate(660, 216, 660 / 1.5 / S, (g, w, h) => {
+    g.fillStyle = "#0e0f0f"; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 14); g.fill();
+    g.strokeStyle = HEX.verd; g.lineWidth = 3; g.globalAlpha = 0.8; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 14); g.stroke(); g.globalAlpha = 1;
+    const s = num(d.value) + d.suffix, px = fit(g, s, F.d, 124, w - 70);
+    txt(g, s, w / 2, 128, F.d(px), color, { align: "center" });
+    txt(g, d.label, w / 2, 184, F.mono(39), HEX.paper, { align: "center" });
+  });
+  p.position.set(side * FX, Y(644), 0.03); scene.add(p); return p;
+}
+const lab = [label(-1, spec.then, HEX.paper), label(1, spec.now, HEX.orange)];
+const kick = plate(1110, 60, 740 / S, (g) => txt(g, spec.kicker.toUpperCase(), 0, 42, F.mono(38), HEX.orange, { ls: 2 }));
+kick.position.set(X(170 + 370), Y(80), 0.02); scene.add(kick);
+const note = plate(930, 60, 620 / S, (g, w) => txt(g, spec.note, w, 42, F.mono(40), HEX.verd, { align: "right" }));
+note.position.set(X(1750 - 310), Y(80), 0.02); scene.add(note);
+
+const W0 = 2.4, tilt = [-0.035, 0.025];
+function renderAt(t) {
+  const a = lerp(-0.075, 0.075, t / 8.5);
+  camera.position.set(Math.sin(a) * 10, 0.1, Math.cos(a) * 10);
+  camera.lookAt(0, 0, 0);
+  fans[0].rotor.rotation.z = Math.PI / 2 + 0.3 - W0 * t;
+  fans[1].rotor.rotation.z = Math.PI / 2 + 0.3 - W0 * (spec.now.value / spec.then.value) * t;
+  lab.forEach((p, k) => {
+    const q = seg(t, 0.7 + 0.6 * k, 1.0 + 0.6 * k), e = easeOut(q);
+    p.material.opacity = clamp(q * 3);
+    p.scale.setScalar(1 + 0.7 * (1 - e));
+    p.rotation.z = tilt[k] + (1 - e) * (k ? -0.3 : 0.3);
+  });
+  kick.material.opacity = ease(seg(t, 0.15, 0.6));
+  note.material.opacity = ease(seg(t, 2.1, 2.6));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>crossover-again</title>
+<!-- The statement printer sets down its last three lines, one pass of the head each; then the head parks, its lamp goes out and the desk dims. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, easeIn, seg, lerp, ring, ready, fonts, office, aim, sheet, leaf, strip, std, solid, INK, OR, VG, PRINT } from "./_B-kit.js";
+
+const spec = { kicker: "2017: a warehouse on the Columbia · 2026: a line in a quarterly report",
+  text: "When the power costs more than the bitcoin, you turn the machine off.", hot: ["turn the machine off."] };
+await fonts();
+const { scene, camera, composer, spot, hemi, key } = office({ lightAt: [-6, 10, 24] });
+
+const SW = 15.4, SH = 13, M = 0.46, TOP = 5.2, PRINTY = -0.75;
+// the bed the paper runs over
+solid(new THREE.BoxGeometry(19.5, 16, 0.1), std("#191816", { roughness: 0.6 }), 0, 1.5, 0.0, scene);
+for (let i = -4; i <= 4; i++) solid(new THREE.BoxGeometry(0.12, 16, 0.05), std("#262522", { roughness: 0.5 }), i * 2.1, 1.5, 0.06, scene);
+
+// the paper, with only its pre-printed head on it
+const P = sheet(SW, SH);
+P.bars(M, 0.15, SW - 2 * M, 1.4, 4);
+const kk = spec.kicker.split(" · ");
+P.band(kk[0], M + 0.4, 0.3, { size: 0.27, h: 0.5 });
+P.band(kk[1], M + 0.4, 0.88, { size: 0.27, h: 0.5 });
+P.bars(M, 6.2, SW - 2 * M, 6.8, 12, "rgba(127,209,174,.14)");
+P.feedV(0).feedV(SW - M, 0, SH, { inner: "left" });
+const paper = new THREE.Group(); scene.add(paper);
+const pM = leaf(P, { cut: true }); pM.position.set(0, TOP - SH / 2, 0.1); paper.add(pM);
+
+// the three lines the head will set down
+const words = spec.text.split(" ");
+const L = [words.slice(0, 5).join(" "), words.slice(5, 9).join(" "), words.slice(9).join(" ")];
+const X = M + 0.42, BASE = [2.5, 3.5, 5.0], lines = [];
+L.forEach((txt, i) => {
+  const hot = i === 2, size = hot ? 1.22 : 0.8, o = hot ? { font: "TBPTwelve", weight: 400, size } : { weight: 800, size };
+  const tmp = sheet(1, 1);
+  const w = Math.min(tmp.measure(txt, o), SW - 2 * M - 0.9), pad = size * 0.16, sw = w + pad * 2 + 0.1, sh = size * 1.3;
+  const st = strip(sw, sh);
+  if (hot) st.P.rect(0, sh - size * 1.16, w + pad * 2, size * 1.12, INK);
+  st.P.text(txt, pad, sh - size * 0.3, { ...o, color: hot ? OR : PRINT, maxW: SW - 2 * M - 0.9 });
+  st.refresh();
+  st.group.position.set(-SW / 2 + X - pad + sw / 2, TOP - BASE[i] + size * 0.3 - sh / 2, 0.11); paper.add(st.group);
+  lines.push({ st, x0: -SW / 2 + X - pad, x1: -SW / 2 + X - pad + sw });
+});
+
+// the machine: rails, the head on them, and the housing the paper comes out of
+const steel = std("#b4beb9", { roughness: 0.22, metalness: 0.9 });
+for (const y of [-1.6, -2.2]) { const r = new THREE.CylinderGeometry(0.09, 0.09, 19.6, 16); r.rotateZ(Math.PI / 2); solid(r, steel, 0, y, 0.95, scene); }
+solid(new THREE.BoxGeometry(19.6, 3.4, 1.5), std("#1b1a18", { roughness: 0.5 }), 0, -4.48, 0.75, scene);
+solid(new THREE.BoxGeometry(19.6, 0.12, 0.1), steel, 0, -2.76, 1.52, scene);
+const head = new THREE.Group(); scene.add(head);
+solid(new THREE.BoxGeometry(1.7, 1.5, 0.9), std("#24231f", { roughness: 0.45 }), 0, -1.9, 1.15, head);
+solid(new THREE.BoxGeometry(0.62, 1.5, 0.5), std("#2f2e2a", { roughness: 0.4 }), 0, -0.5, 0.62, head);
+solid(new THREE.BoxGeometry(0.2, 0.34, 0.2), steel, 0, 0.36, 0.4, head);                                // the pins
+solid(new THREE.BoxGeometry(1.3, 0.3, 0.1), std("#4f8f76", { roughness: 0.4 }), 0, -2.35, 1.65, head);   // ribbon cartridge
+const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), new THREE.MeshBasicMaterial({ color: OR })); lamp.position.set(0.5, -1.6, 1.62); head.add(lamp);
+const glow = new THREE.PointLight(OR, 0, 5, 1.6); glow.position.set(0, 0.1, 1.0); head.add(glow);
+
+// each pass: [start, end, from-x, to-x]; feeds between them
+const XL = -SW / 2 + 0.2, XR = SW / 2 - 0.2;
+const feeds = [[0.86, 1.02, PRINTY - (TOP - BASE[0]), PRINTY - (TOP - BASE[1])], [1.56, 1.76, PRINTY - (TOP - BASE[1]), PRINTY - (TOP - BASE[2])], [2.42, 2.7, PRINTY - (TOP - BASE[2]), 0]];
+const pass = [[0.22, 0.86, XL, XR], [1.02, 1.56, XR, XL], [1.76, 2.42, XL, XR]];
+const dark = new THREE.Color("#3a2408"), lit = new THREE.Color(OR);
+
+function renderAt(t) {
+  let off = feeds[0][2]; for (const [a, b, u, v] of feeds) if (t >= a) off = lerp(u, v, ease(seg(t, a, b)));
+  paper.position.y = off;
+  let hx = XL;
+  pass.forEach(([a, b, u, v], i) => {
+    const f = seg(t, a, b); if (t >= a) hx = lerp(u, v, f);
+    const { st, x0, x1 } = lines[i], ltr = v > u;
+    st.wipe(ltr ? (hx - x0) / (x1 - x0) : (x1 - hx) / (x1 - x0), !ltr);
+    if (t < a) st.wipe(0); if (t >= b) st.wipe(1);
+  });
+  // then it parks at the left and is switched off
+  const park = ease(seg(t, 3.2, 4.1)); hx = lerp(hx, -8.3, park);
+  const working = t < 2.42 ? 1 : 0, on = 1 - seg(t, 4.35, 4.5);
+  head.position.x = hx + (working ? 0.012 * Math.sin(t * 190) : 0);
+  lamp.material.color.copy(dark).lerp(lit, on * (0.82 + 0.18 * Math.sin(t * 9)));
+  glow.intensity = 5 * on;
+  const dim = 1 - 0.34 * ease(seg(t, 4.35, 5.6)) - 0.06 * seg(t, 5.6, 8.5);
+  spot.intensity = key * (0.6 + 0.4 * easeOut(seg(t, 0, 1.0))) * dim; hemi.intensity = 0.95 * (0.75 + 0.25 * dim);
+  const p = ease(seg(t, 0.5, 2.7)), d = Math.max(t - 2.7, 0), fx = lerp(hx * 0.75, 0, p);
+  aim(camera, fx + 0.03 * d, lerp(-1.6, 0, p) - 0.05 * d, lerp(10.5, 20.5, p) - 0.09 * d, fx, lerp(0.2, 0.1, p), 0, lerp(0.02, 0, p) + 0.003 * d);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

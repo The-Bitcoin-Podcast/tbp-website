@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>nothing-to-test</title>
+<!-- Ep 9 · A · an empty plot on the sheet: construction lines start and are rubbed out, an idle pencil rolls; the words arrive as outlines and are inked in; straight pull-out. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import { HEX, COL, loadFonts, drafting, cam, Ink, text, para, markHot, wrap, pencil, tsquare, setsquare, compass, rule } from "./_A-kit.js";
+const spec = params({ kicker: "Clerk's note", text: "Neither side could test its claim. Nothing had been built to test it on.", hot: ["Nothing"], mark: false });
+await loadFonts();
+const { scene, camera, composer } = drafting({ sheet: [34, 22], at: [0, 1], glow: [0, 2] });
+
+// split: first sentence, the hot word alone and large, the rest
+const words = markHot(spec.text, spec.hot);
+const hi = words.findIndex((w) => w.hot);
+const parts = hi > 0 ? [words.slice(0, hi), [words[hi]], words.slice(hi + 1)] : [words.slice(0, Math.ceil(words.length / 2)), [], words.slice(Math.ceil(words.length / 2))];
+const str = (ws) => ws.map((w) => w.t).join(" ");
+const two = (o) => [text(scene, { ...o, stroke: Math.max(0.014, o.size * 0.022) }), text(scene, o)];   // outline + inked
+const L = -6.9;
+const kick = text(scene, { t: spec.kicker, font: "JetBrainsMono", weight: 500, size: 0.32, track: 0.08, color: HEX.cy, x: L, y: 5.35, upper: true });
+const a = two({ t: str(parts[0]), size: 0.78, x: L, y: 4.6 });
+const b = two({ t: str(parts[1]) || " ", size: 2.35, x: L - 0.08, y: 3.5, color: HEX.or });
+const c = two({ t: str(parts[2]), size: 0.78, x: L, y: 0.72 });
+const groups = [[a, 0.35], [b, 0.85], [c, 1.35]];
+
+const ink = new Ink(scene);
+const PL = -7.6, PR = 7.6, PT = 5.75, PB = -0.7;
+ink.rect(PL, PB, PR - PL, PT - PB, { t0: 0.1, dur: 1.5, w: 0.035, dash: 0.36, march: 0.1 });
+for (const [x, y] of [[PL, PB], [PR, PB], [PR, PT], [PL, PT]]) ink.cross(x, y, 0.35, { t0: 0.2, dur: 0.3, w: 0.03 });
+// structures that are set out and never built: each ghost is drawn faintly and rubbed out again
+for (let i = 0; i < 16; i++) {
+  const t0 = 0.6 + i * 0.5, w = 2 + rnd(i, 1) * 5, h = 1 + rnd(i, 2) * 3.2, x = PL + 0.4 + rnd(i, 3) * (PR - PL - w - 0.8), y = PB + 0.3 + rnd(i, 4) * (PT - PB - h - 0.6);
+  const o = { t0, dur: 0.9, w: 0.014, alpha: 0.3, dash: 0.14, end: t0 + 1.7 };
+  ink.rect(x, y, w, h, o); ink.line(x, y, x + w, y + h, { ...o, t0: t0 + 0.5, dur: 0.5 }); ink.line(x, y + h, x + w, y, { ...o, t0: t0 + 0.7, dur: 0.5 });
+}
+for (let i = 0; i < 6; i++) ink.rect(PL - 0.5 - i * 0.7, PB - 0.5 - i * 0.7, PR - PL + 1 + i * 1.4, PT - PB + 1 + i * 1.4, { t0: 2 + i * 0.9, dur: 3.5, w: 0.012, alpha: 0.22 });
+ink.build();
+const pen = pencil(scene, { dir: [0.93, 0.34, 0.07], len: 3.2 });
+
+function renderAt(t) {
+  cam(camera, { tx: 0, ty: 1.5 + 0.012 * t, d: 18.3 + 2.2 * easeOut(t / 5) + 0.14 * t, pitch: 9 - 0.2 * t, yaw: 0 });
+  ink.set(t);
+  kick.u.uAlpha.value = ease((t - 0.2) / 0.4);
+  for (const [[ol, fill], t0] of groups) {
+    ol.u.uLin.value.set(1, 0, ol.left - 0.2 + (ol.w + 0.6) * ease((t - t0) / 0.6)); ol.u.uSoft.value = 0.2;
+    const f = ease((t - t0 - 0.55) / 0.5);
+    fill.u.uAlpha.value = f; ol.u.uAlpha.value = 1 - 0.6 * f;
+  }
+  pen.position.set(2.2 + 0.1 * t + 0.12 * Math.sin(t * 0.9), -1.55 + 0.03 * Math.sin(t * 0.9), 0.1);
+  pen.rotation.z = 0.05 * Math.sin(t * 0.9);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

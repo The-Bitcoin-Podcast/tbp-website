@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>vault</title>
+<!-- A poster roll let go along the bench: it unrolls left to right and the camera runs with it, the notice printed on dark stock. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, orbit, tex, paper, fit, wrap, type, label, salt, woodTex, slab, blob, makeSheet, deform, fadeIn } from "./_C-kit.js";
+
+const spec = { kicker: "Added", date: "November 21, 2019", headline: "BTCPay Vault", sub: "A desktop bridge between the server and a hardware wallet." };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.5, key: 2.6, keyPos: [-4, 14, 9], rim: 0.9 });
+scene.add(slab(woodTex(5, [70, 50, 37], 7), 110, 110));
+const W = 1600, H = 720, L = W / 100, hh = H / 100;
+let roll, shadow, rollShadow;
+
+function build() {
+  const [c, g] = paper(W, H, { tone: "#161514", seed: 9, edge: false });
+  g.strokeStyle = K.teal; g.lineWidth = 3; g.strokeRect(46, 46, W - 92, H - 92);
+  g.strokeStyle = "rgba(45,212,191,.45)"; g.lineWidth = 1.5; g.strokeRect(58, 58, W - 116, H - 116);
+  g.fillStyle = K.orange; g.fillRect(120, 136, 54, 6);
+  const kw = label(g, spec.kicker, 192, 150, { size: 32, color: K.orange });
+  label(g, spec.date, 192 + kw + 40, 150, { size: 32, color: K.paper });
+  const s = fit(g, [spec.headline], "TBPTwelve", W - 330, 240);
+  type(g, [spec.headline], { x: 116, y: 210 + s * 0.8, size: s, color: K.paper });
+  const yb = 210 + s * 0.8;
+  g.fillStyle = K.teal; g.fillRect(120, yb + 42, W - 340, 3);
+  const lines = wrap(g, spec.sub, "600 44px InterTight", W - 340);
+  type(g, lines, { x: 120, y: yb + 112, size: 44, lh: 1.2, family: "InterTight", weight: "600", color: K.paper });
+  salt(g, W, H, "#161514", 3, 2600);
+  roll = makeSheet(L, hh, tex(c), "#2b2927", { sx: 150, sy: 2 });
+  roll.rotation.x = -Math.PI / 2; roll.position.y = 0.02; scene.add(roll);
+  shadow = blob(1, 1, 0.7); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.008; scene.add(shadow);
+  rollShadow = blob(1, 1, 0.9); rollShadow.rotation.x = -Math.PI / 2; rollShadow.position.y = 0.03; scene.add(rollShadow);
+  // iron weights pin the loose end
+  for (const z of [-2.7, 2.7]) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.34, 20), new THREE.MeshLambertMaterial({ color: "#1f8f83" })); m.position.set(-L / 2 + 0.2, 0.19, z); scene.add(m);
+    const k = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 12), new THREE.MeshLambertMaterial({ color: "#2dd4bf" })); k.position.set(-L / 2 + 0.2, 0.44, z); scene.add(k);
+  }
+}
+
+function renderAt(t) {
+  if (!roll) build();
+  fadeIn(t, 0.35);
+  const run = ease((t - 0.25) / 2.0);
+  const U = 0.9 + (L - 1.75) * run - (t > 2.25 ? 0.16 * (1 - Math.cos(1.25 * (t - 2.25))) * (0.6 + 0.4 * Math.exp(-0.2 * (t - 2.25))) : 0);
+  const r0 = Math.sqrt(0.012 + (L - U) * 0.03), xc = -L / 2 + U;
+  deform(roll, (x, y, o) => {
+    const u = x + L / 2; o[1] = y;
+    if (u <= U) { o[0] = x; o[2] = 0; return; }
+    const s = u - U, r = Math.max(0.07, r0 - 0.011 * s), a = s / Math.max(0.09, r0 - 0.0055 * s);
+    o[0] = xc + r * Math.sin(a); o[2] = r0 - r * Math.cos(a);
+  });
+  shadow.scale.set(U + 1.4, hh * 1.3, 1); shadow.position.x = -L / 2 + U / 2;
+  rollShadow.scale.set(r0 * 3.4, hh * 1.12, 1); rollShadow.position.x = xc + r0 * 0.5;
+  const f = ease(t / 2.5);
+  orbit(camera, [-6.6 * (1 - f) + 0.02 * t, 0, 0.9], 10.5 + 10.6 * f - 0.07 * t, 60 + 3 * f, -24 + 20 * f + 0.6 * t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

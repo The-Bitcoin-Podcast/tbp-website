@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>summary-taxed</title>
+<!-- Three settlements slid out across the felt on a diagonal: an ordered stack, one chip face-up in a ring, a short stack with a marker that keeps taking its turn. Each clause unrolls from its chips. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kick { right: 120px; top: 70px; }
+  .row { transform: translate(0, -50%); white-space: nowrap; }
+  .row .l { font-family: TBPTwelveCut, TBPTwelve, InterTight; font-size: 38px; color: #c6f432; line-height: 1; margin-bottom: 8px; }
+  .row .m { font: 800 54px/1.12 InterTight; letter-spacing: -.01em; }
+  .row .m b { font-family: TBPTwelve, InterTight; font-weight: 400; color: #f7931a; letter-spacing: 0; }
+  #r0 .m b { font-size: 104px; line-height: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="o kick" id="kick">Schedule, as it stands · November 29, 2026</div>
+<div class="o row" id="r0"><div class="l">Taxed:</div><div class="m"><b>order.</b></div></div>
+<div class="o row" id="r1"><div class="l">Payer:</div><div class="m">whoever shows a hand in <b>public.</b></div></div>
+<div class="o row" id="r2"><div class="l">Collectors:</div><div class="m">a short list of <b>builders,</b> and<br>the validator whose turn it is.</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { P, TH, room, chipSet, decal, motes, px, lerp } from "./_B-kit.js";
+
+const { scene, camera, composer, lamp } = room({ fov: 34, lampAt: [-2, 18, 5], lampTo: [-3, 0, 0], angle: 0.86, power: 4.8, amb: 0.4, rim: 0.9 });
+const dustAt = motes(scene, { at: [-5, 0, 0], r: 8, h: 8, n: 180 });
+
+const S = 1.15, SPOT = [[-8.6, -4.4], [-7.4, -0.7], [-6.2, 3.0]], T0 = [0.3, 0.75, 1.2];
+const org = chipSet(scene, 8, P.orange), clay = chipSet(scene, 8, P.clay, { insertCol: P.coal }), coal = chipSet(scene, 4, P.coal), mark = chipSet(scene, 1, P.lime, { insertCol: P.coal });
+// felt print: a ring where the payer's chip lies in the open, and six seats round the collectors
+decal(scene, 4.4, 4.4, 512, 512, (g) => { g.strokeStyle = P.lime; g.lineWidth = 5; g.beginPath(); g.arc(256, 256, 190, 0, 7); g.stroke(); g.setLineDash([4, 14]); g.lineWidth = 3; g.beginPath(); g.arc(256, 256, 226, 0, 7); g.stroke(); }, { x: SPOT[1][0], z: SPOT[1][1], gain: 0.9 });
+const RING = 2.15;
+decal(scene, 6, 6, 512, 512, (g) => { g.fillStyle = P.lime; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g.beginPath(); g.arc(256 + Math.sin(a) * RING * 85.3, 256 + Math.cos(a) * RING * 85.3, 7, 0, 7); g.fill(); } }, { x: SPOT[2][0], z: SPOT[2][1], gain: 0.9 });
+
+const $ = (id) => document.getElementById(id);
+const slide = (i, t) => { const q = easeOut((t - T0[i]) / 0.55); return [SPOT[i][0] + (1 - q) * 16, SPOT[i][1] - (1 - q) * 7, q]; };
+function renderAt(t) {
+  // Taxed: a stack in strict order, orange, clay, orange, clay, orange
+  let [x, z, q] = slide(0, t);
+  for (let i = 0; i < 5; i++) { const lag = (1 - q) * i * 0.35; (i % 2 ? clay : org).put(i, x + lag, TH * S * (i + 0.5), z - lag * 0.4, 0, q * 3 + i, 0, S); }
+  // Payer: one chip, face up, in the ring
+  [x, z, q] = slide(1, t);
+  clay.put(5, x, TH * S * 0.5, z, 0, (1 - q) * 5, 0, S);
+  // Collectors: a short stack, and the marker that moves a seat at a time
+  [x, z, q] = slide(2, t);
+  for (let i = 0; i < 3; i++) coal.put(i, x + (rnd(i, 1) - 0.5) * 0.08, TH * S * (i + 0.5), z, 0, i * 2 + (1 - q) * 4, 0, S);
+  const turn = (t - 2.2) / 1.25, step = Math.floor(Math.max(turn, 0)) + ease((Math.max(turn, 0) % 1) / 0.45), a = 1.2 + step * Math.PI / 3;
+  const hop = Math.sin(clamp((Math.max(turn, 0) % 1) / 0.45) * Math.PI) * 0.35;
+  mark.put(0, x + Math.sin(a) * RING, TH * 0.6 * 0.5 + hop, z + Math.cos(a) * RING, 0, a, 0, 0.6);
+  [org, clay, coal, mark].forEach((s) => s.done());
+
+  const p = t / 8.5;
+  camera.position.set(lerp(-0.6, 0.5, p), lerp(12.6, 11.8, p), lerp(15.4, 14.6, p));
+  camera.lookAt(lerp(-0.1, 0.1, p), 0, 2.3);
+  lamp.target.position.set(-3.2 + 0.7 * Math.sin(t * 0.5), 0, 0.5 * Math.cos(t * 0.4));
+  dustAt(t);
+  composer.render();
+
+  show($("kick"), ease((t - 0.2) / 0.5), 0);
+  [[0.75, 0.45], [1.2, 0.6], [1.65, 0.75]].forEach(([t0, d], i) => {
+    const el = $(`r${i}`), [sx, sy] = px(camera, SPOT[i][0] + (i === 2 ? RING + 0.5 : S + 0.55), 0.2, SPOT[i][1]), w = ease((t - t0) / d);
+    el.style.left = `${sx + 26}px`; el.style.top = `${sy - 12}px`; el.style.opacity = w > 0 ? 1 : 0;
+    el.style.clipPath = `inset(-10px ${(1 - w) * 100}% -10px 0)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

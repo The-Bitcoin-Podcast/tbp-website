@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><title>litecoin-pools</title>
+<!-- A line of signal poles at night, each flying a pale flag; orange flags are hoisted beneath most of them.
+     The line is painted on a cloth banner that unrolls along a cable overhead. Camera cranes up. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script></head><body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { fonts, backdrop, words, mono, cv, ctex, col, sstep, mix, std, box, cyl, G, O, P, M } from "./_C-kit.js";
+await fonts();
+const spec = { kicker: "Charlie Lee, on our show", text: "Many Litecoin pools also ran Bitcoin pools.", hot: ["Bitcoin"], who: "Charlie Lee", when: "May 2017" };
+const { scene, camera, composer, renderer } = makeStage({ fov: 38, shift: 0, bloom: [0.35, 0.5, 0.98] });
+renderer.toneMapping = THREE.NoToneMapping;
+backdrop(scene, { base: "#07090b", glows: [[0.5, 1.02, 1000, "127,227,160", 0.13], [0.15, 1.0, 600, "247,147,26", 0.07]] });
+scene.add(new THREE.AmbientLight("#b8c6d0", 0.55));
+const sun = new THREE.DirectionalLight("#ffffff", 2.2); sun.position.set(-9, 4, 5); scene.add(sun);
+
+// far sparks for depth
+const SN = 500, sp = new Float32Array(SN * 3);
+for (let i = 0; i < SN; i++) sp.set([(rnd(i, 1) - 0.5) * 120, rnd(i, 2) * 46 - 8, -40 - rnd(i, 3) * 30], i * 3);
+const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: "#6f7f78", size: 0.16 })));
+
+// poles and flags
+const NP = 9, FW = 1.3, FH = 0.78, both = (i) => i !== 2 && i !== 7;
+const poleM = std("#59605d", 0.5, 0.6), flags = [];
+const mkFlag = (color) => {
+  const geo = new THREE.PlaneGeometry(FW, FH, 12, 4); geo.translate(FW / 2, 0, 0);
+  const m = new THREE.Mesh(geo, std(color, 0.85, 0, { side: THREE.DoubleSide }));
+  m.userData.base = geo.attributes.position.array.slice(); return m;
+};
+for (let i = 0; i < NP; i++) {
+  const x = -6.9 + i * 1.6, z = -0.5 * Math.abs(i - 4) - (i % 2) * 0.5;
+  const pole = cyl(0.035, 9, poleM, 8); pole.position.set(x, 1.6 - 4.5, z); scene.add(pole);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), poleM); cap.position.set(x, 1.62, z); scene.add(cap);
+  const a = mkFlag("#e6e2d8"); a.position.set(x + 0.035, 1.14, z); scene.add(a); flags.push({ m: a, i, k: 0 });
+  if (both(i)) { const b = mkFlag(O); b.position.set(x + 0.035, 0.26, z); scene.add(b); flags.push({ m: b, i, k: 1, x, z }); }
+}
+
+// the banner on its cable
+const txt = words("Many Litecoin pools\nalso ran Bitcoin pools.", { size: 0.92, align: "center", hot: spec.hot, split: "block", lineH: 1.12 });
+const tc = txt.parts[0].canvas, ppu = 1 / txt.k, BW = txt.w + 1.1, BH = txt.h + 0.75;
+const bc = cv(Math.round(BW * ppu), Math.round(BH * ppu)), bg = bc.getContext("2d");
+bg.fillStyle = "#131816"; bg.fillRect(0, 0, bc.width, bc.height);
+bg.strokeStyle = "#39443f"; bg.lineWidth = 6; bg.strokeRect(14, 14, bc.width - 28, bc.height - 28);
+bg.drawImage(tc, (bc.width - tc.width) / 2, (bc.height - tc.height) / 2);
+const BY = 3.5, bgeo = new THREE.PlaneGeometry(BW, BH, 64, 6), bbase = bgeo.attributes.position.array.slice();
+const banner = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ map: ctex(bc), side: THREE.DoubleSide })); banner.position.set(0, BY, 0.6); scene.add(banner);
+const roll = cyl(0.13, BH + 0.1, new THREE.MeshBasicMaterial({ color: "#222a27" }), 12); scene.add(roll);
+const cable = cyl(0.014, 40, new THREE.MeshBasicMaterial({ color: "#59605d" }), 6); cable.rotation.z = Math.PI / 2; cable.position.set(0, BY + BH / 2 + 0.06, 0.6); scene.add(cable);
+for (let i = 0; i <= 12; i++) { const r = box(0.03, 0.12, 0.03, new THREE.MeshBasicMaterial({ color: "#8b938f" })); r.position.set(-BW / 2 + 0.1 + i * (BW - 0.2) / 12, BY + BH / 2 + 0.02, 0.6); r.userData.x = r.position.x; scene.add(r); roll.userData.rings = (roll.userData.rings || []).concat(r); }
+const kick = mono(spec.kicker, { align: "center" }); kick.group.position.set(0, BY + BH / 2 + 0.55, 0.6); scene.add(kick.group);
+const who = mono(`${spec.who} · ${spec.when}`, { align: "right", color: M }); who.group.position.set(BW / 2 - 0.1, BY - BH / 2 - 0.42, 0.6); scene.add(who.group);
+
+function renderAt(t) {
+  // flags in the wind; the orange ones run up their poles one after another
+  for (const f of flags) {
+    const pos = f.m.geometry.attributes.position, nor = f.m.geometry.attributes.normal, b = f.m.userData.base, ph = f.i * 1.3 + f.k * 0.7;
+    for (let v = 0; v < pos.count; v++) {
+      const x = b[v * 3], y = b[v * 3 + 1], u = x / FW;
+      const a1 = x * 5.2 - t * 5 + ph, a2 = x * 9 - t * 7.3 + y * 3 + ph, w = 0.3 * Math.sin(a1) + 0.1 * Math.sin(a2);
+      pos.setXYZ(v, x - 0.1 * u * u, y - 0.1 * u * u + 0.06 * u * Math.sin(x * 4 - t * 4.2 + ph), u * w);
+      const dx = w / FW + u * (1.56 * Math.cos(a1) + 0.9 * Math.cos(a2)), dy = u * 0.3 * Math.cos(a2), n = 1 / Math.hypot(dx, dy, 1);
+      nor.setXYZ(v, -dx * n, -dy * n, n);
+    }
+    pos.needsUpdate = true; nor.needsUpdate = true;
+    if (f.k) f.m.position.y = mix(-3.4, 0.26, easeOut((t - 0.7 - f.i * 0.17) / 0.9));
+  }
+  // banner unrolls left to right
+  const p = ease((t - 0.25) / 1.45), edge = -BW / 2 + p * BW, pos = bgeo.attributes.position;
+  for (let v = 0; v < pos.count; v++) {
+    const x = Math.min(bbase[v * 3], edge), y = bbase[v * 3 + 1], sag = (BH / 2 - y) / BH;
+    pos.setXYZ(v, x, y, sag * (0.1 * Math.sin(x * 1.1 - t * 1.7) + 0.04 * Math.sin(x * 2.7 - t * 2.6 + y)));
+  }
+  pos.needsUpdate = true;
+  roll.position.set(edge, BY, 0.68); roll.scale.set(1 - 0.75 * p, 1, 1 - 0.75 * p); roll.visible = p < 0.999;
+  for (const r of roll.userData.rings) r.visible = r.userData.x <= edge + 0.05;
+  kick.parts[0].mesh.material.opacity = sstep(0.2, 0.9, t);
+  who.parts[0].mesh.material.opacity = sstep(1.7, 2.3, t);
+  who.group.position.x = BW / 2 - 0.1 + 0.5 * (1 - easeOut((t - 1.7) / 0.7));
+
+  const q = t / 8.5;
+  camera.position.set(-0.6 + 0.5 * q, mix(-1.3, 1.5, ease(q * 0.5) * 0.5 + q * 0.5), 14.2);
+  camera.lookAt(0, 1.2 + 0.2 * q, 0);
+  composer.render();
+}
+ready(renderAt);
+</script></body></html>

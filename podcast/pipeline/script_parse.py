@@ -6,6 +6,7 @@ The script format is the one in plans/episodes/*/script.md:
     **NARRATOR:** + paragraphs           -> {"kind": "narration"} (split into sentences)
     **[CLIP n | SRC @ mm:ss | who | ~Ns]** + "> quote" lines -> {"kind": "clip"}
     **[CHART: ...]**                     -> a chart cue on the next narration sentence
+    **[BROLL: id — description]**        -> a b-roll cue (episode.yaml `broll`) on the next sentence
     **[STING]** / **[OUTRO STING]**      -> {"kind": "sting"}
     `[DATA: ...]`                        -> production note, never read aloud
 """
@@ -16,6 +17,7 @@ import re
 HEADING = re.compile(r"^##\s+(.+?)\s*(?:\(([^)]*)\))?\s*$")
 CLIP = re.compile(r"^\*\*\[CLIP\s+([^|\]]+)\|\s*([^@|]+?)\s*@\s*([^|]+)\|\s*([^|]+)\|\s*([^\]]*)\]\*\*\s*$")
 CHART = re.compile(r"^\*\*\[CHART:?\s*(.*?)\]\*\*\s*$")
+BROLL = re.compile(r"^\*\*\[BROLL:\s*([a-z0-9-]+)[^\]]*\]\*\*\s*$")
 STING = re.compile(r"^\*\*\[((?:OUTRO\s+)?STING)\]\*\*\s*$")
 NARRATOR = re.compile(r"^\*\*NARRATOR:\*\*\s*(.*)$")
 TIME = re.compile(r"\b(?:(\d+):)?(\d{1,2}):(\d{2})\b")
@@ -36,7 +38,8 @@ def _seconds(text: str) -> list[float]:
 
 def clean_spoken(text: str) -> str:
     """Narration text as it should be read: no markdown, no production notes."""
-    text = re.sub(r"`[^`]*`", " ", text)          # [DATA: ...] and code
+    text = re.sub(r"`\[[^`]*`", " ", text)       # [DATA: ...] notes
+    text = text.replace("`", "")                  # inline code is read as its words
     text = re.sub(r"\[(?:DATA|VERIFY)[^\]]*\]", " ", text)
     text = text.replace("**", "").replace("*", "")
     for mark, word in (("✅", "Right"), ("❌", "Wrong"), ("〰️", "Mixed"), ("〰", "Mixed")):
@@ -93,15 +96,21 @@ def parse_script(md: str) -> list[dict]:
         if narr and narr["paragraphs"]:
             sentences: list[str] = []
             cues: dict[int, int] = {}
+            brolls: dict[int, str] = {}
             for kind, value in narr["paragraphs"]:
                 if kind == "chart":
                     cues[len(sentences)] = value
+                elif kind == "broll":
+                    brolls[len(sentences)] = value
                 else:
                     sentences.extend(split_sentences(clean_spoken(value)))
             # A chart cue after the last sentence belongs to the end of the block.
             cues = {min(k, max(len(sentences) - 1, 0)): v for k, v in cues.items()}
+            brolls = {min(k, max(len(sentences) - 1, 0)): v for k, v in brolls.items()}
             if sentences:
-                items.append({"kind": "narration", "sentences": sentences, "charts": cues})
+                items.append(
+                    {"kind": "narration", "sentences": sentences, "charts": cues, "brolls": brolls}
+                )
         narr = None
 
     def flush_clip():
@@ -154,6 +163,13 @@ def parse_script(md: str) -> list[dict]:
                 narr = {"paragraphs": []}
             narr["paragraphs"].append(("chart", chart_count))
             chart_count += 1
+            continue
+
+        b = BROLL.match(line)
+        if b:
+            if narr is None:
+                narr = {"paragraphs": []}
+            narr["paragraphs"].append(("broll", b.group(1)))
             continue
 
         n = NARRATOR.match(line)

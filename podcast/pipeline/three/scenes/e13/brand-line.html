@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>brand-line</title>
+<!-- The vanishing cabinet, front on. Its doors swing open on nothing but the title, lit from inside. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, theatre, sign, box, lacq, glow, pinFrame, ROSE, ORANGE, PAPER, MUTED } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "TBP's: Then to Now", date: "From The Bitcoin Podcast archive", headline: "TAPROOT",
+  sub: "An upgrade in three parts, watched from the wings." };
+
+const st = theatre({ fov: 36, key: [-6, 14, 12] });
+const { scene, camera, composer } = st;
+st.key.target.position.set(0, 4, 0);
+
+const body = lacq("#1b1215"), dark = lacq("#070505", { roughness: 0.95, metalness: 0 });
+const cab = new THREE.Group(); scene.add(cab);
+for (const x of [-4.6, 4.6]) for (const z of [-2.6, 0]) cab.add(box(0.34, 1.6, 0.34, body, x, 0.8, z));
+cab.add(box(10.4, 0.9, 3.7, body, 0, 2.05, -1.3));               // lower rail (carries the sub line)
+cab.add(box(0.5, 4.0, 3.5, body, -4.75, 4.5, -1.3), box(0.5, 4.0, 3.5, body, 4.75, 4.5, -1.3));
+cab.add(box(10, 4.0, 0.2, dark, 0, 4.5, -3.0));                  // back wall
+cab.add(box(10, 0.1, 3.4, dark, 0, 2.52, -1.3));                 // inner floor
+cab.add(box(10.9, 1.0, 4.0, body, 0, 7.0, -1.3));                // cornice
+const railFrame = pinFrame(10.0, 0.62, 0.03, ORANGE); railFrame.position.set(0, 2.05, 0.56); cab.add(railFrame);
+const corFrame = pinFrame(10.5, 0.78, 0.03, ROSE); corFrame.position.set(0, 7.0, 0.71); cab.add(corFrame);
+
+// doors
+const doors = [-1, 1].map((s) => {
+  const piv = new THREE.Group(); piv.position.set(s * 4.5, 4.5, 0.42);
+  const leaf = box(4.5, 4.0, 0.16, body, -s * 2.25, 0, 0); piv.add(leaf);
+  for (const z of [0.09, -0.09]) {
+    const f1 = pinFrame(3.9, 3.4, 0.035, ORANGE); f1.position.set(-s * 2.25, 0, z); piv.add(f1);
+    const f2 = pinFrame(1.5, 1.5, 0.03, ROSE); f2.position.set(-s * 2.25, 0, z); f2.rotation.z = Math.PI / 4; piv.add(f2);
+    if (z < 0) { f1.rotation.y = Math.PI; f2.rotation.y = Math.PI; }
+  }
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), glow(ORANGE)); knob.position.set(-s * 4.2, 0, 0.16); piv.add(knob);
+  cab.add(piv); return piv;
+});
+
+const inside = new THREE.PointLight(ORANGE, 0, 0, 0); inside.position.set(0, 5.6, -1.2); scene.add(inside);
+const head = sign([S.headline], { px: 320, fitW: 7.6, align: "c", ls: 14 }); head.position.set(0, 4.5, -1.5); scene.add(head);
+const kick = sign([S.kicker.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.3, align: "c", color: ORANGE, ls: 4 });
+kick.position.set(0, 7.16, 0.72); scene.add(kick);
+const date = sign([S.date.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.25, align: "c", color: MUTED, ls: 3 });
+date.position.set(0, 6.8, 0.72); scene.add(date);
+const sub = sign([S.sub], { font: "InterTight", weight: "700", px: 96, size: 0.36, align: "c" });
+sub.position.set(0, 2.05, 0.57); scene.add(sub);
+
+function renderAt(t) {
+  st.tick(t);
+  const open = easeOut((t - 0.35) / 1.5), creak = 0.035 * Math.sin(t * 1.1) * open;
+  doors[0].rotation.y = -(1.9 * open + creak);
+  doors[1].rotation.y = 1.9 * open - creak * 0.8;
+  const lit = ease((t - 0.9) / 0.9);
+  inside.intensity = lit * (1.7 + 0.25 * Math.sin(t * 3.1) + 0.12 * Math.sin(t * 7.7));
+  head.op(lit).gain(0.85 + 0.2 * lit + 0.05 * Math.sin(t * 3.1));
+  kick.op(ease((t - 0.15) / 0.5)); date.op(ease((t - 0.4) / 0.5));
+  sub.op(1).wipeX(ease((t - 1.5) / 0.8));
+  camera.position.set(0.5 * Math.sin(t * 0.42), 4.2 + 0.02 * t, 18.2 - 0.36 * t);
+  camera.lookAt(0.15 * Math.sin(t * 0.42), 3.6 - 0.03 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

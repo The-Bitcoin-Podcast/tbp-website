@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 early-node: a dark globe, the first few hundred lights</title>
+<!-- A night globe turns; a few hundred node lights come on across it, one of them orange. The words rack
+     into focus beside it, lit from the globe's side. Camera rises slowly past the limb. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 120px; top: 118px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #mark { position: absolute; left: 112px; top: 150px; font: 170px/1 TBPTwelve; color: #f7931a; }
+  #q { position: absolute; left: 120px; top: 262px; font: 96px/1.1 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #q .ln { display: block; }
+  #q .gap { height: 26px; }
+  #q b { font-weight: 400; color: #f7931a; display: inline-block; text-align: right; }
+  #who { position: absolute; left: 120px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #9b978d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div><div id="mark">“</div>
+<div id="q"></div>
+<div id="who"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, canvasTex, fitEl, discTex } from "./_E-kit.js";
+
+const spec = { kicker: "Norm's first node", who: "Norman Moore, by his account", when: "2019",
+  lines: [["Eclair had maybe"], ["", "500", " downloads."], null, ["He was in the first"], ["few hundred nodes."]] };
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker; $("who").textContent = `${spec.who} · ${spec.when}`;
+$("q").innerHTML = spec.lines.map((l) => l === null ? `<span class="ln gap"></span>`
+  : `<span class="ln">${l.length === 1 ? l[0] : `${l[0]}<b id="n">${l[1]}</b>${l[2]}`}</span>`).join("");
+const lines = [...document.querySelectorAll("#q .ln:not(.gap)")];
+
+const { scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.75, 0.6, 0.5] });
+backdrop(scene, (g) => { glow(g, 1450, 470, 900, RGB.volt, 0.13); glow(g, 100, 1150, 900, RGB.orange, 0.1); }, "#08090b");
+
+const globe = new THREE.Group(); globe.position.set(4.7, 0.5, 0); scene.add(globe);
+const R = 4.3;
+const spin = new THREE.Group(); spin.rotation.z = 0.36; globe.add(spin);
+const turn = new THREE.Group(); spin.add(turn);
+turn.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.985, 64, 48), new THREE.MeshBasicMaterial({ color: "#0a0c10" })));
+// surface: a grain of dim points and a few parallels and meridians
+{
+  const n = 5200, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), th = i * 2.399963; pos.set([R * r * Math.cos(th), R * y, R * r * Math.sin(th)], i * 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  turn.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: "#4a5a78", size: 0.05 })));
+  const seg = [];
+  for (let la = -60; la <= 60; la += 30) { const y = R * Math.sin(la * Math.PI / 180), r = R * Math.cos(la * Math.PI / 180) * 1.002;
+    for (let k = 0; k < 96; k++) { const a = k / 96 * 6.2832, b = (k + 1) / 96 * 6.2832; seg.push(r * Math.cos(a), y, r * Math.sin(a), r * Math.cos(b), y, r * Math.sin(b)); } }
+  for (let lo = 0; lo < 180; lo += 30) { const c = Math.cos(lo * Math.PI / 180), s = Math.sin(lo * Math.PI / 180), r = R * 1.002;
+    for (let k = 0; k < 96; k++) { const a = k / 96 * 6.2832, b = (k + 1) / 96 * 6.2832; seg.push(r * Math.cos(a) * c, r * Math.sin(a), r * Math.cos(a) * s, r * Math.cos(b) * c, r * Math.sin(b), r * Math.cos(b) * s); } }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(seg), 3));
+  turn.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: "#1c2634" })));
+}
+// the first few hundred nodes, clustered the way people are
+const N = 300, npos = new Float32Array(N * 3), ncol = new Float32Array(N * 3), onAt = [];
+const hubs = Array.from({ length: 9 }, (_, i) => [(rnd(i, 21) - 0.5) * 1.9, rnd(i, 22) * 6.2832]);
+for (let i = 0; i < N; i++) {
+  const h = hubs[Math.floor(rnd(i, 23) * hubs.length)];
+  const la = h[0] * 0.75 + (rnd(i, 24) + rnd(i, 25) - 1) * 0.42, lo = h[1] + (rnd(i, 26) + rnd(i, 27) - 1) * 0.6;
+  npos.set([R * 1.006 * Math.cos(la) * Math.cos(lo), R * 1.006 * Math.sin(la), R * 1.006 * Math.cos(la) * Math.sin(lo)], i * 3);
+  onAt.push(0.5 + 5.2 * Math.pow(rnd(i, 28), 1.4));
+}
+const ngeo = new THREE.BufferGeometry();
+ngeo.setAttribute("position", new THREE.BufferAttribute(npos, 3)); ngeo.setAttribute("color", new THREE.BufferAttribute(ncol, 3));
+const nodes = new THREE.Points(ngeo, new THREE.PointsMaterial({ size: 0.3, map: discTex(0.25), vertexColors: true, transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending }));
+turn.add(nodes);
+// his: one orange light and the ring it sends out
+const mineDir = new THREE.Vector3(Math.cos(0.42) * Math.cos(1.62), Math.sin(0.42), Math.cos(0.42) * Math.sin(1.62));
+const mine = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex(0.3), color: HEX.orange, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+mine.position.copy(mineDir).multiplyScalar(R * 1.01); turn.add(mine);
+const rings = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 64), new THREE.MeshBasicMaterial({ color: HEX.orange, transparent: true,
+  side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.copy(mineDir).multiplyScalar(R * 1.012); m.lookAt(mineDir.clone().multiplyScalar(R * 3)); turn.add(m); return m; });
+// limb light
+const halo = canvasTex(512, 512);
+{ const g = halo.g, gr = g.createRadialGradient(256, 256, 150, 256, 256, 256);
+  gr.addColorStop(0, "rgba(111,183,255,0)"); gr.addColorStop(0.52, "rgba(111,183,255,.0)"); gr.addColorStop(0.6, "rgba(111,183,255,.55)"); gr.addColorStop(1, "rgba(111,183,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512); halo.tex.needsUpdate = true; }
+const haloS = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo.tex, transparent: true, depthWrite: false, opacity: 0.5, blending: THREE.AdditiveBlending }));
+haloS.scale.setScalar(R * 2.36); haloS.position.z = -0.5; globe.add(haloS);
+
+const volt = new THREE.Color(HEX.volt), white = new THREE.Color("#e6f1ff"), c = new THREE.Color();
+let built = false;
+function renderAt(t) {
+  if (!built) {
+    const size = fitEl($("q"), 900, 96, 60);
+    const n = $("n"); n.style.width = n.getBoundingClientRect().width + "px";
+    built = true;
+  }
+  turn.rotation.y = -0.55 + 0.055 * t;
+  let lit = 0;
+  for (let i = 0; i < N; i++) {
+    const a = clamp((t - onAt[i]) / 0.25); if (a > 0) lit++;
+    const tw = 0.7 + 0.3 * Math.sin(t * (2 + 3 * rnd(i, 30)) + i), flash = Math.exp(-Math.max(t - onAt[i], 0) * 5);
+    c.copy(volt).lerp(white, flash).multiplyScalar(a * tw * (0.75 + flash));
+    ncol.set([c.r, c.g, c.b], i * 3);
+  }
+  ngeo.attributes.color.needsUpdate = true;
+  const on = easeOut((t - 0.9) / 0.5);
+  mine.scale.setScalar(0.5 * on * (1 + 0.12 * Math.sin(t * 4)));
+  rings.forEach((r, k) => { const ph = ((t - 1.0) / 2.2 + k * 0.5) % 1; const live = t > 1.0 + k * 1.1 ? 1 : 0;
+    r.scale.setScalar(0.15 + ph * 1.5); r.material.opacity = live * 0.6 * (1 - ph) * (1 - ph); });
+  haloS.material.opacity = 0.34 + 0.2 * (lit / N) + 0.03 * Math.sin(t * 1.3);
+  camera.position.set(0.25 * Math.sin(0.3 * t), -0.9 + 0.17 * t, 18.9 - 0.11 * t);
+  camera.lookAt(0, 0, 0);
+  composer.render();
+
+  // words rack into focus, line by line
+  $("k").style.opacity = ease(t / 0.5); $("mark").style.opacity = ease((t - 0.15) / 0.5);
+  lines.forEach((ln, i) => {
+    const a = ease((t - 0.4 - i * 0.36) / 0.75);
+    ln.style.opacity = a; ln.style.filter = a < 1 ? `blur(${((1 - a) * 16).toFixed(2)}px)` : "none";
+    ln.style.transform = `translateX(${((1 - a) * 46).toFixed(1)}px) scale(${1 + (1 - a) * 0.06})`; ln.style.transformOrigin = "0 50%";
+  });
+  $("n").textContent = Math.round(500 * easeOut((t - 0.8) / 1.25));
+  const glowA = 0.25 + 0.3 * (lit / N);
+  $("q").style.textShadow = `14px 0 46px rgba(111,183,255,${glowA.toFixed(3)}), 0 2px 18px rgba(0,0,0,.8)`;
+  const qb = $("q").getBoundingClientRect();
+  $("who").style.top = `${Math.round(262 + $("q").offsetHeight + 30)}px`;
+  $("who").style.opacity = ease((t - 2.0) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

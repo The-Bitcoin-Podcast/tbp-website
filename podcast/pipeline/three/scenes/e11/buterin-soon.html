@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>buterin-soon</title>
+<!-- The tannoy: horn loudspeakers on a post, and the announcement carried out on widening arcs. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kick { position: absolute; left: 640px; top: 112px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+  #mark { position: absolute; left: 632px; top: 168px; font: 150px/1 TBPTwelve; color: #f7931a; opacity: 0; }
+  #q { position: absolute; left: 640px; top: 268px; width: 1170px; font: 700 63px/1.16 InterTight; letter-spacing: -.015em; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #q span { display: inline-block; opacity: 0; margin-right: .25em; transform-origin: 0 60%; }
+  #q span.hot { color: #f7931a; }
+  #who { position: absolute; left: 640px; top: 0; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #ffe9b0; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kick">One month after the Merge</div>
+<div id="mark">“</div>
+<div id="q"></div>
+<div id="who">Vitalik Buterin · Hashing It Out #121 · October 16, 2022</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, rig, steel, lights, bokeh, motes, lerp, P, IVORY } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.12, -0.05, 0.16], vault: [0.75, 0.5], bloom: [0.3, 0.5, 0.82] });
+const bk = bokeh(scene, { seed: 71, n: 30 }), mt = motes(scene, { n: 120 });
+const L = lights(scene, { amb: 0.4, key: [6, 8, 7], keyI: 2.6, lamp: [-7, 4, 4, 50] });
+
+// the tannoy: two horn loudspeakers on a post
+const enamel = new THREE.MeshStandardMaterial({ color: "#a39d8c", roughness: 0.45, metalness: 0.25, side: THREE.DoubleSide });
+function horn(len = 1.9, r0 = 0.11, r1 = 0.95) {
+  const g = new THREE.Group(), pts = [];
+  for (let i = 0; i <= 26; i++) { const y = (i / 26) * len; pts.push(new THREE.Vector2(r0 * Math.exp(Math.log(r1 / r0) * Math.pow(i / 26, 1.5)), y)); }
+  const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), enamel);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r1, 0.035, 10, 60), steel("#d8cfae", 0.35, 0.4)); rim.rotation.x = Math.PI / 2; rim.position.y = len;
+  const drv = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.5, 24), steel("#3a3935", 0.5, 0.4)); drv.position.y = -0.22;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), steel("#3a3935", 0.5, 0.4)); cap.position.y = -0.47;
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 20), steel("#55524a", 0.5, 0.3)); inner.position.y = len - 0.75;   // the phase plug in the throat
+  g.add(bell, rim, drv, cap, inner); g.children.forEach((m) => { m.rotation.z -= 0; });
+  const out = new THREE.Group(); g.rotation.z = -Math.PI / 2; out.add(g); return out;              // now it points along +x
+}
+const MOUTH = P(470, 318), post = new THREE.Group(); scene.add(post);
+const h1 = horn(); h1.position.set(MOUTH.x - 1.75, MOUTH.y, 0); h1.rotation.y = -0.42; h1.rotation.z = 0.06; post.add(h1);
+const h2 = horn(1.6, 0.1, 0.8); h2.position.set(MOUTH.x - 2.35, MOUTH.y - 0.75, -0.3); h2.rotation.y = Math.PI + 0.75; h2.rotation.z = -0.1; post.add(h2);
+const iron = steel("#262624", 0.5, 0.4);
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 14, 16), iron); pole.position.set(MOUTH.x - 2.05, MOUTH.y - 7.6, -0.15); post.add(pole);
+const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.5, 0.16), iron); yoke.position.set(MOUTH.x - 2.05, MOUTH.y - 0.45, -0.15); post.add(yoke);
+const capL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), iron); capL.position.set(MOUTH.x - 2.05, MOUTH.y + 0.35, -0.15); post.add(capL);
+
+// the announcement leaving the horn: arcs of lamp ivory that widen and thin out
+const RINGS = 7, RATE = 0.5, RMAX = 14.4, arcs = [];
+const arcGeo = new THREE.RingGeometry(0.988, 1, 96, 1, -0.8, 1.6);
+for (let j = 0; j < RINGS; j++) { const m = new THREE.Mesh(arcGeo, new THREE.MeshBasicMaterial({ color: IVORY, transparent: true, opacity: 0, depthWrite: false }));
+  m.position.copy(MOUTH); m.position.z = -0.4; scene.add(m); arcs.push(m); }
+const T0 = 0.3, SPEED = RMAX * RATE * 100;              // px per second on screen
+
+const TEXT = "That's like the last very simple and dumb thing that's not yet enabled ... it's going to be enabled soon.";
+const $ = (id) => document.getElementById(id), words = TEXT.split(" ");
+$("q").innerHTML = words.map((w, i) => `<span class="${i >= words.length - 2 ? "hot" : ""}">${w}</span>`).join("");
+const spans = [...$("q").children];
+const when = spans.map((s) => { const b = s.getBoundingClientRect(); return T0 + Math.hypot(b.left + b.width / 2 - 470, b.top + b.height / 2 - 318) / SPEED; });
+$("who").style.top = `${$("q").getBoundingClientRect().bottom + 30}px`;
+const fade = (el, a) => { el.style.opacity = a; };
+
+function renderAt(t) {
+  for (let j = 0; j < RINGS; j++) {
+    const ph = (((t - T0) * RATE + j / RINGS) % 1 + 1) % 1, born = t - ph / RATE, r = Math.max(0.01, ph * RMAX);
+    arcs[j].scale.setScalar(r); arcs[j].material.opacity = born < T0 - 1e-6 ? 0 : 0.32 * Math.pow(1 - ph, 1.3) * clamp(ph * 12);
+  }
+  spans.forEach((s, i) => { const a = ease((t - when[i]) / 0.22); s.style.opacity = a; s.style.transform = `translateX(${(1 - a) * -16}px) scale(${0.94 + 0.06 * a})`; });
+  fade($("kick"), ease((t - 0.2) / 0.5)); fade($("mark"), ease((t - 0.4) / 0.4)); fade($("who"), ease((t - 2.0) / 0.45));
+  const thump = Math.sin(t * RATE * Math.PI * 2 * RINGS) * 0.004;
+  h1.scale.setScalar(1 + thump); post.rotation.y = 0.02 * Math.sin(t * 0.5);
+  L.lamp.position.y = 4 + 1.2 * Math.sin(t * 0.45);
+  bk.update(t); mt.update(t);
+  const p = t / 8.5;
+  rig(camera, { x: 470, y: 330, yaw: lerp(-9, 7, ease(p)), pitch: lerp(4, -3, p), k: lerp(96, 102, easeOut(p)) });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

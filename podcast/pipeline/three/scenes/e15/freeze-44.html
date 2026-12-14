@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>freeze-44</title>
+<!-- A bundle of envelopes tied shut: green twine goes round it twice and pulls tight; the figure is on the orange tag at the end of the string. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { top: 26px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Frozen by the issuer, by its own count · Tether, April 2026</div>
+<script type="module">
+import { THREE, fonts, room, desk, box, steel, matte, sheet, clip, lay, motes, sway, paper, words, fitPx, fade, $, ease, easeOut, clamp, rnd, ready,
+  DISP, MONO, SANS, TYPE, ORANGE, GREEN, MANILA } from "./_A-kit.js";
+
+async function main() {
+await fonts();
+const key = [-6, 13, 7];
+const { scene, camera, composer, keyL, lamp } = room({ fov: 30, lift: 152, key, keyI: 2.5, lampAt: [10, 4, 2], lampI: 50, glow: [0.92, 0.8] });
+desk(scene, { rep: 12 });
+
+// the bundle
+const BW = 6.4, BH = 1.1, BD = 3.0, bun = new THREE.Group(); bun.position.set(4.1, 0, -1.8); bun.rotation.y = -0.06; scene.add(bun);
+const tints = ["#cdc6b4", "#bfb8a6", "#d6cfbd", "#c5beac"];
+for (let i = 0; i < 11; i++) {
+  const m = box(BW - 0.25 * rnd(i, 2), 0.1, BD - 0.2 * rnd(i, 3), matte(tints[i % 4], 0.9), (rnd(i, 4) - 0.5) * 0.14, 0.05 + i * 0.1, (rnd(i, 5) - 0.5) * 0.14);
+  m.rotation.y = (rnd(i, 6) - 0.5) * 0.04; bun.add(m);
+}
+const top = sheet(BW - 0.1, BD - 0.1, (g, w, h) => { paper(g, w, h, "#d2cbb9", 4); g.strokeStyle = "rgba(20,18,12,.3)"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(w / 2, h * 0.55); g.lineTo(w, 0); g.stroke(); }, { emissive: 0.1 });
+top.rotation.x = -Math.PI / 2; top.position.y = BH + 0.004; bun.add(top);
+const slip = clip({ w: 5.9, rows: [{ s: "“They're still going to freeze accounts”", size: 0.36, fam: `700 #px ${SANS}` }, { s: "ANTONOPOULOS, 2019", size: 0.27, fam: `700 #px ${MONO}`, col: "#5b574d", ls: 0.03 }], pad: 0.16, gap: 0.03, seed: 8 });
+slip.rotation.x = -Math.PI / 2; slip.rotation.z = 0.03; slip.position.set(-0.1, BH + 0.02, 0.35); bun.add(slip);
+
+// twine: twice round, then off to the tag
+const twine = new THREE.MeshStandardMaterial({ color: "#2f7a4d", emissive: GREEN, emissiveIntensity: 0.55, roughness: 0.7 });
+const SEG = 140, RAD = 6;
+function loop(pts) {
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), true, "centripetal"), SEG, 0.045, RAD, true);
+  const m = new THREE.Mesh(g, twine); m.castShadow = true; bun.add(m); return g;
+}
+const rect = (a, h, f) => { const e = 0.14, y1 = h + 0.05, y0 = 0.0; return [[0, y1], [a - e, y1], [a + 0.05, y1 - e], [a + 0.05, y0 + e], [a - e, y0], [-a + e, y0], [-a - 0.05, y0 + e], [-a - 0.05, y1 - e], [-a + e, y1]].map(([u, y]) => f(u, y)); };
+const gA = loop(rect(BD / 2, BH, (u, y) => [2.6, y, u])), gB = loop(rect(BW / 2, BH, (u, y) => [u, y + 0.03, -0.25]));
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.1, 0.04, 40, 6), twine); knot.position.set(2.6, BH + 0.12, -0.25); knot.rotation.x = Math.PI / 2; bun.add(knot);
+
+// the tag
+const TW = 9.3, TH = 3.25, tagG = new THREE.Group(); scene.add(tagG);
+const drawTag = (v) => (g, w, h, D) => {
+  g.clearRect(0, 0, w, h);
+  const c = 0.7 * D; g.beginPath(); g.moveTo(0, 0); g.lineTo(w - c, 0); g.lineTo(w, c); g.lineTo(w, h - c); g.lineTo(w - c, h); g.lineTo(0, h); g.closePath(); g.save(); g.clip();
+  paper(g, w, h, ORANGE, 6);
+  g.fillStyle = "#f3efe4"; g.beginPath(); g.arc(w - 0.62 * D, h / 2, 0.3 * D, 0, 7); g.fill();
+  g.fillStyle = "#111"; g.beginPath(); g.arc(w - 0.62 * D, h / 2, 0.12 * D, 0, 7); g.fill();
+  words(g, `$${v.toFixed(1)}B`, 0.42 * D, 1.16 * D, { font: `${1.86 * D}px ${DISP}`, col: "#121210" });
+  g.fillStyle = "#121210"; g.fillRect(0.42 * D, 2.22 * D, w - 1.9 * D, 4);
+  const s = "of its own coin, frozen with authorities", px = fitPx(g, s, `700 #px ${SANS}`, 0.4 * D, w - 1.9 * D);
+  words(g, s, 0.42 * D, 2.7 * D, { font: `700 ${px}px ${SANS}`, col: "#121210" });
+  g.restore();
+};
+const tag = sheet(TW, TH, drawTag(0), { alpha: true, emissive: 0.3 });
+tag.rotation.x = -Math.PI / 2; tagG.add(tag);
+const cord = new THREE.Mesh(new THREE.BufferGeometry(), twine); cord.castShadow = true; scene.add(cord);
+let shown = -1;
+const dust = motes(scene, 180, [22, 7, 12], 0.4);
+
+function renderAt(t) {
+  gA.setDrawRange(0, Math.floor(ease((t - 0.3) / 0.9) * SEG) * RAD * 6);
+  gB.setDrawRange(0, Math.floor(ease((t - 1.0) / 0.9) * SEG) * RAD * 6);
+  const pull = ease((t - 1.9) / 0.22), slack = 1 - pull;
+  knot.visible = t > 1.85; knot.scale.setScalar(0.6 + 0.4 * pull);
+  bun.scale.y = 1 - 0.07 * pull + 0.012 * Math.exp(-4 * Math.max(t - 2.1, 0)) * Math.sin((t - 2.1) * 20);
+  const tx = -1.55 + 0.55 * pull, tz = 1.78 - 0.12 * pull, turn = 0.1 - 0.07 * pull + 0.006 * Math.sin(t * 0.8);
+  tagG.position.set(tx, 0.04, tz); tagG.rotation.y = turn;
+  const v = Math.round(44 * ease((t - 0.45) / 1.6)) / 10;
+  if (v !== shown) { shown = v; tag.redraw(drawTag(v)); }
+  // the cord from the knot, over the front edge, down to the hole in the tag
+  const hole = new THREE.Vector3(TW / 2 - 0.62, 0.05, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).add(tagG.position);
+  const k0 = knot.getWorldPosition(new THREE.Vector3()), fe = new THREE.Vector3(6.74, BH * bun.scale.y + 0.06, -0.42), ft = new THREE.Vector3(6.78, 0.08, -0.26);
+  const mid = hole.clone().lerp(ft, 0.5).add(new THREE.Vector3(0.9 * slack + 0.15, 0, 0.5 * slack));
+  cord.geometry.dispose();
+  cord.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([k0, fe, ft, mid, hole], false, "centripetal"), 60, 0.04, 6, false);
+  cord.visible = t > 1.2; cord.geometry.setDrawRange(0, Math.floor(ease((t - 1.2) / 0.7) * 60) * 36);
+  const k = ease(t / 8.5), a = -0.2 + 0.32 * k, R = 21.4 - 1.5 * k, el = 0.94;
+  camera.position.set(0.5 + R * Math.cos(el) * Math.sin(a), R * Math.sin(el), 0.1 + R * Math.cos(el) * Math.cos(a));
+  camera.lookAt(0.5, 0, 0.1);
+  sway(keyL, t, key, 1.4);
+  lamp.position.set(10, 4 + Math.sin(t * 0.5), 2 + 2 * k);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5));
+}
+ready(renderAt);
+}
+main().catch((e) => { console.error(String((e && e.stack) || e)); window.renderAt = () => {}; window.ready = true; });
+</script>
+</body>
+</html>

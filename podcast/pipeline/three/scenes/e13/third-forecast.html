@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A third forecast: seven knots in a rope</title>
+<!-- A rope with seven knots runs away down the table. The camera travels along it past four of them and stops short of the fifth, sixth and seventh, lit orange. The quote unrolls on a scroll above. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #scroll { position: absolute; left: 0; top: 0; width: 1610px; }
+  #scroll .pcard { position: relative; opacity: 1; padding: 30px 46px 30px 150px; }
+  #mark { position: absolute; left: 36px; top: 12px; font: 800 190px/1 InterTight; color: #f7931a; }
+  #scroll .k { color: #f7931a; }
+  #q { font: 700 57px/1.16 InterTight; letter-spacing: -.015em; margin: 16px 0 18px; }
+  #q b { font-weight: 700; color: #f7931a; }
+  #scroll .w { color: #9b978d; }
+  #roller { position: absolute; left: -22px; width: 1654px; height: 20px; border-radius: 10px; background: linear-gradient(#ffd0de, #ff7aa8 45%, #7a2a48); box-shadow: 0 8px 16px rgba(0,0,0,.6); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="scroll"><div class="pcard" id="card"><div id="mark">“</div>
+  <div class="mono k">A third forecast · The Bitcoin Podcast #351 · May 10, 2021</div>
+  <div id="q">It's gonna be <b>five to seven years</b> before bitcoin has any bona fide contracts that are holding a lot of value.</div>
+  <div class="mono w">A host of The Bitcoin Podcast · May 10, 2021</div></div><div id="roller"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, table, motes, glow, sh, scr, V, strings, tie, put, ORANGE } from "./_B-kit.js";
+
+const { scene, camera, composer, lamp } = table({ glowX: 0.5, size: [44, 110], zc: -42, key: [3, 15, -22] });
+lamp.target.position.set(0, 0, -36); lamp.angle = 1.0; lamp.shadow.camera.far = 80;
+const dustAt = motes(scene, 160, [16, 6, 30], [0, 3, -32]);
+
+const rx = (z) => 0.5 * Math.sin(z * 0.45) + 0.28 * Math.sin(z * 0.17 + 1);
+const pts = []; for (let z = 10; z >= -84; z -= 1.5) pts.push(V(rx(z), 0.14, z));
+const rc = document.createElement("canvas"); rc.width = 64; rc.height = 64; const rg = rc.getContext("2d");
+rg.fillStyle = "#d9d2c0"; rg.fillRect(0, 0, 64, 64); rg.strokeStyle = "#9a917c"; rg.lineWidth = 7;
+for (let i = -2; i < 4; i++) { rg.beginPath(); rg.moveTo(i * 32, 0); rg.lineTo(i * 32 + 64, 64); rg.stroke(); }
+const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace; rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(260, 2);
+const ropeMat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95 });
+scene.add(sh(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 640, 0.14, 10), ropeMat)));
+const knotGeo = new THREE.TorusKnotGeometry(0.27, 0.12, 90, 12, 2, 3);
+const knots = [], ZK = [-4, -9, -14, -18.2, -31.5, -36.5, -43.5];
+for (let k = 1; k <= 7; k++) {
+  const hot = k >= 5, m = hot ? glow(ORANGE, 0.6) : new THREE.MeshStandardMaterial({ color: "#d9d2c0", roughness: 0.95 });
+  const kn = new THREE.Mesh(knotGeo, m); kn.position.set(rx(ZK[k - 1]), 0.32, ZK[k - 1]); kn.rotation.set(Math.PI / 2, 0, k * 1.3); knots.push(kn); scene.add(sh(kn));
+}
+const warm = new THREE.PointLight(ORANGE, 0, 16, 1.5); warm.position.set(0, 1.6, -37); scene.add(warm);
+
+const scroll = document.getElementById("scroll"), card = document.getElementById("card"), roller = document.getElementById("roller"), S = strings(3);
+const k5 = V(0, 0, 0);
+
+function renderAt(t) {
+  dustAt(t);
+  const z = 5 - 24.3 * ease(t / 2.5) - 0.08 * t;
+  camera.position.set(rx(z - 2) * 0.6 + 0.12 * Math.sin(0.5 * t), 2.2, z);
+  camera.lookAt(rx(z - 14) * 0.5, 1.05, z - 14);
+  knots.forEach((kn, i) => { if (i >= 4) { kn.material.emissiveIntensity = 0.5 + 0.22 * Math.sin(2.2 * t - i * 0.9); kn.rotation.z = (i + 1) * 1.3 + 0.12 * Math.sin(0.8 * t + i); } });
+  warm.intensity = 9 + 3 * Math.sin(1.7 * t);
+  composer.render();
+
+  const h = card.offsetHeight, u = ease((t - 0.45) / 1.15), sway = 0.35 * Math.sin(0.8 * t);
+  card.style.clipPath = "inset(0 0 " + ((1 - u) * 100).toFixed(2) + "% 0)";
+  roller.style.top = (h * u - 10).toFixed(1) + "px";
+  put(scroll, 960, 62, { ox: 0.5, oy: 0, deg: sway, a: ease((t - 0.3) / 0.25) });
+  const a = ease((t - 0.3) / 0.25), dx = -Math.sin(sway * Math.PI / 180) * h * u;
+  tie(S[0], 215, -10, 225, 64, 0, a); tie(S[1], 1705, -10, 1695, 64, 0, a);
+  const [kx, ky] = scr(camera, k5.copy(knots[4].position));
+  tie(S[2], 960 + dx, 62 + h * u + 10, kx, ky - 30, 10, ease((t - 1.9) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

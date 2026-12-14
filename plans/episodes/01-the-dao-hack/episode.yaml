@@ -4,7 +4,8 @@
 # source name means, and what each [CHART] marker should draw.
 
 title: "The DAO Hack, 10 Years On"
-show: "Then / Now"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
 number: 1
 
 # Clip source names as written in script.md -> episode slug in content/episodes.
@@ -24,28 +25,15 @@ charts:
       - { value: "~3.6M ETH", label: "drained from June 17, 2016", note: "a third of the raise (SEC)" }
       - { value: "1,920,000", label: "the hard-fork block", note: "July 20, 2016" }
 
-  - type: steps
-    title: "Reentrancy: why the DAO paid out again and again"
-    steps:
-      - "Attacker calls split()"
-      - "DAO sends ether to the attacker contract"
-      - "Attacker contract calls split() again, before the balance updates"
-      - "Repeat"
-    footnote: "The fix: update the balance first, send ether last (checks → effects → interactions)."
-
-  - type: fork
-    title: "One chain, two histories"
-    block: "Block 1,920,000 · July 20, 2016"
-    left: { name: "Ethereum (ETH)", note: "Hack reversed. Funds returned at 100 DAO = 1 ETH" }
-    right: { name: "Ethereum Classic (ETC)", note: "Original chain. Hack stands" }
+  # The reentrancy steps and the chain split are 3D b-roll now (dao-drain, chain-fork).
 
   - type: compare
     title: "Ten years later: market cap"
     asof: "Nov 16, 2026 · CoinGecko"
     live: true
-    left: { name: "ETH", value: "$222.2B", note: "$1,817 per coin" }
-    right: { name: "ETC", value: "$0.94B", note: "$5.91 per coin" }
-    callout: "~237×"
+    left: { name: "ETH", value: "$198.1B", note: "$1,620 per coin" }
+    right: { name: "ETC", value: "$0.87B", note: "$5.47 per coin" }
+    callout: "~228×"
 
   - type: bars
     title: "Crypto stolen in hacks, per year"
@@ -66,3 +54,1481 @@ charts:
       - { then: "1% of owners will hold 99% of any DAO (2019)", now: "<1% hold 90% of votes in several major DAOs", mark: "hit" }
       - { then: "DAOs are inevitable (2019)", now: "Everywhere, and legal entities in VT, WY and UT", mark: "hit" }
       - { then: "Low voter turnout is a big problem (2019)", now: "Average participation around 6%", mark: "hit" }
+
+# Section names as the audience sees them (cards and YouTube chapters). The script
+# keeps its production names. card: title shows the episode title card instead of a
+# numbered part card.
+sections:
+  "Cold Open": { title: "Intro", card: title }
+  "Close": { title: "The Takeaway" }
+
+# The narration is a synthesized voice, so its pauses are re-timed from the
+# punctuation (seconds of silence; see narration.py). Leave this out for a human read.
+# One entry per [BROLL] marker id in script.md, built into clips by
+# podcast/pipeline/broll.py and cut in under the narration by video.py.
+# Kinds: page (screenshot of a real page), code, video (film), motion (animated).
+# Sources: capture (screenshot a URL), download (fetch a file) or src (a repo file).
+# url / tag are the on-screen credit.
+broll:
+  tbp68-page:
+    leap: ["TBP68", "Sirer", "Cornell"]
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/066-tbp68-deconstructing-thedao-attack"
+    url: "thebitcoinpodcast.com · TBP68 · Deconstructing TheDAO Attack"
+    tag: "June 27, 2016"
+    hold: 12   # through Sirer's introduction, up to "He was describing a crime scene."
+  night-code:
+    kind: code
+    hold: 14   # "checks, effects, interactions… The DAO did it backwards."
+    download: "https://raw.githubusercontent.com/blockchainsllc/DAO/v1.0/DAO.sol"
+    lines: [599, 674]
+    notes: { 643: "① sends your share of ether out", 667: "② pays rewards, and the caller can call back in", 669: "③ only now zeroes the balance" }
+    url: "github.com/slockit/DAO · DAO.sol v1.0 · splitDAO()"
+    tag: "The code that shipped · 2016"
+  dao-drain:
+    kind: three
+    scene: dao-drain
+    hold: 20   # stays up through the whole explanation of the bug
+  chain-fork:
+    kind: three
+    scene: chain-fork
+    hold: 18
+  dao-vault:
+    # daohub.org's archived copy renders as a blank blue page (its content was drawn by
+    # scripts the Wayback copy no longer runs), so this is a 3D scene instead.
+    kind: three
+    scene: dao-vault
+    kicker: "The DAO · April 30 – May 28, 2016"
+    headline: "A venture fund with no managers."
+    counter_to: 12000000
+    counter_label: "ether sent in, by 11,000+ investors"
+    tokens: "Every investor gets <b>DAO tokens</b> back, and a vote."
+    tagline: "No board. No custodian. No off switch."
+  crowd-money:
+    kind: three
+    scene: u/crowd-money
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: motion
+    # design: crowd
+    # kicker: "The DAO crowdsale · 2016"
+    # stats:
+    #   - { to: 11000, fmt: "{:,.0f}+", label: "investors bought in" }
+    #   - { to: 12, fmt: "~{:.0f}M", label: "ether raised in 28 days" }
+    #   - { to: 250, fmt: "~${:.0f}M", label: "on paper, June 17", note: "ether at about $21.50" }
+    # from: "APR 30, 2016"
+    # to: "MAY 28, 2016"
+    # caption: "The largest crowdfunding in history, at the time"
+  dao-contract:
+    leap: ["TheDAO", "Balance", "Transactions"]
+    kind: page
+    capture: "https://web.archive.org/web/20160620if_/https://etherscan.io/address/0xbb9bc244d798123fde783fcc1c72d3bb8c189413"
+    url: "etherscan.io/address/0xbb9bc244d798123fde783fcc1c72d3bb8c189413"
+    tag: "Wayback Machine · June 2016"
+  vessenes-post:
+    leap: ["Race-To-Empty", "vulnerable", "emptied"]
+    kind: page
+    capture: "https://web.archive.org/web/20160615if_/http://vessenes.com/more-ethereum-attacks-race-to-empty-is-the-real-deal/"
+    url: "vessenes.com · Race-To-Empty is the Real Deal"
+    tag: "June 9, 2016"
+    start_y: 60
+  slockit-post:
+    leap: ["recursive", "risk", "vulnerability"]
+    kind: page
+    capture: "https://web.archive.org/web/20160613if_/https://blog.slock.it/no-dao-funds-at-risk-following-the-ethereum-smart-contract-recursive-call-bug-discovery-29f482d348b"
+    url: "blog.slock.it · No DAO funds at risk…"
+    tag: "June 12, 2016"
+    start_y: 120
+  countdown:
+    kind: three
+    scene: u/countdown
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: motion
+    # design: rescue
+    # kicker: "June 21, 2016 · The white-hat rescue"
+    # to: 7.2
+    # fmt: "{:.1f}M ETH"
+    # label: "moved somewhere safe by the “Robin Hood” group, using the attacker's own trick"
+    # share: 0.7
+    # share_label: "~70% of the DAO's funds"
+    # rest_label: "the rest"
+  softfork-paper:
+    leap: ["Soft", "DoS", "hacked"]
+    kind: page
+    capture: "https://web.archive.org/web/20160701if_/http://hackingdistributed.com/2016/06/28/ethereum-soft-fork-dos-vector/"
+    url: "hackingdistributed.com · DAO Wars Soft Fork is a Potential DoS Vector"
+    tag: "June 28, 2016"
+  carbonvote:
+    leap: ["YES", "Ether", "vote"]
+    kind: page
+    capture: "https://web.archive.org/web/20160715if_/http://carbonvote.com/"
+    url: "carbonvote.com · Vote: TheDAO Hard Fork"
+    tag: "Wayback Machine · July 2016"
+    scroll: 120
+  hardfork-blog:
+    leap: ["Hard", "Completed", "Vitalik"]
+    kind: page
+    capture: "https://blog.ethereum.org/2016/07/20/hard-fork-completed"
+    url: "blog.ethereum.org · Hard Fork Completed"
+    tag: "July 20, 2016"
+  eip999:
+    leap: ["Restore", "999", "Merged"]
+    kind: page
+    capture: "https://github.com/ethereum/EIPs/pull/999"
+    url: "github.com/ethereum/EIPs/pull/999"
+    tag: "EIP-999 · April 2018"
+  sec-report:
+    leap: ["Securities", "Investigative", "Tokens"]
+    kind: page
+    capture: "https://www.sec.gov/news/press-release/2017-131"
+    url: "sec.gov · Investigative Report: DAO Tokens Were Securities"
+    tag: "July 25, 2017"
+    start_y: 150
+  reentrancyguard:
+    leap: ["ReentrancyGuard", "nonReentrant", "OpenZeppelin"]
+    kind: page
+    capture: "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/utils/ReentrancyGuard.sol"
+    url: "github.com/OpenZeppelin · ReentrancyGuard.sol"
+    tag: "Today's standard fix"
+    start_y: 120
+  curve-2023:
+    leap: ["re-entrancy", "Critical", "locks"]
+    kind: page
+    capture: "https://github.com/vyperlang/vyper/security/advisories/GHSA-5824-cm3x-3c38"
+    url: "github.com/vyperlang/vyper · Named re-entrancy locks advisory"
+    tag: "Security advisory · 2023"
+    scroll: 120
+  fbi-bybit:
+    leap: ["Korea", "Billion", "TraderTraitor"]
+    kind: page
+    capture: "https://www.ic3.gov/PSA/2025/PSA250226"
+    url: "ic3.gov · North Korea Responsible for $1.5 Billion Bybit Hack"
+    tag: "FBI · Feb 26, 2025"
+  tacoma-narrows:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/f/f2/Tacoma_Narrows_Bridge_destruction.ogv"
+    start: 100
+    url: "Tacoma Narrows Bridge collapse · Barney Elliott · Wikimedia Commons"
+    tag: "Public domain · 1940"
+  bridge-building:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/f/fb/Hoover_Dam_Bypass_Bridge_construction%2C_time-lapse_video_%28FHWA%29.webm"
+    start: 120
+    speed: 3
+    url: "Hoover Dam Bypass Bridge time-lapse · US FHWA"
+    tag: "CC BY 2.0"
+  merge-blog:
+    leap: ["Merge", "Mainnet", "2022"]
+    kind: page
+    capture: "https://web.archive.org/web/20220915192740if_/https://blog.ethereum.org/2022/08/24/mainnet-merge-announcement"
+    url: "blog.ethereum.org · Mainnet Merge Announcement"
+    tag: "Sept 15, 2022"
+  chainalysis-daos:
+    leap: ["Surprisingly", "Concentrated"]
+    kind: page
+    capture: "https://web.archive.org/web/20230830001147if_/https://www.chainalysis.com/blog/web3-daos-2022/"
+    url: "chainalysis.com · Dissecting the DAO: Web3 Ownership is Surprisingly Concentrated"
+    tag: "Chainalysis · 2022"
+    start_y: 120
+  utah-dao-act:
+    leap: ["Decentralized", "Autonomous", "Organizations"]
+    kind: page
+    capture: "https://web.archive.org/web/20231208070113if_/https://le.utah.gov/~2023/bills/static/HB0357.html"
+    url: "le.utah.gov · H.B. 357 Decentralized Autonomous Organizations Amendments"
+    tag: "Utah · 2023 bill, in effect Jan 2024"
+  turnout:
+    kind: three
+    scene: u/turnout
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: motion
+    # design: rescue
+    # kicker: "DAO governance · today"
+    # to: 6
+    # fmt: "~{:.0f}%"
+    # label: "average voter participation in DAOs, per one academic study"
+    # share: 0.06
+    # share_label: ""
+    # rest_label: "everyone else didn't vote"
+  carbonvote-whale:
+    kind: three
+    scene: u/carbonvote-whale
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: motion
+    # design: rescue
+    # kicker: "Carbonvote · July 2016"
+    # to: 25
+    # fmt: "~{:.0f}%"
+    # label: "of the “yes” ether came from a single address"
+    # share: 0.25
+    # share_label: "one address"
+    # rest_label: "every other “yes” voter"
+  shin-forbes:
+    leap: ["Programmer", "Stole", "Ether"]
+    kind: page
+    capture: "https://web.archive.org/web/20220224010609if_/https://www.forbes.com/sites/laurashin/2022/02/22/exclusive-austrian-programmer-and-ex-crypto-ceo-likely-stole-11-billion-of-ether/"
+    url: "forbes.com · Laura Shin · Ex Crypto CEO Likely Stole $11 Billion Of Ether"
+    tag: "Feb 22, 2022"
+    start_y: 150
+  parity-6995:
+    leap: ["kill", "contract", "anyone"]
+    kind: page
+    capture: "https://web.archive.org/web/20171108010208if_/https://github.com/paritytech/parity/issues/6995"
+    url: "github.com/paritytech/parity · Issue #6995 · anyone can kill your contract"
+    tag: "Nov 6, 2017"
+    start_y: 200
+  eip999-vote:
+    kind: three
+    scene: u/eip999-vote
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: motion
+    # design: rescue
+    # kicker: "EIP-999 coin vote · April 2018"
+    # to: 55
+    # fmt: "{:.0f}% against"
+    # label: "voted no to a second fork to unfreeze the Parity ether"
+    # share: 0.55
+    # share_label: "55% against"
+    # rest_label: "39% for"
+  chainalysis-bybit:
+    leap: ["Record-Breaking", "Bybit", "Theft"]
+    kind: page
+    capture: "https://web.archive.org/web/20250226132501if_/https://www.chainalysis.com/blog/bybit-exchange-hack-february-2025-crypto-security-dprk/"
+    url: "chainalysis.com · Collaboration in the Wake of Record-Breaking Bybit Theft"
+    tag: "Chainalysis · Feb 2025"
+    start_y: 120
+  defisafety-2020:
+    leap: ["rating", "process", "audits"]
+    kind: page
+    capture: "https://web.archive.org/web/20200922004639if_/https://defisafety.com/"
+    url: "defisafety.com"
+    tag: "Wayback Machine · Sept 2020"
+  dejavu-audit:
+    leap: ["Deja", "security", "review"]
+    kind: page
+    capture: "https://web.archive.org/web/20180307060754if_/https://blog.slock.it/deja-vu-dao-smart-contracts-audit-results-d26bc088e32e"
+    url: "blog.slock.it · Deja Vu DAO Smart Contracts Audit Results"
+    tag: "Slock.it · 2016"
+    start_y: 120
+  i35w-ntsb:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/9/90/I-35W_Bridge_Collapse_Structure_and_Components_and_Initial_Failure.webm"
+    start: 246  # the failure at node U10
+    url: "I-35W bridge collapse animation · NTSB · Wikimedia Commons"
+    tag: "Public domain · 2007"
+  reddit-drained:
+    leap: ["drained", "recursive", "exploit"]
+    kind: page
+    capture: "https://web.archive.org/web/20160617094954if_/https://www.reddit.com/r/ethereum/comments/4oi2ta/i_think_thedao_is_getting_drained_right_now/"
+    url: "reddit.com/r/ethereum · I think TheDAO is getting drained right now"
+    tag: "June 17, 2016"
+  tapes:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Uher_Report_Tape_Recorder_in_Action.webm"
+    start: 10
+    hold: 10.5   # "So we went back to the tapes…" until "This is TBP's: Then to Now"
+    url: "Uher Report tape recorder · Maximilian Schönherr · Wikimedia Commons"
+    tag: "CC BY-SA 4.0"
+  critical-update:
+    leap: ["draining", "recursive", "days"]
+    kind: page
+    capture: "https://web.archive.org/web/20160619215841if_/https://blog.ethereum.org/2016/06/17/critical-update-re-dao-vulnerability/"
+    url: "blog.ethereum.org · CRITICAL UPDATE Re: DAO Vulnerability"
+    tag: "June 17, 2016"
+    start_y: 200
+  hourglass:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/c/c6/Hourglass_-_tokyo_-_2015_11_17.webm"
+    start: 0
+    url: "Hourglass · Nesnad · Wikimedia Commons"
+    tag: "CC BY-SA 4.0"
+  eth-price:
+    kind: three
+    scene: u/eth-price
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: motion
+    # design: crowd
+    # kicker: "Ether's price · then and now"
+    # stats:
+    #   - { to: 21.5, fmt: "${:.2f}", label: "all-time high, June 17, 2016" }
+    #   - { to: 6, fmt: "~${:.0f}", label: "the low, Dec 6, 2016" }
+    #   - { to: 1600, fmt: "~${:,.0f}", label: "as we record", note: "[DATA] refresh on recording day" }
+    # from: "JUNE 2016"
+    # to: "NOV 2026"
+    # caption: "About 275× that 2016 low"
+  fork-or-not:
+    leap: ["Hard", "decision", "community"]
+    kind: page
+    capture: "https://web.archive.org/web/20161003160326if_/https://blog.ethereum.org/2016/07/15/to-fork-or-not-to-fork/"
+    url: "blog.ethereum.org · To fork or not to fork"
+    tag: "July 15, 2016"
+  erc7265:
+    leap: ["Security", "vulnerabilities", "review"]
+    kind: page
+    capture: "https://web.archive.org/web/20231002000603if_/https://github.com/ethereum/EIPs/pull/7265"
+    url: "github.com/ethereum/EIPs/pull/7265 · Add EIP: Circuit Breaker"
+    tag: "ERC-7265 · 2023"
+  padlock:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/1c/Opening_a_padlock.webm"
+    start: 0
+    url: "Opening a padlock · Wasiul Bahar · Wikimedia Commons"
+    tag: "CC BY-SA 4.0"
+  # ---- v10: motion graphics and footage so no still holds past ~8 s
+  n-150m:
+    kind: three
+    scene: u/n-150m
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Number one · the raise
+    # value: 150
+    # prefix: $
+    # suffix: M
+    # decimals: 0
+    # label: what the SEC said the DAO's ether was worth at the time
+    # note: Roughly 15% of all the ether that existed
+    # seed: 2
+  n-36m:
+    kind: three
+    scene: u/n-36m
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Number two · the drain
+    # value: 3.6
+    # prefix: ''
+    # suffix: M ETH
+    # decimals: 1
+    # label: ether drained, starting June 17, 2016
+    # note: 'In the SEC''s words: a third of everything raised'
+    # seed: 3
+  n-fork:
+    kind: three
+    scene: u/n-fork
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Number three · the fork
+    # date: July 20, 2016 · Block 1,920,000
+    # headline: Ethereum hard forks to reverse the damage.
+    # sub: And splits in two. Both chains still exist today.
+  twist:
+    kind: three
+    scene: u/twist
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The twist
+    # text: The chain worked perfectly. What failed was a contract.
+    # hot:
+    # - perfectly.
+    # - contract.
+    # who: ''
+    # when: ''
+    # mark: false
+  pattern:
+    kind: three
+    scene: u/pattern
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Every major DeFi failure since
+    # text: The chain works. The code on top of it breaks.
+    # hot:
+    # - breaks.
+    # who: ''
+    # when: ''
+    # mark: false
+  fed-vault:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/2/27/Cleveland_-_Vault_Opening_Procedure_video.webm
+    start: 20
+    url: Vault opening · Federal Reserve Bank of Cleveland · Wikimedia Commons
+    tag: Public domain
+  no-board:
+    kind: three
+    scene: u/no-board
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The DAO's design
+    # text: No board. No custodian. No off switch.
+    # hot:
+    # - 'off'
+    # - switch.
+    # who: ''
+    # when: ''
+    # mark: false
+  code-is-law:
+    kind: three
+    scene: u/code-is-law
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The idea, 2016
+    # text: Code is law.
+    # hot:
+    # - law.
+    # who: ''
+    # when: ''
+    # mark: false
+  n-200m:
+    kind: three
+    scene: u/n-200m
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: The raise, per our 2016 guest
+    # value: 200
+    # prefix: $
+    # suffix: M+
+    # decimals: 0
+    # label: a fair peak figure
+    # note: ''
+    # seed: 4
+  n-2150:
+    kind: three
+    scene: u/n-2150
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: June 17, 2016
+    # value: 21.5
+    # prefix: $
+    # suffix: ''
+    # decimals: 2
+    # label: ether's price that day
+    # note: 'DAO holdings: about a quarter of a billion dollars, on paper'
+    # seed: 5
+  found-hole:
+    kind: three
+    scene: u/found-hole
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The DAO
+    # date: June 17, 2016
+    # headline: Someone finds the hole.
+    # sub: ''
+  reentry:
+    kind: three
+    scene: u/reentry
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Reentrancy
+    # text: Withdraw. Re-enter. Withdraw again.
+    # hot:
+    # - re-enter.
+    # who: ''
+    # when: ''
+    # mark: false
+  blame:
+    kind: three
+    scene: u/blame
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Where Sirer put the blame
+    # text: Not the virtual machine. The tooling, and the people around it.
+    # hot:
+    # - tooling,
+    # - people
+    # who: ''
+    # when: ''
+    # mark: false
+  six-months:
+    kind: three
+    scene: u/six-months
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: What the DAO needed
+    # text: Another six months of scrutiny.
+    # hot:
+    # - six
+    # - months
+    # who: Emin Gün Sirer
+    # when: June 2016
+    # mark: true
+  tual:
+    kind: three
+    scene: u/tual
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The story turns ugly
+    # date: June 2016
+    # headline: Slock.it's Stephen Tual says Sirer knew about the bug.
+    # sub: Anonymous trolls go further, and call him the hacker.
+  felony:
+    kind: three
+    scene: u/felony
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Sirer's answer
+    # text: A felony accusation.
+    # hot:
+    # - felony
+    # who: Emin Gün Sirer
+    # when: June 2016
+    # mark: true
+  who-attacker:
+    kind: three
+    scene: u/who-attacker
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The open question
+    # text: So who was the attacker?
+    # hot:
+    # - attacker?
+    # who: ''
+    # when: ''
+    # mark: false
+  n-72m:
+    kind: three
+    scene: u/n-72m
+    hold: 8
+    # v10 template spec, kept for reference:
+    # # the "countdown" motion graphic just before already counts up the 7.2M; this one adds the how
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The white-hat rescue
+    # date: June 21, 2016
+    # headline: Same technique. Different destination.
+    # sub: The "Robin Hood" group used the attacker's own exploit to move the ether somewhere safe.
+  same-exploit:
+    kind: three
+    scene: u/same-exploit
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Rescue vs. heist
+    # text: Same exploit. Same contract. The only difference was intent.
+    # hot:
+    # - intent.
+    # who: ''
+    # when: ''
+    # mark: false
+  heist-rescue:
+    kind: three
+    scene: u/heist-rescue
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The problem with “code is law”
+    # text: The code can't tell a heist from a rescue.
+    # hot:
+    # - heist
+    # - rescue.
+    # who: ''
+    # when: ''
+    # mark: false
+  one-question:
+    kind: three
+    scene: u/one-question
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The question
+    # date: Summer 2016
+    # headline: Fork, or not?
+    # sub: ''
+  softfork-dies:
+    kind: three
+    scene: u/softfork-dies
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The soft fork
+    # date: June 28, 2016
+    # headline: The soft-fork plan dies.
+    # sub: Researchers, Sirer among them, show it opens a denial-of-service hole.
+  miners:
+    kind: three
+    scene: u/miners
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Why the soft fork failed
+    # text: Miners would run the attacker's transactions just to throw them away. For no fees.
+    # hot: [away., fees.]
+    # mark: false
+  n-87:
+    kind: three
+    scene: u/n-87
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Carbonvote · July 2016
+    # value: 87
+    # prefix: ''
+    # suffix: '%'
+    # decimals: 0
+    # label: of the ether that voted said yes to a hard fork
+    # note: ''
+    # seed: 7
+  quarter-yes:
+    kind: three
+    scene: u/quarter-yes
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Remember this number
+    # text: A quarter of the “yes” ether came from one address.
+    # hot:
+    # - one
+    # - address.
+    # who: ''
+    # when: ''
+    # mark: false
+  cleanly:
+    kind: three
+    scene: u/cleanly
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Sirer, on our show
+    # text: Why could Ethereum even do this cleanly?
+    # hot:
+    # - cleanly?
+    # who: ''
+    # when: ''
+    # mark: false
+  utxo:
+    kind: three
+    scene: u/utxo
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Two designs
+    # text: Bitcoin tracks unspent outputs. Ethereum keeps a running balance for every account.
+    # hot:
+    # - balance
+    # who: ''
+    # when: ''
+    # mark: false
+  edit-balances:
+    kind: three
+    scene: u/edit-balances
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The fix
+    # text: Don't rewind the chain. Edit the balances.
+    # hot:
+    # - edit
+    # - balances.
+    # who: ''
+    # when: ''
+    # mark: false
+  vault-2:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/2/27/Cleveland_-_Vault_Opening_Procedure_video.webm
+    start: 55
+    url: Vault opening · Federal Reserve Bank of Cleveland · Wikimedia Commons
+    tag: Public domain
+  refund-rate:
+    kind: three
+    scene: u/refund-rate
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The refund
+    # date: July 2016 · The withdrawal contract
+    # headline: 100 DAO tokens in. 1 ether out.
+    # sub: The base crowdsale rate.
+  wrinkle:
+    kind: three
+    scene: u/wrinkle
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: One wrinkle
+    # text: The latest buyers got back a little less than they paid.
+    # hot:
+    # - less
+    # who: ''
+    # when: ''
+    # mark: false
+  etc-51:
+    kind: three
+    scene: u/etc-51
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Ethereum Classic
+    # date: January 2019
+    # headline: A 51% attack on Ethereum Classic.
+    # sub: Over a million dollars' worth of ETC double-spent.
+  etc-7000:
+    kind: three
+    scene: u/etc-7000
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Ethereum Classic · August 2020
+    # value: 7000
+    # prefix: ''
+    # suffix: +
+    # decimals: 0
+    # label: blocks rewritten in the largest of three more attacks
+    # note: ''
+    # seed: 8
+  price-call:
+    kind: three
+    scene: u/price-call
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: A host's call · June 2016
+    # text: Ether won't “dip too far below ten dollars.”
+    # hot:
+    # - ten
+    # - dollars.”
+    # who: ''
+    # when: ''
+    # mark: false
+  n-under6:
+    kind: three
+    scene: u/n-under6
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: December 6, 2016
+    # value: 6
+    # prefix: <$
+    # suffix: ''
+    # decimals: 0
+    # label: ether briefly touched just under this
+    # note: 'Score: wrong in the short term'
+    # seed: 9
+  tn-price:
+    kind: three
+    scene: u/tn-price
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: Ether's price
+    # then:
+    #   value: 6
+    #   prefix: $
+    #   label: the 2016 low
+    # now:
+    #   value: 1600
+    #   prefix: $
+    #   label: as we record
+    # scale: linear
+    # note: About 275 times that 2016 low
+  dao-call:
+    kind: three
+    scene: u/dao-call
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: A host's call on DAO tokens
+    # text: Bought cheap after the crash? A fixed-rate refund puts you ahead.
+    # hot:
+    # - ahead.
+    # who: ''
+    # when: ''
+    # mark: false
+  flat-refund:
+    kind: three
+    scene: u/flat-refund
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: The refund
+    # value: 100
+    # prefix: ''
+    # suffix: ''
+    # decimals: 0
+    # label: DAO tokens for 1 ether, no matter what you'd paid
+    # note: ''
+    # seed: 10
+  one-time:
+    kind: three
+    scene: u/one-time
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The DAO fork
+    # text: A one-time exception, made when the stakes were existential.
+    # hot:
+    # - one-time
+    # who: ''
+    # when: ''
+    # mark: false
+  dangerous:
+    kind: three
+    scene: u/dangerous
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: On a hacker holding that much ether, ahead of proof of stake
+    # text: A little dangerous
+    # hot:
+    # - dangerous
+    # who: Emin Gün Sirer
+    # when: June 2016
+    # mark: true
+  dc:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3f/Washington_DC_b-roll.webm/Washington_DC_b-roll.webm.1080p.vp9.webm
+    start: 12
+    url: Washington DC b-roll · Wikimedia Foundation · Wikimedia Commons
+    tag: CC BY-SA 3.0
+  securities:
+    kind: three
+    scene: u/securities
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The SEC
+    # date: July 25, 2017 · The DAO Report
+    # headline: DAO tokens were securities.
+    # sub: Under the Howey test. “Decentralized” labels don't change the analysis.
+  no-charges:
+    kind: three
+    scene: u/no-charges
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The SEC
+    # text: No charges. But the report shaped how the SEC treated ICOs in the 2017 boom.
+    # hot:
+    # - ICOs
+    # who: ''
+    # when: ''
+    # mark: false
+  a-name:
+    kind: three
+    scene: u/a-name
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The attacker
+    # date: February 2022
+    # headline: Six years later, a name.
+    # sub: Journalist Laura Shin, with Chainalysis, follows the trail.
+  inaccurate:
+    kind: three
+    scene: u/inaccurate
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The response
+    # text: Factually inaccurate.
+    # hot:
+    # - inaccurate.
+    # who: Toby Hoenisch
+    # when: ''
+    # mark: true
+  allegation:
+    kind: three
+    scene: u/allegation
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Where it stands
+    # text: No charges have ever been reported. It remains an allegation.
+    # hot:
+    # - allegation.
+    # who: ''
+    # when: ''
+    # mark: false
+  elsewhere:
+    kind: three
+    scene: u/elsewhere
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Where the trail points
+    # text: The best evidence today points somewhere else entirely.
+    # hot:
+    # - else
+    # who: ''
+    # when: ''
+    # mark: false
+  two-predictions:
+    kind: three
+    scene: u/two-predictions
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: For builders
+    # date: June 2016 · TBP68
+    # headline: Sirer's two predictions.
+    # sub: ''
+  infra-yes:
+    kind: three
+    scene: u/infra-yes
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Prediction two · scored
+    # text: 'Infrastructure on top: yes.'
+    # hot:
+    # - yes.
+    # who: ''
+    # when: ''
+    # mark: false
+  edges:
+    kind: three
+    scene: u/edges
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: What changed
+    # text: Solidity changed at the edges. The big shift was everything built around it.
+    # hot:
+    # - around
+    # who: ''
+    # when: ''
+    # mark: false
+  stack:
+    kind: three
+    scene: u/stack
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The safety stack
+    # text: Static analyzers. Fuzzers. Formal verification. Bug bounties.
+    # hot:
+    # - bounties.
+    # who: ''
+    # when: ''
+    # mark: false
+  immunefi:
+    kind: three
+    scene: u/immunefi
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Bug bounties
+    # value: 100
+    # prefix: $
+    # suffix: M+
+    # decimals: 0
+    # label: paid by Immunefi alone for critical bugs since 2021
+    # note: ''
+    # seed: 11
+  breaker:
+    kind: three
+    scene: u/breaker
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: What Sirer asked for
+    # text: An invariant-triggered circuit breaker.
+    # hot:
+    # - circuit
+    # - breaker.
+    # who: ''
+    # when: ''
+    # mark: false
+  pause:
+    kind: three
+    scene: u/pause
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Most major DeFi today
+    # text: Pause guardians. Rate limits on withdrawals. Timelocks on upgrades.
+    # hot:
+    # - guardians.
+    # - limits
+    # - timelocks
+    # who: ''
+    # when: ''
+    # mark: false
+  hatches:
+    kind: three
+    scene: u/hatches
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: 2016 → today
+    # text: “No escape hatches” lost.
+    # hot:
+    # - lost.
+    # who: ''
+    # when: ''
+    # mark: false
+  brake:
+    kind: three
+    scene: u/brake
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Emergency brakes
+    # text: 'The new risk: whoever holds the brake.'
+    # hot:
+    # - brake.
+    # who: ''
+    # when: ''
+    # mark: false
+  curve:
+    kind: three
+    scene: u/curve
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Reentrancy never went away
+    # date: July 2023 · Curve Finance
+    # headline: The flaw wasn't in the developers' code.
+    # sub: 'Reentrancy again: $50–70 million lost.'
+  typing:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/e/e6/Typing_example.ogv
+    start: 2
+    url: Typing example · NotFromUtrecht · Wikimedia Commons
+    tag: CC BY-SA 3.0
+  bybit:
+    kind: three
+    scene: u/bybit
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Bybit · February 21, 2025
+    # value: 1.5
+    # prefix: $
+    # suffix: B
+    # decimals: 1
+    # label: in ether, taken in a single attack
+    # note: The weak point keeps moving up the stack
+    # seed: 12
+  humans:
+    kind: three
+    scene: u/humans
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The weak point moves up
+    # text: From code, to keys, to humans.
+    # hot:
+    # - humans.
+    # who: ''
+    # when: ''
+    # mark: false
+  process:
+    kind: three
+    scene: u/process
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Lesson two
+    # text: Audits are a process, not a stamp.
+    # hot:
+    # - process,
+    # - stamp.
+    # who: ''
+    # when: ''
+    # mark: false
+  hygate:
+    kind: three
+    scene: u/hygate
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: From the archive
+    # date: 2020 · The Bitcoin Podcast
+    # headline: Rex Hygate, DeFi Safety.
+    # sub: Following Ethereum “right after the DAO.”
+  checks:
+    kind: three
+    scene: u/checks
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Why it matters
+    # text: “Security” is several separate checks. Each one misses something.
+    # hot:
+    # - misses
+    # who: ''
+    # when: ''
+    # mark: false
+  process-score:
+    kind: three
+    scene: u/process-score
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Check one
+    # text: 'Process score: does the team document, test and publish its code?'
+    # hot:
+    # - process
+    # who: ''
+    # when: ''
+    # mark: false
+  audit:
+    kind: three
+    scene: u/audit
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Check two
+    # text: 'Audit: what one reviewer found, in one version, on one date.'
+    # hot:
+    # - 'audit:'
+    # who: ''
+    # when: ''
+    # mark: false
+  bounty:
+    kind: three
+    scene: u/bounty
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Check three
+    # text: 'Bug bounty: the price of silence.'
+    # hot:
+    # - silence.
+    # who: ''
+    # when: ''
+    # mark: false
+  none-alone:
+    kind: three
+    scene: u/none-alone
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The lesson
+    # text: None of them, alone, tells you a contract is safe.
+    # hot:
+    # - alone,
+    # - safe.
+    # who: ''
+    # when: ''
+    # mark: false
+  flagged:
+    kind: three
+    scene: u/flagged
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Hygate's warning
+    # text: The auditor flagged it. Or never saw the fix. Or never reviewed the deployed code.
+    # hot:
+    # - deployed
+    # who: ''
+    # when: ''
+    # mark: false
+  rapid-fire:
+    kind: three
+    scene: u/rapid-fire
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Then / Now
+    # date: Rapid fire
+    # headline: Five claims from the archive. Scored.
+    # sub: ''
+  claim-2:
+    kind: three
+    scene: u/claim-2
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Claim two · Right
+    # text: Ethereum is going to be much more robust.
+    # hot:
+    # - robust.
+    # who: Emin Gün Sirer
+    # when: June 2016
+    # mark: true
+  claim-3:
+    kind: three
+    scene: u/claim-3
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Claim three · Mostly right
+    # text: Any DAO released will have 1 percent of owners holding 99 percent of the value.
+    # hot:
+    # - '1'
+    # - '99'
+    # who: A host
+    # when: '2019'
+    # mark: true
+  claim-4:
+    kind: three
+    scene: u/claim-4
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Claim four · Right
+    # text: DAOs are an inevitable consequence of smart contracts.
+    # hot:
+    # - inevitable
+    # who: ''
+    # when: '2019'
+    # mark: true
+  in-law:
+    kind: three
+    scene: u/in-law
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Claim four
+    # date: 2018 → 2024
+    # headline: DAOs, recognized in law.
+    # sub: Vermont, Wyoming, and Utah's DAO Act.
+  claim-5:
+    kind: three
+    scene: u/claim-5
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Claim five · Right, and still true
+    # text: Low voter turnout is a big problem.
+    # hot:
+    # - turnout
+    # who: ''
+    # when: '2019'
+    # mark: true
+  a-choice:
+    kind: three
+    scene: u/a-choice
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: What the fork showed
+    # text: “Code is law” is a choice a community makes.
+    # hot:
+    # - choice
+    # who: ''
+    # when: ''
+    # mark: false
+  same-shape:
+    kind: three
+    scene: u/same-shape
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Every major failure since
+    # text: A sound base layer. A fragile layer on top.
+    # hot:
+    # - sound
+    # - fragile
+    # who: ''
+    # when: ''
+    # mark: false
+  tn-tvl:
+    kind: three
+    scene: u/tn-tvl
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: The bridges got bigger
+    # then:
+    #   value: 150
+    #   size: 150000000.0
+    #   prefix: $
+    #   suffix: M
+    #   label: the whole DAO, 2016
+    # now:
+    #   value: 16
+    #   size: 16000000000.0
+    #   prefix: $
+    #   suffix: B
+    #   label: Lido alone, today
+    # scale: linear
+  state-funded:
+    kind: three
+    scene: u/state-funded
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Now
+    # text: And the attackers are state-funded teams.
+    # hot:
+    # - state-funded
+    # who: ''
+    # when: ''
+    # mark: false
+  nyc:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/9/9a/Time_Lapse_of_New_York_City.ogv
+    start: 8
+    url: Time Lapse of New York City · Wikimedia Commons
+    tag: CC BY 2.0
+  show-notes:
+    kind: three
+    scene: u/show-notes
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Then / Now
+    # date: Show notes
+    # headline: Every fact, dated and sourced.
+    # sub: With links to the full archive episodes we quoted.
+  next-time:
+    kind: three
+    scene: u/next-time
+    hold: 8
+    # v10 template spec, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Then / Now · Episode 2
+    # date: Next time
+    # headline: Lightning.
+    # sub: In 2016, the hosts expected it to scale Bitcoin to the world.

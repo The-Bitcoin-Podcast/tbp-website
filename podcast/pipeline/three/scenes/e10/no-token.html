@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>no-token</title>
+<!-- The frisket: a masking sheet in a hinged frame. Only two windows are cut in it, so only "No" took ink; when the
+     frame swings up, the rest of the sheet shows what the press struck blind. Seen from above, a raking light circling. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, shop, fonts, canvas, tex, paperBase, type, fit, measure, salt, regMark, box, cyl, flat, mat, seg, mix, ease, rnd, ready } from "./_B-kit.js";
+await fonts();
+const { scene, camera, composer, key, hemi } = shop({ keyPos: [2, 12, 5], keyI: 1.0 });
+hemi.intensity = 0.55;
+const rake = new THREE.DirectionalLight(0xffe9cf, 4.2); scene.add(rake); scene.add(rake.target);
+
+const TW = 2560, TH = 1382, PW = 10, PD = PW * TH / TW;
+const cp = canvas(TW, TH), g = cp.getContext("2d");
+const cbump = canvas(TW / 2, TH / 2), gb = cbump.getContext("2d");
+gb.fillStyle = "#fff"; gb.fillRect(0, 0, TW / 2, TH / 2);
+paperBase(g, TW, TH, "#e3ded2");
+type(g, "Not created", 150, 190, 66, { font: "JetBrainsMono", weight: 600, color: "#45423b" });
+const lines = ["No company.", "No token."], S = Math.min(fit(g, lines[0], TW - 320, 470), 470), base = [690, 690 + S * 1.06];
+const wins = [];
+lines.forEach((ln, i) => {
+  const y = base[i];
+  const r = type(g, ln, 140, y, S, { hot: ["No"], bite: true, skip: (w, h) => !h });
+  g.font = `400 ${S}px TBPTwelve`;
+  const cap = g.measureText("N").actualBoundingBoxAscent;
+  r.rects.forEach((q) => {
+    if (q.hot) { wins.push({ x: q.x - 38, y: y - cap - 38, w: q.w + 76, h: cap + 76 }); return; }
+    // struck blind: no ink, only the bite of the type in the stock
+    g.font = `400 ${S}px TBPTwelve`;
+    g.fillStyle = "rgba(40,32,20,0.62)"; g.fillText(q.word, q.x - 4, y - 5);
+    g.fillStyle = "rgba(255,255,255,0.95)"; g.fillText(q.word, q.x + 4, y + 5);
+    g.fillStyle = "#bdb6a7"; g.fillText(q.word, q.x, y);
+    gb.save(); gb.scale(0.5, 0.5); gb.filter = "blur(5px)"; gb.font = `400 ${S}px TBPTwelve`; gb.fillStyle = "#000"; gb.fillText(q.word, q.x, y); gb.restore();
+  });
+});
+salt(g, TW, TH, 4000);
+regMark(g, TW - 70, 70, 26); regMark(g, 70, TH - 70, 26);
+
+// the frisket's masking sheet: kraft, two windows, ink around their edges
+const cm = canvas(TW / 2, TH / 2), gm = cm.getContext("2d");
+gm.scale(0.5, 0.5);
+paperBase(gm, TW, TH, "#4a4033", 9, 0.4);
+wins.forEach((w) => {
+  gm.save(); gm.shadowColor = K.orange; gm.shadowBlur = 60; gm.fillStyle = K.orange;
+  gm.fillRect(w.x - 14, w.y - 14, w.w + 28, w.h + 28); gm.fillRect(w.x - 14, w.y - 14, w.w + 28, w.h + 28); gm.restore();
+  gm.clearRect(w.x, w.y, w.w, w.h);
+});
+gm.strokeStyle = "rgba(0,0,0,0.35)"; gm.lineWidth = 3;
+for (let i = 1; i < 4; i++) { gm.beginPath(); gm.moveTo(TW * i / 4 + rnd(i, 2) * 30, 0); gm.lineTo(TW * i / 4 + rnd(i, 3) * 30, TH); gm.stroke(); }   // old creases
+
+box(scene, 44, 0.4, 32, mat.felt("#0c0c0c"), 0, -1.4, 0);
+box(scene, 13.4, 1.0, 8.2, mat.iron(), 0, -0.56, 0);
+box(scene, 11, 0.06, 6.4, mat.felt("#24211d"), 0, -0.03, 0);
+flat(scene, PW, PD, mat.paper(tex(cp), { bumpMap: tex(cbump, false), bumpScale: 2.4 }), 0, 0.012, 0);
+
+const HX = -5.45, frisket = new THREE.Group(); frisket.position.set(HX, 0.07, 0); scene.add(frisket);
+const mm = new THREE.MeshStandardMaterial({ map: tex(cm), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+const mask = flat(frisket, PW + 0.5, PD + 0.3, mm, -HX, 0, 0); mask.castShadow = true;
+// scale map so the windows stay over the words: mask is larger than the sheet by 0.5 / 0.3
+mm.map.repeat.set((PW + 0.5) / PW, (PD + 0.3) / PD); mm.map.offset.set(-0.25 / PW, -0.15 / PD);
+mm.map.wrapS = mm.map.wrapT = THREE.ClampToEdgeWrapping;
+const st = mat.steel("#7d8484");
+for (const sz of [-1, 1]) box(frisket, PW + 0.9, 0.14, 0.2, st, -HX, 0.03, sz * (PD / 2 + 0.25));
+box(frisket, 0.2, 0.14, PD + 0.7, st, -HX + PW / 2 + 0.35, 0.03, 0); box(frisket, 0.2, 0.14, PD + 0.7, st, -HX - PW / 2 - 0.35, 0.03, 0);
+box(frisket, 0.5, 0.1, 0.9, mat.glow(K.teal, 0.7), -HX + PW / 2 + 0.7, 0.03, 1.2);            // thumb tab
+for (const z of [-2, 2]) cyl(scene, 0.17, 1.0, mat.iron("#2a2c2c"), "z", HX - 0.1, 0.1, z);   // hinge barrels
+
+function renderAt(t) {
+  const th = mix(0, 1.97, ease(seg(t, 0.8, 2.1))) + 0.035 * Math.sin(t * 1.1) * seg(t, 2.1, 3);
+  frisket.rotation.z = th;
+  const a = 0.6 + 0.42 * t;                                    // the raking light walks round the sheet
+  rake.position.set(Math.cos(a) * 10, 2.3, Math.sin(a) * 10);
+  const d = Math.max(0, t - 2.3), e = ease(seg(t, 0.55, 2.3));
+  const roll = mix(0.2, -0.035, e) + 0.011 * d;
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.position.set(mix(-2.6, -0.5, e) + 0.08 * d, mix(7.2, 14.2, e) - 0.26 * d, mix(2.2, 3.1, e));
+  camera.lookAt(mix(-2.6, -0.5, e) + 0.08 * d, 0, mix(0.9, 1.3, e));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

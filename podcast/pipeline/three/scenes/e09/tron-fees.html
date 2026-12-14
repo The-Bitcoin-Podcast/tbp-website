@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tron-fees</title>
+<!-- Ep 9 · A · two elevations drawn to the same scale rise from a ground line, the tall one hatched as the figure counts up beside it; the camera pedestals up with the drawing. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import { HEX, COL, loadFonts, drafting, cam, Ink, text, para, markHot, wrap, pencil, tsquare, setsquare, compass, rule } from "./_A-kit.js";
+const spec = params({ kicker: "Tron network fees per day, 7-day average", value: 667, prefix: "$", suffix: "K", decimals: 0,
+  label: "nearly four times Bitcoin's $172K", note: "The demand was real. It settled where no hearing was required." });
+await loadFonts();
+const { scene, camera, composer } = drafting({ sheet: [36, 24], at: [0, 2], glow: [-2, 3] });
+
+const fmt = (v) => spec.prefix + v.toLocaleString("en-US", { minimumFractionDigits: spec.decimals, maximumFractionDigits: spec.decimals }) + spec.suffix;
+const other = Number((spec.label.match(/\$(\d+(?:\.\d+)?)K/) || [0, spec.value / 4])[1]);   // the comparison figure, from the label
+const G = -0.55, H = 5.75, h2 = H * other / spec.value, T0 = 0.4, TD = 1.7, L = -8.3;
+const SX = 2.5, SW = 1.7, TXL = 5.1, TW = 2.2;
+const kick = text(scene, { t: spec.kicker, font: "JetBrainsMono", weight: 500, size: 0.3, track: 0.05, color: HEX.cy, x: L, y: 6.0, upper: true });
+const fig = text(scene, { t: fmt(spec.value), size: 2.5, x: L - 0.05, y: 5.5, color: HEX.or });
+const label = text(scene, { t: spec.label, font: "InterTight", weight: 700, size: 0.58, x: L, y: 2.85 });
+const ns = spec.note.match(/[^.!?]+[.!?]+/g) || [spec.note];
+const note = text(scene, { lines: ns.map((s) => s.trim()), font: "InterTight", weight: 600, size: 0.46, lh: 1.25, x: L, y: 1.75, color: HEX.cy });
+
+const ink = new Ink(scene);
+ink.line(-17, G, 17, G, { t0: 0.1, dur: 1.0, w: 0.06 });
+ink.hatch(-2, G - 0.5, 12, 0.5, 0.25, { t0: 0.5, stagger: 0.03, dur: 0.2, w: 0.016, alpha: 0.6 });
+// the short one (cyan), then the tall one (orange), both growing at the same rate
+const grow = (x, w, h, col, cap) => {
+  const dur = TD * h / H;
+  ink.line(x, G, x, G + h, { t0: T0, dur, w: 0.06, color: col });
+  ink.line(x + w, G, x + w, G + h, { t0: T0, dur, w: 0.06, color: col });
+  ink.line(x, G + h, x + w, G + h, { t0: T0 + dur, dur: 0.15, w: 0.06, color: col });
+  const n = Math.round((w + h) / 0.22);
+  ink.hatch(x, G, w, h, 0.22, { t0: T0 + 0.05, stagger: dur / n, dur: 0.22, w: 0.018, color: col, alpha: 0.6 });
+};
+grow(SX, SW, h2, COL.cy); grow(TXL, TW, H, COL.or);
+// the short one's height stepped up the tall one
+for (let k = 1; k * h2 < H; k++) ink.line(SX - 0.4, G + k * h2, TXL + TW + 0.35, G + k * h2, { t0: T0 + TD * k * h2 / H, dur: 0.5, w: 0.018, alpha: 0.8, dash: 0.2, march: 0.25 });
+// height dimension on the tall one
+const DX = TXL + TW + 0.75;
+ink.line(DX, G, DX, G + H, { t0: T0, dur: TD, w: 0.03 });
+ink.line(DX - 0.15, G - 0.15, DX + 0.15, G + 0.15, { t0: T0, dur: 0.1, w: 0.04 });
+ink.line(DX - 0.15, G + H - 0.15, DX + 0.15, G + H + 0.15, { t0: T0 + TD, dur: 0.1, w: 0.04 });
+// leader from the caption to the short one
+const ly = label.top - 0.42, lx = SX + SW / 2;
+ink.poly([[label.right + 0.25, ly], [lx, ly], [lx, G + h2 + 0.15]], { t0: 1.9, dur: 0.5, w: 0.03, color: COL.pa });
+ink.poly([[lx - 0.15, G + h2 + 0.37], [lx, G + h2 + 0.15], [lx + 0.15, G + h2 + 0.37]], { t0: 2.4, dur: 0.12, w: 0.03, color: COL.pa });
+for (let i = 0; i < 10; i++) ink.line(-17, G - 1.2 - i * 0.6, 17, G - 1.2 - i * 0.6, { t0: 1.5 + i * 0.6, dur: 3, w: 0.012, alpha: 0.25, dash: 0.3, march: i % 2 ? 0.2 : -0.2 });
+for (let i = 0; i < 7; i++) ink.line(TXL + TW + 2 + i * 0.9, G, TXL + TW + 2 + i * 0.9, 12, { t0: 2.6 + i * 0.75, dur: 2.5, w: 0.012, alpha: 0.25, dash: 0.2 });
+ink.build();
+
+let shown = "";
+function renderAt(t) {
+  cam(camera, { tx: -0.1 + 0.03 * t, ty: 0.3 + 1.65 * ease(t / 2.3) + 0.035 * t, d: 21.6 - 0.07 * t, pitch: 12, yaw: -7 + 0.75 * t });
+  ink.set(t);
+  kick.u.uAlpha.value = ease((t - 0.2) / 0.4);
+  const s = fmt(spec.value * clamp((t - T0) / TD));
+  if (s !== shown) { fig.redraw(s, HEX.or); shown = s; }
+  fig.u.uAlpha.value = ease((t - 0.3) / 0.3);
+  label.u.uLin.value.set(1, 0, L - 0.2 + (label.w + 0.6) * ease((t - 1.3) / 0.7)); label.u.uSoft.value = 0.3;
+  note.u.uLin.value.set(0, -1, -(note.top + 0.2 - (note.h + 0.6) * ease((t - 1.7) / 0.7))); note.u.uSoft.value = 0.2;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

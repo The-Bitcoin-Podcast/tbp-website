@@ -1,0 +1,870 @@
+[
+ {
+  "id": "docket",
+  "section": "Clerk's Notice: Application 300",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Notice of hearing",
+   "date": "Site: Bitcoin · Applicant: Paul Sztorc",
+   "headline": "Application 300: Drivechain",
+   "sub": "First submitted November 24, 2015"
+  },
+  "line": "This hearing concerns a planning application. The site is Bitcoin. The applicant is Paul Sztorc, a researcher with a background in statistics and economics, and he first laid his plans on the table on November 24th, 2015."
+ },
+ {
+  "id": "eleven-years",
+  "section": "Clerk's Notice: Application 300",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "On the agenda since November 2015",
+   "value": 11,
+   "prefix": "",
+   "suffix": " years",
+   "decimals": 0,
+   "label": "Never approved. Never formally refused.",
+   "note": "BIP 300 status, November 2026: Draft"
+  },
+  "line": "The clerk notes that the application has been on the agenda for eleven years. It has never been approved. It has never been formally refused."
+ },
+ {
+  "id": "winning-l2",
+  "section": "Clerk's Notice: Application 300",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The forecast · Paul Sztorc, Hashing It Out #158",
+   "text": "“…the winning L2 out of them all.”",
+   "hot": [
+    "winning"
+   ],
+   "mark": true
+  },
+  "line": "\"The winning L2 out of them all.\" That is the forecast before this hearing."
+ },
+ {
+  "id": "order-of-business",
+  "section": "Clerk's Notice: Application 300",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Order of business",
+   "date": "1 · The applicant's case   2 · Three objections   3 · The vote   4 · Site visit",
+   "headline": "Then: what got built next door, without asking.",
+   "sub": ""
+  },
+  "line": "The order of business is as follows. The applicant's case, in his own words. Three objections from the floor, taken one at a time. The vote. Then a site visit, because while this application waited, other people built on the neighbouring plots and asked nobody."
+ },
+ {
+  "id": "roll-call",
+  "section": "Clerk's Notice: Application 300",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "From The Bitcoin Podcast archive",
+   "date": "Episode 9",
+   "headline": "TBP's: Then to Now",
+   "sub": "Your clerk will read the record."
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. Your clerk will read the record."
+ },
+ {
+  "id": "sidechains-2014",
+  "section": "Item One: The Plans",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Background, for the record",
+   "date": "October 22, 2014 · nine authors",
+   "headline": "“Enabling Blockchain Innovations with Pegged Sidechains”",
+   "sub": "Several of the authors founded Blockstream."
+  },
+  "line": "Some background, for the record. The idea of a sidechain was set out on October 22nd, 2014, in a paper by nine authors, several of them founders of a company called Blockstream."
+ },
+ {
+  "id": "two-way-peg",
+  "section": "Item One: The Plans",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "The two-way peg",
+   "text": "Lock a bitcoin here. An equal coin appears over there. Lock that one, and the original is released.",
+   "hot": [
+    "Lock",
+    "released."
+   ],
+   "mark": false
+  },
+  "line": "Lock a bitcoin on the main chain, and an equal coin appears on a second chain with rules of its own. Lock that coin over there, and the original is released. The arrangement is called a two-way peg."
+ },
+ {
+  "id": "way-back",
+  "section": "Item One: The Plans",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "The hard part",
+   "text": "Bitcoin cannot see another chain. Somebody has to tell it a withdrawal is honest.",
+   "hot": [
+    "Somebody"
+   ],
+   "mark": false
+  },
+  "line": "The hard part is the way back. Bitcoin cannot see another chain. Somebody has to tell it that a withdrawal is honest, and the whole of tonight's argument is about who that somebody should be."
+ },
+ {
+  "id": "two-documents",
+  "section": "Item One: The Plans",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "The plans, in two documents",
+   "date": "BIP 300 · assigned Aug 14, 2017     BIP 301 · assigned July 23, 2019",
+   "headline": "“Hashrate Escrows” and “Blind Merged Mining”",
+   "sub": "Status of both, November 2026: Draft"
+  },
+  "line": "The applicant's answer is in two documents. BIP 300, titled \"Hashrate Escrows,\" was assigned its number on August 14th, 2017. BIP 301, \"Blind Merged Mining,\" followed in July 2019. Both are still marked \"Draft.\" He explained the first of them to our hosts like this:"
+ },
+ {
+  "id": "one-pot",
+  "section": "Item One: The Plans",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "BIP 300",
+   "text": "One pot of coins per sidechain, held on Bitcoin. Bitcoin's own rules do not change.",
+   "hot": [
+    "One pot",
+    "do not change."
+   ],
+   "mark": false
+  },
+  "line": "One pot of coins for each sidechain, held on Bitcoin itself. What happens on the far side is the sidechain's own business: bigger blocks, private payments, a prediction market. Bitcoin's own rules do not change."
+ },
+ {
+  "id": "nine-words",
+  "section": "Item One: The Plans",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Drivechain in ten words or fewer · Paul Sztorc, Hashing It Out #158",
+   "text": "“When devs compete, users win. Fees align miners' incentives.”",
+   "hot": [
+    "compete,",
+    "Fees"
+   ],
+   "mark": true
+  },
+  "line": "Our hosts asked him to describe the whole design in ten words or fewer. The applicant used nine. \"When devs compete, users win. Fees align miners' incentives.\"  ---"
+ },
+ {
+  "id": "who-signs",
+  "section": "Item Two: The Escrow",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "Item two",
+   "date": "The escrow",
+   "headline": "Who approves a withdrawal?",
+   "sub": ""
+  },
+  "line": "Now the page of the plans that fills the public gallery. Who approves a withdrawal? The applicant did not soften it:"
+ },
+ {
+  "id": "fast-lane",
+  "section": "Item Two: The Escrow",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "For anyone in a hurry",
+   "text": "Swap with somebody already on the other side. Leave the slow lane for final settlement.",
+   "hot": [
+    "Swap",
+    "slow lane"
+   ],
+   "mark": false
+  },
+  "line": "Users in a hurry are not expected to wait. They would swap with somebody who already holds coins on the other side, and leave the slow lane for final settlement."
+ },
+ {
+  "id": "security-budget",
+  "section": "Item Two: The Escrow",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "The applicant's central argument",
+   "date": "Bitcoin's security budget",
+   "headline": "What pays the miners as the new coins run down?",
+   "sub": "His answer: fees from second layers."
+  },
+  "line": "So why would miners behave? Here the applicant makes his central argument, and it concerns Bitcoin's security budget: the money that pays miners as the supply of new coins runs down."
+ },
+ {
+  "id": "fees-oct-2023",
+  "section": "Item Two: The Escrow",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Fees per day, as read out in the interview (7-day averages, autumn 2023)",
+   "then": {
+    "value": 522,
+    "prefix": "$",
+    "suffix": "K",
+    "label": "Bitcoin"
+   },
+   "now": {
+    "value": 2.3,
+    "prefix": "$",
+    "suffix": "M",
+    "label": "Ethereum"
+   },
+   "scale": "log",
+   "note": "DefiLlama, October 2023 averages: Bitcoin $678K, Ethereum $3.08M"
+  },
+  "line": "The figures he and our hosts read out during that conversation were about 2.3 million dollars a day in fees on Ethereum, as a seven-day average, against a little over half a million on Bitcoin. Those sit close to the public data for October 2023, which is when the conversation appears to have been recorded."
+ },
+ {
+  "id": "golden-goose",
+  "section": "Item Two: The Escrow",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Why miners would behave · Paul Sztorc's argument",
+   "text": "A steady share of a large stream of fees is worth more than emptying the pot once.",
+   "hot": [
+    "steady",
+    "once."
+   ],
+   "mark": false
+  },
+  "line": "His reasoning was that a miner collecting a steady share of a large stream of fees has no motive to empty the pot once. He compared it to killing the goose that lays the golden egg. The applicant rests.  ---"
+ },
+ {
+  "id": "floor-open",
+  "section": "First Objection: The Miners Hold the Keys",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The floor is open",
+   "date": "First objection · Robin Linus, Hashing It Out #154, January 2024",
+   "headline": "The miners hold the keys.",
+   "sub": ""
+  },
+  "line": "The floor is open. The first objection concerns the escrow, and it was put on our own network, in an episode published eight weeks before the applicant's. The objector is Robin Linus, the researcher behind a rival design called BitVM."
+ },
+ {
+  "id": "no-challenge",
+  "section": "First Objection: The Miners Hold the Keys",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Peter Todd · October 13, 2023",
+   "text": "“In the drivechain model, miners absolutely can steal funds.”",
+   "hot": [
+    "absolutely"
+   ],
+   "mark": true
+  },
+  "line": "He pointed out that the design gives nobody a way to challenge a vote with proof of theft. \"In the drivechain model,\" he wrote, \"miners absolutely can steal funds.\""
+ },
+ {
+  "id": "applicant-reply-1",
+  "section": "First Objection: The Miners Hold the Keys",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "The applicant's reply",
+   "text": "A majority of miners can already censor any second layer. This design admits it, and makes theft slow and public.",
+   "hot": [
+    "already",
+    "slow and public."
+   ],
+   "mark": false
+  },
+  "line": "The applicant's reply is on the record. A majority of miners, he told our hosts, can already block the penalty transaction that protects a Lightning channel, and can hold any coin on the chain hostage. On his account every second layer trusts them already. His design admits it, and makes any theft slow and public."
+ },
+ {
+  "id": "linus-concedes",
+  "section": "First Objection: The Miners Hold the Keys",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Robin Linus · on a six-month miner cartel",
+   "text": "“…we basically cannot do anything about it.”",
+   "hot": [
+    "cannot"
+   ],
+   "mark": true
+  },
+  "line": "The clerk notes that Mr. Linus granted part of this. If a cartel of miners controlled the chain for six months, he said, \"we basically cannot do anything about it.\" His own design, by his account, breaks if its users are censored for about a week.  ---"
+ },
+ {
+  "id": "job-description",
+  "section": "Second Objection: What Miners Are For",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Second objection",
+   "date": "The incentives",
+   "headline": "Miners would vote on where other people's money goes.",
+   "sub": "Today: order the transactions, collect the fees."
+  },
+  "line": "The second objection is about incentives. Today a miner's job is narrow: put transactions in order and collect the fees. Under these plans, miners would also vote on where other people's money goes."
+ },
+ {
+  "id": "todd-scale",
+  "section": "Second Objection: What Miners Are For",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Peter Todd · October 13, 2023",
+   "text": "“…an obvious economy of scale that will significantly centralize mining.”",
+   "hot": [
+    "centralize"
+   ],
+   "mark": true
+  },
+  "line": "Mr. Todd argued that a miner who means to vote properly has to run a node for every sidechain, dozens or hundreds of them. He called that \"an obvious economy of scale that will significantly centralize mining.\""
+ },
+ {
+  "id": "todd-prize",
+  "section": "Second Objection: What Miners Are For",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Peter Todd · October 13, 2023",
+   "text": "“We do not want there to be more incentives to 51% attack!”",
+   "hot": [
+    "51%"
+   ],
+   "mark": true
+  },
+  "line": "He raised a second worry. A pot that a majority of hash power can empty is a prize worth fighting over. \"We do not want there to be more incentives to 51% attack!\""
+ },
+ {
+  "id": "todd-trivial",
+  "section": "Second Objection: What Miners Are For",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Peter Todd · on the promised fee income",
+   "text": "“…no reason to expect … anything more than trivial fees.”",
+   "hot": [
+    "trivial"
+   ],
+   "mark": true
+  },
+  "line": "And he doubted the reward itself. With no limit on sidechain block space, he wrote, there was \"no reason to expect\" the bidding to produce \"anything more than trivial fees.\""
+ },
+ {
+  "id": "applicant-reply-2",
+  "section": "Second Objection: What Miners Are For",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "The applicant's reply",
+   "text": "Mining is already a business of scale: machines, cooling, power contracts. Why single out one piece of software?",
+   "hot": [
+    "already",
+    "one"
+   ],
+   "mark": false
+  },
+  "line": "The applicant's answer, given to our hosts, was that mining is already a business of scale. The newest machines. Cooling. Power contracts large enough to be paid for switching off. He asked why one more cost, a piece of software that can sit on a rented server, should be the one that is singled out."
+ },
+ {
+  "id": "nothing-to-test",
+  "section": "Second Objection: What Miners Are For",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 6,
+   "kicker": "Clerk's note",
+   "text": "Neither side could test its claim. Nothing had been built to test it on.",
+   "hot": [
+    "Nothing"
+   ],
+   "mark": false
+  },
+  "line": "The clerk records that neither side could test its claim. Nothing had been built to test it on.  ---"
+ },
+ {
+  "id": "federation-idea",
+  "section": "Third Objection: Just Use a Federation",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "Third objection",
+   "date": "No change to Bitcoin required",
+   "headline": "Just use a federation.",
+   "sub": "Known companies. One key each. Most must sign."
+  },
+  "line": "The third objection is the shortest. If the escrow has to be trusted to somebody, why change Bitcoin at all? Choose a group of known companies. Give each one a key. Require most of them to sign. That is a federation, and it needs nobody's permission."
+ },
+ {
+  "id": "mow-2017",
+  "section": "Third Objection: Just Use a Federation",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Samson Mow, Blockstream · The Bitcoin Podcast #148, August 2017",
+   "text": "Liquid: “coming out on the market early next year.”",
+   "hot": [
+    "early next year."
+   ],
+   "mark": true
+  },
+  "line": "One was already under construction. In August 2017, Samson Mow, then chief strategy officer at Blockstream, told our hosts that a product called Liquid would be on the market early the following year."
+ },
+ {
+  "id": "instead-of",
+  "section": "Third Objection: Just Use a Federation",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "BIP 300 · opening sentence",
+   "text": "“…governed by proof-of-work -- instead of a federation or fixed set of pubkeys.”",
+   "hot": [
+    "instead"
+   ],
+   "mark": true
+  },
+  "line": "The applicant's plans were drawn against exactly this. The opening sentence of BIP 300 says its withdrawals are governed by proof of work, \"instead of a federation or fixed set of pubkeys.\" Three objections. The escrow, the incentives, the federation. The clerk closes the floor.  ---"
+ },
+ {
+  "id": "no-chamber",
+  "section": "The Vote That Never Came",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "The vote",
+   "text": "Bitcoin has no council chamber and no chair. A change is real only when the people running the software adopt it.",
+   "hot": [
+    "no chair.",
+    "adopt"
+   ],
+   "mark": false
+  },
+  "line": "Which brings the hearing to the vote. Bitcoin has no council chamber and no chair. A change of this kind becomes real only when the people who run the software adopt it. The applicant understood the procedure:"
+ },
+ {
+  "id": "pr-closed",
+  "section": "The Vote That Never Came",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "Pull request #28311 · closing note, March 6, 2024 · 45 comments · two days before our interview aired",
+   "text": "“The discussion here has run it's course, and it ultimately turned non-technical…”",
+   "hot": [
+    "non-technical"
+   ],
+   "mark": true
+  },
+  "line": "On March 6th, 2024, a maintainer closed it in two sentences. The discussion, the note said, had run its course, \"and it ultimately turned non-technical.\" The clerk observes that our interview with the applicant was published two days later."
+ },
+ {
+  "id": "it-cannot",
+  "section": "The Vote That Never Came",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Paul Sztorc to crypto.news · September 2026",
+   "text": "“Bitcoin cannot activate any soft forks, for the foreseeable future.”",
+   "hot": [
+    "cannot"
+   ],
+   "mark": true
+  },
+  "line": "By September 2026 the applicant no longer expected one. \"Bitcoin cannot activate any soft forks, for the foreseeable future,\" he told the news site crypto.news."
+ },
+ {
+  "id": "satoshi-coins",
+  "section": "The Vote That Never Came",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "The objection to the fork · as reported by CoinDesk, April 27, 2026",
+   "text": "On the new chain, a share of the coins matching Satoshi Nakamoto's was to go to early backers.",
+   "hot": [
+    "Satoshi",
+    "early backers."
+   ],
+   "mark": false
+  },
+  "line": "One part of the plan drew loud objection. According to CoinDesk, the new chain's equivalent of the coins attributed to Satoshi Nakamoto would not simply sit there; a share was to be assigned to early backers."
+ },
+ {
+  "id": "ecash-hashrate",
+  "section": "The Vote That Never Came",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Mining power, exahashes per second",
+   "then": {
+    "value": 0.94,
+    "suffix": " EH/s",
+    "label": "eCash, first week (press count)"
+   },
+   "now": {
+    "value": 1003,
+    "suffix": " EH/s",
+    "label": "Bitcoin, as we record"
+   },
+   "scale": "log",
+   "note": "Under a tenth of one percent"
+  },
+  "line": "LayerTwo Labs says five sidechains were available at launch. Within a week, by one press count, the new chain had just under one exahash per second of mining power. Bitcoin has about a thousand."
+ },
+ {
+  "id": "hard-fork-irony",
+  "section": "The Vote That Never Came",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "Paul Sztorc · truthcoin.info, November 24, 2015",
+   "text": "“With sidechains … all hard forks can become soft forks.”",
+   "hot": [
+    "hard forks",
+    "soft forks."
+   ],
+   "mark": true
+  },
+  "line": "The applicant's first post on the subject, in 2015, promised that with sidechains \"all hard forks can become soft forks.\" Bitcoin itself was not changed. Application 300 is still marked Draft.  ---"
+ },
+ {
+  "id": "rootstock-peg",
+  "section": "Site Visit: The Neighbouring Plots",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Rootstock, as we record",
+   "value": 1046,
+   "prefix": "",
+   "suffix": " BTC",
+   "decimals": 0,
+   "label": "on a chain merge-mined by about 84% of Bitcoin's hash power",
+   "note": "The bridge back is still signed by a federation."
+  },
+  "line": "On the other count he has not. The bridge is still signed by a federation, and the chain carries about 1,050 bitcoin."
+ },
+ {
+  "id": "bitvm-plot",
+  "section": "Site Visit: The Neighbouring Plots",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 14,
+   "kicker": "Plot four · BitVM (Robin Linus, October 2023)",
+   "date": "Citrea · live on Bitcoin's main network January 27, 2026",
+   "headline": "Trust that one honest party is watching.",
+   "sub": "About $7 million, as we record"
+  },
+  "line": "Plot four belongs to the first objector. BitVM, which Mr. Linus published in October 2023, tries to replace \"trust most of the signers\" with \"trust that one honest party is watching.\" In January 2026 a network called Citrea opened on Bitcoin's main network with a bridge built on it. Its applications hold about 7 million dollars."
+ },
+ {
+  "id": "rush-2024",
+  "section": "Site Visit: The Neighbouring Plots",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 12,
+   "kicker": "The rush of 2024 · peak value locked, by DefiLlama's count",
+   "date": "Merlin $529M (May 2024) · Bitlayer $407M (Dec 2024) · Core $1.01B (Dec 2024)",
+   "headline": "“Bitcoin layer two.”",
+   "sub": ""
+  },
+  "line": "Then there was the rush of 2024, when a wave of new projects took the name \"Bitcoin layer two.\" By DefiLlama's count, Merlin peaked at 529 million dollars in May of that year. Bitlayer reached 407 million in December, and Core just over a billion the same month."
+ },
+ {
+  "id": "rush-now",
+  "section": "Site Visit: The Neighbouring Plots",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 8,
+   "kicker": "Merlin, Bitlayer and Core combined · value locked",
+   "then": {
+    "value": 1949,
+    "prefix": "$",
+    "suffix": "M",
+    "label": "at their separate peaks, 2024"
+   },
+   "now": {
+    "value": 7.9,
+    "prefix": "$",
+    "suffix": "M",
+    "label": "as we record"
+   },
+   "scale": "log",
+   "note": "Merlin $7.2M · Bitlayer $0.40M · Core $0.35M"
+  },
+  "line": "As we record: 7 million, and under half a million each for the other two."
+ },
+ {
+  "id": "thirty-to-one",
+  "section": "Site Visit: The Neighbouring Plots",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Custodial tokens vs. sidechains, as we record",
+   "value": 32,
+   "prefix": "",
+   "suffix": " : 1",
+   "decimals": 0,
+   "label": "WBTC + cbBTC: $13.4B · Liquid + Rootstock + sBTC: $0.42B",
+   "note": "About 224,000 bitcoin against about 7,000"
+  },
+  "line": "Together, those two are worth more than 13 billion dollars. Liquid, Rootstock and sBTC together come to about 420 million. Roughly thirty to one."
+ },
+ {
+  "id": "one-step-further",
+  "section": "Site Visit: The Neighbouring Plots",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Clerk's note on the third objection",
+   "text": "“Just use a federation.” The market went one step further, and used a custodian.",
+   "hot": [
+    "custodian."
+   ],
+   "mark": false
+  },
+  "line": "The third objection said: just use a federation. The market went one step further, and used a custodian.  ---"
+ },
+ {
+  "id": "forecast-three",
+  "section": "The Applicant's Forecast",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "The forecast, in three parts",
+   "date": "1 · The winning layer two   2 · Bitcoin fees hold near $500K a day   3 · Second-layer fees go planetary",
+   "headline": "Part one: never switched on. The record cannot say.",
+   "sub": ""
+  },
+  "line": "The clerk returns to the forecast. It had three parts. First, that this design would be the winning layer two. It was never switched on where it was meant to run. The record cannot say."
+ },
+ {
+  "id": "under-one-percent",
+  "section": "The Applicant's Forecast",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Fees as a share of miner revenue · last 144 blocks",
+   "value": 0.72,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 2,
+   "label": "3.24 BTC in fees of 453.24 BTC earned",
+   "note": "The rest is newly issued coins."
+  },
+  "line": "Over the most recent 144 blocks, fees came to under one percent of what miners earned."
+ },
+ {
+  "id": "prize-shrank",
+  "section": "The Applicant's Forecast",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 10,
+   "kicker": "Ethereum fees per day, 7-day average",
+   "then": {
+    "value": 2300,
+    "prefix": "$",
+    "suffix": "K",
+    "label": "as cited in the interview, autumn 2023"
+   },
+   "now": {
+    "value": 211,
+    "prefix": "$",
+    "suffix": "K",
+    "label": "as we record"
+   },
+   "scale": "log",
+   "note": "Fees fell on the neighbours' land as well."
+  },
+  "line": "One more entry. The Ethereum figure held up as the prize, 2.3 million dollars a day, is now about 211,000.  Fees fell on the neighbours' land as well."
+ },
+ {
+  "id": "tron-credit",
+  "section": "The Applicant's Forecast",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "In the applicant's favour · Paul Sztorc, Hashing It Out #158",
+   "text": "“…most of the transactions today are USDT on Tron. So apparently … that's enough decentralization for like a huge market segment.”",
+   "hot": [
+    "USDT on Tron.",
+    "enough"
+   ],
+   "mark": true
+  },
+  "line": "In the applicant's favour, the record shows this. He told our hosts that most transactions by then were a dollar token on the Tron network, and that for a huge part of the market this was decentralization enough."
+ },
+ {
+  "id": "tron-fees",
+  "section": "The Applicant's Forecast",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 10,
+   "kicker": "Tron network fees per day, 7-day average",
+   "value": 667,
+   "prefix": "$",
+   "suffix": "K",
+   "decimals": 0,
+   "label": "nearly four times Bitcoin's $172K",
+   "note": "The demand was real. It settled where no hearing was required."
+  },
+  "line": "Tron's fees last week ran at about 667,000 dollars a day, nearly four times Bitcoin's.  The demand he described was real. It settled where no hearing was required."
+ },
+ {
+  "id": "they-dont-exist",
+  "section": "The Applicant's Forecast",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 10,
+   "kicker": "A Hashing It Out host, after the interview · March 2024",
+   "text": "“Well, they don't exist.”",
+   "hot": [
+    "don't exist."
+   ],
+   "mark": true
+  },
+  "line": "After the interview, one of our hosts was asked whether he would build on a drivechain. His answer was four words long. \"Well, they don't exist.\" On Bitcoin, that remains accurate.  ---"
+ },
+ {
+  "id": "minute",
+  "section": "The Minute of the Hearing",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 10,
+   "kicker": "Minute of the hearing",
+   "date": "Application 300",
+   "headline": "Not approved. Not refused. Not withdrawn.",
+   "sub": "The applicant has built on land of his own."
+  },
+  "line": "The minute of this hearing reads as follows. Application 300: not approved, not refused, not withdrawn. The applicant has built on land of his own."
+ },
+ {
+  "id": "minute-objections",
+  "section": "The Minute of the Hearing",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 12,
+   "kicker": "The objections",
+   "text": "One, the escrow: untested. Two, the incentives: untested. Three, the federation: adopted next door, and overtaken by plain custody.",
+   "hot": [
+    "untested.",
+    "custody."
+   ],
+   "mark": false
+  },
+  "line": "Objection one, the escrow: untested on Bitcoin. Objection two, the incentives: untested. Objection three, the federation: adopted next door, at modest size, and overtaken by plain custody."
+ },
+ {
+  "id": "open-question",
+  "section": "The Minute of the Hearing",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 14,
+   "kicker": "Still open",
+   "text": "As the new coins run down, something has to pay Bitcoin's miners. On the evidence so far, second layers do not.",
+   "hot": [
+    "something",
+    "do not."
+   ],
+   "mark": false
+  },
+  "line": "The question underneath all of it stays open. As the supply of new coins runs down, something has to pay Bitcoin's miners. The applicant said second layers would. On the evidence so far, they do not. Nobody else at this hearing proposed anything that does."
+ },
+ {
+  "id": "who-holds-keys",
+  "section": "The Minute of the Hearing",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Not advice",
+   "text": "Before you move bitcoin onto any of these plots, find out who holds the keys on the way back.",
+   "hot": [
+    "who holds the keys"
+   ],
+   "mark": false
+  },
+  "line": "None of this is advice about what to hold. If you move bitcoin onto any of these plots, find out who holds the keys on the way back."
+ },
+ {
+  "id": "sources",
+  "section": "The Minute of the Hearing",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 6,
+   "kicker": "Read into the record",
+   "date": "Four archive episodes · every source linked",
+   "headline": "Sources are in the description.",
+   "sub": ""
+  },
+  "line": "Every date and figure read into the record is listed in the description, along with the archive episodes."
+ },
+ {
+  "id": "next-time",
+  "section": "The Minute of the Hearing",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The next item in this series",
+   "date": "Episode 10",
+   "headline": "Accepting bitcoin in a shop, with nobody in the middle.",
+   "sub": "This hearing is adjourned."
+  },
+  "line": "The next item in this series: accepting bitcoin in a shop, with nobody in the middle. This hearing is adjourned."
+ }
+]

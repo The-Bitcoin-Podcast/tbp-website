@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The empty field</title>
+<!-- One figure alone in a wide dark field, pinned by a far tower's searchlight. Of a thousand markers in the grass, forty-one glow. The figure 4.1% rises out of the ground fog while the camera lifts to show how empty the field is. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #num { position: absolute; left: 112px; top: 150px; font: 250px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 0 40px rgba(167,139,250,.45), 0 4px 22px #000; }
+  #num .uv { font-size: 170px; }
+  #label { position: absolute; left: 122px; top: 404px; font: 60px/1 TBPTwelve; color: #f7931a; opacity: 0; text-shadow: 0 2px 16px #000; white-space: nowrap; }
+  #note { position: absolute; left: 124px; top: 502px; width: 800px; font: italic 500 34px/1.3 InterTight; color: #cfcbe0; opacity: 0; text-shadow: 0 2px 14px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">Zcash in shielded pools · December 31, 2017</div>
+<div id="num"><span id="n">0.0</span><span class="uv">%</span></div>
+<div id="label">of all Zcash</div>
+<div id="note">“You can't be the only person wearing a mask in the middle of a field.”</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, drift, beam, aim, glow, glowTex, dark, box } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.7, 0.7, 0.5] });
+night(scene, { top: "#04040a", mid: "#0a0913", low: "#0d0c15", glows: [[0.2, 0.6, 0.5, "rgba(167,139,250,0.10)"]] });
+const ct = cloudTex(19, { a: 0.24 });
+const fogs = [
+  fog(scene, ct, { w: 400, h: 20, y: 6, z: -110, rep: 3, color: "#3d3860", opacity: 0.6, speed: 0.003, add: true }),
+  fog(scene, ct, { w: 200, h: 9, y: 4.6, z: -40, rep: 2, color: "#2c2940", opacity: 0.75, speed: -0.008, off: 0.4 }),
+  fog(scene, ct, { w: 90, h: 3.2, y: 0.9, z: 2, rep: 1, color: "#4a4563", opacity: 0.3, speed: 0.02, off: 0.1, add: true }),
+];
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), dark("#07070b")); ground.rotation.x = -Math.PI / 2; ground.position.z = -100; scene.add(ground);
+
+// a thousand markers in the grass; forty-one of them glow
+const N = 1000, LIT = 41, pd = [], pl = [];
+for (let i = 0; i < N; i++) {
+  const d = 6 + Math.pow(rnd(i, 1), 1.5) * 110, x = (rnd(i, 2) - 0.5) * (26 + d * 1.5), p = [x, 0.12, 20 - d];
+  ((i * 41) % N < LIT ? pl : pd).push(...p);
+}
+const mk = (arr, color, size, op) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(arr), 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: glowTex(), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(p); return p; };
+const dim = mk(pd, "#5c5870", 0.34, 0.55), litP = mk(pl, "#a78bfa", 1.25, 1);
+
+// the far tower and its beam
+const K = dark("#020203"), TX = -1, TZ = -70, FX = 8.6, FZ = -10;
+for (const s of [-1, 1]) { const leg = box(0.3, 9, 0.3, K); leg.position.set(TX + s * 0.9, 4.5, TZ); leg.rotation.z = s * 0.08; scene.add(leg); }
+const cab = box(3, 1.6, 2, K); cab.position.set(TX, 9.4, TZ); scene.add(cab);
+const tl = glow("#ffffff", 3.2, 1); tl.position.set(TX + 1.2, 9.2, TZ + 1); scene.add(tl);
+const B = beam({ len: 76, r0: 0.25, r1: 2.6, color: "#f2eeff", k: 0.6, edge: 1.4, fall: 0.25 });
+B.position.set(TX + 1.2, 9.2, TZ + 1); scene.add(B);
+
+// the figure
+const fig = new THREE.Group(); fig.position.set(FX, 0, FZ); scene.add(fig);
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.25, 6, 16), K); torso.position.y = 1.95; torso.scale.z = 0.6; fig.add(torso);
+const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 1.5, 16), K); coat.position.y = 0.95; coat.scale.z = 0.6; fig.add(coat);
+for (const s of [-1, 1]) { const leg = box(0.26, 0.9, 0.26, K); leg.position.set(s * 0.2, 0.45, 0); fig.add(leg); }
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 18, 14), K); head.position.y = 3.12; fig.add(head);
+const halo = glow("#e8e2ff", 9, 0.55); halo.position.set(FX - 0.4, 1.9, FZ - 0.6); scene.add(halo);
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), new THREE.MeshBasicMaterial({ map: glowTex(), color: "#cfc6f0", transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+pool.rotation.x = -Math.PI / 2; pool.position.set(FX, 0.03, FZ); scene.add(pool);
+
+const $ = (id) => document.getElementById(id);
+function renderAt(t) {
+  const y = 0.45 + 0.14 * t;                                  // the camera lifts
+  camera.position.set(0, y, 20); camera.lookAt(0, y + 1.95, -10);
+  const wob = 0.25 * Math.sin(t * 0.8), on = ease((t - 0.2) / 0.9);
+  aim(B, FX + wob - (TX + 1.2), 1.7 - 9.2, FZ - (TZ + 1)); B.userData.u.t.value = t; B.userData.u.k.value = 0.6 * on;
+  pool.position.x = FX + wob; pool.material.opacity = 0.55 * on * (0.95 + 0.05 * Math.sin(t * 11));
+  halo.material.opacity = 0.55 * on; 
+  litP.material.opacity = 0.75 + 0.25 * Math.sin(t * 1.7); litP.material.size = 1.25 + 0.2 * Math.sin(t * 1.1 + 1);
+  fig.rotation.y = 0.12 * Math.sin(t * 0.5);
+  drift(fogs, t);
+  composer.render();
+
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+  const p = easeOut((t - 0.45) / 1.6);
+  $("n").textContent = (4.1 * p).toFixed(1);
+  $("num").style.clipPath = `inset(${(1 - ease((t - 0.4) / 0.9)) * 100}% -40px -40px -40px)`;
+  $("num").style.transform = `translateY(${(1 - ease((t - 0.4) / 1.1)) * 46}px)`;
+  show($("label"), ease((t - 1.5) / 0.5), 14);
+  show($("note"), ease((t - 1.9) / 0.6), 14);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

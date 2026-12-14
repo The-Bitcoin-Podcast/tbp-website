@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>checks</title>
+<!-- Machinery: a split-flap departure board spells the line, each tile clattering through letters before it
+     settles. Behind it a row of perforated inspection plates turns on a shaft, and a beam threads the holes.
+     The camera pulls back the whole time. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 0; width: 1920px; text-align: center; top: 205px; }
+  #board { position: absolute; left: 0; top: 270px; width: 1920px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .row { display: flex; gap: 4px; padding: 12px 14px; background: rgba(12,12,11,.86); border: 1px solid #2f2d29; border-radius: 6px;
+         box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .cell { position: relative; width: 40px; height: 72px; background: linear-gradient(#1f1e1b 0 49%, #0b0b0a 49% 51%, #1a1917 51% 100%);
+          border-radius: 4px; overflow: hidden; }
+  .cell span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+               font: 50px/1 TBPTwelve; color: #f5f3ee; transform-origin: 50% 50%; }
+  .cell.hot span { color: #f7931a; }
+  .cell.gap { background: #121211; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div id="board"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, ready } from "../stage.js";
+
+const spec = { kicker: "Why it matters", rows: ["“Security” is several separate checks.", "Each one misses something."], hot: ["misses"] };
+const { scene, camera, composer } = makeStage({ fov: 40, shift: 0, bloom: [0.8, 0.5, 0.3] });
+dust(scene, 1300, 16, 60);
+
+// perforated plates on a shaft, receding in depth
+function plateGeo(seed) {
+  const s = new THREE.Shape(); s.absarc(0, 0, 2.2, 0, Math.PI * 2, false);
+  for (let h = 0; h < 6; h++) {
+    const r = 0.5 + rnd(seed, h) * 1.3, a = rnd(seed, h + 10) * 6.283, hr = 0.18 + rnd(seed, h + 20) * 0.3;
+    const p = new THREE.Path(); p.absarc(r * Math.cos(a), r * Math.sin(a), hr, 0, Math.PI * 2, true); s.holes.push(p);
+  }
+  const p = new THREE.Path(); p.absarc(0, 0, 0.16, 0, Math.PI * 2, true); s.holes.push(p);
+  const geo = new THREE.ShapeGeometry(s, 32);
+  const pts = [];
+  for (const path of [s, ...s.holes]) {
+    const q = path.getPoints(48);
+    for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; pts.push(a.x, a.y, 0.01, b.x, b.y, 0.01); }
+  }
+  geo.userData.outline = new THREE.BufferGeometry();
+  geo.userData.outline.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  return geo;
+}
+const plates = [];
+for (let i = 0; i < 6; i++) {
+  const geo = plateGeo(i * 7 + 3);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: "#1b1a18", side: THREE.DoubleSide }));
+  const e = new THREE.LineSegments(geo.userData.outline, new THREE.LineBasicMaterial({ color: i === 3 ? C.orange.clone().multiplyScalar(0.8) : new THREE.Color("#4a4740") }));
+  const g = new THREE.Group(); g.add(m); g.add(e);
+  g.position.set(-8 + i * 3.2, -0.6, -6 - i * 0.2); g.rotation.y = 0.95;
+  scene.add(g); plates.push(g);
+}
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 20, 12), new THREE.MeshBasicMaterial({ color: "#3a3833" }));
+shaft.rotation.z = Math.PI / 2; shaft.position.set(0, -0.6, -6.5); scene.add(shaft);
+// a beam probing along the shaft
+const beam = new THREE.Mesh(new THREE.PlaneGeometry(20, 0.05), new THREE.MeshBasicMaterial({ color: C.orange, transparent: true, opacity: 0.8 }));
+beam.position.set(0, 0.3, -6.4); scene.add(beam);
+const spark = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10), new THREE.MeshBasicMaterial({ color: "#ffd090" })); scene.add(spark);
+
+// build the board
+const CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.";
+const board = document.getElementById("board");
+const cells = [];
+const norm = (w) => w.toLowerCase().replace(/[^a-z]/g, "");
+spec.rows.forEach((row, r) => {
+  const div = document.createElement("div"); div.className = "row"; board.appendChild(div);
+  const words = row.split(" ");
+  let idx = 0;
+  words.forEach((w, wi) => {
+    const hot = spec.hot.includes(norm(w));
+    for (const ch of w) {
+      const c = document.createElement("div"); c.className = "cell" + (hot ? " hot" : "");
+      const sp = document.createElement("span"); c.appendChild(sp); div.appendChild(c);
+      const n = cells.length;
+      cells.push({ sp, ch, settle: 0.35 + r * 0.55 + idx * 0.04 + rnd(n, 3) * 0.35, n });
+      idx++;
+    }
+    if (wi < words.length - 1) {
+      const c = document.createElement("div"); c.className = "cell gap"; div.appendChild(c); idx++;
+    }
+  });
+});
+document.getElementById("kicker").textContent = spec.kicker;
+
+function renderAt(t) {
+  const k = t / 8.5;
+  camera.position.set(1.2 * Math.sin(k * 2.2), 0.8 - 0.4 * k, 7.5 + 8 * ease(k));
+  camera.lookAt(0, -0.2, -6);
+  plates.forEach((p, i) => { p.rotation.z = t * (0.35 + 0.08 * i) * (i % 2 ? -1 : 1); });
+  const bx = -10 + ((t * 2.6) % 20);
+  spark.position.set(bx, 0.3, -6.3);
+  beam.scale.x = 1; beam.material.opacity = 0.35 + 0.25 * Math.sin(t * 5);
+  composer.render();
+
+  document.getElementById("kicker").style.opacity = ease(t / 0.5);
+  for (const c of cells) {
+    const start = c.settle - 0.5 - rnd(c.n, 5) * 0.2;
+    if (t < start) { c.sp.textContent = ""; c.sp.style.transform = "scaleY(1)"; continue; }
+    if (t >= c.settle) {
+      c.sp.textContent = c.ch;
+      const u = t - c.settle;
+      c.sp.style.transform = u < 0.06 ? `scaleY(${Math.abs(Math.cos(Math.PI * (0.5 + u / 0.12)))})` : "scaleY(1)";
+      continue;
+    }
+    const f = (t - start) * 22;
+    const step = Math.floor(f), frac = f - step;
+    c.sp.textContent = CH[Math.floor(rnd(c.n * 31 + step, 7) * CH.length)];
+    c.sp.style.transform = `scaleY(${Math.max(0.08, Math.abs(Math.cos(Math.PI * frac)))})`;
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

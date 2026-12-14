@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>abc-sechet</title>
+<!-- An album propped on a reading stand, one print in its corner mounts: a pram. The print develops out
+     of blank paper the way a photograph comes up in the tray, and the white-ink caption beside it comes
+     up with it, blotch by blotch. The camera trucks slowly across the page at the stand's angle. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, printMesh, mounts,
+  wrap, drawLines, put, fitPx, cv, ctex, noiseTex, developMat, V, lerp, ORANGE, COBALT, INKW, MUTED } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "The child's software", date: "Lead developer: Amaury Séchet", headline: "Bitcoin ABC",
+  sub: "Bigger blocks. No Segregated Witness." };
+
+const st = study({ fov: 30, key: [-10, 17, 15], keyI: 2.2, pool: [0.5, 0.45] });
+const { scene, camera, composer, lamp } = st;
+const C0 = V(0, 5.5, 0), TILT = 65 * Math.PI / 180;
+const NRM = V(0, Math.cos(TILT), Math.sin(TILT)), UPV = V(0, Math.sin(TILT), -Math.cos(TILT));
+lamp.target.position.copy(C0);
+const drift = motes(scene, { centre: [0, 6, 4], box: [24, 9, 8] });
+
+// the page on its stand (laid out flat in the group, then the group leans back)
+const PW = 18, PH = 10.5, pg = sheet(PW, PH, 120);
+const stand = new THREE.Group(); stand.position.copy(C0); stand.rotation.x = TILT; scene.add(stand);
+stand.add(flat(PW, PH, pageMat(pg.tex, { glow: 0.3 })));
+const back = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.7, 0.45, PH + 0.6), new THREE.MeshStandardMaterial({ color: "#151824", roughness: 0.9 }));
+back.position.y = -0.24; back.castShadow = true; stand.add(back);
+const lip = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.6, 0.5, 0.9), new THREE.MeshStandardMaterial({ color: "#2a1c12", roughness: 0.55 }));
+lip.position.set(0, 0.05, PH / 2 + 0.35); lip.castShadow = true; stand.add(lip);
+
+// the print: blank paper that develops into the image
+const PRW = 6.0, PRH = 4.6, prx = -4.7, prz = -0.55;
+const fin = portrait(960, 736, { pram: true, seed: 4, tone: 2, border: 0.06 });
+const [pc, pgc] = cv(480, 368); pgc.fillStyle = "#ece6d7"; pgc.fillRect(0, 0, 480, 368);
+const pr = printMesh(pc, PRW, PRH, { glow: 0.12 }); pr.position.set(prx, 0.03, prz); stand.add(pr);
+const mt = mounts(PRW, PRH, 0.5, 0.06); mt.position.set(prx, 0, prz); stand.add(mt);
+// the image comes up on the blank paper
+const imgM = developMat(ctex(fin), noiseTex(480, 368, 3), 0.92);
+const img = flat(PRW, PRH, imgM); img.position.set(prx, 0.05, prz); img.renderOrder = 2; stand.add(img);
+
+// the caption, written in white ink on its own layer, developed the same way
+const [tc, g] = cv(pg.pw, pg.ph);
+const L = pg.X(0.2), MAXW = pg.U(8.3);
+const HD = { fam: "TBPTwelve", px: 150, ls: 2 }; HD.px = fitPx(g, S.headline, HD, MAXW);
+const SB = { fam: "InterTight", w: "700", px: 50 }, sub = wrap(g, S.sub, SB, MAXW);
+const DT = { fam: "JetBrainsMono", w: "500", px: 36, ls: 2 };
+const K = { fam: "JetBrainsMono", w: "500", px: 34, ls: 4 };
+const yK = pg.Z(-3.25), yH = pg.Z(-1.6), yD = pg.Z(-0.62), yS = pg.Z(0.25);
+put(g, S.kicker.toUpperCase(), L, yK, { ...K, color: ORANGE });
+g.fillStyle = COBALT; g.fillRect(L, yK + 22, pg.U(1.4), 4);
+put(g, S.headline, L, yH, { ...HD });
+put(g, S.date, L, yD, { ...DT, color: COBALT });
+drawLines(g, sub, L, yS, 64, SB);
+const inkM = developMat(ctex(tc), noiseTex(Math.round(pg.pw / 2), Math.round(pg.ph / 2), 9), 0.95);
+const ink = flat(PW, PH, inkM); ink.position.y = 0.006; ink.renderOrder = 2; stand.add(ink);
+
+function renderAt(t) {
+  imgM.uniforms.prog.value = clamp((t - 0.2) / 2.0);
+  inkM.uniforms.prog.value = clamp((t - 0.5) / 1.9);
+  drift(t);
+  const x = lerp(3.2, -2.4, ease(t / 8.5) * 0.7 + (t / 8.5) * 0.3);
+  const p = C0.clone().addScaledVector(NRM, 19.2 - 0.12 * t).add(V(x, 0, 0));
+  const q = C0.clone().addScaledVector(UPV, 0.95).add(V(x * 0.42 + 0.3, 0, 0));
+  camera.position.copy(p); camera.lookAt(q);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

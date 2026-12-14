@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tbp361-question</title>
+<!-- A hand of tall cards fans open; the question is printed across the whole fan, so it only lines up
+     once every card is in place. One card is drawn out from underneath. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { P, fonts, table, tex, makeCard, cardGeo, pose, rich, rr, backArt, diamond, feltPrint, motes, mono } from "./_A-kit.js";
+await fonts();
+
+const spec = { kicker: "TBP host · The Bitcoin Podcast #361 · July 26, 2021",
+  lines: "how much value\ncan the miners extract\nfrom the users?", hot: ["extract", "users?"] };
+const { scene, camera, composer, lampAt } = table({ lamp: [0, 13, -2], angle: 0.78, penumbra: 0.8, intensity: 2.6, ambient: 0.4 });
+const drift = motes(scene, 200);
+
+const N = 9, R = 16, ZP = 13.7, A = 24 * Math.PI / 180, CW = 3.7, CH = 5.2;
+const X0 = -9.6, X1 = 9.6, Z0 = -7.2, Z1 = 3.6, PPU = 108;
+const th = (i) => -A + (2 * A * i) / (N - 1);
+
+// one picture of the finished fan; every card carries the part of it that lies under its final place
+const big = tex(Math.round((X1 - X0) * PPU), Math.round((Z1 - Z0) * PPU), (g, w, h) => {
+  const px = (x) => (x - X0) * PPU, pz = (z) => (z - Z0) * PPU;
+  for (let i = 0; i < N; i++) {
+    const a = th(i);
+    g.save(); g.translate(px(R * Math.sin(a)), pz(ZP - R * Math.cos(a))); g.rotate(a);
+    const cw = CW * PPU, ch = CH * PPU;
+    rr(g, -cw / 2, -ch / 2, cw, ch, 0.16 * PPU); g.fillStyle = P.cream; g.fill();
+    const sh = g.createLinearGradient(-cw / 2, 0, -cw / 2 + 0.5 * PPU, 0);
+    sh.addColorStop(0, "rgba(40,20,20,.22)"); sh.addColorStop(1, "rgba(40,20,20,0)");
+    g.fillStyle = sh; g.fillRect(-cw / 2, -ch / 2, 0.5 * PPU, ch);
+    g.strokeStyle = "rgba(20,12,12,.6)"; g.lineWidth = 2.5; rr(g, -cw / 2, -ch / 2, cw, ch, 0.16 * PPU); g.stroke();
+    g.fillStyle = i === 0 ? P.orange : P.ink; diamond(g, -cw / 2 + 0.36 * PPU, -ch / 2 + 0.5 * PPU, 0.2 * PPU); g.fill();
+    g.restore();
+  }
+  g.font = `210px TBPTwelve`; g.fillStyle = P.orange; g.textBaseline = "alphabetic"; g.fillText("“", px(-7.0), pz(-2.0));
+  rich(g, spec.lines, px(0.25), pz(-3.0), { size: 0.92 * PPU, family: "TBPTwelve", lh: 1.14, color: P.ink, hot: spec.hot,
+    hotColor: P.hotp, align: "center" });
+});
+
+const back = tex(512, 720, backArt);
+const cards = [];
+for (let i = 0; i < N; i++) {
+  const a = th(i), geo = cardGeo(CW, CH, 0.16), p = geo.attributes.position, uv = geo.attributes.uv;
+  const cx = R * Math.sin(a), cz = ZP - R * Math.cos(a);
+  for (let k = 0; k < p.count; k++) {
+    const lx = p.getX(k), ly = p.getY(k);
+    const wx = cx + lx * Math.cos(a) + ly * Math.sin(a), wz = cz + lx * Math.sin(a) - ly * Math.cos(a);
+    uv.setXY(k, (wx - X0) / (X1 - X0), 1 - (wz - Z0) / (Z1 - Z0));
+  }
+  const c = makeCard({ w: CW, h: CH, r: 0.16, face: big, back, geo, emissive: 0.16 }); scene.add(c); cards.push(c);
+}
+const drawn = makeCard({ w: CW, h: CH, r: 0.16, face: back, back, emissive: 0.35 }); scene.add(drawn);
+
+const kick = feltPrint(scene, 12, 0.5, 100, (g, w, h) => mono(g, spec.kicker, 4, 36, 27, P.orange), { emissive: 0.6 });
+kick.position.set(-2.4, 0.006, -5.85);
+
+function renderAt(t) {
+  const roll = (-2.6 + 0.62 * t) * Math.PI / 180;
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.position.set(0, 21.2 - 0.17 * t, -1.6); camera.lookAt(0, 0, -1.6);
+  lampAt(0.8 * Math.sin(t * 0.45), -2 + 0.4 * Math.cos(t * 0.37));
+  const slide = -0.45 * (1 - easeOut(t / 0.45));
+  for (let i = 0; i < N; i++) {
+    const e = easeOut((t - 0.35 - i * 0.02) / 1.55);
+    const a = -A + (th(i) + A) * e + slide;
+    pose(cards[i], { x: R * Math.sin(a), y: 0.03 + i * 0.008, z: ZP - R * Math.cos(a), yaw: -a });
+  }
+  const a = 9 * Math.PI / 180, d = 2.15 * ease((t - 2.5) / 5.6) + 0.02 * t;
+  pose(drawn, { x: (R + d) * Math.sin(a), y: 0.012, z: ZP - (R + d) * Math.cos(a), yaw: -a, flip: Math.PI });
+  drawn.visible = t > 1.9;
+  kick.material.opacity = ease((t - 0.3) / 0.6);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

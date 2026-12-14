@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>scaffolding</title>
+<!-- A clipped pad of old statements seen from its foot: three sheets are thrown back over the clip to reach the one from three years earlier. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, easeIn, seg, lerp, ring, ready, fonts, office, aim, sheet, leaf, bendable, deform, std, solid, INK, OR, PRINT } from "./_B-kit.js";
+
+const spec = { kicker: "Three years earlier", date: "The Bitcoin Podcast #138 · July 16, 2017", headline: "Mining as scaffolding",
+  sub: "Dave Carlson on what the buildings were really for" };
+await fonts();
+const { scene, camera, composer, spot, key } = office({ lightAt: [-6, 6, 26], lightTo: [0, 1, 0], angle: 0.56 });
+
+const PW = 14.0, PH = 9.0, CY = 0.35, TOPY = CY + PH / 2, HINGE = TOPY - 0.42;
+// the board and the block of paper
+solid(new THREE.BoxGeometry(PW + 1.1, PH + 1.3, 0.14), std("#24231f", { roughness: 0.7 }), 0, CY + 0.1, 0.07, scene);
+solid(new THREE.BoxGeometry(PW, PH, 0.2), std("#d9d5c8", { roughness: 0.95 }), 0, CY, 0.24, scene);
+
+// the sheet we stop at
+const page = sheet(PW, PH);
+page.bars(0, 0.9, PW, 1.6, 4);
+page.band(spec.kicker, 0.75, 1.12, { size: 0.3, h: 0.56 });
+page.text(spec.date, 0.75, 2.24, { font: "JetBrainsMono", weight: 500, size: 0.27, ls: 0.02 });
+page.line(0.75, 2.5, PW - 0.75, 2.5, PRINT, 0.02);
+const hw = spec.headline.split(" "), h1 = hw.slice(0, 2).join(" "), h2 = hw.slice(2).join(" ");
+const hs = Math.min(1.72, 1.72 * (PW - 1.6) / Math.max(page.measure(h1, { font: "TBPTwelve", weight: 400, size: 1.72 }), page.measure(h2, { font: "TBPTwelve", weight: 400, size: 1.72 })));
+page.text(h1, 0.7, 4.02, { font: "TBPTwelve", weight: 400, size: hs });
+page.text(h2, 0.7, 4.02 + hs * 0.98, { font: "TBPTwelve", weight: 400, size: hs });
+page.text(spec.sub, 0.75, 6.48, { weight: 600, size: 0.46, maxW: PW - 1.5 });
+page.line(0.75, 6.86, PW - 0.75, 6.86, "rgba(26,25,23,.5)", 0.012);
+page.bars(0, 7.05, PW, 1.95, 5).greek(0.75, 7.2, PW - 1.5, 5, 0.39, 2);
+const pageM = leaf(page); pageM.position.set(0, CY, 0.345); scene.add(pageM);
+
+// the later statements on top of it: nothing readable, each hinged under the clip
+const flips = [];
+for (let i = 0; i < 3; i++) {
+  const P = sheet(PW, PH, { s: 96 });
+  P.bars(0, 0.9, PW, 1.6, 4).rect(0.75, 1.12, 3.2 + i * 0.6, 0.56, "rgba(15,15,15,.85)").line(0.75, 2.5, PW - 0.75, 2.5, PRINT, 0.02);
+  P.rect(0.75, 3.0, 6.5 - i, 0.9, "rgba(26,25,23,.3)").rect(0.75, 4.2, 4.2 + i * 1.3, 0.34, "rgba(26,25,23,.22)");
+  P.bars(0, 5.0, PW, 4.0, 10).greek(0.75, 5.16, PW - 1.5, 10, 0.4, 11 + i, { th: 0.12 });
+  const g = new THREE.Group(); g.position.set(0, HINGE, 0.36 + (2 - i) * 0.012); scene.add(g);
+  const m = bendable(leaf(P, { back: sheet(PW, PH, { base: "#e2ded2", s: 64 }), segs: [1, 22] })); m.position.y = -(PH / 2 - 0.42); g.add(m);
+  flips.push({ g, m, t0: 0.2 + i * 0.42 });
+}
+// the bulldog clip
+const steel = std("#2b2c2b", { roughness: 0.35, metalness: 0.7 });
+solid(new THREE.BoxGeometry(3.4, 0.95, 0.5), steel, 0, TOPY - 0.2, 0.62, scene);
+const ring1 = new THREE.TorusGeometry(0.72, 0.06, 10, 40);
+for (const sx of [-1, 1]) solid(ring1, std("#aab4af", { roughness: 0.25, metalness: 0.85 }), sx * 0.9, TOPY - 0.95, 0.72, scene);
+
+function renderAt(t) {
+  flips.forEach(({ g, m, t0 }, i) => {
+    const f = ease(seg(t, t0, t0 + 0.95)), bow = Math.sin(Math.PI * f);
+    g.rotation.x = -(Math.PI - 0.1 - i * 0.035) * f + (f >= 1 ? 0.012 * Math.sin(t * 0.9 + i) : 0);
+    deform(m, (x, y, o) => { const v = (PH / 2 - y) / PH; o[0] = x; o[1] = y; o[2] = -1.5 * bow * Math.sin(Math.PI * v) * v; });
+  });
+  const p = ease(seg(t, 0.1, 2.45)), d = Math.max(t - 2.45, 0);
+  aim(camera, lerp(0.8, 0, p) + 0.03 * d, lerp(-10.5, -1.3, p) + 0.09 * d, lerp(8.2, 20.4, p) - 0.05 * d, lerp(0.2, 0, p), lerp(1.2, 0.05, p), 0, lerp(0.03, 0, p) + 0.002 * d);
+  spot.intensity = key * (0.6 + 0.4 * easeOut(seg(t, 0, 1.2)));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

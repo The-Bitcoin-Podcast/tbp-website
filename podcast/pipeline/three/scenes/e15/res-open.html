@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>res-open</title>
+<!-- Straight down on the desk beside the wire wastebasket: a crumpled sheet is taken back out and smoothed
+     flat, and the promise can be read again through its creases. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, deskTop, sheet, flow, type, label, fit, aimDown } from "./_B-kit.js";
+
+const spec = { kicker: "The residue · left to nobody", date: "Two of three", headline: ["The open door:", "validator seats for anyone"],
+  sub: "Withdrawn by Libra in April 2020. Never offered by the coins that won." };
+await fonts();
+const { scene, camera, composer } = room({ key: [-11, 7, 3], target: [0, 0, -1.2], keyI: 3.0, keyAngle: 0.95, glow: [0.9, 0.1], warm: [0.1, 1.0], hemi: 0.55, rim: [9, 5, -6], rimI: 1.2 });
+deskTop(scene);
+const drift = motes(scene, 130, [22, 6, 12], [0, 5, 0]);
+
+const SW = 1400, SH = 524, CX = 0, CZ = -1.36, NX = 84, NY = 32;
+const sh = sheet(SW, SH, { s: 1.4, segs: [NX, NY], lit: "#6a6b62" });
+const m = sh.mesh; m.rotation.x = -Math.PI / 2; scene.add(m);
+m.material.roughness = 0.5; m.material.metalness = 0.15; m.frustumCulled = false;
+const g = sh.g, HF = "%px TBPTwelve";
+const S = fit(g, spec.headline[1], HF, 104, SW - 220);
+const h1 = flow(g, spec.headline[0], { font: HF, size: S, x: 110, y: 196, maxW: 1300 });
+const h2 = flow(g, spec.headline[1], { font: HF, size: S, x: 110, y: 196 + S * 1.1, maxW: 1300 });
+const sub = flow(g, spec.sub, { font: "600 %px InterTight", size: 38, x: 112, y: h2.bottom + 90, maxW: 1200, lh: 1.26, breaks: [6, 7] });
+sh.paint((g) => {
+  label(g, spec.kicker, 110, 72, { size: 27 });
+  label(g, spec.date, SW - 130, 72, { size: 27, color: K.green, align: "right" });
+  g.fillStyle = "rgba(245,243,238,0.22)"; g.fillRect(110, 96, SW - 240, 2);
+  type(g, h1, { color: K.orange }); type(g, h2); type(g, sub, { color: "#d8d5cc" });
+});
+// flat and crumpled positions of every vertex
+const P = m.geometry.attributes.position, N = P.count, flat = Float32Array.from(P.array), wad = new Float32Array(N * 3), crease = new Float32Array(N);
+const rid = (a) => 1 - 2 * Math.abs(Math.sin(a));
+for (let i = 0; i < N; i++) {
+  const x = flat[i * 3], y = flat[i * 3 + 1], u = x / 7, v = y / 2.6;
+  wad[i * 3] = x * 0.17 + 0.75 * rid(u * 3.1 + v * 2.3 + 0.4) * Math.cos(v * 4.7 + 1) + 0.3 * Math.sin(u * 9 + v * 7);
+  wad[i * 3 + 1] = y * 0.3 + 0.6 * rid(u * 2.2 - v * 3.9 + 2) * Math.sin(u * 5.3) + 0.3 * Math.cos(u * 8 - v * 6);
+  wad[i * 3 + 2] = 0.9 + 0.75 * rid(u * 4.3 + v * 1.7) * rid(v * 3.3 - u * 1.9 + 1) + 0.3 * Math.sin(u * 11 + v * 5);
+  crease[i] = 0.5 * rid(u * 3.3 + v * 1.9 + 0.6) + 0.5 * rid(u * 1.7 - v * 4.3 + 2.1) + 0.35 * rid(u * 6.1 + v * 6.7);
+}
+// the wire basket, corner of frame, and what is still in it
+const BK = [8.5, 0, -3.9], seg3 = [];
+const ringAt = (r, y, n = 72) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; seg3.push(BK[0] + r * Math.cos(a), y, BK[2] + r * Math.sin(a), BK[0] + r * Math.cos(b), y, BK[2] + r * Math.sin(b)); } };
+[[1.9, 0.02], [2.05, 0.8], [2.2, 1.6], [2.35, 2.4], [2.5, 3.2], [2.56, 3.26]].forEach(([r, y]) => ringAt(r, y));
+for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832; seg3.push(BK[0] + 1.9 * Math.cos(a), 0.02, BK[2] + 1.9 * Math.sin(a), BK[0] + 2.5 * Math.cos(a), 3.2, BK[2] + 2.5 * Math.sin(a)); }
+scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(seg3, 3)),
+  new THREE.LineBasicMaterial({ color: K.green, transparent: true, opacity: 0.8 })));
+const wads = [[0.3, 0.75, 0.2, 0.8], [-0.7, 0.6, -0.5, 0.62], [0.5, 0.55, -0.9, 0.55]].map(([x, y, z, r], k) => {
+  const ge = new THREE.IcosahedronGeometry(r, 2), p = ge.attributes.position;
+  for (let i = 0; i < p.count; i++) { const f = 0.78 + 0.4 * rnd(Math.round(p.getX(i) * 31 + p.getY(i) * 57 + p.getZ(i) * 91), k); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); }
+  ge.computeVertexNormals();
+  const w = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: "#5a5b53", roughness: 0.5, metalness: 0.2, flatShading: true })); w.position.set(BK[0] + x, y, BK[2] + z); w.castShadow = true; scene.add(w); return w;
+});
+
+function renderAt(t) {
+  const e = ease(seg(t, 0.2, 2.0)), amp = 0.075 + 0.015 * Math.sin(t * 0.9), a = P.array;
+  for (let i = 0; i < N; i++) {
+    const j = i * 3, br = 1 + 0.25 * Math.sin(t * 0.7 + flat[j] * 0.6);
+    a[j] = mix(wad[j], flat[j], e); a[j + 1] = mix(wad[j + 1], flat[j + 1], e);
+    a[j + 2] = mix(wad[j + 2], amp * (crease[i] + 1.9) * br, e);
+  }
+  P.needsUpdate = true; m.geometry.computeVertexNormals();
+  m.position.set(mix(BK[0] - 1.6, CX, e), 0.1 + 2.6 * Math.sin(Math.PI * e) * (1 - e * 0.4), mix(BK[2] + 0.6, CZ, e));
+  m.rotation.z = mix(0.5, 0, e);
+  wads.forEach((w, k) => { w.rotation.y = 0.05 * Math.sin(t * 0.6 + k); });
+  const q = t / 8.5;
+  aimDown(camera, [0.15 * Math.sin(t * 0.4), D0 * mix(1.07, 1.0, ease(seg(t, 0, 3.2))) - 0.25 * q, 0.02], [0.15 * Math.sin(t * 0.4), 0, 0], mix(-0.06, 0.03, ease(q)));
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

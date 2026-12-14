@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>reactor</title>
+<!-- A small bike shed; the camera cranes up and back to find a cooling tower thirteen sheds tall behind it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  .mask { overflow: hidden; padding: 4px 0 6px; }
+  .mask > span { display: block; }
+  #l1 { left: 120px; font-size: 54px; }
+  #l2 { left: 120px; top: 118px; font-size: 80px; transform-origin: 0 50%; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, easeOut, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, shed, tex, speckle, motes, el, at, mix, rnd } from "./_B-kit.js";
+await fonts();
+
+// kicker: "The bike shed and the reactor" · text: "One megabyte was the bike shed. Who gets to change Bitcoin was the reactor."
+const { scene, camera, composer, spot } = yard({ fov: 36, lift: 200, fog: [70, 340], glow: "247,147,26", glowAt: [0.66, 0.3], glowA: 0.1, hemi: 1.0 });
+spot.position.set(-3, 14, 12); spot.target.position.set(-7, 1, 0); spot.angle = 0.42;
+const sh = shed({ w: 5, nb: 2 }); sh.position.set(-7, 0, 0); scene.add(sh);
+const lantern = new THREE.PointLight(0xffc27a, 4, 8, 1.4); lantern.position.set(-7, 1.8, 0.4); scene.add(lantern);
+const moon = new THREE.DirectionalLight(0x9db5aa, 1.1); moon.position.set(-60, 40, 30); scene.add(moon);
+
+// the cooling tower: a hyperboloid shell, far off and thirteen sheds tall
+const HT = 28, RW = 7.5, YW = 20, A = 13.8, TX = 26, TZ = -85;
+const prof = [];
+for (let i = 0; i <= 48; i++) { const y = (i / 48) * HT; prof.push(new THREE.Vector2(RW * Math.sqrt(1 + ((y - YW) / A) ** 2), y)); }
+const shell = tex(1024, 1024, (g, w, h) => {
+  g.fillStyle = "#8d8a82"; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 16) { g.fillStyle = `rgba(0,0,0,${0.05 + 0.12 * rnd(x, 2)})`; g.fillRect(x, 0, 3, h); }
+  for (let y = 0; y < h; y += 46) { g.fillStyle = "rgba(0,0,0,.16)"; g.fillRect(0, y, w, 3); }
+  speckle(g, w, h, 9000, 7, 0.1);
+  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(20,16,10,${0.12 * rnd(i, 30)})`; g.fillRect(rnd(i, 31) * w, 0, 6 + 20 * rnd(i, 32), h * (0.2 + 0.6 * rnd(i, 33))); }
+});
+const lit = tex(64, 512, (g, w, h) => {
+  const gr = g.createLinearGradient(0, h, 0, 0);
+  gr.addColorStop(0, "rgba(247,147,26,.55)"); gr.addColorStop(0.3, "rgba(247,147,26,.1)"); gr.addColorStop(0.8, "rgba(247,147,26,.02)"); gr.addColorStop(1, "rgba(255,170,80,.42)");
+  g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const tower = new THREE.Mesh(new THREE.LatheGeometry(prof, 80), new THREE.MeshStandardMaterial({ map: shell, emissive: 0xffffff, emissiveMap: lit, emissiveIntensity: 0.9, roughness: 0.95, side: THREE.DoubleSide }));
+tower.position.set(TX, 0, TZ); scene.add(tower);
+
+// steam off the top
+const puff = tex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.5, "rgba(255,255,255,.35)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+const NP = 42, puffs = [];
+for (let i = 0; i < NP; i++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: i % 3 ? 0xc9c2b6 : 0xf2b071, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
+  scene.add(s); puffs.push(s);
+}
+
+const kicker = el("The bike shed and the reactor", "kick", "left:120px; top:70px");
+const l1 = el('<div class="mask"><span>One megabyte was the <span class="hot" style="display:inline">bike</span> shed.</span></div>', "t12 l"); l1.id = "l1";
+const l2 = el('Who gets to change Bitcoin<br>was the <span class="hot">reactor.</span>', "t12"); l2.id = "l2";
+const dustAt = motes(scene, 300, [18, 8, 10], [-6, 4, 4]);
+
+function renderAt(t) {
+  const q = t / 8.5, p = ease((t - 0.5) / 1.9);
+  look(camera, mix(-8.6, -4.2, p) + 0.7 * q, mix(1.4, 2.2, p) + 0.3 * q, mix(11, 19, p) + 1.4 * q,
+    mix(-7, 6, p), mix(1.3, 9, p), mix(0, -60, p));
+  for (let i = 0; i < NP; i++) {
+    const ph = (t * 0.055 + i / NP + rnd(i, 3) * 0.3) % 1, s = puffs[i];
+    s.position.set(TX + (rnd(i, 1) - 0.5) * 9 + ph * 16, HT + 1 + ph * 26, TZ + (rnd(i, 2) - 0.5) * 9);
+    s.scale.setScalar(9 + ph * 24);
+    s.material.opacity = 0.3 * Math.sin(Math.PI * ph) * (0.6 + 0.4 * rnd(i, 4));
+  }
+  tower.material.emissiveIntensity = 0.85 + 0.12 * Math.sin(t * 1.7) + 0.2 * ease((t - 1.2) / 1.2);
+  sh.userData.bikes[0].userData.wheels[0].rotation.z = -t * 0.6;
+  lantern.intensity = 4 + 0.5 * Math.sin(t * 6.7) * Math.sin(t * 1.9);
+  dustAt(t);
+  composer.render();
+
+  kicker.style.opacity = ease(t / 0.5);
+  // line 1 rises out of a mask, riding above the shed roof
+  const [, sy] = at(null, camera, -7, 2.9, 0);
+  l1.style.top = clamp(sy - 62, 170, 640) + "px"; l1.style.opacity = 1;
+  l1.firstChild.firstChild.style.transform = `translateY(${(1 - easeOut((t - 0.25) / 0.55)) * 110}%)`;
+  // line 2 settles down from oversize as the tower is revealed
+  const a = easeOut((t - 1.5) / 0.85);
+  l2.style.opacity = ease((t - 1.5) / 0.5);
+  l2.style.transform = `scale(${1.32 - 0.32 * a})`;
+  l2.style.filter = a < 1 ? `blur(${(1 - a) * 10}px)` : "none";
+}
+ready(renderAt);
+</script>
+</body>
+</html>

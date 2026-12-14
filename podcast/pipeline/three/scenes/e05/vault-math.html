@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Vault math: a 3-to-2 train and an empty arbor</title>
+<!-- A 45-tooth wheel drives a 30-tooth wheel (150 in, 100 out); beyond them a bare arbor where a third wheel never sat. Plates swing down on a corner screw; the camera trucks sideways. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "Part one · the vault", date: "2019", headline: ["Lock $150 of ether.", "Create up to 100 Dai."], sub: "A loan with no lender on the other side." };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [7, 11, 18], aim: [0, 1, 0] });
+  const drift = motes(scene);
+  const N1 = 45, N2 = 30, th = 0.32, R1 = 3.75, p1 = pitch(R1, th), p2 = p1 * N2 / N1, R2 = p2 + th / 2, Y = -1.0;
+  const g1 = gear({ n: N1, r: R1, th, hole: 0.3, spokes: 5, rim: 0.5, hub: 0.95, sw: 0.5, depth: 0.36 }, brass());
+  const g2 = gear({ n: N2, r: R2, th, hole: 0.3, spokes: 4, rim: 0.45, hub: 0.8, sw: 0.45, depth: 0.36 }, hotMetal(0.22, "#f7931a", { metalness: 0.85, roughness: 0.42 }));
+  const C1 = new THREE.Vector3(-4.9, Y, 0.22), C2 = new THREE.Vector3(-4.9 + p1 + p2, Y, 0.22);
+  g1.position.copy(C1); g2.position.copy(C2); scene.add(g1, g2);
+  for (const c of [C1, C2]) { const a = arbor(0.3, 0.75); a.position.x = c.x; a.position.y = c.y; scene.add(a); const s = screw(0.2, 0.06); s.position.set(c.x, c.y, 0.75); scene.add(s); }
+  // the place where a lender's wheel would mesh: a bare arbor and a scribed circle
+  const C3 = new THREE.Vector3(C2.x + p2 + 2.05, Y, 0);
+  const bare = arbor(0.3, 0.75); bare.position.x = C3.x; bare.position.y = C3.y; scene.add(bare);
+  const scribe = new THREE.Group(); scribe.position.set(C3.x, C3.y, 0.02); scene.add(scribe);
+  for (let i = 0; i < 30; i++) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(1.98, 2.05, 6, 1, i * TAU / 30, TAU / 30 * 0.55), new THREE.MeshBasicMaterial({ color: K.brass, transparent: true, opacity: 0.7 }));
+    scribe.add(m);
+  }
+
+  // plates, each hung from one corner screw
+  const hs = fit(spec.headline, { size: 74 }, 860);
+  const wA = Math.max(widthOf(spec.headline[0], { size: hs }), 560) + 96;
+  const A = plate(wA, 186, (g, w, h) => {
+    mono(g, spec.kicker, { x: 52, y: 30, size: 27 });
+    mono(g, spec.date, { x: w - 52, y: 30, size: 27, align: "right", color: K.brass });
+    type(g, spec.headline[0], { x: 48, y: 78, size: hs, hot: ["$150"] });
+  }, { depth: 0.12 });
+  const wB = widthOf(spec.headline[1], { size: hs }) + 96;
+  const B = plate(wB, 128, (g, w, h) => type(g, spec.headline[1], { x: 48, y: 30, size: hs, hot: ["100"] }), { depth: 0.12 });
+  const so = { size: 40, font: "InterTight", weight: "700", maxW: 470 };
+  const sl = layout(MC, spec.sub, so);
+  const S = plate(sl.width + 92, sl.lines.length * 48 + 62, (g, w, h) => type(g, spec.sub, { ...so, x: 46, y: 30, lh: 1.2, color: K.brass }), { depth: 0.1 });
+  const hang = (pl, corner, at) => {            // corner: -1 = top-left, +1 = top-right
+    const piv = new THREE.Group(); piv.position.set(...at); const d = pl.userData;
+    pl.position.set(-corner * (d.w / 2 - 0.3), -(d.h / 2 - 0.3), 0); piv.add(pl);
+    const s = screw(0.17, 0.2); piv.add(s); scene.add(piv); return piv;
+  };
+  const hA = hang(A, -1, [-8.75, 6.25, 0.75]), hB = hang(B, -1, [-1.9, 4.2, 0.95]), hS = hang(S, 1, [8.85, 2.2, 0.75]);
+
+  return (t) => {
+    const th1 = 0.4 + 0.28 * t + 0.5 * easeOut(t / 2);
+    g1.rotation.z = th1; g2.rotation.z = meshAngle(th1, N1, N2, 0);
+    scribe.rotation.z = -0.12 * t;
+    hA.rotation.z = 1.75 * (1 - settle((t - 0.25) / 0.9));
+    hB.rotation.z = 1.75 * (1 - settle((t - 0.8) / 0.9));
+    hS.rotation.z = -1.75 * (1 - settle((t - 1.4) / 0.9));
+    drift(t);
+    camera.position.set(-1.5 + 3.0 * (t / 8.5), -2.4, 20.6);
+    camera.lookAt(0, 1.45, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sv-camp</title>
+<!-- Ep 14 · C · the register: a long index-card drawer; one card is drawn up out of the row and held to the lamp
+     while the camera cranes up from the drawer front to meet it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+
+const spec = params({ kicker: "A second camp · announced August 2018", date: "nChain · chief scientist Craig Wright · miners backed by Calvin Ayre", headline: "They refuse the upgrade.", sub: "" });
+await K.fonts();
+const S = K.study({ fov: 30, lamp: [-6, 16, 9], target: [0, 4, -3], lampI: 2.3, amb: 0.7 });
+const { scene, camera, composer } = S;
+
+// the drawer
+const DW = 9.0, DH = 4.4, Z0 = -14, Z1 = 2.2, wd = K.wood("#4a2f1d"), wd2 = K.wood("#3b2416");
+scene.add(K.box(DW + 0.6, 0.3, Z1 - Z0, wd, 0, 0.15, (Z0 + Z1) / 2));
+scene.add(K.box(0.3, DH, Z1 - Z0, wd, -DW / 2 - 0.15, DH / 2, (Z0 + Z1) / 2));
+scene.add(K.box(0.3, DH, Z1 - Z0, wd, DW / 2 + 0.15, DH / 2, (Z0 + Z1) / 2));
+scene.add(K.box(DW + 0.6, DH, 0.3, wd, 0, DH / 2, Z0));
+scene.add(K.box(DW + 1.0, DH + 0.5, 0.45, wd2, 0, (DH + 0.5) / 2, Z1 + 0.2));
+// nickel pull and an empty label holder on the drawer front
+const nickel = K.mat("#c9ccd2", { roughness: 0.25, metalness: 0.9 });
+scene.add(K.box(2.4, 0.9, 0.08, nickel, 0, 3.7, Z1 + 0.46));
+scene.add(K.box(2.1, 0.62, 0.02, K.mat("#e6ddc8"), 0, 3.7, Z1 + 0.5));
+const pull = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.09, 12, 32, Math.PI), nickel);
+pull.rotation.x = Math.PI / 2 + 0.35; pull.rotation.z = Math.PI; pull.position.set(0, 2.2, Z1 + 0.45); scene.add(pull);
+// the rod along the bottom and the row of cards
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, Z1 - Z0, 10), nickel);
+rod.rotation.x = Math.PI / 2; rod.position.set(0, 0.7, (Z0 + Z1) / 2); scene.add(rod);
+const CWW = 8.4, CHH = 5.04, PICK = -4.6;
+const cardGeo = new THREE.BoxGeometry(CWW, CHH, 0.025);
+const cardMat = new THREE.MeshStandardMaterial({ color: "#ebe3d0", roughness: 0.9 });
+const zs = []; for (let z = Z0 + 0.5; z < Z1 - 0.3; z += 0.13) if (Math.abs(z - PICK) > 0.2) zs.push(z);
+const row = new THREE.InstancedMesh(cardGeo, cardMat, zs.length);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+zs.forEach((z, i) => {
+  q.setFromEuler(new THREE.Euler(-0.05 + 0.04 * rnd(i, 1), 0, 0.006 * (rnd(i, 2) - 0.5)));
+  m4.compose(new THREE.Vector3(0.05 * (rnd(i, 3) - 0.5), 0.3 + CHH / 2 + 0.03 * rnd(i, 4), z), q, new THREE.Vector3(1, 1, 1));
+  row.setMatrixAt(i, m4); row.setColorAt(i, col.set("#ebe3d0").multiplyScalar(0.86 + 0.14 * rnd(i, 5)));
+});
+row.castShadow = row.receiveShadow = true; scene.add(row);
+// guide cards with blank cobalt tabs every so often
+for (let i = 0; i < 6; i++) {
+  const z = Z0 + 1.6 + i * 2.6; if (Math.abs(z - PICK) < 0.4) continue;
+  const tab = K.box(1.6, 0.55, 0.03, K.mat("#8ea3ff", { roughness: 0.8 }), -3 + (i % 3) * 3, 0.3 + CHH + 0.27, z + 0.06);
+  scene.add(tab);
+}
+
+// the drawn card
+const CW = 2048, CH = Math.round(CW * CHH / CWW);
+const [c, g] = K.canvas(CW, CH);
+K.paper(g, CW, CH, 21, "#f1ebdc", 0.18);
+g.strokeStyle = "rgba(247,147,26,0.95)"; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 158); g.lineTo(CW, 158); g.stroke();
+K.rules(g, 0, CW, 158 + 112, CH - 60, 112, 0.35, 2.5);
+K.label(g, spec.kicker.toUpperCase(), 110, 118, "500 52px JetBrainsMono", "#2b3566", "left", 2);
+const D = K.layout(g, spec.date, "600 72px InterTight", CW - 240, 112, []);
+K.drawLayout(g, D, 112, 158 + 112 - 22, { ink: "#2c2c30" });
+const Hd = K.layout(g, spec.headline, "200px TBPTwelve", CW - 220, 210, []);
+K.drawLayout(g, Hd, 104, 158 + 112 * 3 + 160, {});
+g.fillStyle = "#1b130e"; g.beginPath(); g.arc(CW / 2, CH - 70, 30, 0, Math.PI * 2); g.fill();
+const card = new THREE.Mesh(new THREE.PlaneGeometry(CWW, CHH), new THREE.MeshStandardMaterial({ map: K.tex(c), roughness: 0.85, side: THREE.DoubleSide }));
+card.castShadow = true; scene.add(card);
+
+const camEnd = new THREE.Vector3(0.0, 9.4, 18.2), camStart = new THREE.Vector3(1.4, 3.6, 10.5);
+function renderAt(t) {
+  S.tick(t);
+  const k = 0.9 * ease(t / 2.3) + 0.1 * (t / 8.5);
+  camera.position.lerpVectors(camStart, camEnd, k);
+  camera.position.x += 0.25 * Math.sin(t * 0.5);
+  const look = new THREE.Vector3(0, 3.0 + 5.6 * k, -5 + 6.5 * k);
+  camera.lookAt(look);
+  // the card: straight up out of the row, then forward to the lamp, turning to face us
+  const u1 = ease((t - 0.1) / 1.2), u2 = ease((t - 0.6) / 1.4);
+  card.position.set(0, 0.3 + CHH / 2 + 6.1 * u1 + 0.05 * Math.sin(t * 1.1) * u2, PICK + 6.1 * u2);
+  const up = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, 0, 0));
+  const face = new THREE.Object3D(); face.position.copy(card.position); face.lookAt(camera.position);
+  card.quaternion.slerpQuaternions(up, face.quaternion, ease((t - 0.4) / 1.5));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

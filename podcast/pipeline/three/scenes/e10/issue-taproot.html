@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>issue-taproot</title>
+<!-- The register table: three films, one per guess, slide in out of register and are nudged onto the table's
+     registration marks. The first two settle. The third never quite does. Seen square-on, the camera slowly rolling. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, shop, fonts, canvas, tex, type, fit, regMark, box, cyl, mat, seg, mix, ease, easeOut, back, rnd, ready } from "./_B-kit.js";
+await fonts();
+const { scene, camera, composer, renderer } = shop({ shadows: false, env: 0.5, keyPos: [-4, 6, 12], keyI: 1.4, bloom: [0.2, 0.5, 0.9] });
+renderer.toneMapping = THREE.NoToneMapping;
+
+// the table: 100 px per unit at z = 0, so screen (sx, sy) is texture (sx + 140, sy + 110)
+const BW = 2200, BH = 1300, cb = canvas(BW, BH), g = cb.getContext("2d");
+g.fillStyle = "#131414"; g.fillRect(0, 0, BW, BH);
+for (let x = 0; x <= BW; x += 50) { g.fillStyle = x % 250 === 0 ? "rgba(45,212,191,0.20)" : "rgba(45,212,191,0.07)"; g.fillRect(x, 0, 1.5, BH); }
+for (let y = 0; y <= BH; y += 50) { g.fillStyle = y % 250 === 0 ? "rgba(45,212,191,0.20)" : "rgba(45,212,191,0.07)"; g.fillRect(0, y, BW, 1.5); }
+const ROWS = [278, 436, 594];                                   // screen y of each line's centre
+type(g, "Known issue 4 · Upstream: Taproot", 250 + 140, 152 + 110, 32, { font: "JetBrainsMono", weight: 600, color: K.orange, track: 1 });
+type(g, "Nicolas Dorier, paraphrased · TBP #277 · 2019", 250 + 140, 708 + 110, 29, { font: "JetBrainsMono", weight: 500, color: K.muted, track: 1 });
+ROWS.forEach((sy) => { regMark(g, 150 + 140, sy + 110, 40, "rgba(45,212,191,0.9)", 2.5); regMark(g, 1770 + 140, sy + 110, 40, "rgba(45,212,191,0.9)", 2.5); });
+// printer's colour bar along the bottom of the table
+["#f5f3ee", "#9b978d", "#2a2a28", "#f7931a", "#2dd4bf", "#f5f3ee", "#9b978d", "#f7931a"].forEach((c, i) => { g.fillStyle = c; g.fillRect(390 + i * 64, 950, 52, 30); });
+const board = new THREE.Mesh(new THREE.PlaneGeometry(22, 13), new THREE.MeshStandardMaterial({ map: tex(cb), roughness: 0.55, metalness: 0.25 }));
+board.position.z = -0.03; scene.add(board);
+box(scene, 23, 14, 0.5, mat.iron("#1c1e1e"), 0, 0, -0.32);
+// pin bar across the head of the table
+box(scene, 17.6, 0.46, 0.16, mat.iron("#3a3e3e"), 0, 4.78, 0.08);
+for (const x of [-6, 0, 6]) cyl(scene, 0.13, 0.4, mat.steel(), "z", x, 4.78, 0.3);
+
+// the films
+const FW = 3400, FH = 300, LINES = ["Two months?", "One year?", "Five years?"];
+const mc = canvas(8, 8).getContext("2d");
+const S = Math.min(...LINES.map((l) => fit(mc, l, FW - 620, 236)));
+function film(text, color, ghost) {
+  const c = canvas(FW, FH), f = c.getContext("2d");
+  if (!ghost) {
+    f.fillStyle = "rgba(255,255,255,0.045)"; f.fillRect(0, 0, FW, FH);
+    f.strokeStyle = "rgba(245,243,238,0.28)"; f.lineWidth = 3; f.strokeRect(2, 2, FW - 4, FH - 4);
+    f.fillStyle = "rgba(214,204,170,0.75)"; f.fillRect(-10, -10, 70, 46); f.fillRect(FW - 60, FH - 36, 70, 46);     // tape
+  }
+  type(f, text, 280, FH / 2 + S * 0.36, S, { color });
+  regMark(f, 80, FH / 2, 34, color, 4); regMark(f, FW - 80, FH / 2, 34, color, 4);
+  return new THREE.Mesh(new THREE.PlaneGeometry(17, 1.5), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false }));
+}
+const START = [[-4.6, 0.55, 0.075], [5.2, -0.45, -0.065], [1.4, -2.7, 0.1]], T0 = [0.2, 0.6, 1.0];
+const films = LINES.map((l, i) => {
+  const grp = new THREE.Group(); scene.add(grp);
+  const gh = film(l, K.teal, true); gh.material.opacity = 0.8; gh.position.z = -0.01; grp.add(gh);
+  const m = film(l, i === 2 ? K.orange : K.paper, false); grp.add(m);
+  gh.renderOrder = i * 2; m.renderOrder = i * 2 + 1;
+  grp.userData = { gh, m, y: (540 - ROWS[i]) / 100, i };
+  return grp;
+});
+// a band of glare that crosses the films
+const gc = canvas(256, 8), gg = gc.getContext("2d"), gr = gg.createLinearGradient(0, 0, 256, 0);
+gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+gg.fillStyle = gr; gg.fillRect(0, 0, 256, 8);
+const glare = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 40), new THREE.MeshBasicMaterial({ map: tex(gc), transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false }));
+glare.rotation.z = -0.35; glare.position.set(0, 1.0, 0.3); scene.add(glare);
+
+function renderAt(t) {
+  films.forEach((grp) => {
+    const { gh, m, y, i } = grp.userData, p = back(seg(t, T0[i], T0[i] + 0.95)), o = seg(t, T0[i], T0[i] + 0.25);
+    let dx = START[i][0] * (1 - p), dy = START[i][1] * (1 - p), rot = START[i][2] * (1 - p);
+    let gx = 0.55 * (1 - p), gy = -0.3 * (1 - p), ga = 0.8 * seg(1 - p, 0, 0.15);
+    if (i === 2) {                                          // the last film keeps wandering off its marks
+      const w = seg(t, 1.6, 2.4);
+      dx += w * (0.07 * Math.sin(t * 0.9) + 0.03 * Math.sin(t * 2.3)); dy += w * 0.035 * Math.sin(t * 1.4 + 1); rot += w * 0.0045 * Math.sin(t * 0.7);
+      gx += w * (0.085 + 0.05 * Math.sin(t * 1.7)); gy += w * (-0.055 + 0.035 * Math.cos(t * 1.1)); ga = 0.8;
+    }
+    grp.position.set(dx, y + dy, 0.04 + i * 0.03); grp.rotation.z = rot;
+    gh.position.set(gx, gy, -0.01); gh.material.opacity = ga * o; m.material.opacity = o;
+  });
+  glare.position.x = -15 + ((t * 2.6 + 4) % 30);
+  const roll = -0.03 + 0.0075 * t;
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  camera.position.set(0.7 * Math.sin(t * 0.3), -1.7 + 0.04 * t, 16.6 - 0.3 * t);
+  camera.lookAt(0, -0.22, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

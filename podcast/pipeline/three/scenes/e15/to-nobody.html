@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>to-nobody</title>
+<!-- The last paragraph on the cutting mat, from straight above: the scissors run along under the second line and the final three words come away on their own. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">The last line of the will</div>
+<script type="module">
+import { THREE, fonts, room, desk, box, steel, matte, sheet, clip, lay, motes, sway, paper, fade, $, ease, easeOut, clamp, lerp, rnd, ready,
+  DISP, TYPE, ORANGE, GREEN, NEWS } from "./_A-kit.js";
+
+async function main() {
+await fonts();
+const key = [11, 9, 5];
+const { scene, camera, composer, keyL, lamp } = room({ fov: 30, key, keyI: 2.3, lampAt: [-9, 5, -4], lampI: 18, span: 16 });
+desk(scene, { mat: true, rep: 14 });
+
+const W_ = 11.8, CX = -1.2, X0 = CX - W_ / 2, X1 = CX + W_ / 2;
+const up = clip({ w: W_, rows: [{ s: "One currency, standing", size: 0.88 }, { s: "above every country:", size: 0.88 }], pad: 0.3, gap: 0.04, seed: 3, rule: 0.03 });
+const lo = clip({ w: W_, rows: [{ s: "left to nobody.", size: 1.28 }], pad: 0.3, seed: 4, hot: ["left", "to", "nobody."], bar: ORANGE });
+const HU = up.userData.h, HL = lo.userData.h, SEAM = 0.28;          // z of the cut
+const page = new THREE.Group(); scene.add(page);
+const upG = lay(up, CX, 0.05, SEAM - HU / 2), loG = lay(lo, CX, 0.05, SEAM + HL / 2); page.add(upG, loG);
+const gap = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.035), new THREE.MeshBasicMaterial({ color: "#050605" })); gap.rotation.x = -Math.PI / 2; gap.position.y = 0.056; page.add(gap);
+[[5.9, -3.2, 0.25, 3.1, 0.14], [6.6, -2.2, -0.1, 2.2, 0.1], [-7.9, 3.6, 0.5, 2.6, 0.12]].forEach(([x, z, r, w, h], i) => scene.add(lay(sheet(w, h, (g, cw, ch) => paper(g, cw, ch, NEWS, 15 + i), { emissive: 0.08 }), x, 0.04, z, r)));
+
+// scissors, tips pointing left
+const sc = new THREE.Group(); scene.add(sc);
+const bladeShape = new THREE.Shape(); bladeShape.moveTo(0.5, -0.2); bladeShape.lineTo(0.5, 0.2); bladeShape.lineTo(-3.4, 0.03); bladeShape.lineTo(-3.4, -0.02); bladeShape.closePath();
+const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.05, bevelEnabled: false });
+const mkBlade = (flip, y) => {
+  const G = new THREE.Group();
+  const b = new THREE.Mesh(bladeGeo, steel("#b9c1ba", 0.22, 0.9)); b.rotation.x = -Math.PI / 2; b.scale.y = flip; b.position.y = y; b.castShadow = true;
+  const arm = box(1.5, 0.08, 0.24, matte("#141614", 0.5), 1.15, y + 0.03, 0.42 * flip); arm.rotation.y = -0.42 * flip;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.11, 10, 30), matte("#141614", 0.5)); ring.rotation.x = Math.PI / 2; ring.position.set(2.25, y + 0.03, 0.95 * flip); ring.castShadow = true;
+  G.add(b, arm, ring); sc.add(G); return G;
+};
+const bA = mkBlade(1, 0.3), bB = mkBlade(-1, 0.36);
+const piv = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.2, 14), steel("#59615b", 0.3, 0.8)); piv.position.y = 0.36; sc.add(piv);
+const dust = motes(scene, 160, [22, 6, 12], 3, 0.05);
+
+function renderAt(t) {
+  const slide = easeOut(t / 0.8);
+  page.position.x = -24 * (1 - slide);
+  const cutK = ease((t - 0.95) / 1.25), xc = lerp(X1 + 0.4, X0 - 0.5, cutK), done = ease((t - 2.15) / 0.5);
+  gap.visible = cutK > 0.02; const x1 = Math.min(X1, Math.max(xc, X0)); gap.scale.x = Math.max(X1 - x1, 0.001); gap.position.set((X1 + x1) / 2, 0.056, SEAM);
+  const drift = Math.max(t - 2.4, 0);
+  loG.position.set(CX + 0.35 * done + 0.03 * drift, 0.05, SEAM + HL / 2 + 0.62 * done + 0.035 * drift);
+  loG.rotation.y = -0.05 * done - 0.004 * drift;
+  // scissors: in from the right before the cut, snipping along it, then laid down on the right
+  const inK = ease((t - 0.45) / 0.5), snip = cutK > 0 && cutK < 1 ? Math.abs(Math.sin((t - 0.95) * 9)) : 0;
+  const th = lerp(0.42, 0.07 + 0.34 * snip, inK) * (1 - done) + done * (0.2 + 0.015 * Math.sin(t * 0.9));
+  bA.rotation.y = th / 2; bB.rotation.y = -th / 2;
+  const px = lerp(lerp(13, X1 + 3.4, inK), xc + 2.5, clamp(cutK * 8));
+  sc.position.set(lerp(px, 7.4, done), 0, lerp(SEAM, 1.5, done));
+  sc.rotation.y = lerp(0, -1.0, done) + 0.01 * Math.sin(t * 0.6);
+  const pull = ease((t - 0.2) / 2.1), k = ease(t / 8.5);
+  const cx = lerp(2.6, -0.35, pull) + 0.25 * k, hy = lerp(11.5, 19.0, pull) + 1.0 * k;
+  camera.up.set(0, 0, -1);
+  camera.position.set(cx, hy, 0.12 + 0.02);
+  camera.lookAt(cx, 0, 0.12);
+  sway(keyL, t, key, 1.5);
+  lamp.position.set(-9 + 3 * k, 5, -4 + 3 * Math.sin(t * 0.35));
+  dust(t);
+  composer.render();
+  fade($("k"), ease((t - 1.9) / 0.5));
+}
+ready(renderAt);
+}
+main().catch((e) => { console.error(String((e && e.stack) || e)); window.renderAt = () => {}; window.ready = true; });
+</script>
+</body>
+</html>

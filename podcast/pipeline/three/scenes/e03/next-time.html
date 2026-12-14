@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>next-time</title>
+<!-- A chute pours tokens onto the table and the heap keeps growing; the headline's letters drop in like coins and bounce. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kick { position: absolute; left: 122px; top: 132px; font: 500 26px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase; color: #7fe3a0; opacity: 0; }
+  #date { position: absolute; left: 122px; top: 184px; font: 44px TBPTwelve; color: #f7931a; opacity: 0; }
+  #h { position: absolute; left: 116px; top: 236px; font: 176px/1.1 TBPTwelve; color: #f5f3ee; white-space: pre; text-shadow: 0 4px 26px rgba(0,0,0,.85); }
+  #h span { display: inline-block; opacity: 0; }
+  #sub { position: absolute; left: 122px; top: 462px; width: 800px; font: 600 38px/1.32 InterTight; color: #d9d6cd; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kick">Then / Now · Episode 4</div>
+<div id="date">Next time</div>
+<div id="h"></div>
+<div id="sub">In 2017, billions poured into token sales. What did that money become?</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { K, fonts, stageE, lights, table, blob, coinFace, motes, std } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ bloom: [0.4, 0.5, 0.7], env: 0.55, pools: [[0.72, 0.15, 800, "rgba(247,147,26,.12)"], [0.0, 0.9, 800, "rgba(127,227,160,.06)"]] });
+lights(scene, { key: [2, 9, 8], keyI: 2.4, rim: [-8, 4, -6], rimI: 1.0 });
+table(scene, { r: 26, x: 2 });
+const HX = 4.5, M = new THREE.Vector3(6.5, 4.9, 0), TOPC = new THREE.Vector3(11.5, 8.1, 0);
+blob(scene, HX, 0, 0, 4.6, 0.75);
+const steel = std({ color: "#34352f", roughness: 0.4, metalness: 0.85 });
+const dir = TOPC.clone().sub(M), clen = dir.length();
+const chute = new THREE.Group(); chute.position.copy(M).addScaledVector(dir, 0.5); chute.rotation.z = Math.atan2(dir.y, dir.x); scene.add(chute);
+const floor = new THREE.Mesh(new THREE.BoxGeometry(clen, 0.1, 1.5), steel); floor.position.y = -0.3; chute.add(floor);
+for (const z of [-0.75, 0.75]) { const w = new THREE.Mesh(new THREE.BoxGeometry(clen, 0.7, 0.08), steel); w.position.set(0, 0, z); chute.add(w); }
+
+const N = 1300, R = 0.2, TH = 0.05, FLY = 0.72;
+const mat = new THREE.MeshStandardMaterial({ color: "#fff", roughness: 0.4, metalness: 0.8, map: coinFace() });
+const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(R, R, TH, 14), mat, N); scene.add(coins);
+const col = new THREE.Color(), land = [], emit = [], roll = [];
+for (let i = 0; i < N; i++) {
+  const f = i / N, k = rnd(i, 7);
+  col.set(k < 0.7 ? K.gold : k < 0.88 ? "#58b97e" : "#d8d4c8"); coins.setColorAt(i, col);
+  const Rg = 0.8 + 2.5 * Math.sqrt(f), r = Rg * Math.sqrt(rnd(i, 1)), a = rnd(i, 2) * 6.283, hc = 2.0 * Math.sqrt(f);
+  land.push(new THREE.Vector3(HX + r * Math.cos(a), TH / 2 + hc * Math.pow(1 - r / Rg, 1.2), r * Math.sin(a) * 0.85));
+  emit.push(0.12 + 8.1 * Math.pow(f, 0.82));
+  roll.push(rnd(i, 11) < 0.05 ? 3 + 7 * rnd(i, 12) : 0);          // a few get away across the table
+}
+const d = new THREE.Object3D(), drift = motes(scene, 140, [16, 7, 6], [1, 3.5, 2]);
+const H = document.getElementById("h"); H.innerHTML = [..."ICO mania."].map((c) => `<span>${c === " " ? "&nbsp;" : c}</span>`).join("");
+const letters = [...H.children], $ = (id) => document.getElementById(id);
+
+function renderAt(t) {
+  for (let i = 0; i < N; i++) {
+    const dt = t - emit[i], L = land[i];
+    if (dt < -0.45) { d.position.set(0, -50, 0); d.scale.setScalar(0.0001); }
+    else if (dt < 0) {                                              // sliding down the chute
+      const u = 1 + dt / 0.45; d.scale.setScalar(1);
+      d.position.copy(TOPC).lerp(M, u * u); d.position.y += -0.2 + 0.1 * rnd(i, 4); d.position.z = (rnd(i, 5) - 0.5) * 1.1;
+      d.rotation.set(0.3 * rnd(i, 6), 0, chute.rotation.z);
+    } else if (dt < FLY) {                                           // through the air
+      const u = dt / FLY; d.scale.setScalar(1);
+      d.position.set(M.x + (L.x - M.x) * u, M.y - 0.2 + (L.y - M.y + 0.2) * u * u, (rnd(i, 5) - 0.5) * 1.1 * (1 - u) + L.z * u);
+      d.rotation.set(dt * (7 + 6 * rnd(i, 8)), dt * 3, dt * (5 + 6 * rnd(i, 9)));
+    } else {
+      const s = dt - FLY, hop = 0.22 * Math.abs(Math.sin(s * 13)) * Math.exp(-s * 6); d.scale.setScalar(1);
+      if (roll[i] && L.y < 0.6) {                                    // off the heap and away on its edge
+        const q = 1 - Math.exp(-s * 0.9), dist = roll[i] * q;
+        d.position.set(L.x - dist, R + hop * 0.3, 1.2 + L.z * 1.6 + 0.3 * Math.sin(dist));
+        d.rotation.set(Math.PI / 2, 0, dist / R);
+      } else {
+        d.position.set(L.x, L.y + hop, L.z);
+        const w = Math.exp(-s * 5);
+        d.rotation.set((rnd(i, 13) - 0.5) * 0.7 + w * Math.sin(s * 20), rnd(i, 14) * 6, (rnd(i, 15) - 0.5) * 0.7 + (L.x - HX) * -0.16);
+      }
+    }
+    d.updateMatrix(); coins.setMatrixAt(i, d.matrix);
+  }
+  coins.instanceMatrix.needsUpdate = true;
+  chute.position.y = M.y + dir.y * 0.5 + 0.015 * Math.sin(t * 40);
+  const p = t / 8.5, a = 0.26 - 0.3 * ease(p), Rc = 13.0 + 1.7 * ease(p);
+  camera.position.set(1.0 + Math.sin(a) * Rc, 3.5 - 0.5 * p, Math.cos(a) * Rc);
+  camera.lookAt(1.0, 1.75, 0);
+  drift(t);
+  composer.render();
+
+  $("kick").style.opacity = ease((t - 0.1) / 0.5);
+  $("date").style.opacity = ease((t - 0.25) / 0.5);
+  letters.forEach((s, i) => {
+    const dt = t - (0.45 + 0.1 * i), fall = 0.34;
+    let y = 0;
+    if (dt < fall) { const u = clamp(dt / fall); y = -(1 - u * u) * 560; }
+    else y = -64 * Math.abs(Math.sin((dt - fall) * 13)) * Math.exp(-(dt - fall) * 6.5);
+    s.style.opacity = dt > 0 ? 1 : 0;
+    s.style.transform = `translateY(${y}px) rotate(${dt < fall ? (1 - clamp(dt / fall)) * (i % 2 ? 14 : -14) : 0}deg)`;
+  });
+  const as = easeOut((t - 1.85) / 0.7);
+  $("sub").style.clipPath = `inset(0 ${(1 - as) * 100}% 0 0)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

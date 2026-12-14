@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · cbc</title>
+<!-- Seen from the platform floor, looking up: a bracket sign where a platform number should hang. The plate
+     turns on its swivel to face us, and the number roundel on the post stays blank. Luggage waits beneath. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, fonts, night, tex, platformTex, sign, enamel, fit, mono, glow, pool, metal, box, cyl, motes, flick } from "./_B-kit.js";
+
+const S = { kicker: "Departures · Casper CBC", date: "“Correct by construction” · Vlad Zamfir's research",
+  headline: "No platform assigned.", sub: "No Ethereum upgrade has carried it." };
+await fonts();
+const { scene, camera, composer } = night({ fov: 34, top: "#07080a", bottom: "#131210", fog: ["#0a0a0b", 26, 120], haze: [[0.3, 0.9, 0.7, P.ivory, 0.06]] });
+scene.add(new THREE.HemisphereLight("#3c404c", "#0c0c0c", 0.7));
+const m = metal();
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(260, 300), new THREE.MeshStandardMaterial({ map: platformTex({ studs: false, lineAt: 2, coping: 2 }), roughness: 0.9 }));
+floor.material.map.wrapS = floor.material.map.wrapT = THREE.RepeatWrapping; floor.material.map.repeat.set(26, 30);
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -130); scene.add(floor);
+
+// the post with its bracket arm and the blank number roundel
+const PX = -5.3;
+const post = cyl(0.13, 0.17, 7.4, m, 18); post.position.set(PX, 3.7, 0); scene.add(post);
+const foot = cyl(0.3, 0.36, 0.6, m, 18); foot.position.set(PX, 0.3, 0); scene.add(foot);
+const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), m); cap.position.set(PX, 7.42, 0); scene.add(cap);
+const arm = box(9.6, 0.14, 0.14, m); arm.position.set(PX + 4.8, 5.95, 0); scene.add(arm);
+const brace = box(0.1, 2.6, 0.1, m); brace.position.set(PX + 0.95, 5.05, 0); brace.rotation.z = -0.82; scene.add(brace);
+for (let i = 0; i < 5; i++) { const sc = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.025, 6, 16), m); sc.position.set(PX + 2.2 + i * 1.5, 6.28, 0); scene.add(sc); }
+const roundel = sign(1.5, 1.5, 200, (g, u, W, H) => {
+  g.clearRect(0, 0, W, H); g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 4, 0, 7); g.fillStyle = "#151516"; g.fill();
+  g.strokeStyle = P.ivory; g.lineWidth = 0.05 * u; g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 0.13 * u, 0, 7); g.stroke();
+  g.setLineDash([0.07 * u, 0.09 * u]); g.lineWidth = 0.025 * u; g.strokeStyle = "rgba(255,233,176,.5)"; g.strokeRect(W / 2 - 0.3 * u, H / 2 - 0.36 * u, 0.6 * u, 0.72 * u);
+}, { transparent: true });
+roundel.position.set(PX, 6.62, 0.2); scene.add(roundel);
+
+// the plate, on one swivel under the arm
+const PW = 8.8, PH = 2.95, CX = -0.55;
+const hang = new THREE.Group(); hang.position.set(CX, 5.88, 0); scene.add(hang);
+const swing = new THREE.Group(); hang.add(swing);
+const draw = (g, u, W, H) => {
+  enamel(g, W, H, u);
+  mono(g, S.kicker, 0.5 * u, 0.68 * u, 0.2 * u, P.orange, { weight: 700 });
+  fit(g, S.headline, TW, 0.74 * u, (PW - 1.0) * u); g.fillStyle = P.paper; g.fillText(S.headline, 0.5 * u, 1.6 * u);
+  g.font = `600 ${0.29 * u}px ${IT}`; g.fillStyle = P.ivory; g.fillText(S.sub, 0.5 * u, 2.08 * u);
+  mono(g, S.date, 0.5 * u, 2.53 * u, 0.185 * u, P.muted);
+};
+const plate = sign(PW, PH, 170, draw); plate.position.set(0, -0.6 - PH / 2, 0.05); swing.add(plate);
+const rear = sign(PW, PH, 40, (g, u, W, H) => enamel(g, W, H, u)); rear.rotation.y = Math.PI; rear.position.set(0, -0.6 - PH / 2, -0.05); swing.add(rear);
+const body = box(PW, PH, 0.08, m); body.position.set(0, -0.6 - PH / 2, 0); swing.add(body);
+const rod = cyl(0.04, 0.04, 0.6, m, 8); rod.position.set(0, -0.3, 0); swing.add(rod);
+const yoke = box(PW * 0.72, 0.07, 0.07, m); yoke.position.set(0, -0.58, 0); swing.add(yoke);
+
+// lamp on the arm end, light for the floor and the luggage
+const head = new THREE.Vector3(PX + 9.5, 5.6, 0);
+const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.28, 18, 1, true), new THREE.MeshStandardMaterial({ color: "#1b1b1d", side: THREE.DoubleSide })); shade.position.copy(head).add(new THREE.Vector3(0, 0.2, 0)); scene.add(shade);
+const halo = glow(P.ivory, 3.2, 1); halo.position.copy(head); scene.add(halo);
+const pl = new THREE.PointLight(P.ivory, 170, 24, 2); pl.position.copy(head).add(new THREE.Vector3(0, -0.2, 0.6)); scene.add(pl);
+const fill = new THREE.PointLight(P.ivory, 30, 14, 2); fill.position.set(-2, 2.2, 5); scene.add(fill);
+
+// luggage waiting under the sign
+const lug = (x, z, w, h, d, col, ry) => {
+  const g = new THREE.Group(), b = box(w, h, d, new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 })); b.position.y = h / 2; g.add(b);
+  for (const s of [-0.3, 0.3]) { const st = box(0.07, h + 0.02, d + 0.02, new THREE.MeshStandardMaterial({ color: "#241c15", roughness: 0.8 })); st.position.set(s * w, h / 2, 0); g.add(st); }
+  const hd = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 14, Math.PI), m); hd.position.y = h; g.add(hd);
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); return g;
+};
+lug(1.2, 0.6, 1.9, 1.15, 0.8, "#5e4a34", 0.2); lug(3.1, 0.2, 1.2, 0.85, 0.5, "#4a4038", -0.3); lug(1.5, 0.5, 1.1, 0.5, 0.6, "#6a5238", 0.5).position.y = 1.15;
+lug(-1.4, 1.0, 0.9, 1.4, 0.45, "#3b3530", 0.1);
+
+// the rest of the station: lamps receding where the numbered platforms are
+const far = [];
+for (let i = 0; i < 22; i++) {
+  const row = i % 2, k = Math.floor(i / 2);
+  const g = glow(P.ivory, 2.6, 0.9); g.position.set(-22 + row * 40 + (row ? 1 : -1) * k * 1.5, 5 + rnd(i, 3) * 0.6, -22 - k * 9); scene.add(g); far.push(g);
+  const pp = pool(P.ivory, 4.5, 0.16); pp.position.set(g.position.x, 0.03, g.position.z); scene.add(pp);
+}
+const mo = motes(45, [head.x, 5.0, 0.4], [3.5, 2.2, 2.5], P.ivory, 0.05); scene.add(mo);
+
+function renderAt(t) {
+  // the plate turns from edge-on to face us, overshoots, settles, then hangs in the draught
+  swing.rotation.y = 1.5 * Math.exp(-1.75 * t) * Math.cos(2.7 * t) + 0.035 * Math.sin(0.8 * t + 1) * ease((t - 1.5) / 1.5);
+  swing.rotation.x = 0.03 * Math.sin(1.25 * t) + 0.012 * Math.sin(2.9 * t);
+  const a = -0.2 + 0.036 * t;
+  camera.position.set(CX + 12.2 * Math.sin(a), 1.0 + 0.045 * t, 12.2 * Math.cos(a));
+  camera.lookAt(CX + 0.15, 3.42, 0);
+  const f = flick(t, 4, 0.04); halo.material.opacity = f; pl.intensity = 170 * f;
+  far.forEach((g, i) => (g.material.opacity = 0.85 * flick(t, i * 1.7, 0.1)));
+  mo.update(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

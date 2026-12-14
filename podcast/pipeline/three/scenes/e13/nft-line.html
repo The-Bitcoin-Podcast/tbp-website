@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>"Everybody right now is trying to make an NFT": the hanging bill unrolls</title>
+<!-- A variety bill hung from a batten on the hoarding unrolls downward, each line of the quotation set in its
+     own size like acts on a bill, the last one the biggest. The camera follows the roll down, then steps back
+     to take in the bill and the snipe pinned beside it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, mix, flicker, sheet, tex, leaf, put, para, rule, star, planks, slab, spot, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "The Bitcoin Podcast #366 · September 6, 2021", text: "Everybody right now is trying to make an NFT.",
+  hot: ["NFT."], who: "A host of The Bitcoin Podcast", when: "Two months before Taproot switched on", mark: true });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150 });
+
+const hoard = slab(planks(2048, 1024, { rows: 9, base: "#5a4a3a", seed: 6 }), 30, 44, { repeat: [1, 1] });
+hoard.rotation.z = Math.PI / 2; hoard.position.set(0, 0, -0.7); scene.add(hoard);
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.5));
+const key = spot(scene, { at: [4, 10, 12], to: [-1, 0, 0], color: "#ffd9ae", power: 3.6, angle: 0.5, soft: 0.85 });
+const foot = spot(scene, { at: [-6, -10, 5], to: [-2, -2, 0], color: K.rose, power: 1.6, angle: 0.8, soft: 1 });
+const dustAt = motes(scene, 150, [0, 0, 4, 16, 9, 6]);
+
+// the bill: the words of the line dealt out as acts
+const BW = 5.3, BH = 4.7, PX = 300, CW = BW * PX, CH = BH * PX, BX = -1.95, TOP = BH / 2;
+const hot = new Set(spec.hot.map((w) => w.toLowerCase()));
+const ws = spec.text.split(/\s+/);
+const acts = [ws.slice(0, 1), ws.slice(1, 3), ws.slice(3, ws.length - 1), ws.slice(-1)].map((a) => a.join(" "));
+const billC = sheet(CW, CH, (g, w, h) => {
+  g.strokeStyle = K.ink; g.lineWidth = 8; g.strokeRect(40, 40, w - 80, h - 80);
+  if (spec.mark) put(g, "“", 86, 318, { fam: F.s, wt: 800, px: 330, color: K.rose });
+  rule(g, 290, 130, w - 400, K.ink, 9);
+  put(g, acts[0], w / 2, 420, { px: 300, align: "center", maxW: w - 200 });
+  g.fillStyle = K.ink; g.fillRect(110, 462, w - 220, 170);
+  put(g, acts[1], w / 2, 598, { px: 168, align: "center", color: K.paper, maxW: w - 300, track: 8 });
+  put(g, acts[2], w / 2, 790, { px: 150, align: "center", maxW: w - 210 });
+  rule(g, 110, 826, w - 220, K.ink, 7);
+  const last = acts[3], col = hot.has(last.toLowerCase()) ? K.orange : K.ink;
+  put(g, last, w / 2 + 11, 1271, { px: 560, align: "center", maxW: w - 220, color: K.ink });
+  put(g, last, w / 2, 1260, { px: 560, align: "center", maxW: w - 220, color: col });
+  star(g, 150, 1335, 26, K.rose); star(g, w - 150, 1335, 26, K.rose);
+}, { seed: 33 });
+const billT = tex(billC);
+const geo = new THREE.PlaneGeometry(BW, BH); geo.translate(0, -BH / 2, 0);          // hung from its top edge
+const hang = new THREE.Group(); hang.position.set(BX, TOP, 0); scene.add(hang);
+const bill = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: billT, roughness: 0.93 })); hang.add(bill);
+const rollMat = new THREE.MeshStandardMaterial({ color: "#e9e2d2", roughness: 0.9 });
+const roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, BW + 0.04, 28), rollMat); roll.rotation.z = Math.PI / 2; hang.add(roll);
+const woodM = new THREE.MeshStandardMaterial({ map: tex(planks(512, 128, { rows: 1, base: "#6a5238", seed: 2 })), roughness: 0.7 });
+const batten = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.7, 0.24, 0.22), woodM); batten.position.set(0, 0.06, 0.06); hang.add(batten);
+for (const sx of [-1, 1]) { const cord = new THREE.Mesh(new THREE.BoxGeometry(0.03, 7, 0.03), new THREE.MeshStandardMaterial({ color: "#2a241e" })); cord.position.set(sx * 2.2, 3.6, 0); cord.rotation.z = sx * 0.12; hang.add(cord); }
+
+// the snipe pinned beside it: where the line comes from
+const snC = sheet(1290, 780, (g, w, h) => {
+  g.strokeStyle = K.rose; g.lineWidth = 4; g.strokeRect(34, 34, w - 68, h - 68);
+  let y = para(g, spec.kicker.toUpperCase().replace(" · ", " ·\n").split("\n")[0], 90, 150, w - 170, { fam: F.m, wt: 500, px: 58, color: K.orange, track: 3, lh: 1.3 });
+  y = para(g, spec.kicker.toUpperCase().split(" · ").slice(1).join(" · "), 90, y, w - 170, { fam: F.m, wt: 500, px: 58, color: K.orange, track: 3, lh: 1.3 });
+  g.fillStyle = K.paper; g.fillRect(90, y - 20, w - 180, 5);
+  y = para(g, spec.who, 90, y + 90, w - 170, { px: 70, wt: 800, color: K.paper, lh: 1.16 });
+  para(g, spec.when, 90, y + 44, 800, { px: 64, wt: 600, color: "#d6d0c2", lh: 1.2 });
+}, { stock: "#151312", seed: 35 });
+const snipe = leaf(snC, 4.3); snipe.position.set(3.25, 0.75, -0.55); snipe.rotation.z = 0.035; scene.add(snipe);
+
+function renderAt(t) {
+  const L = 0.07 + 0.93 * ease((t - 0.3) / 1.75);
+  bill.scale.y = L; billT.repeat.set(1, L); billT.offset.set(0, 1 - L);
+  const r = 0.07 + 0.2 * (1 - L);
+  roll.scale.set(r, 1, r); roll.position.set(0, -L * BH - r * 0.6, r * 0.8); roll.rotation.x = -L * 22;
+  hang.rotation.z = 0.012 * Math.sin(t * 0.8) * (0.4 + L);
+  const back = ease((t - 0.25) / 2.15), late = clamp((t - 2.4) / 6.1);
+  const ty = mix(TOP - L * BH + 0.5, 0, back);
+  camera.position.set(mix(BX, -0.1, back) + 0.9 * late, ty + mix(0.2, 0, back) - 0.25 * late, mix(7.6, 14.05, back) + 0.55 * late);
+  camera.lookAt(mix(BX, -0.2, back) + 0.25 * late, ty, 0);
+  key.intensity = 3.6 * flicker(t, 13); foot.intensity = 1.6 * flicker(t, 2);
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

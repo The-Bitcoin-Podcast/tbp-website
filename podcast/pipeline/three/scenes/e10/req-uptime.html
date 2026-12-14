@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>req-uptime</title>
+<!-- One proof pegged on the drying line in a draught. The gust takes its neighbours one by one; this one stays on. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready, easeOut } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, tex, paper, fit, type, label, salt, greek, crop, woodTex, slab, makeSheet, hang, motes, fadeIn } from "./_C-kit.js";
+
+const spec = { kicker: "Requirement", text: "It has to stay on.", hot: ["stay", "on."] };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.3, key: 2.6, keyPos: [-5, 8, 14] });
+const wall = slab(woodTex(4, [26, 21, 18], 5), 70, 36, { wall: true, z: -7, color: "#e6ddd2" }); wall.rotation.z = Math.PI / 2; scene.add(wall);
+const ropeY = (x) => 4.5 + 0.004 * x * x;
+const ropeMat = new THREE.MeshLambertMaterial({ color: "#b9a37c" });
+const mkRope = (z, lift) => { const pts = []; for (let x = -22; x <= 22; x += 2) pts.push(new THREE.Vector3(x, ropeY(x) + lift, z)); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.035, 6), ropeMat); scene.add(m); return m; };
+mkRope(0, 0.08); mkRope(-3.4, 0.5);
+const pegGeo = new THREE.BoxGeometry(0.13, 0.52, 0.16), pegMat = new THREE.MeshLambertMaterial({ color: "#c9a26a" });
+const drift = motes(scene, 240, [26, 12, 12]);
+let main, others = [];
+
+function build() {
+  const W = 920, H = 640, [c, g] = paper(W, H, { seed: 3 });
+  crop(g, W, H);
+  g.fillStyle = K.orange; g.fillRect(70, 96, 54, 6);
+  label(g, spec.kicker, 140, 108, { size: 30, color: K.ink });
+  const lines = ["It has to", "stay on."], s = fit(g, lines, "TBPTwelve", W - 140, 236);
+  type(g, lines, { x: 70, y: 150 + s * 0.86, size: s, lh: 0.98, hot: spec.hot, hotFamily: "TBPTwelveCut" });
+  salt(g, W, H);
+  main = makeSheet(W / 100, H / 100, tex(c), null, { sx: 18, sy: 22 });
+  main.position.set(0, ropeY(0) - H / 200, 0);
+  for (const x of [-4.2, 4.2]) { const p = new THREE.Mesh(pegGeo, pegMat); p.position.set(x, H / 200 + 0.05, 0.02); main.add(p); }
+  scene.add(main);
+  // neighbours: plain proofs that will not hold
+  const spots = [[-8.4, 0, 5.6, 4.2], [8.3, 0, 5.4, 4.6], [-12, -3.4, 5.2, 4.4], [-5.6, -3.4, 5, 3.8], [0.6, -3.4, 5.4, 4.4], [6.6, -3.4, 5, 4], [12.4, -3.4, 5, 4.4]];
+  spots.forEach(([x, z, w, h], i) => {
+    const [pc, pg] = paper(w * 60, h * 60, { tone: z < -1 ? "#a39d90" : "#d8d2c4", seed: 20 + i });
+    greek(pg, 30, 40, w * 60 - 60, Math.floor(h * 60 / 22) - 3, 22, "rgba(15,15,15,.55)", i + 2, 7);
+    const sh = makeSheet(w, h, tex(pc), null, { sx: 8, sy: 10 });
+    const top = ropeY(x) + (z < -1 ? 0.42 : 0);
+    sh.userData.home = new THREE.Vector3(x, top - h / 2, z);
+    sh.userData.go = [3.1, 5.3, 2.3, 4.2, 6.3, 3.7, 7.2][i];
+    scene.add(sh); others.push(sh);
+  });
+}
+const gust = (t) => { let g = 0.3 + 0.12 * Math.sin(t * 1.7) + 0.08 * Math.sin(t * 3.9 + 1); for (const T of [2.3, 3.1, 3.7, 4.2, 5.3, 6.3, 7.2]) g += 0.9 * Math.exp(-Math.pow((t - T) / 0.42, 2)); return g; };
+
+function renderAt(t) {
+  if (!main) build();
+  fadeIn(t, 0.25);
+  const G = gust(t);
+  // ours: thrown back by the draught at the start, falls to hang, then shivers but holds
+  const th = -1.3 * Math.exp(-1.5 * t) * Math.cos(2.7 * t) - 0.07 * G - 0.02 * Math.sin(2.1 * t);
+  hang(main, th, t, 0.02 + 0.035 * G);
+  main.rotation.z = 0.012 * Math.sin(1.3 * t) * G;
+  others.forEach((sh, i) => {
+    const { home, go, h } = sh.userData, u = t - go;
+    if (u < 0) { sh.position.copy(home); sh.rotation.set(0, 0, 0.03 * Math.sin(1.1 * t + i)); hang(sh, -0.16 * G - 0.05 * Math.sin(1.9 * t + i * 2), t, 0.08, i); }
+    else {
+      const k = 0.7 + 0.6 * rnd(i, 9);
+      sh.position.set(home.x + (2.2 * u + 5.5 * u * u) * k, home.y + 1.6 * u * k - 0.9 * u * u + 0.5 * Math.sin(3 * u + i), home.z - 2.4 * u);
+      sh.rotation.set(-1.9 * u * k, 0.8 * u, 0.9 * u * k + 0.3 * Math.sin(4 * u));
+      hang(sh, -0.5 - 0.3 * Math.sin(6 * u + i), t, 0.25, i);
+    }
+  });
+  drift(t, [0.9 + 0.5 * G, 0.06, -0.2]);
+  camera.position.set(0.5 * Math.sin(0.28 * t), 0.15 + 0.08 * Math.sin(0.4 * t), 22.6 - 0.31 * t);
+  camera.lookAt(0.1 * Math.sin(0.28 * t), 0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

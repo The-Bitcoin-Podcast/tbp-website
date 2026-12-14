@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>case-eos</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// case-eos: the open file drawer; the fattest folder is pulled up out of the row and its cover reads the outcome.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, lamp, motes, canvasTex, paper, panel, box,
+  fitWrap, drawFit, cam, TW, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "Case file · EOS", date: "Raised June 2017 – June 2018: ~$4.1B", headline: "Settled." };
+const { scene, camera, composer } = stage({ fov: 30, bg: "#050404" });
+lamp(scene, { pos: [-7, 24, 12], target: [0, 7, -1], angle: 0.55, ambient: 0.55 });
+const mote = motes(scene, { n: 120, c: [0, 5, 6], box: [22, 5, 7] });
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.MeshBasicMaterial({ color: "#16120e" })); wall.position.set(0, 10, -13); wall.receiveShadow = true; scene.add(wall);
+// the drawer: steel sides, a row of manila folders standing in it
+const steel = "#2b2d30";
+scene.add(box(0.35, 6.4, 19, steel, { x: -6.1, y: 3.0, z: 0 }), box(0.35, 6.4, 19, steel, { x: 6.1, y: 3.0, z: 0 }),
+  box(12.6, 6.4, 0.35, steel, { y: 3.0, z: -9.4 }), box(12.6, 5.0, 0.5, "#34363a", { y: 2.3, z: 9.4 }), box(12.6, 0.3, 19, "#1a1b1d", { y: -0.2 }));
+const manilaTex = canvasTex(512, 280, (g, w, h) => paper(g, w, h, "#ffffff", 5, 260));
+const tabX = [-3.6, -1.2, 1.2, 3.6];
+const FZ = -1.0;
+const others = [];
+for (let i = 0; i < 26; i++) {
+  const z = -8.6 + i * 0.66; if (Math.abs(z - FZ) < 0.5) continue;
+  const tone = ["#d6b06a", "#cda65e", "#dcb873", "#c79f58"][i % 4];
+  const f = new THREE.Group(); f.position.set((rnd(i, 3) - 0.5) * 0.25, 0, z); f.rotation.x = (rnd(i, 4) - 0.5) * 0.1;
+  const p = panel(11, 6, manilaTex, { color: tone, edge: "#a8843f", d: 0.06 }); p.position.y = 3;
+  const tb = box(2.2, 0.6, 0.06, tone, { x: tabX[(i * 3 + 1) % 4], y: 6.28 });
+  const lb = box(1.8, 0.34, 0.02, "#e9e4d6", { x: tabX[(i * 3 + 1) % 4], y: 6.3, z: 0.04 });
+  f.add(p, tb, lb); scene.add(f); others.push(f);
+}
+// the EOS file: charcoal, thick, papers showing at the top
+const file = new THREE.Group(); file.position.z = FZ; scene.add(file);
+const cover = panel(11, 6, canvasTex(2048, 1117, (g, w, h) => {
+  paper(g, w, h, P.coal, 3, 900);
+  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 3; g.strokeRect(16, 16, w - 32, h - 32);
+  g.fillStyle = P.paper; g.fillRect(90, 78, 1420, 104);
+  g.fillStyle = P.ink; g.font = MONO(58, 700); g.textBaseline = "middle"; g.fillText(S.date.toUpperCase(), 118, 133);
+  const F = fitWrap(g, S.headline, TW, w - 200, 340, 1, 600);
+  drawFit(g, F, 100, 262 + (350 - F.cap) / 2, { color: P.orange, align: "center", boxW: w - 200 });
+}), { d: 0.08, edge: "#141312" });
+cover.position.set(0, 3, 0.3); file.add(cover);
+file.add(box(10.6, 6.1, 0.42, "#e7e1d0", { y: 3.05, z: 0.03 }), box(10.2, 6.22, 0.12, "#f5f3ee", { y: 3.1, z: -0.05 }), box(11, 6, 0.08, "#151413", { y: 3, z: -0.24 }));
+const tab = panel(3.5, 0.78, canvasTex(700, 156, (g, w, h) => { paper(g, w, h, P.paper, 6, 120);
+  g.fillStyle = P.ink; g.font = MONO(58, 700); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(S.kicker.toUpperCase(), w / 2, h / 2 + 3); }), { d: 0.1 });
+tab.position.set(-3.2, 6.36, 0.3); file.add(tab);
+
+function renderAt(t) {
+  const p = t / 8.5, r = easeOut((t - 0.45) / 1.35), c = ease(t / 3.2);
+  file.position.y = 4.35 * r + 0.25 * p;
+  file.rotation.x = -0.05 * r;
+  others.forEach((f, i) => { const d = f.position.z - FZ; if (Math.abs(d) < 1.6) f.rotation.x = (rnd(i, 4) - 0.5) * 0.1 + Math.sign(d) * 0.07 * r * (1 - Math.abs(d) / 1.6); });
+  cam(camera, [0.7 - 0.6 * p, 9.5 + 5.2 * c + 0.6 * p, 15.8 - 1.2 * c], [0, 8.3, -1]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · one more</title>
+<!-- The ticket rack behind the clerk, seen from below: one unclipped ticket is drawn from the bottom of a tube and carried up to the lens while the camera tilts down from the top of the rack to meet it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "Departures · called in May 2021", date: "After the Merge", headline: "Sharding", sub: "Scheduled: “late next year ... maybe the year after”" });
+await D.fonts();
+
+const st = D.stageD({ fov: 30, glow: [0.5, 0.0, 0.1] });
+const { scene, camera, composer } = st;
+const L = D.lamp(scene, { pos: [-4, 10, 10], at: [0, 5, 0], key: 2.7, angle: 0.75, hemi: 0.42 });
+const dust = D.motes(scene, { at: [0, 4, 4], box: [14, 8, 5], n: 170, size: 0.03 });
+
+// the rack: three tiers of tubes, each with its pile of tickets and a blank brass label
+const COLS = 15, PITCH = 1.45, TIERS = [0.3, 4.3, 8.3, 12.3], TH = 3.7;
+const wd = D.wood(4, "#1d150e", [3, 3], 0.7), wd2 = D.wood(7, "#2a1e13", [1, 1], 0.6);
+scene.add(D.box(COLS * PITCH + 1, 18, 0.2, wd, 0, 8, -0.6));
+const piles = [];
+for (const y0 of TIERS) {
+  scene.add(D.box(COLS * PITCH + 0.2, 0.1, 1.15, wd2, 0, y0 - 0.05, 0), D.box(COLS * PITCH + 0.2, 0.26, 0.07, wd2, 0, y0 + TH - 0.2, 0.55));
+  for (let i = 0; i <= COLS; i++) scene.add(D.box(0.07, TH, 1.05, wd2, (i - COLS / 2) * PITCH, y0 + TH / 2, 0));
+  for (let i = 0; i < COLS; i++) {
+    const x = (i - COLS / 2 + 0.5) * PITCH;
+    scene.add(D.box(0.7, 0.2, 0.03, D.brass(), x, y0 + TH - 0.2, 0.6));
+    piles.push({ x, y0, n: 12 + Math.floor(rnd(i * 7 + y0, 3) * 44) });
+  }
+}
+const total = piles.reduce((a, p) => a + p.n, 0);
+const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.15, 0.052, 0.5), D.flat("#ffffff", 0.9), total);
+const M = new THREE.Matrix4(), col = new THREE.Color(); let n = 0;
+piles.forEach((p, pi) => { const tone = rnd(pi, 9); for (let j = 0; j < p.n; j++, n++) {
+  M.makeRotationY((rnd(n, 1) - 0.5) * 0.06); M.setPosition(p.x + (rnd(n, 2) - 0.5) * 0.03, p.y0 + 0.03 + j * 0.06, 0.14 + (rnd(n, 3) - 0.5) * 0.05);
+  inst.setMatrixAt(n, M); col.set(tone < 0.6 ? "#d8caa0" : tone < 0.85 ? "#a8894e" : "#8f8468").multiplyScalar(0.8 + 0.25 * rnd(n, 4)); inst.setColorAt(n, col);
+} });
+inst.castShadow = inst.receiveShadow = true; scene.add(inst);
+
+// the ticket that is drawn
+const CW = 2048, CH = 890;
+const [c, g] = D.cv(CW, CH);
+D.paperTex(g, CW, CH, { seed: 8 });
+D.T(g, S.kicker.toUpperCase(), 80, 108, { px: 46, font: "JetBrainsMono", weight: "700", color: K.print, ls: 0.045, maxW: 1260 });
+g.fillStyle = K.orange; g.fillRect(1400, 40, 576, 104);
+D.T(g, S.date, 1688, 114, { px: 62, color: K.print, align: "center", maxW: 530 });
+D.rule(g, 72, 176, CW - 72, 176, K.print, 4);
+D.T(g, S.headline, 62, 588, { px: 470, color: K.print, maxW: CW - 150 });
+D.rule(g, 72, 664, CW - 72, 664, K.print, 4); D.rule(g, 72, 676, CW - 72, 676, K.print, 1.5);
+D.T(g, S.sub, 76, 778, { px: 66, font: "InterTight", weight: "700", color: K.print, maxW: CW - 152 });
+D.rule(g, 72, 838, CW - 72, 838, K.print, 2, [3, 12]);
+const [kc, kg] = D.cv(460, 200); D.paperTex(kg, 460, 200, { base: "#d9cba0", seed: 16 });
+const tk = D.card(1.15, 0.5, c, { thick: 0.012, emis: 0.7, r: 0.012, back: kc }); tk.castShadow = false; scene.add(tk);
+
+const CF = [0, 3.3, 9.6], P0 = new THREE.Vector3(0, 4.33, 0.14), P1 = new THREE.Vector3(0, 4.33, 1.35), PC = new THREE.Vector3(0, 2.6, 4.5), PF = new THREE.Vector3(0, 3.3, 9.6 - 1.66);
+const q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), qf = new THREE.Quaternion(), v = new THREE.Vector3();
+
+function renderAt(t) {
+  const a = easeOut((t - 0.3) / 0.5), b = ease((t - 0.75) / 1.25), k = Math.max(0, t - 2.2);
+  if (b <= 0) tk.position.lerpVectors(P0, P1, a);
+  else { v.lerpVectors(P1, PC, b); tk.position.lerpVectors(PC, PF, b).lerp(v, 1 - b); }
+  tk.position.y += 0.006 * Math.sin(t * 1.1) * b;
+  tk.quaternion.slerpQuaternions(q0, qf, ease((t - 0.8) / 1.1));
+  tk.rotateY(0.035 * Math.sin(t * 0.8) * b); tk.rotateX(0.02 * Math.sin(t * 0.6 + 1) * b);
+  const c2 = ease((t - 0.2) / 2.0);
+  const pos = D.mix3([0.9, 1.3, 7.6], CF, c2), at = D.mix3([0, 5.8, 0], [0, 3.3, 0], c2);
+  pos[0] += 0.06 * Math.sin(k * 0.45); pos[1] += 0.02 * Math.sin(k * 0.3); pos[2] -= 0.006 * k;
+  D.look(camera, pos, at);
+  const dim = D.lerp(1, 0.62, ease((t - 1.1) / 1.2));
+  L.flick(t, dim); L.hemi.intensity = 0.42 * dim;
+  dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 norm: a node in a box on a shelf, plugged into its own title</title>
+<!-- A home-built node sits on a shelf. Its cable is plugged into the bar of a lower-third; when the plug
+     seats, the bar lights and the name plates slide out of it. Slow orbit around the shelf. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #lt { position: absolute; width: 900px; text-align: right; color: #f5f3ee; }
+  #lt > div { clip-path: inset(0 0 0 100%); }
+  #k { font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #d { font: 500 26px JetBrainsMono; letter-spacing: .04em; color: #9b978d; margin-top: 6px; }
+  #h { font: 124px/1.04 TBPTwelve; margin-top: 22px; white-space: nowrap; text-shadow: 0 2px 22px rgba(0,0,0,.7); }
+  #s { font: 600 35px/1.25 InterTight; color: #d9d5cc; margin-top: 24px; white-space: nowrap; }
+  #bar { position: absolute; width: 10px; background: #f7931a; border-radius: 5px; transform-origin: 50% 100%;
+    box-shadow: 0 0 24px rgba(247,147,26,.8); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="lt"><div id="k"></div><div id="d"></div><div id="h"></div><div id="s"></div></div>
+<div id="bar"></div>
+<script type="module">
+import { THREE, W, H, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, canvasTex, rr, slab, fitEl, discTex } from "./_E-kit.js";
+
+const spec = { kicker: "From the archive", date: "October 30, 2019 · TBP",
+  headline: ["Norman Moore,", "Lightning in a Box."], sub: "Plug-in Lightning nodes, built in his spare time." };
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker; $("d").textContent = spec.date;
+$("h").innerHTML = spec.headline.join("<br>"); $("s").textContent = spec.sub;
+
+const { scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.5, 0.5, 0.7] });
+backdrop(scene, (g) => { glow(g, 1500, 200, 1000, RGB.orange, 0.1); });
+scene.add(new THREE.AmbientLight("#fff3e0", 0.4));
+const lamp = new THREE.PointLight("#ffc98a", 3.0, 0, 0); lamp.position.set(5.5, 4.5, 7); scene.add(lamp);
+const fill = new THREE.PointLight("#ffd9b0", 1.1, 0, 0); fill.position.set(-4, 1, 8); scene.add(fill);
+const blue = new THREE.PointLight(HEX.volt, 1.2, 0, 0); blue.position.set(3.2, 0.3, 2.6); scene.add(blue);
+
+// the wall, with a pool of lamplight painted on
+const wallT = canvasTex(1024, 512);
+wallT.g.fillStyle = "#141210"; wallT.g.fillRect(0, 0, 1024, 512);
+glow(wallT.g, 700, 150, 420, RGB.orange, 0.22);
+for (let i = 0; i < 900; i++) { wallT.g.fillStyle = `rgba(255,240,220,${0.015 * rnd(i, 1)})`; wallT.g.fillRect(rnd(i, 2) * 1024, rnd(i, 3) * 512, 2 + rnd(i, 4) * 40, 1); }
+wallT.tex.needsUpdate = true;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), new THREE.MeshStandardMaterial({ map: wallT.tex, roughness: 1 }));
+wall.position.set(0, 1, -1.3); scene.add(wall);
+
+// shelf
+const wood = new THREE.MeshStandardMaterial({ color: "#6a4424", roughness: 0.75 });
+const shelfTop = -0.42;
+const shelf = new THREE.Mesh(new THREE.BoxGeometry(12, 0.3, 2.9), wood); shelf.position.set(7.6, shelfTop - 0.15, 0.2); scene.add(shelf);
+const iron = new THREE.MeshStandardMaterial({ color: "#1c1b1a", roughness: 0.5, metalness: 0.7 });
+for (const x of [2.6, 6.2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.16), iron); b.position.set(x, shelfTop - 0.75, -1.1); scene.add(b);
+  const a = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 2.2), iron); a.position.set(x, shelfTop - 0.38, -0.1); scene.add(a); }
+
+// the node: a small box with fins on top and a lit front panel
+const node = new THREE.Group(); node.position.set(3.36, shelfTop + 0.78, 0.35); scene.add(node);
+const caseMat = new THREE.MeshStandardMaterial({ color: "#55514b", roughness: 0.5, metalness: 0.15 });
+const finMat = new THREE.MeshStandardMaterial({ color: "#c0752c", roughness: 0.45, metalness: 0.3, emissive: "#2a1404" });
+node.add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 2.0), caseMat));
+for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 1.7), finMat); f.position.set(-1.0 + i * 0.25, 0.86, 0); node.add(f); }
+for (const [x, z] of [[-1.1, 0.8], [1.1, 0.8], [-1.1, -0.8], [1.1, -0.8]]) { const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 12), iron); ft.position.set(x, -0.78, z); node.add(ft); }
+const panel = canvasTex(520, 300);
+const panelMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.3), new THREE.MeshBasicMaterial({ map: panel.tex }));
+panelMesh.position.z = 1.005; node.add(panelMesh);
+function paintPanel(t) {
+  const g = panel.g; g.fillStyle = "#121212"; g.fillRect(0, 0, 520, 300);
+  g.fillStyle = "#1e1e1d"; for (let i = 0; i < 12; i++) { rr(g, 40 + i * 37, 40, 18, 110, 9); g.fill(); }   // vents
+  // activity lights: one steady, the rest busy
+  const leds = [[60, HEX.orange, 1], [120, HEX.volt, 0], [180, HEX.volt, 0], [240, HEX.volt, 0]];
+  leds.forEach(([x, c, steady], i) => {
+    const on = steady ? 0.85 + 0.15 * Math.sin(t * 2) : (rnd(Math.floor(t * (7 + i * 3)), i) > 0.45 ? 1 : 0.12);
+    g.globalAlpha = on; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 26; rr(g, x, 212, 34, 34, 8); g.fill();
+  });
+  g.shadowBlur = 0; g.globalAlpha = 1;
+  g.fillStyle = "#0a0a0a"; rr(g, 330, 200, 150, 58, 8); g.fill();          // two ports
+  g.fillStyle = "#2a2a28"; g.fillRect(346, 214, 50, 30); g.fillRect(414, 214, 50, 30);
+  panel.tex.needsUpdate = true;
+}
+// a few books keep it company
+[[5.3, 1.9, "#3a2a22", 0], [5.72, 2.2, "#22303f", 0], [6.16, 1.7, "#40382c", 0], [6.9, 2.0, "#2c2c2a", -0.24]].forEach(([x, h, c, lean]) => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.36, h, 1.5), new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+  b.position.set(x + (lean ? 0.2 : 0), shelfTop + h / 2 - (lean ? 0.03 : 0), 0.1); b.rotation.z = lean; scene.add(b);
+});
+
+// cable from the node, over the shelf's end, down and up into the plug
+const cableMat = new THREE.MeshStandardMaterial({ color: "#3d86c9", roughness: 0.5, emissive: "#0d2a45" });
+let cable = new THREE.Mesh(new THREE.BufferGeometry(), cableMat); scene.add(cable);
+const plug = new THREE.Group(); scene.add(plug);
+const plugBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.26), new THREE.MeshStandardMaterial({ color: "#d8d4ca", roughness: 0.4 })); plug.add(plugBody);
+for (const y of [-0.06, 0.06]) { const pr = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.1), new THREE.MeshStandardMaterial({ color: "#c9a25a", metalness: 1, roughness: 0.3 })); pr.position.set(-0.28, y, 0); plug.add(pr); }
+const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTex(0.2), color: HEX.volt, transparent: true, blending: THREE.AdditiveBlending, depthTest: false }));
+scene.add(spark);
+const SOCK = new THREE.Vector3(0.36, -0.2, 0.9);   // where the title bar's socket is
+const tmp = new THREE.Vector3();
+
+let built = false, hx = 0;
+function renderAt(t) {
+  if (!built) { fitEl($("h"), 780, 124, 60); fitEl($("s"), 780, 35, 26); built = true; }
+  paintPanel(t);
+  // camera: slow orbit around the shelf
+  const az = -0.16 + 0.036 * t, R = 14.2;
+  camera.position.set(0.12 + Math.sin(az) * R, 0.55 + 0.05 * t, Math.cos(az) * R);
+  camera.lookAt(0.12, 0.25, 0);
+
+  // plug travels in and seats at 0.9 s
+  const seat = easeOut((t - 0.35) / 0.55), px = SOCK.x + 0.26 + (1 - seat) * 0.9;
+  plug.position.set(px, SOCK.y, SOCK.z);
+  const sway = 0.05 * Math.sin(t * 1.1);
+  const pts = [new THREE.Vector3(2.06, shelfTop + 0.3, 0.9), new THREE.Vector3(1.76, shelfTop + 0.1, 0.95), new THREE.Vector3(1.56, -1.0, 0.95),
+    new THREE.Vector3(1.3 + sway, -1.55 - 0.2 * (1 - seat), 0.92), new THREE.Vector3(px + 0.5, -1.1, 0.9), new THREE.Vector3(px + 0.36, SOCK.y - 0.2, 0.9), new THREE.Vector3(px + 0.2, SOCK.y, 0.9)];
+  cable.geometry.dispose();
+  cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.055, 8);
+
+  const live = clamp((t - 0.9) / 0.05);
+  const fl = Math.exp(-Math.max(t - 0.9, 0) * 7) * live;
+  spark.position.copy(SOCK); spark.scale.setScalar(0.3 + fl * 2.6); spark.material.opacity = fl;
+  blue.intensity = 0.9 + 0.5 * Math.sin(t * 3.1) * Math.sin(t * 1.3);
+  composer.render();
+
+  // lower third hangs off the socket point
+  tmp.copy(SOCK).project(camera);
+  const sx = (tmp.x * 0.5 + 0.5) * W, sy = (-tmp.y * 0.5 + 0.5) * H;
+  const bar = $("bar"), lt = $("lt");
+  const top = 258, bottom = sy + 34;
+  bar.style.left = `${sx - 14}px`; bar.style.top = `${top}px`; bar.style.height = `${bottom - top}px`;
+  bar.style.transform = `scaleY(${easeOut((t - 0.9) / 0.35)})`; bar.style.opacity = live;
+  lt.style.left = `${sx - 14 - 34 - 900}px`; lt.style.top = `${top + 6}px`;
+  [["k", 1.0], ["d", 1.1], ["h", 1.2], ["s", 1.55]].forEach(([id, t0]) => {
+    const a = easeOut((t - t0) / 0.6); $(id).style.clipPath = `inset(-20px -20px -20px ${100 - a * 104}%)`;
+    $(id).style.transform = `translateX(${(1 - a) * 40}px)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

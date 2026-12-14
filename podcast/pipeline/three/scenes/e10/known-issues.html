@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>known-issues</title>
+<!-- A broadside pasted on the brick wall outside the shop, seen raking along the wall; five bills are slapped up under it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready, easeOut } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, orbit, tex, paper, fit, type, label, salt, greek, brickTex, slab, blob, makeSheet, deform, motes, fadeIn } from "./_C-kit.js";
+
+const spec = { kicker: "TBP #277 · October 10, 2019", date: "As listed by the maintainer", headline: "Known issues",
+  items: ["Refunds.", "Hosting.", "Other coins.", "Taproot.", "The count."] };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.7, key: 2.6, keyPos: [-9, 9, 10], rim: 0.25 });
+scene.add(slab(brickTex([7, 5]), 84, 40, { wall: true, color: "#f2e6dc" }));
+const drift = motes(scene, 160, [26, 12, 6], "#8a8478", 0.045);
+let main, bills = [];
+
+function build() {
+  // what was pasted here before: torn, dark, unread
+  [[-9.6, 3.4, 0.07, 6.5, 4.4], [9.9, 2.6, -0.05, 6, 5], [-10.4, -2.2, -0.04, 5.4, 4], [10.6, -3, 0.06, 5.6, 3.6], [0.8, -4.6, 0.02, 7, 3]].forEach(([x, y, r, w, h], i) => {
+    const [pc, pg] = paper(w * 60, h * 60, { tone: i % 2 ? "#23201d" : "#2c2824", seed: 50 + i, edge: false });
+    greek(pg, 30, 40, w * 60 - 60, Math.floor(h * 60 / 26) - 2, 26, "rgba(245,243,238,.16)", i + 1, 8);
+    pg.globalCompositeOperation = "destination-out";
+    for (let k = 0; k < 9; k++) { pg.beginPath(); pg.arc(rnd(k, i + 60) * w * 60, rnd(k, i + 61) > 0.5 ? 0 : h * 60, 20 + rnd(k, i + 62) * 60, 0, 7); pg.fill(); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex(pc), transparent: true })); m.position.set(x, y, 0.01 + i * 0.002); m.rotation.z = r; scene.add(m);
+  });
+  const W = 980, H = 356, [c, g] = paper(W, H, { seed: 12 });
+  g.fillStyle = K.orange; g.fillRect(56, 50, 48, 6);
+  label(g, spec.kicker, 120, 63, { size: 28 });
+  const s = fit(g, [spec.headline], "TBPTwelve", W - 110, 190);
+  type(g, [spec.headline], { x: 52, y: 92 + s * 0.8, size: s });
+  label(g, spec.date, 56, H - 36, { size: 27, color: "rgba(15,15,15,.75)" });
+  salt(g, W, H);
+  main = makeSheet(W / 100, H / 100, tex(c), null, { sx: 26, sy: 12 }); main.userData.at = [0, 2.98, 0.035, -0.012]; main.userData.T = 0.25;
+  scene.add(main);
+  const spots = [[-5.75, 0.42, 0.02], [0, 0.48, -0.015], [5.75, 0.4, 0.018], [-2.95, -1.02, -0.02], [2.95, -1.0, 0.014]];
+  spec.items.forEach((txt, i) => {
+    const bw = 540, bh = 124, [bc, bg] = paper(bw, bh, { tone: ["#ece5d6", "#e6dfd0", "#f0eadd", "#e4dccb", "#ebe4d4"][i], seed: 70 + i });
+    const bs = fit(bg, [txt], "TBPTwelve", bw - 70, 96);
+    type(bg, [txt], { x: bw / 2, y: bh / 2 + bs * 0.33, size: bs, align: "center" });
+    bg.strokeStyle = K.teal; bg.lineWidth = 3; bg.strokeRect(10, 10, bw - 20, bh - 20);
+    salt(bg, bw, bh);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(bw / 100, bh / 100), new THREE.MeshLambertMaterial({ map: tex(bc) }));
+    m.userData.at = [...spots[i].slice(0, 2), 0.05 + i * 0.004, spots[i][2]]; m.userData.T = 0.85 + i * 0.3; scene.add(m); bills.push(m);
+  });
+}
+function slap(m, t, i) {
+  const [x, y, z, r] = m.userData.at, u = clamp((t - m.userData.T) / 0.3), k = u * u;
+  m.visible = u > 0;
+  const hit = t - m.userData.T - 0.3, sq = hit > 0 ? 1 + 0.035 * Math.exp(-9 * hit) * Math.cos(26 * hit) : 1.22 - 0.22 * k;
+  m.position.set(x + (1 - k) * (rnd(i, 4) - 0.5) * 3, y + (1 - k) * 1.2, z + (1 - k) * 5.5);
+  m.rotation.set(-(1 - k) * 0.7, (1 - k) * (rnd(i, 5) - 0.5), r + (1 - k) * (rnd(i, 6) - 0.5) * 0.9);
+  m.scale.setScalar(sq);
+}
+
+function renderAt(t) {
+  if (!main) build();
+  fadeIn(t, 0.3);
+  slap(main, t, 9); bills.forEach((b, i) => slap(b, t, i));
+  const { w, h } = main.userData;
+  deform(main, (x, y, o) => {   // one corner the paste missed
+    const d = Math.hypot(x - w / 2, y + h / 2), d2 = Math.hypot(x + w / 2, y - h / 2);
+    o[0] = x; o[1] = y; o[2] = (0.3 + 0.13 * Math.sin(2.3 * t) + 0.05 * Math.sin(5.1 * t)) * Math.pow(clamp(1 - d / 1.5), 2) + (0.1 + 0.04 * Math.sin(1.7 * t + 1)) * Math.pow(clamp(1 - d2 / 1.1), 2);
+  });
+  drift(t, [0.5, -0.12, 0]);
+  const f = easeOut(t / 2.3);
+  orbit(camera, [0.6 * (1 - f), 0, 0], 13.5 + 7.4 * f - 0.07 * t, 0.5, -46 * (1 - f) - 5 + 1.0 * t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

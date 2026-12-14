@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>open-question</title>
+<!-- The plan chest face-on: five long drawers, a line of the minute lettered on each front. They stand pulled out
+     and are pushed shut one after another from the top; the last is left open, lit from inside. Camera pushes
+     slowly straight in. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, P, DISPLAY, fonts, stageE, sheet, crate, flat, table, boom, motes, toks, lerp, seg, ease, easeOut, clamp, rnd } from "./_E-kit.js";
+
+const spec = { kicker: "Still open", text: "As the new coins run down, something has to pay Bitcoin's miners. On the evidence so far, second layers do not.", hot: ["something", "do not."] };
+await fonts();
+const { scene, camera, render } = stageE({ fov: 35, fog: [26, 70], wash: [0.5, 0.75, 0.07] });
+table(scene, -6.4, 240, 3, 0.11);
+const wall = table(scene, 0, 240, 3, 0.07); wall.rotation.x = 0; wall.position.set(0, 0, -11);
+const dustP = motes(scene, 400, [50, 24, 40]);
+
+const DW = 18.4, PITCH = 1.3, FH = 1.2, TOPY = 4.9, N = 5;
+const body = crate(DW + 0.8, N * PITCH + 0.9, 9, { fill: "#101415" }); body.position.set(0, TOPY - (N * PITCH) / 2, -4.52); scene.add(body);
+const plinth = crate(DW + 0.2, 4.4, 8.6, { fill: "#0c0f10", eo: 0.4 }); plinth.position.set(0, TOPY - N * PITCH - 0.45 - 2.2, -4.7); scene.add(plinth);
+
+const ws = toks(spec.text, spec.hot), cuts = [0, 6, 10, 12, 17, 21];
+const drawers = [];
+// light spilling up the chest face from the drawer left open
+const spill = sheet(DW, 1.5, 64, { transparent: true });
+{ const g = spill.g, gr = g.createLinearGradient(0, spill.ch, 0, 0); gr.addColorStop(0, "rgba(247,147,26,0.55)"); gr.addColorStop(0.5, "rgba(247,147,26,0.12)"); gr.addColorStop(1, "rgba(247,147,26,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, spill.cw, spill.ch); spill.touch(); }
+spill.mat.blending = THREE.AdditiveBlending; spill.mat.depthWrite = false; spill.mat.opacity = 0;
+spill.mesh.position.set(0, TOPY - (N - 1) * PITCH + 0.72, 0.14); scene.add(spill.mesh);
+for (let i = 0; i < N; i++) {
+  const grp = new THREE.Group(); grp.position.set(0, TOPY - PITCH / 2 - i * PITCH, 0); scene.add(grp);
+  const last = i === N - 1;
+  const F = sheet(DW, FH, 3680); F.mesh.position.z = 0.06; grp.add(F.mesh);
+  const g = F.g, cw = F.cw, ch = F.ch;
+  g.fillStyle = "#161d20"; g.fillRect(0, 0, cw, ch);
+  g.strokeStyle = last ? P.orange : P.cyan; g.globalAlpha = 0.8; g.lineWidth = 5; g.strokeRect(10, 10, cw - 20, ch - 20); g.globalAlpha = 1;
+  g.font = "800 176px InterTight"; g.textBaseline = "alphabetic"; const sp = g.measureText(" ").width;
+  let x = 110;
+  for (const w of ws.slice(cuts[i], cuts[i + 1])) { g.fillStyle = w.hot ? P.orange : P.paper; g.fillText(w.t, x, 180); x += g.measureText(w.t).width + sp; }
+  // label holder at the right-hand end
+  const hx = cw - 760, hw = 650, hy = 46, hh = 148;
+  g.strokeStyle = last ? P.orange : P.cyan; g.globalAlpha = last ? 1 : 0.45; g.lineWidth = 5; g.strokeRect(hx, hy, hw, hh);
+  if (last) { g.fillStyle = "rgba(247,147,26,0.12)"; g.fillRect(hx, hy, hw, hh); g.globalAlpha = 1; g.fillStyle = P.orange; g.font = `100px ${DISPLAY}`; g.textAlign = "center"; g.fillText(spec.kicker, hx + hw / 2, hy + 110); g.textAlign = "left"; }
+  g.globalAlpha = 1; F.touch();
+  const front = crate(DW, FH, 0.3, { fill: "#161d20", eo: 0.5 }); front.position.z = -0.1; grp.add(front);
+  const pull = crate(1.3, 0.2, 0.28, { fill: "#0a0d0e", edge: last ? P.orange : P.cyan }); pull.position.set(4.3, -0.05, 0.2); grp.add(pull);
+  for (const sx of [-DW / 2 + 0.08, DW / 2 - 0.08]) { const s = crate(0.14, FH - 0.2, 8.4, { fill: "#12181a", eo: 0.5 }); s.position.set(sx, -0.05, -4.4); grp.add(s); }
+  const floorT = flat(DW - 0.3, 8.4, last ? P.orange : "#0b0f10", last ? 0.85 : 1); floorT.rotation.x = -Math.PI / 2; floorT.position.set(0, last ? 0.5 : -0.45, -4.4); grp.add(floorT);
+  if (last) for (let k = 0; k < 6; k++) { const ln = flat(DW - 1.2, 0.05, "#0f0f0f", 0.5); ln.rotation.x = -Math.PI / 2; ln.position.set(0, 0.51, -0.5 - k * 0.42); grp.add(ln); }
+  drawers.push({ grp, floorT, last, t0: last ? 1.75 : 0.3 + i * 0.37 });
+}
+
+function renderAt(t) {
+  for (const d of drawers) {
+    const a = seg(t, d.t0, d.t0 + 0.6);
+    const shut = a < 1 ? 1 - Math.pow(1 - a, 3) : 1, thud = a >= 1 ? 0 : 0;
+    const rest = d.last ? 1.75 + 0.05 * Math.max(0, t - 2.4) + 0.03 * Math.sin(t * 1.1) : 0;
+    d.grp.position.z = lerp(4.2 - (d.last ? 0 : 0), rest, shut) + thud;
+    if (d.last) { d.floorT.material.opacity = 0.78 + 0.2 * Math.sin(t * 1.7); spill.mat.opacity = ease(seg(t, 2.0, 2.9)) * (0.75 + 0.25 * Math.sin(t * 1.7)); }
+  }
+  boom(camera, { x: 0, y: 0.08, z: 0 }, 22.4 - 0.23 * t, 0.2 - 0.007 * t, -0.05 + 0.012 * t);
+  dustP.position.set(0.15 * t, 0.1 * t, 0);
+  render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

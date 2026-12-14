@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 9 · todd-prize · the square</title>
+<!-- A round model square with one orange block on a plinth and a hundred small figures on the rim. Fifty-one of
+     them turn orange and close in on it. The camera circles; the quote tightens into place above. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 0; width: 1920px; top: 84px; text-align: center; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #5ee7ff; opacity: 0; }
+  #q { position: absolute; left: 0; width: 1920px; top: 128px; text-align: center; font: 78px/1.1 TBPTwelve; color: #f5f3ee; text-shadow: 0 3px 22px rgba(0,0,0,.85); }
+  #q .ln { white-space: nowrap; opacity: 0; }
+  #q .hot { color: #f7931a; display: inline-block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div><div id="q"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, clamp, ease, easeOut, rnd, lerp, seg, back, fonts, studio, mat, box, tree, figure, spans, fit, CYAN, ORANGE } from "./_C-kit.js";
+await fonts();
+const $ = (id) => document.getElementById(id);
+
+const spec = { kicker: "Peter Todd · October 13, 2023", text: "“We do not want there to be more incentives to 51% attack!”", hot: ["51%"] };
+$("k").textContent = spec.kicker;
+spans($("q"), ["“We do not want there to be", "more incentives to 51% attack!”"], spec.hot);
+fit($("q"), 1560);
+const lines = [...$("q").querySelectorAll(".ln")], hot = $("q").querySelector(".hot");
+
+const { scene, camera, composer, setSun } = studio({ fov: 30, look: [0, 0], glow: [0.5, 0.55], range: 9, tint: "247,147,26" });
+// the round square
+const cv = document.createElement("canvas"); cv.width = cv.height = 1024; const g = cv.getContext("2d");
+g.fillStyle = "#161c20"; g.fillRect(0, 0, 1024, 1024); g.strokeStyle = "rgba(94,231,255,.5)"; g.lineWidth = 2;
+for (const r of [130, 250, 370, 470]) { g.beginPath(); g.arc(512, 512, r, 0, 7); g.stroke(); }
+g.strokeStyle = "rgba(94,231,255,.16)"; for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10; g.beginPath(); g.moveTo(512 + 130 * Math.cos(a), 512 + 130 * Math.sin(a)); g.lineTo(512 + 500 * Math.cos(a), 512 + 500 * Math.sin(a)); g.stroke(); }
+const top = new THREE.CanvasTexture(cv); top.colorSpace = THREE.SRGBColorSpace; top.anisotropy = 8;
+const R = 4.7;
+const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.3, 72), [mat.ply, new THREE.MeshStandardMaterial({ map: top, roughness: 0.95 }), mat.ply]);
+disc.position.y = -0.15; disc.receiveShadow = true; disc.castShadow = true; scene.add(disc);
+const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.4, 32), mat.white); plinth.position.y = 0.2; plinth.castShadow = plinth.receiveShadow = true; scene.add(plinth);
+const prize = box(scene, 0.7, 0.7, 0.7, 0, 0, 0.4, mat.orange);
+const glow = new THREE.PointLight(ORANGE, 6, 5, 1.6); glow.position.set(0, 1.6, 0); scene.add(glow);
+for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + 0.13; tree(scene, Math.cos(a) * (R - 0.28), Math.sin(a) * (R - 0.28), 0.75); }
+// a hundred figures; fifty-one of them will move
+const orangeFig = new THREE.MeshStandardMaterial({ color: "#f7931a", roughness: 0.7, emissive: "#f7931a", emissiveIntensity: 0.12 });
+const folk = []; let k = 0;
+for (let i = 0; i < 100; i++) {
+  const f = figure(scene, 0, 0, 1.15), goes = (i * 51) % 100 < 51;
+  folk.push({ f, a: i / 100 * Math.PI * 2, goes, k: goes ? k++ : -1 });
+}
+
+function renderAt(t) {
+  const p = t / 8.5, a = lerp(-0.5, 0.42, p), el = 0.56, D = 22.5;
+  camera.position.set(D * Math.cos(el) * Math.sin(a), D * Math.sin(el), D * Math.cos(el) * Math.cos(a)); camera.lookAt(0, 0.25, 0);
+  setSun(lerp(2.6, 2.1, p), 0.5, 2.6);
+  prize.rotation.y = t * 0.5; prize.position.y = 0.75 + 0.05 * Math.sin(t * 1.7); glow.intensity = 6 + 2 * Math.sin(t * 2.3);
+  for (const o of folk) {
+    let r = 3.65 + 0.06 * Math.sin(t * 1.3 + o.a * 7), ang = o.a;
+    if (o.goes) {
+      const u = ease(seg(t, 0.8 + o.k * 0.022, 2.2 + o.k * 0.022)), ring = o.k % 3;
+      const ia = o.a + (ring - 1) * 0.04 + (t - 2) * 0.1 * (ring === 1 ? -1 : 1) * seg(t, 2, 3);
+      r = lerp(r, 1.3 + ring * 0.5 + 0.05 * Math.sin(t * 2.4 + o.k), u); ang = lerp(o.a, ia, u);
+      const m = u > 0.02 ? orangeFig : mat.white; o.f.children.forEach((c) => (c.material = m));
+    }
+    o.f.position.set(Math.cos(ang) * r, 0.025 * Math.abs(Math.sin(t * 3 + o.a * 13)), Math.sin(ang) * r);
+  }
+  composer.render();
+
+  $("k").style.opacity = ease(seg(t, 0.2, 0.7));
+  lines.forEach((l, i) => { const u = easeOut(seg(t, 0.35 + i * 0.5, 1.45 + i * 0.5)); l.style.opacity = Math.min(1, u * 1.6); l.style.letterSpacing = `${(1 - u) * 0.55}em`; l.style.filter = `blur(${(1 - u) * 5}px)`; });
+  const pop = back(seg(t, 1.9, 2.4)); hot.style.transform = `scale(${1 + 0.18 * Math.sin(Math.PI * seg(t, 1.9, 2.5))})`;
+  hot.style.textShadow = `0 0 ${26 * pop}px rgba(247,147,26,.6)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>verdict</title>
+<!-- The bound volume, finished: the verdict is blocked into its cloth cover, and the foil's carrier film is
+     peeled back across it to leave the letters bright. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, fonts, stage, lights, cv, tx, surface, fit, drawText, std, face, box, faced, motes,
+  clamp, ease, lerp, rnd, ready } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "Status of the 2017 promise", a: "Not obsolete.",
+  b: "But since 2017, a merchant who wants no intermediary can have none.", hot: ["Not", "none."] };
+
+const { scene, camera, composer } = stage({ up: 140, bloom: [0.3, 0.5, 0.88] });
+lights(scene, { key: [-8, 15, 6], keyI: 2.0, amb: 0.7, span: 16 });
+const [wc] = surface(1024, 1024, "#1d1711", { seed: 4, streaks: 420, n: 5000 });
+const wt = tx(wc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(3, 2);
+const bench = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), std("#ffffff", { map: wt })); bench.rotation.x = -Math.PI / 2; bench.position.y = -0.7; bench.receiveShadow = true; scene.add(bench);
+
+// the book
+const CW = 14, CD = 6.7, TW = 2800, TH = 1340, TOP = 0.63;
+const cloth = std("#0d211f", { roughness: 0.8 });
+const [ec, eg] = cv(64, 64); eg.fillStyle = "#d3cbb8"; eg.fillRect(0, 0, 64, 64);
+for (let i = 0; i < 16; i++) { eg.fillStyle = `rgba(0,0,0,${0.1 + 0.2 * rnd(i, 3)})`; eg.fillRect(0, i * 4, 64, 1); }
+box(scene, CW - 0.5, 1.0, CD - 0.3, std("#ffffff", { map: tx(ec) }), 0.1, 0, 0);
+box(scene, CW, 0.13, CD, cloth, 0, -0.56, 0);
+box(scene, 0.22, 1.25, CD, cloth, -CW / 2 - 0.02, 0, 0);
+const [base, bg] = surface(TW, TH, "#0d211f", { seed: 3, n: 16000, a: 0.06 });
+bg.strokeStyle = "#1c3936"; bg.lineWidth = 6; bg.strokeRect(60, 60, TW - 120, TH - 120); bg.lineWidth = 2; bg.strokeRect(82, 82, TW - 164, TH - 164);
+const [c, g] = cv(TW, TH), T = tx(c);
+const la = fit(g, S.a, "TBPTwelve", TW - 340, 1, 250, S.hot), lb = fit(g, S.b, "TBPTwelve", TW - 340, 3, 164, S.hot);
+const ya = 250 + la.px * 0.84, lhb = lb.px * 1.17, yb = ya + 110 + lb.px * 0.84;
+function letters(blind) {
+  g.font = "500 66px JetBrainsMono"; g.fillStyle = blind ? "#1b3a36" : P.teal; g.fillText(S.kicker, 170, 190);
+  drawText(g, la, 170, ya, 0, blind ? { color: "#1b3a36", hotColor: "#1b3a36" } : { color: "#f3ead2" });
+  drawText(g, lb, 170, yb, lhb, blind ? { color: "#1b3a36", hotColor: "#1b3a36" } : { color: "#f3ead2" });
+}
+faced(scene, CW, 0.13, CD, cloth, face(T, { emissiveIntensity: 0.3, roughness: 0.55 }), 0, 0.56, 0, 2);
+let last = -1;
+function cover(f) {            // f: how much of the cover (0..1, left to right) the film has left
+  if (f === last) return; last = f;
+  g.drawImage(base, 0, 0); letters(true);
+  g.save(); g.beginPath(); g.rect(0, 0, TW * f, TH); g.clip(); letters(false); g.restore();
+  T.needsUpdate = true;
+}
+
+// the carrier film and its roll
+const filmM = std(P.orange, { transparent: true, opacity: 0.42, roughness: 0.25, metalness: 0.5 });
+const film = new THREE.Mesh(new THREE.PlaneGeometry(1, CD + 0.3).translate(0.5, 0, 0), filmM); film.rotation.x = -Math.PI / 2; scene.add(film);
+const rollM = std("#c97a1a", { roughness: 0.3, metalness: 0.5 });
+const roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, CD + 0.3, 24), rollM); roll.rotation.x = Math.PI / 2; roll.castShadow = true; scene.add(roll);
+// bone folder left on the bench
+const bone = box(scene, 4.2, 0.12, 0.5, std("#e8e0cc", { roughness: 0.5 }), 10.2, -0.62, 2.2); bone.rotation.y = 0.5;
+const sweep = new THREE.PointLight("#ffe2b0", 55, 0, 2); scene.add(sweep);
+const dustAt = motes(scene, 110, 26, 6, -4, 5);
+const e = 60 * Math.PI / 180;
+
+function renderAt(t) {
+  const f = ease((t - 0.55) / 1.75);
+  cover(t < 2.4 ? f : 1);
+  const xr = lerp(-CW / 2 - 0.3, CW / 2 + 0.25, f) + 3.2 * ease((t - 2.3) / 1.2), r = 0.14 + 0.22 * f;
+  film.position.set(xr, TOP + 0.02, 0); film.scale.x = Math.max(0.001, CW / 2 + 0.15 - Math.min(xr, CW / 2 + 0.15)); film.visible = f < 1;
+  roll.position.set(xr, TOP + r, 0); roll.scale.set(r, 1, r); roll.rotation.y = -xr / 0.3;
+  sweep.position.set(-11 + ((t * 2.4) % 24), 2.4, 1.2);
+  dustAt(t);
+  const p = ease((t - 0.2) / 2.0), late = Math.max(0, t - 2.2), a = 0.02 * late, d = 20.4 - 0.1 * late;
+  camera.position.set(lerp(-4.5, d * Math.cos(e) * Math.sin(a), p), lerp(3.4, 0.6 + d * Math.sin(e), p), lerp(6.0, 0.15 + d * Math.cos(e) * Math.cos(a), p));
+  camera.lookAt(lerp(-3.5, 0, p), 0.6, lerp(0, 0.15, p));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>same-question</title>
+<!-- A wall of eight terminals switching on one after another, one word of the question on each, camera arcing across. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, monitor, norm, T, blink } from "./_D-kit.js";
+
+const spec = { kicker: "Different bike shed", text: "Who decides what block space is for?", hot: ["Who", "for?"] };
+const { scene, camera, composer } = room({ gy: 0.35, bloom: [0.5, 0.6, 0.6] });
+const words = spec.text.split(" "), hot = new Set(spec.hot.map(norm));
+// a wall of eight terminals, stacked two high: the first carries the kicker, the rest one word each
+const PX = 4.12, PY = 2.98, mons = [];
+for (let i = 0; i < 8; i++) {
+  const r = Math.floor(i / 4), c = i % 4;
+  const m = monitor({ w: 3.5, h: 2.3, cw: 560, ch: 368, m: 0.26, depth: 2.8, stand: false, lines: 92, glowI: 7, bulge: 0.14, body: ["#3d3a34", "#4a463e", "#35332e"][i % 3] });
+  m.group.position.set((c - 1.5) * PX + (rnd(i, 1) - 0.5) * 0.12, (0.5 - r) * PY, (rnd(i, 2) - 0.5) * 0.5);
+  m.group.rotation.set((rnd(i, 3) - 0.5) * 0.05, (rnd(i, 4) - 0.5) * 0.12 - (c - 1.5) * 0.035, (rnd(i, 5) - 0.5) * 0.02);
+  m.t0 = 0.3 + i * 0.24; m.i = i;
+  scene.add(m.group); mons.push(m);
+}
+const dk = desk(scene, -PY - 0.1); dk.material.roughness = 1; dk.material.metalness = 0;
+
+function screen(m, t) {
+  const g = m.ctx, a = t - m.t0; m.clear(a < 0 ? "#020302" : COL.bg);
+  if (a < 0) return 0.15;
+  if (m.i === 0) {
+    T(g, "Different", 70, 150, "50px TBPTwelve", COL.o); T(g, "bike shed", 70, 214, "50px TBPTwelve", COL.o);
+    g.fillStyle = COL.o; g.globalAlpha = 0.6; g.fillRect(70, 250, 300 + 40 * Math.sin(t * 1.3), 4); g.globalAlpha = 1;
+  } else {
+    const w = words[m.i - 1], h = hot.has(norm(w)) && (m.i === 1 || m.i === 7);
+    g.font = "104px TBPTwelve"; const wd = g.measureText(w).width;
+    T(g, w, 280 - wd / 2, 222, "104px TBPTwelve", h ? COL.o : COL.g);
+    if (m.i === 7 && blink(t)) { g.fillStyle = COL.o; g.fillRect(280 + wd / 2 + 12, 142, 30, 84); }
+    g.fillStyle = h ? COL.o : COL.g; g.globalAlpha = 0.35; g.fillRect(40, 300, 480, 3); g.globalAlpha = 1;
+  }
+  return 1 + 1.6 * Math.exp(-a * 7) + 0.05 * Math.sin(t * 2.3 + m.i * 1.7);
+}
+function renderAt(t) {
+  for (const m of mons) { const p = screen(m, t); m.update(t + m.i * 0.37, p); m.mat.uniforms.hl.value = 0.2 + 0.04 * t + m.i * 0.11; }
+  const ang = 0.2 - 0.04 * t, R = 19.9 - 0.06 * t;
+  camera.position.set(Math.sin(ang) * R, -1.35 + 0.05 * t, Math.cos(ang) * R);
+  camera.lookAt(0, -1.42, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

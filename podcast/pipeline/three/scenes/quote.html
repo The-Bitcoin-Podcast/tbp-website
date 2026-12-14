@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Quote</title>
+<!--
+  Kinetic quote: words land one by one (paced to `read` seconds), key words lit orange, over a
+  ribbon of points that ripples like a slow waveform. Spec (URL hash, JSON): kicker, text,
+  hot (words to light), who, when, read (seconds to reveal all words; default paced to length),
+  mark (false for a line that is not a quotation: no quote mark).
+-->
+<link rel="stylesheet" href="stage.css">
+<style>
+  #mark { position: absolute; left: 104px; top: 190px; font: 800 220px/1 InterTight; color: #f7931a; opacity: 0; }
+  #q { position: absolute; left: 120px; top: 360px; width: 1180px; font: 700 64px/1.14 InterTight; letter-spacing: -.015em; color: #f5f3ee; }
+  #q span { display: inline-block; opacity: 0; margin-right: .26em; }
+  #q span.hot { color: #f7931a; }
+  #who { top: 0; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.9) 0%, rgba(15,15,15,.7) 55%, rgba(15,15,15,.25) 100%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="mark">“</div>
+<div id="q"></div>
+<div class="ov" id="who"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "./stage.js";
+
+const spec = params({ kicker: "", text: "", hot: [], who: "", when: "", read: 0, mark: true });
+if (!spec.read) spec.read = Math.min(4.5, 0.75 + 0.22 * spec.text.split(/\s+/).length);  // paced to length
+if (!spec.mark) { document.getElementById("mark").style.display = "none"; document.getElementById("q").style.top = "250px"; }
+const { scene, camera, composer } = makeStage({ shift: 0.1, bloom: [0.7, 0.5, 0.3] });
+dust(scene, 1200, 22, 70);
+
+// a ribbon of points: rows x cols, displaced by travelling waves
+const R = 26, K = 220, pos = new Float32Array(R * K * 3), col = new Float32Array(R * K * 3);
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, opacity: 1 }));
+scene.add(pts);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set((spec.hot || []).map(norm));
+const words = spec.text.split(/\s+/).filter(Boolean);
+$("q").innerHTML = words.map((w) => `<span class="${hot.has(norm(w)) ? "hot" : ""}">${w}</span>`).join("");
+$("who").textContent = [spec.who, spec.when].filter(Boolean).join(" · ");
+const spans = [...$("q").children];
+
+function renderAt(t) {
+  camera.position.set(-2 + 0.25 * t, 3.2, 16 - 0.35 * t);
+  camera.lookAt(2, -0.5, 0);
+  let n = 0;
+  for (let r = 0; r < R; r++) for (let k = 0; k < K; k++, n++) {
+    const x = (k / K - 0.5) * 34, z = (r / R - 0.5) * 12;
+    const y = -3 + 0.55 * Math.sin(x * 0.35 + t * 1.2 + r * 0.25) * Math.cos(z * 0.3 - t * 0.5) + 0.25 * Math.sin(x * 0.9 - t * 2);
+    pos.set([x, y, z], n * 3);
+    const hotc = clamp(0.5 + 0.5 * Math.sin(x * 0.2 - t * 0.9));
+    const c = C.muted.clone().lerp(C.orange, hotc * (1 - r / R) * 0.9);
+    col.set([c.r, c.g, c.b], n * 3);
+  }
+  geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("mark"), ease((t - 0.1) / 0.4), 0);
+  const per = spec.read / Math.max(words.length, 1);
+  spans.forEach((s, i) => { const a = ease((t - 0.4 - i * per) / 0.25); s.style.opacity = a; s.style.transform = `translateY(${(1 - a) * 18}px)`; });
+  const qb = $("q").getBoundingClientRect();
+  $("who").style.top = `${qb.bottom + 34}px`;
+  show($("who"), ease((t - 0.6 - spec.read) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>next-time</title>
+<!-- An apartment block at night. Its windows go dark one by one; the ones left burning spell the word, and the sign on the ledge below flickers on. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { stageA, haloTex, cv, night, pxPlane, bar, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer, dist } = stageA({ fov: 30, bloom: [0.34, 0.6, 0.62] });
+night(scene, [[960, 1150, 1300, "167,139,250", 0.1]], 0, 1, "#08080b");
+const COLS = 24, ROWS = 9, CW = 64, CH = 50, X0 = 192, Y0 = 96;
+const GLYPH = { M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"], E: ["1111", "1000", "1000", "1110", "1000", "1000", "1111"], V: ["10001", "10001", "10001", "10001", "01010", "01010", "00100"] };
+const on = new Set();
+[["M", 4], ["E", 10], ["V", 15]].forEach(([ch, c0]) => GLYPH[ch].forEach((row, r) => [...row].forEach((b, c) => { if (b === "1") on.add((r + 1) * COLS + c0 + c); })));
+let P = null;
+const WARM = new THREE.Color("#f2b45c"), VIO = new THREE.Color("#a78bfa"), PAP = new THREE.Color("#f5f3ee"), ORC = new THREE.Color("#f7931a"), DARK = new THREE.Color("#18181f"), tmp = new THREE.Color();
+
+function build() {
+  P = {};
+  // the block itself
+  scene.add(bar(X0 - 44, Y0 - 40, COLS * CW + 88, ROWS * CH + 56, "#0e0e12", -0.05));
+  scene.add(bar(X0 - 60, Y0 - 52, COLS * CW + 120, 14, "#1a1a20", -0.04));
+  for (let r = 0; r <= ROWS; r++) scene.add(bar(X0 - 44, Y0 + r * CH - 6, COLS * CW + 88, 2, "#19191f", -0.03));
+  P.win = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.44, 0.32), new THREE.MeshBasicMaterial({ color: "#ffffff" }), COLS * ROWS);
+  const m4 = new THREE.Matrix4();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    m4.makeTranslation((X0 + (c + 0.5) * CW - 960) / 100, (540 - (Y0 + (r + 0.5) * CH)) / 100, 0);
+    P.win.setMatrixAt(r * COLS + c, m4); P.win.setColorAt(r * COLS + c, DARK);
+  }
+  scene.add(P.win);
+  P.glow = pxPlane(haloTex("247,147,26"), X0 - 200, Y0 - 330, COLS * CW + 400, ROWS * CH + 660, -0.4, { blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(P.glow);
+  // the ledge and its sign
+  scene.add(bar(X0 - 80, Y0 + ROWS * CH + 16, COLS * CW + 160, 10, "#24242b", 0.02));
+  P.sign = pxPlane(cv(1300, 130, (g) => { g.textAlign = "center"; g.font = "88px TBPTwelve";
+    const full = "MEV: The Invisible Tax", w = g.measureText(full).width, x0 = 650 - w / 2; g.textAlign = "left";
+    g.fillStyle = OR; g.fillText("MEV:", x0, 96); g.fillStyle = PAPER; g.fillText(" The Invisible Tax", x0 + g.measureText("MEV:").width, 96); }),
+    410, 596, 1300, 130, 0.05, { depthWrite: false });
+  scene.add(P.sign);
+  P.side = pxPlane(cv(300, 130, (g) => { g.fillStyle = UVC; g.font = "500 28px JetBrainsMono"; g.letterSpacing = "3px"; g.fillText("NEXT", 0, 44);
+    g.letterSpacing = "0px"; g.fillStyle = PAPER; g.font = "44px TBPTwelve"; g.fillText("Episode 8", 0, 98); }), X0 - 44, 594, 300, 130, 0.05, { depthWrite: false });
+  scene.add(P.side);
+}
+
+function renderAt(t) {
+  if (!P) build();
+  let lit = 0;
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const base = rnd(i, 1) < 0.22 ? VIO : rnd(i, 1) < 0.85 ? WARM : PAP, b0 = 0.45 + 0.5 * rnd(i, 2);
+    const off = 0.3 + rnd(i, 3) * 1.85, k = clamp((t - off) / 0.12);
+    if (on.has(i)) {
+      tmp.copy(base).multiplyScalar(b0).lerp(ORC, ease((t - 1.5 - rnd(i, 4) * 0.5) / 0.3)).multiplyScalar(0.93 + 0.07 * Math.sin(t * 3 + i));
+      lit++;
+    } else {
+      tmp.copy(base).multiplyScalar(b0 * (1 - k)).lerp(DARK, k);
+      // a few sets left on, low
+      if (rnd(i, 5) < 0.09 && (i % COLS < 3 || i % COLS > 20) && t > off + 0.6) tmp.lerp(VIO, 0.16 * (0.5 + 0.5 * Math.sin(t * 6 + i) * Math.sin(t * 1.3 + i * 2)));
+      else lit += (1 - k) * 0.5;
+    }
+    P.win.setColorAt(i, tmp);
+  }
+  P.win.instanceColor.needsUpdate = true;
+  P.glow.material.opacity = 0.2 + 0.1 * Math.sin(t * 1.1);
+  // sign: tube flicker, then steady
+  const f = t < 1.75 ? 0 : t < 1.83 ? 0.7 : t < 1.93 ? 0.1 : t < 2.02 ? 0.85 : t < 2.1 ? 0.3 : 1;
+  P.sign.material.opacity = f * (0.95 + 0.05 * Math.sin(t * 9) * Math.sin(t * 2.3));
+  P.side.material.opacity = ease((t - 0.2) / 0.5);
+  // camera: starts close and oblique among the windows, pulls back to face the block, keeps drifting
+  const p = easeOut(t / 2.0), d = Math.max(0, t - 0.0);
+  camera.position.set(-5.2 * (1 - p) + 0.35 - 0.08 * d, 2.0 * (1 - p) + 0.05, dist - 9.5 * (1 - p) + 0.9 - 0.09 * d);
+  camera.lookAt(-2.6 * (1 - p), 1.3 * (1 - p) + 0.1, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · yield now</title>
+<!-- Two things side by side on the counter: a pencilled draft of a ticket on a loose sheet whose corner keeps lifting, its figure drawn in outline, and the printed card ticket that drops beside it with the paid figure. The camera sways gently from one to the other. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "Staking rate · sketched and paid",
+  then: { value: 2.5, prefix: "", suffix: "%", label: "2018 sketch, at 40 million ETH staked" },
+  now: { value: 2.43, prefix: "", suffix: "%", label: "tonight, at 44.7 million ETH staked" },
+  note: "“these are numbers are very much up in the air”, he said at the time" });
+await D.fonts();
+const dec = (v) => (String(v).split(".")[1] || "").length;
+const fig = (o, v = o.value) => `${o.prefix || ""}${v.toFixed(dec(o.value))}${o.suffix || ""}`;
+
+const st = D.stageD({ fov: 30, glow: [0.5, 0.0, 0.09] });
+const { scene, camera, composer } = st;
+const L = D.lamp(scene, { pos: [-2, 13, 5], at: [0, 0, 0], key: 3.0, angle: 0.62, hemi: 0.45 });
+D.counter(scene, { seed: 11 });
+const dust = D.motes(scene, { at: [0, 3.5, 1], box: [14, 5, 8], n: 140 });
+
+// the draft: pencil on a loose sheet
+const SW = 4.5, SH = 3.0, CW = 1080, CH = 720;
+const [base, bg] = D.cv(CW, CH);
+D.paperTex(bg, CW, CH, { base: "#e2d7b6", seed: 12, edge: 0.2 });
+for (let y = 60; y < CH; y += 60) D.rule(bg, 0, y, CW, y, "rgba(60,55,45,.1)", 1.5);
+const [c, g] = D.cv(CW, CH), [hc, hg] = D.cv(CW, CH);
+const sTex = D.tex(c);
+function drawSketch(u) {
+  g.setLineDash([]); g.globalAlpha = 1; g.drawImage(base, 0, 0);
+  g.globalAlpha = clamp(u * 4); g.strokeStyle = K.pencil; g.lineWidth = 4; g.setLineDash([24, 15]);
+  g.beginPath(); g.roundRect(54, 66, CW - 108, 506, 26); g.stroke();
+  g.beginPath(); g.moveTo(CW - 190, 66); g.lineTo(CW - 190, 572); g.stroke();
+  g.globalAlpha = 1;
+  const u3 = clamp((u - 0.45) / 0.55), n = Math.floor(70 * u3);
+  hg.globalCompositeOperation = "source-over"; hg.clearRect(0, 0, CW, CH); hg.strokeStyle = "rgba(61,58,53,.6)"; hg.lineWidth = 3;
+  for (let i = 0; i < n; i++) { const x = -260 + i * 19; hg.beginPath(); hg.moveTo(x, 520); hg.lineTo(x + 330, 180); hg.stroke(); }
+  hg.globalCompositeOperation = "destination-in"; D.T(hg, fig(S.then), 468, 452, { px: 300, color: "#000", align: "center" });
+  g.drawImage(hc, 0, 0);
+  g.font = "300px TBPTwelve"; g.textAlign = "center"; g.strokeStyle = K.pencil; g.lineWidth = 6; g.lineJoin = "round";
+  g.setLineDash([2600 * clamp((u - 0.1) / 0.6), 2600]); g.strokeText(fig(S.then), 468, 452); g.setLineDash([]); g.textAlign = "left";
+  g.globalAlpha = clamp((u - 0.25) / 0.3);
+  D.T(g, S.then.label, CW / 2, 660, { px: 48, font: "InterTight", weight: "700", color: "#2b2824", align: "center", maxW: CW - 110 });
+  g.globalAlpha = 1; sTex.needsUpdate = true;
+}
+const draft = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH, 16, 10), D.mat(sTex, { emis: 0.24 }));
+draft.castShadow = draft.receiveShadow = true; scene.add(draft);
+const P = draft.geometry.attributes.position, wgt = new Float32Array(P.count);
+for (let i = 0; i < P.count; i++) { const uu = P.getX(i) / SW + 0.5, vv = P.getY(i) / SH + 0.5; wgt[i] = Math.pow(clamp((0.5 - uu) / 0.5), 2) * Math.pow(clamp((vv - 0.35) / 0.65), 2); }
+
+// the printed ticket
+const TW = 4.5, TH = 2.9, TC = 1080, TCH = 696;
+const [tc, tg] = D.cv(TC, TCH), tTex = D.tex(tc);
+const [tb, tbg] = D.cv(TC, TCH);
+D.paperTex(tbg, TC, TCH, { base: K.dark, dark: true, seed: 13, edge: 0.3 });
+tbg.strokeStyle = "rgba(255,233,176,.6)"; tbg.lineWidth = 3; tbg.strokeRect(26, 26, TC - 52, TCH - 52); tbg.lineWidth = 1.5; tbg.strokeRect(38, 38, TC - 76, TCH - 76);
+D.rule(tbg, 60, 112, TC - 60, 112, K.ivory, 2, [4, 10]);
+for (let i = 0; i < 7; i++) { tbg.fillStyle = "rgba(255,233,176,.6)"; tbg.fillRect(64 + i * 30, 60, 14, 30); }
+D.T(tbg, S.now.label, TC / 2, 612, { px: 48, font: "InterTight", weight: "700", color: K.paper, align: "center", maxW: TC - 120 });
+let shown = "";
+function drawTicket(v) {
+  const s = fig(S.now, v); if (s === shown) return; shown = s;
+  tg.drawImage(tb, 0, 0); D.T(tg, s, TC / 2, 452, { px: 300, color: K.orange, align: "center", maxW: 900 }); tTex.needsUpdate = true;
+}
+drawTicket(0);
+const tk = D.card(TW, TH, tTex, { thick: 0.07, edge: "#2a251e", emis: 0.42, notch: { x: 1.72, w: 0.3, d: 0.22 } }); scene.add(tk);
+
+const kick = D.plate(S.kicker, { hWorld: 0.47 }); D.lay(kick, 0, 0.04, -2.08); scene.add(kick);
+const [nc, ng] = D.cv(1940, 124);
+D.paperTex(ng, 1940, 124, { base: "#d9cda8", seed: 15, edge: 0.15 });
+D.T(ng, S.note, 970, 80, { px: 50, font: "InterTight", weight: "700", color: K.print, align: "center", maxW: 1860 });
+const note = D.sheet(8.4, 0.537, nc, { emis: 0.24 }); D.lay(note, 0, 0.035, 1.9, 0.008); scene.add(note);
+
+let lastU = -1;
+function renderAt(t) {
+  const u = clamp((t - 0.3) / 1.6);
+  if (u !== lastU) { drawSketch(u); lastU = u; }
+  for (let i = 0; i < P.count; i++) P.setZ(i, wgt[i] * (0.36 + 0.2 * Math.sin(t * 1.3) + 0.06 * Math.sin(t * 3.1 + 1)));
+  P.needsUpdate = true;
+  D.lay(draft, -2.52, 0.1 + 0.04 * Math.sin(t * 0.9), -0.05, 0.03 + 0.006 * Math.sin(t * 0.7));
+  drawTicket(S.now.value * ease((t - 1.25) / 0.9));
+  const s = t - 1.35;
+  tk.visible = t > 0.9;
+  D.lay(tk, 2.52, 0.075 + (s < 0 ? 3.6 * (1 - easeIn((t - 0.95) / 0.4)) : 0.14 * Math.exp(-s * 9) * Math.abs(Math.sin(s * 18))), 0, -0.025);
+  D.orbit(camera, [0, 0, 0.28], 13.7 - 0.035 * t, 62 + 1.2 * Math.sin(t * 0.37), 2.6 * Math.sin(t * 0.55 + 0.3));
+  L.flick(t); dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

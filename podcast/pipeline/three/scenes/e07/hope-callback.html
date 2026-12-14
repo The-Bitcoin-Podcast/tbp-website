@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hope-callback</title>
+<!-- Vertical louvres across a violet-lit window. They turn face-on in a wave and the quoted line assembles across them, then keep swaying. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { color: #a78bfa; top: 84px; left: 182px; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Read back · autumn 2023</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { stageA, haloTex, cv, night, pxPlane, bar, wrap, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer, dist } = stageA({ fov: 30, bloom: [0.3, 0.7, 0.82] });
+night(scene, [[960, 400, 1300, "167,139,250", 0.05]], 0, 1, "#0a0a0e");
+const LX = 180, LY = 150, LW = 1560, LH = 510, N = 22;
+let P = null;
+
+function build() {
+  P = { lv: [] };
+  // the window behind: violet night, city lights
+  scene.add(pxPlane(cv(LW / 2, LH / 2, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "#2c2360"); l.addColorStop(1, "#6a56c8"); g.fillStyle = l; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const r = 5 + rnd(i, 3) * 16; g.fillStyle = `rgba(${rnd(i, 4) < 0.5 ? "247,170,80" : "235,225,255"},${0.12 + rnd(i, 5) * 0.3})`; g.beginPath(); g.arc(rnd(i, 1) * w, rnd(i, 2) * h, r, 0, 7); g.fill(); }
+  }), LX - 10, LY - 6, LW + 20, LH + 12, -0.45));
+  P.halo = pxPlane(haloTex("150,125,245"), LX - 600, LY - 560, LW + 1200, LH + 1120, -0.8, { blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(P.halo);
+  // the cloth of the louvres, with the line printed across all of them
+  const tex = cv(LW, LH, (g, w, h) => {
+    const sw = w / N;
+    for (let i = 0; i < N; i++) { const l = g.createLinearGradient(i * sw, 0, (i + 1) * sw, 0); l.addColorStop(0, "#24222e"); l.addColorStop(0.5, "#1a1922"); l.addColorStop(1, "#111116"); g.fillStyle = l; g.fillRect(i * sw, 0, sw, h); }
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(255,255,255,${rnd(i, 8) * 0.03})`; g.fillRect(rnd(i, 6) * w, rnd(i, 7) * h, 1, 5); }
+    g.fillStyle = OR; g.font = "800 200px InterTight"; g.fillText("“", 60, 206);
+    const hot = ["not", "sanctioned."];
+    wrap(g, "we might be able to", { x: 78, y: 262, maxW: 1460, size: 128, hot });
+    wrap(g, "not get sanctioned.", { x: 78, y: 392, maxW: 1460, size: 128, hot });
+    g.fillStyle = "#b9b4a8"; g.font = "500 30px JetBrainsMono"; g.letterSpacing = "2px"; g.fillText("AMEEN SOLEIMANI · HASHING IT OUT #153", 82, 464);
+  });
+  const sw = LW / N;
+  for (let i = 0; i < N; i++) {
+    const geo = new THREE.PlaneGeometry((sw - 3) / 100, LH / 100), uv = geo.attributes.uv;
+    uv.setX(0, i / N); uv.setX(2, i / N); uv.setX(1, (i + 1) / N); uv.setX(3, (i + 1) / N);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    m.position.set((LX + (i + 0.5) * sw - 960) / 100, (540 - (LY + LH / 2)) / 100, 0);
+    scene.add(m); P.lv.push(m);
+  }
+  // head rail, bottom chain, frame
+  scene.add(bar(LX - 30, LY - 34, LW + 60, 30, "#15151a", 0.2)); scene.add(bar(LX - 30, LY - 6, LW + 60, 3, "#3a3848", 0.21));
+  scene.add(bar(LX - 30, LY + LH + 14, LW + 60, 14, "#15151a", -0.2));
+  P.beads = [];
+  for (let i = 0; i < N; i++) { const b = bar(0, LY + LH - 4, 9, 9, "#8a8578", 0.05); scene.add(b); P.beads.push(b); }
+}
+
+function renderAt(t) {
+  if (!P) build();
+  const sw = LW / N;
+  P.lv.forEach((m, i) => {
+    const u = clamp((t - 0.3 - i * 0.068) / 0.6), c = 1 - Math.exp(-4.5 * u) * Math.cos(5 * u) * (1 - u) - (1 - u) * (1 - u) * 0.0;
+    const sway = 0.15 * Math.sin(t * 0.85 - i * 0.33) * ease((t - 1.6) / 1.5) + 0.02 * Math.sin(t * 2.3 + i);
+    const a = 1.5 * (1 - clamp(c, 0, 1.06)) + sway * u;
+    m.rotation.y = a; m.material.color.setScalar(0.3 + 0.7 * Math.pow(Math.abs(Math.cos(a)), 0.7));
+    P.beads[i].position.x = (LX + (i + 0.5) * sw - 960) / 100 + 0.3 * Math.sin(a) * 0;
+  });
+  P.halo.material.opacity = 0.34 * (0.9 + 0.1 * Math.sin(t * 1.4));
+  camera.position.set(-2.4 + 0.56 * t, -0.25 + 0.05 * t, dist + 1.25 - 0.08 * t);
+  camera.lookAt(0, 0.3, 0);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>devoured</title>
+<!-- The pot is raked off the felt into the house's trench; the line was printed underneath it all along. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="o kick" id="kick" style="left:150px; top:634px">Dan Robinson and Georgios Konstantopoulos · August 28, 2020</div>
+<script type="module">
+import { THREE, clamp, ease, rnd, show, ready } from "../stage.js";
+import { P, TH, DISPLAY, room, chipSet, decal, motes, fit, lerp } from "./_B-kit.js";
+
+await Promise.all([document.fonts.load("64px TBPTwelve"), document.fonts.load("800 64px InterTight")]);
+const { scene, camera, composer, lamp } = room({ fov: 34, lampAt: [-1, 17, 2], lampTo: [-1, 0, -1], angle: 0.78, power: 4.6, rim: 0.4 });
+const dustAt = motes(scene, { at: [-1, 0, -1], r: 11, h: 10, n: 200 });
+
+// the printed line
+decal(scene, 15, 6.2, 2048, 846, (g, w) => {
+  g.fillStyle = P.orange; g.font = "800 330px InterTight"; g.fillText("“", 20, 300);
+  const f = (s) => `${s}px ${DISPLAY}`;
+  const s = fit(g, "The monsters had", w - 60, 250, f);
+  g.fillStyle = P.paper; g.fillText("The monsters had", 30, 500);
+  g.fillStyle = P.orange; g.fillText("devoured", 30, 500 + s * 1.18);
+  const dw = g.measureText("devoured ").width;
+  g.fillStyle = P.paper; g.fillText("us.", 30 + dw, 500 + s * 1.18);
+}, { x: -2.4, z: -1.7 });
+
+// the trench the pot goes into, and a lime house line in front of it
+const X_EDGE = 8.8;
+const brass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 9.8), new THREE.MeshStandardMaterial({ color: P.brass, metalness: 0.55, roughness: 0.36, emissive: "#3a2a0c", emissiveIntensity: 0.5 }));
+brass.position.set(9.75, 0.04, -1.7); brass.receiveShadow = true; scene.add(brass);
+const hole = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 9.1), new THREE.MeshBasicMaterial({ color: "#000" }));
+hole.position.set(9.75, 0.05, -1.7); scene.add(hole);
+decal(scene, 0.5, 9.8, 32, 512, (g, w, h) => {
+  g.fillStyle = P.lime; g.fillRect(12, 0, 5, h);
+  for (let i = 0; i < 20; i++) g.fillRect(0, 10 + i * 26, 12, 3);
+}, { x: 7.85, z: -1.7, gain: 1.0 });
+
+// the pot
+const S = 0.5, chips = [];
+let k = 0;
+for (let r = 0; r < 7; r++) for (let c = 0; c < 15; c++, k++)
+  chips.push({ x0: -10.0 + c * 1.1 + (r % 2) * 0.55 + (rnd(k, 1) - 0.5) * 0.25, z0: -4.9 + r * 1.02 + (rnd(k, 2) - 0.5) * 0.2, lay: 0 });
+for (let i = 0; i < 80; i++, k++) chips.push({ x0: -9.6 + rnd(k, 3) * 14.4, z0: -4.6 + rnd(k, 4) * 5.9, lay: 1 });
+for (let i = 0; i < 36; i++, k++) { const b = chips[105 + (i * 7) % 80]; chips.push({ x0: b.x0 + (rnd(k, 5) - 0.5) * 0.3, z0: b.z0 + (rnd(k, 6) - 0.5) * 0.3, lay: 2 }); }
+// where each chip rides in the berm in front of the rake
+const bins = Array.from({ length: 8 }, () => []);
+chips.forEach((c) => bins[clamp(Math.floor((c.z0 + 5.2) / 0.86), 0, 7)].push(c));
+bins.forEach((b) => { b.sort((a, c) => a.x0 - c.x0); const L = Math.ceil(b.length / 4);
+  b.forEach((c, r) => { c.off = Math.floor(r / L) * 0.62 + rnd(r, 11) * 0.2; c.pl = r % L; }); });
+const cols = [P.clay, P.coal, P.orange, P.lime], sets = cols.map((c) => chipSet(scene, chips.length, c, { insertCol: c === P.clay ? P.coal : P.clay, seg: 28 }));
+chips.forEach((c, i) => { const u = rnd(i, 13); c.set = u < 0.56 ? 0 : u < 0.78 ? 1 : u < 0.94 ? 2 : 3; c.ry = rnd(i, 14) * 6; c.tx = (rnd(i, 15) - 0.5) * 0.5; c.tz = (rnd(i, 16) - 0.5) * 0.5; });
+sets.forEach((s) => { for (let i = 0; i < chips.length; i++) s.hide(i); });
+
+// the rake, pulled from the dealer's side (right)
+const rake = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: "#4a2c16", roughness: 0.55 });
+const bar = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.75, 7.9), wood); bar.position.set(0, 0.375, -1.7); bar.castShadow = true; rake.add(bar);
+const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 7.94), new THREE.MeshStandardMaterial({ color: P.brass, metalness: 0.5, roughness: 0.4 })); cap.position.set(0, 0.77, -1.7); rake.add(cap);
+const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 40, 10), wood); handle.rotation.z = Math.PI / 2; handle.position.set(20, 0.95, -1.7); handle.castShadow = true; rake.add(handle);
+scene.add(rake);
+
+const kick = document.getElementById("kick");
+const push = (t) => t < 2.2 ? lerp(-11.9, 6.4, ease((t - 0.4) / 1.8)) : lerp(6.4, 9.3, Math.sin(clamp((t - 2.2) / 5.6) * Math.PI / 2));
+const barX = (t) => t < 2.2 ? push(t) : lerp(6.4, 7.75, Math.sin(clamp((t - 2.2) / 3.2) * Math.PI / 2)) - 2.4 * ease((t - 5.6) / 3.4);
+function renderAt(t) {
+  const far = push(t);                                  // the berm keeps tumbling over the lip after the rake lets go
+  rake.position.x = barX(t); rake.position.y = 0.3 * ease((t - 5.6) / 1.2);
+  chips.forEach((c, i) => {
+    const xc = far + 0.65 + c.off, m = clamp((xc - c.x0) / 0.7);
+    const x = Math.max(c.x0, xc), d = x - X_EDGE - c.pl * 0.02, f = clamp(d / 0.95);
+    let y = TH * S * (0.5 + lerp(c.lay, c.pl, m)) + rnd(i, 17) * 0.004;
+    y -= f * f * 2.6;
+    if (f >= 1) sets[c.set].hide(i);
+    else sets[c.set].put(i, x + f * 0.5, y, c.z0 + m * (rnd(i, 18) - 0.5) * 0.3, m * c.tx * 0.5, c.ry + m * 0.6, m * c.tz * 0.5 - f * 1.3, S);
+  });
+  sets.forEach((s) => s.done());
+  const p = t / 8.5;
+  const roll = lerp(-0.035, 0.03, p);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.position.set(lerp(-0.9, 0.7, p), lerp(21.8, 20.6, p), 5.2);
+  camera.lookAt(lerp(-0.2, 0.2, p), 0, 1.0);
+  lamp.target.position.set(-1 + 0.7 * Math.sin(t * 0.55), 0, -1 + 0.4 * Math.cos(t * 0.4));
+  dustAt(t);
+  composer.render();
+  show(kick, ease((t - 1.7) / 0.6), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

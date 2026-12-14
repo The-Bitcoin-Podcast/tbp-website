@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Twelve cents</title>
+<!-- Seen from straight above the counter: on the cage side of the grille, four trays packed with 350 spent chips;
+     on the customer's side, one small chip on a dish. The camera sinks and turns slowly. The figure counts up. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,9,8,.72) 0%, rgba(8,9,8,.5) 36%, rgba(8,9,8,0) 50%); }
+  #kicker { left: 120px; top: 92px; color: #c6f432; font-size: 25px; width: 830px; line-height: 1.35; }
+  #fig { position: absolute; left: 112px; top: 178px; font: 270px/1 TBPTwelve; color: #f7931a; opacity: 0; text-shadow: 0 4px 30px rgba(0,0,0,.7); white-space: nowrap; }
+  #lab { position: absolute; left: 124px; top: 432px; font: 76px/1 TBPTwelve; color: #f5f3ee; opacity: 0; }
+  .note { position: absolute; left: 124px; font: 500 29px JetBrainsMono; letter-spacing: .02em; color: #f5f3ee; opacity: 0; white-space: nowrap; text-shadow: 0 2px 10px #000; }
+  .note::before { content: ""; display: inline-block; width: 14px; height: 14px; background: #c6f432; margin-right: 18px; transform: translateY(-2px); }
+  #n1 { top: 556px; } #n2 { top: 606px; } #n3 { top: 656px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">One winning arbitrage on Base ·<br>Flashbots, June 2025</div>
+<div id="fig">$0.00</div>
+<div id="lab">earned</div>
+<div class="note" id="n1">~350 failed attempts</div>
+<div class="note" id="n2">~132 million gas</div>
+<div class="note" id="n3">about four Ethereum blocks of capacity</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, show, ready } from "../stage.js";
+import { setup, chips, grille, tray, box, glowMat, HEX } from "./_D-kit.js";
+
+const S = setup({ fov: 34, lamp: [5, 26, 3], aim: [5, 0, 0], power: 2300, cone: 0.72, fog: null, glow: [0.5, 0.5, 0.05] });
+const { scene, camera, composer } = S;
+const g = grille(S.brass(), { w: 34, h: 3.4, n: 63, y0: 0.8, r: 0.07 }); g.rotation.y = Math.PI / 2; g.position.x = 0.35; scene.add(g);
+
+// four trays, 88 places each (11 x 8); 350 chips fill all but the last two places
+const P = 0.585, TW = 11 * P + 0.1, TD = 8 * P + 0.1;
+const cx = [4.15, 11.0], cz = [-2.55, 2.75];
+const trays = [];
+for (let k = 0; k < 4; k++) { const tr = tray(S.lacquer("#15120f"), TW, TD, { hh: 0.2, rim: 0.12 }); tr.position.set(cx[k % 2], 0, cz[k >> 1]); scene.add(tr); trays.push(tr); }
+const NC = 350, spent = chips(NC, { r: 0.265, h: 0.09, seg: 22 }); scene.add(spent.mesh);
+const cols = ["#3a3833", "#55524b", "#6f6c64", "#3a3833", "#4a4842"];
+const scan = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 11.2), glowMat(HEX.lime)); scene.add(scan);
+
+// the customer's side: a brass dish and the one chip that was earned
+const dish = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.08, 0.08, 48), S.lacquer("#15120f", 0.5)); dish.position.set(-3.1, 0.04, -0.2); dish.receiveShadow = true; scene.add(dish);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.02, 6, 80), glowMat(HEX.lime)); ring.rotation.x = Math.PI / 2; ring.position.set(-3.1, 0.03, -0.2); scene.add(ring);
+const one = chips(1, { r: 0.4, h: 0.1 }); scene.add(one.mesh);
+
+const $ = (id) => document.getElementById(id);
+function renderAt(t) {
+  for (let i = 0; i < NC; i++) {
+    const k = Math.floor(i / 88), j = i % 88, col = j % 11, row = Math.floor(j / 11);
+    const ti = 0.3 + (k * 0.45) + (row * 11 + col) * 0.006 + rnd(i, 4) * 0.12;
+    const a = easeIn((t - ti) / 0.3);
+    spent.put(i, cx[k % 2] + (col - 5) * P, 0.1 + (1 - a) * 2.4, cz[k >> 1] + (row - 3.5) * P, rnd(i, 1) * 6.28 + t * 0.05 * (rnd(i, 9) - 0.5), cols[Math.floor(rnd(i, 2) * cols.length)], 0, 0, t > ti ? 1 : 0);
+  }
+  spent.flush();
+  const sp = ((t - 2.6) / 3.2) % 1;
+  scan.position.set(0.9 + 13.6 * clamp(sp), 0.36, 0.1); scan.visible = t > 2.6;
+  const o = easeOut((t - 0.9) / 1.0);
+  one.put(0, 0.35 + (-3.1 - 0.35) * o, 0.13, -0.2, t * 0.25, HEX.orange); one.flush();
+  ring.scale.setScalar(1 + 0.04 * Math.sin(t * 2.2));
+
+  const d = t / 8.5, roll = -0.035 + 0.07 * d;
+  camera.position.set(0.6 * d, 27.5 - 2.6 * d, 0.02);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.lookAt(0.6 * d, 0, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const c = ease((t - 0.5) / 1.4);
+  $("fig").textContent = "$" + (0.12 * c).toFixed(2);
+  $("fig").style.opacity = ease((t - 0.35) / 0.4);
+  show($("lab"), ease((t - 1.5) / 0.4), 14);
+  ["n1", "n2", "n3"].forEach((id, k) => { const a = easeOut((t - 1.45 - k * 0.25) / 0.45); $(id).style.opacity = a; $(id).style.transform = `translateX(${(1 - a) * 60}px)`; });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

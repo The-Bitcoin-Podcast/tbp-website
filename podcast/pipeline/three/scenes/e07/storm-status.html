@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>storm-status</title>
+<!-- Three paper test strips with one end in a trough of solvent. The wet front creeps along each and the words develop behind it; on the third the front never settles. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .sm { position: absolute; left: 200px; opacity: 0; text-transform: uppercase; }
+  #kicker { top: 96px; font: 500 27px JetBrainsMono; letter-spacing: .08em; color: #f7931a; }
+  #date { top: 142px; font: 500 26px JetBrainsMono; letter-spacing: .04em; color: #c9c5bb; }
+  #sub { top: 672px; font: 600 36px InterTight; color: #f5f3ee; text-transform: none; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="sm" id="kicker"></div><div class="sm" id="date"></div><div class="sm" id="sub"></div>
+<script type="module">
+import { THREE, C, UV, clamp, ease, easeOut, rnd, lerp, $, labStage, canvasTex, glass, show, ready, NOISE, VUV } from "./_D-kit.js";
+
+const spec = { kicker: "Roman Storm · status as of November 29, 2026",
+  date: "Acquittal motion argued April 9, 2026 · retrial set for April 26, 2027",
+  headline: "Not acquitted. Not sentenced. Motion undecided.", sub: "The retrial covers the two deadlocked counts." };
+const { scene, camera, composer } = labStage({ fov: 38, bloom: [0.22, 0.4, 0.6],
+  glows: [[0.02, 0.5, 800, "167,139,250", 0.2], [0.85, 1.1, 800, "247,147,26", 0.05]] });
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const lines = spec.headline.match(/[^.]+\./g).map((s) => s.trim());
+
+const SW = 15.2, SH = 1.15, TW = 3200, TH = 243;
+const strips = [];
+function build() {
+  lines.forEach((txt, i) => {
+    let end = 0.5;
+    const ink = canvasTex(TW, TH, (g) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, TW, TH);
+      g.font = "184px TBPTwelve"; g.fillStyle = "#fff"; g.textBaseline = "middle";
+      g.fillText(txt, 200, TH / 2 + 8);
+      end = (200 + g.measureText(txt).width) / TW;
+    }, false);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.ShaderMaterial({
+      uniforms: { ink: { value: ink }, f: { value: 0 }, t: { value: 0 }, seed: { value: i * 7.3 },
+        cDye: { value: i === 2 ? C.orange.clone() : UV.clone() }, cUV: { value: UV.clone() },
+        cTx: { value: i === 2 ? new THREE.Color("#ffd9a6") : new THREE.Color("#f5f3ee") } },
+      vertexShader: VUV,
+      fragmentShader: `uniform sampler2D ink; uniform float f, t, seed; uniform vec3 cDye, cUV, cTx; varying vec2 vUv; ${NOISE}
+        void main(){
+          vec2 q = vUv * vec2(120.0, 9.0);
+          float gr = fbm(q + seed), fib = vnoise(vec2(vUv.x * 500.0 + seed, vUv.y * 14.0));
+          float edge = f + 0.022 * (fbm(vec2(vUv.y * 4.0 + seed, t * 0.3)) - 0.5) + 0.006 * (vnoise(vec2(vUv.y * 17.0 - seed, t * 0.6)) - 0.5);
+          float wet = smoothstep(edge + 0.003, edge - 0.003, vUv.x);
+          vec3 dry = vec3(0.092, 0.088, 0.080) * (0.72 + 0.4 * gr + 0.12 * fib);
+          vec3 wetc = vec3(0.020, 0.019, 0.030) * (0.8 + 0.5 * gr);
+          float b1 = exp(-pow((edge - vUv.x) / 0.008, 2.0));
+          float b2 = exp(-pow((edge - 0.035 - vUv.x) / 0.022, 2.0));
+          float b3 = exp(-pow((edge - 0.12 - 0.02 * sin(t * 0.4 + seed) - vUv.x) / 0.05, 2.0));
+          vec3 col = mix(dry, wetc, wet) + wet * (cDye * (b1 * 1.5 + b2 * 0.45) + cUV * b3 * 0.16) * (0.7 + 0.6 * gr);
+          float k = texture2D(ink, vUv).r;
+          float dev = smoothstep(edge, edge - 0.03, vUv.x);
+          col += dev * k * cTx * (0.95 + 0.6 * b2);
+          float ends = smoothstep(0.0, 0.003, vUv.x) * smoothstep(1.0, 0.997, vUv.x);
+          gl_FragColor = vec4(col * ends, 1.0);
+        }`,
+    }));
+    m.position.set(0.15, 2.25 - i * 1.35, i * 0.35 - 0.35);
+    m.rotation.z = [0.006, -0.009, 0.007][i];
+    scene.add(m); strips.push({ m, end });
+  });
+  // the trough the strips stand in: glass, with a glowing line of solvent
+  const tg = new THREE.BoxGeometry(1.25, 4.5, 1.6);
+  const trough = new THREE.Group();
+  trough.add(new THREE.Mesh(tg, glass(UV, { power: 2.4, base: 0.015, gain: 0.35 })));
+  trough.add(new THREE.LineSegments(new THREE.EdgesGeometry(tg), new THREE.LineBasicMaterial({ color: "#cfc4ff", transparent: true, opacity: 0.4 })));
+  const liq = new THREE.Mesh(new THREE.BoxGeometry(1.05, 4.3, 1.4), new THREE.MeshBasicMaterial({ color: "#1d1540", transparent: true, opacity: 0.8 }));
+  trough.add(liq);
+  trough.position.set(-7.75, 0.75, 0.1); scene.add(trough);
+}
+
+function renderAt(t) {
+  if (!strips.length) build();
+  camera.position.set(-0.9 + 0.2 * t, 0.1, 14.2);
+  camera.lookAt(-0.35 + 0.1 * t, 0.0, 0);
+  const f = [
+    lerp(0, 0.9, easeOut((t - 0.25) / 1.3)) + 0.008 * Math.max(t - 1.55, 0),
+    lerp(0, 0.84, easeOut((t - 0.7) / 1.4)) + 0.010 * Math.max(t - 2.1, 0),
+    0,
+  ];
+  const e3 = strips[2].end + 0.05;       // the third front stops just past its words, and wavers
+  f[2] = lerp(0, e3 + 0.05, easeOut((t - 1.1) / 1.25)) + (t > 2.35 ? 0.035 * Math.sin((t - 2.35) * 1.5) * Math.sin((t - 2.35) * 0.55 + 0.4) + 0.012 * Math.sin(t * 4.1) : 0);
+  f[2] = Math.max(f[2], t > 2.35 ? e3 : 0);
+  strips.forEach((s, i) => { s.m.material.uniforms.f.value = f[i]; s.m.material.uniforms.t.value = t; });
+  composer.render();
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+  show($("date"), ease((t - 0.5) / 0.6), 0);
+  show($("sub"), ease((t - 2.0) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

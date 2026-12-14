@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>too-big</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// A dust-sheeted lot too tall for its lamp; its tag stands on the table and the light crosses the words. Camera cranes up.
+import { THREE, K, D0, clamp, ease, easeOut, rnd, loadFonts, stage, scr, look, table, lamp, flick, motes, card, cord, span, fit, para, kicker, ready, shade, bx, flat, wood } from "./_D-kit.js";
+const spec = { kicker: "Waters, Maloney, Clay, Green and Lynch to Facebook · July 2, 2019",
+  text: "Failure to cease implementation before we can do so, risks a new Swiss-based financial system that is too big to fail.", hot: ["too big to fail."] };
+await loadFonts();
+const L = 150, CY = 1.2, P = (sx, sy, z = 0) => scr(sx, sy, z, CY, L);
+const { scene, camera, composer } = stage({ lift: L, glow: [0.8, 0.05], glowA: 0.12 });
+table(scene, { front: 0.6 });
+const lp = lamp(scene, { x: 2.6, y: 3.2, z: 0.35, r: 0.8, target: [3.6, 1.0, -2.2], power: 6, angle: 0.7 });
+const dustAt = motes(scene, { box: [1.2, 0, -2.6, 5, 3.2, 0.2] });
+const kk = kicker(spec.kicker);
+
+// the lot under its sheet: boxy, folded, rising out of the light
+const Hh = 8.4, dg = new THREE.CylinderGeometry(1, 1, 1, 132, 80, true), p = dg.attributes.position;
+for (let i = 0; i < p.count; i++) {
+  const s = 0.5 - p.getY(i), th = Math.atan2(p.getZ(i), p.getX(i));
+  const sq = 1 / Math.pow(Math.max(Math.abs(Math.cos(th)), Math.abs(Math.sin(th))), 0.72);
+  let R = 1.8 * sq * (0.84 + 0.16 * s) * Math.sin(clamp(s / 0.05) * Math.PI / 2);
+  R += (0.012 + 0.2 * Math.pow(s, 1.5)) * Math.sin(th * 11 + 1.7 * Math.sin(th * 3 + 1)) + 0.45 * Math.pow(clamp((s - 0.9) / 0.1), 2);
+  p.setXYZ(i, R * Math.cos(th), Hh * (1 - s) - 0.02, R * Math.sin(th));
+}
+dg.computeVertexNormals();
+const sheet = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: "#a39d8c", roughness: 1, side: THREE.DoubleSide }));
+sheet.position.set(3.75, 0, -2.6); sheet.rotation.y = 0.5; sheet.castShadow = sheet.receiveShadow = true; scene.add(sheet);
+
+// the tag, standing on the table against a block
+const TW = 1240, TH = 480;
+const tag = card({ w: TW, h: TH, shape: "tag", hole: "right", reveal: true, glow: 0.55, seed: 4, draw: (g, w, h) => {
+  g.font = "800 190px InterTight"; g.fillStyle = K.orange; g.fillText("“", 58, 196);
+  fit(g, spec.text, { x: 70, y: 140, maxW: w - 190, size: 66, family: "InterTight", weight: 800, lh: 1.13, hot: spec.hot, block: true }, 310); } });
+const [tx] = P(730, 0, 0.3), stand = new THREE.Group(); stand.position.set(tx, 0, 0.3); stand.rotation.x = -0.09;
+tag.position.y = TH / 400 + 0.005; stand.add(tag); scene.add(stand);
+tag.castShadow = true;
+const blk = bx(1.2, 0.5, 0.4, wood(7, "#3a2616"), tx, 0.25, -0.05); shade(blk); scene.add(blk);
+scene.updateMatrixWorld(true);
+const eye = tag.localToWorld(tag.userData.eye.clone());
+scene.add(span(cord(), eye, new THREE.Vector3(2.65, 2.75, -1.35)));
+
+function renderAt(t) {
+  const u = t / 8.5;
+  look(camera, [0.1 * u, 0.82 + 0.9 * u, D0 + 0.25 - 0.5 * u], [0, CY, 0]);
+  lp.level(flick(t, 0.3));
+  tag.userData.rev.value = -0.05 + 1.45 * ease((t - 0.55) / 1.45);
+  dustAt(t); kk(ease((t - 0.2) / 0.5));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>one-line</title>
+<!-- A source file on a green CRT: greeked code above and below, and the one line typed out by the cursor
+     while the camera pushes in from the dark room to the glass. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, monitor, keyboard, greek, T, blink } from "./_D-kit.js";
+
+const spec = { kicker: "main.h · July 15, 2010", text: "static const unsigned int MAX_BLOCK_SIZE = 1000000;", hot: ["1000000;"] };
+const L1 = "static const unsigned int", L2a = "MAX_BLOCK_SIZE = ", L2b = "1000000;";
+const { scene, camera, composer } = room();
+const mon = monitor(); scene.add(mon.group);
+desk(scene, mon.deskY);
+const kb = keyboard(); kb.group.position.set(0, mon.deskY, 5.4); scene.add(kb.group);
+const CODE = "800 72px JetBrainsMono", TOTAL = L1.length + 1 + L2a.length + L2b.length;
+
+function draw(t) {
+  const g = mon.ctx, cw = mon.cw;
+  mon.clear();
+  g.fillStyle = COL.g; g.globalAlpha = 0.92; g.fillRect(44, 36, cw - 88, 60); g.globalAlpha = 1;
+  T(g, spec.kicker, 70, 80, "38px TBPTwelve", "#04130a");
+  const rows = [150, 200, 480, 530, 580, 630, 680, 730, 780, 830, 880, 930, 980, 1030];
+  rows.forEach((y, i) => { g.fillStyle = COL.g; g.globalAlpha = 0.35; g.fillRect(66, y - 12, 8, 8); greek(g, 140 + (rnd(i, 5) > 0.5 ? 60 : 0), y, 16, i + 3, 900, COL.g, 0.26); });
+  g.fillStyle = `rgba(127,227,160,${0.07 + 0.025 * Math.sin(t * 2.2)})`; g.fillRect(44, 232, cw - 88, 200);
+  g.fillStyle = COL.o; g.fillRect(44, 232, 8, 200);
+  const n = Math.floor(clamp((t - 0.5) / 1.8) * TOTAL);
+  const a = L1.slice(0, n), rest = Math.max(0, n - L1.length - 1), b = L2a.slice(0, rest), c = L2b.slice(0, Math.max(0, rest - L2a.length));
+  T(g, a, 150, 312, CODE, COL.g);
+  T(g, b, 150, 404, CODE, COL.g);
+  g.font = CODE; const cwid = g.measureText("M").width;
+  T(g, c, 150 + L2a.length * cwid, 404, CODE, COL.o);
+  const onL2 = n > L1.length, cx = 150 + (onL2 ? rest : n) * cwid, cy = onL2 ? 404 : 312;
+  if (n < TOTAL || blink(t)) { g.fillStyle = n >= TOTAL ? COL.o : COL.g; g.fillRect(cx + 6, cy - 58, 38, 68); }
+}
+
+function renderAt(t) {
+  draw(t); mon.update(t, 1);
+  mon.mat.uniforms.hl.value = 0.1 + 0.03 * t;
+  const d = 10.7 + 8.6 * (1 - ease(t / 2.3)) - 0.08 * t;
+  camera.position.set(0.5 * (1 - ease(t / 2.3)) + 0.02 * t, 0.92, d);
+  camera.lookAt(0.02 * t, 0.92, 0);
+  const n = Math.floor(clamp((t - 0.5) / 1.8) * TOTAL), ph = clamp((t - 0.5) / 1.8) * TOTAL - n;
+  kb.press((i) => (t > 0.5 && n < TOTAL && i === Math.floor(rnd(n, 7) * 70) ? 1 - ph : 0));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

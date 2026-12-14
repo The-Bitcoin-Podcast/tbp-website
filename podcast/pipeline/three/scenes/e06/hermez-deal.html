@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hermez-deal</title>
+<!-- Ep 6 / C: the announcer's desk microphone at the officials' table, seen from table height; the figures leave the mic with the sound and grow to full size. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(8,8,9,.86) 0%, rgba(8,8,9,.62) 40%, rgba(8,8,9,0) 60%); }
+  #kicker { top: 150px; }
+  #date { top: 198px; font: 44px/1 TBPTwelveCut; color: #ff3b5c; letter-spacing: .02em; }
+  .hl { font: 104px/1 TBPTwelve; white-space: nowrap; transform-origin: 0 50%; }
+  #l1 { top: 286px; } #l2 { top: 410px; }
+  #l2 b { font-weight: normal; color: #f7931a; }
+  #bar { position: absolute; left: 120px; top: 546px; height: 5px; width: 0; background: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Polygon buys Hermez, Baylina's team</div>
+<div class="ov" id="date">August 2021</div>
+<div class="ov hl" id="l1">250 million MATIC.</div>
+<div class="ov hl" id="l2">About <b>$250 million.</b></div>
+<div id="bar"></div>
+<script type="module">
+import { THREE, P, $, W, H, clamp, ease, easeOut, lerp, seg, rnd, show, ready, fonts, stage, keyLight, rim, tableTop, glow, shaft, motes, crowd } from "./_C-kit.js";
+await fonts();
+const { scene, camera, composer } = stage({ fov: 28, bloom: [0.5, 0.6, 0.72], env: 1.0,
+  glows: [[0.78, -0.25, 1000, "255,255,255", 0.2], [0.05, 1.0, 700, "255,59,92", 0.06]] });
+camera.setViewOffset(W, H, -W * 0.25, 0, W, H);
+tableTop(scene, { y: 0, color: "#191817", rough: 0.6 });
+keyLight(scene, { pos: [2, 12, 5], target: [0, 2, 0], intensity: 2.6, angle: 0.4, penumbra: 0.5, ambient: 0.12 });
+rim(scene, [-7, 3, -5], P.crimson, 1.1);
+shaft(scene, { top: [0.4, 12, -1], rBot: 3.2, height: 12.5, opacity: 0.22 });
+const moteUp = motes(scene, { n: 200, box: [9, 8, 6], center: [0, 4, 0], size: 0.06 });
+const crowdUp = crowd(scene, { z: -30, y0: 0.2, width: 100, flashes: 24 });
+
+// the microphone: weighted base, stem, yoke, a ribbed pill of a head leaning toward the speaker
+const chrome = new THREE.MeshStandardMaterial({ color: "#d6d4cc", roughness: 0.16, metalness: 1 });
+const black = new THREE.MeshStandardMaterial({ color: "#161514", roughness: 0.45, metalness: 0.7 });
+const mic = new THREE.Group(); scene.add(mic);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.4, 0.3, 64), black); base.position.y = 0.15; mic.add(base);
+const baseRing = new THREE.Mesh(new THREE.TorusGeometry(1.26, 0.05, 10, 64), chrome); baseRing.rotation.x = Math.PI / 2; baseRing.position.y = 0.3; mic.add(baseRing);
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1.9, 20), chrome); stem.position.y = 1.25; mic.add(stem);
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 20), black); collar.position.y = 2.2; mic.add(collar);
+const headG = new THREE.Group(); headG.position.set(0, 3.25, 0); headG.rotation.z = 0.42; mic.add(headG);
+const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.07, 10, 40, Math.PI), chrome); yoke.rotation.z = Math.PI; yoke.rotation.y = Math.PI / 2; yoke.position.y = 0; headG.add(yoke);
+const pill = new THREE.Mesh(new THREE.CapsuleGeometry(0.72, 1.05, 12, 40), new THREE.MeshStandardMaterial({ color: "#8b8982", roughness: 0.32, metalness: 1 })); headG.add(pill);
+for (let i = 0; i < 9; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.735, 0.035, 8, 48), chrome); r.rotation.x = Math.PI / 2; r.position.y = -0.56 + i * 0.14; headG.add(r); }
+const band = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.2, 40), black); band.position.y = -0.78; headG.add(band);
+const onAir = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: P.crimson })); onAir.position.set(-0.75, 0.36, 0.85); mic.add(onAir);
+const onGlow = glow(scene, { color: P.crimson, size: 1.2, opacity: 0.8 }); onGlow.position.set(-0.75, 0.4, 0.9);
+
+// sound leaving the mic toward the room: arcs that open to the left and die away
+const HEAD = new THREE.Vector3(-0.35, 3.45, 0), arcs = [];
+for (let i = 0; i < 7; i++) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(1, 1.022, 64, 1, Math.PI - 0.62, 1.24), new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? P.crimson : "#fff3e0", transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.copy(HEAD); scene.add(m); arcs.push(m);
+}
+const v = new THREE.Vector3();
+const speak = (el, t, s, mx, my, home) => {
+  const k = easeOut(seg(t, s, s + 0.55));
+  el.style.opacity = seg(t, s, s + 0.14);
+  el.style.transform = `translate(${(1 - k) * (mx - 120)}px, ${(1 - k) * (my - home)}px) scale(${lerp(0.08, 1, k)})`;
+  el.style.filter = k < 1 ? `blur(${(1 - k) * 5}px)` : "none";
+};
+
+function renderAt(t) {
+  const p = ease(t / 8.5);
+  camera.position.set(lerp(-2.4, 0.9, p), lerp(1.5, 2.2, p), lerp(12.2, 10.4, p));
+  camera.lookAt(0, 2.25, 0);
+  const talk = 0.5 + 0.5 * Math.sin(t * 9) * Math.sin(t * 3.3);
+  arcs.forEach((m, i) => {
+    const u = ((t * 0.42 + i / arcs.length) % 1 + 1) % 1, born = t - u / 0.42 > 0.25;
+    m.scale.setScalar(0.9 + 9.5 * u); m.material.opacity = born ? 0.5 * Math.pow(1 - u, 1.8) * Math.min(1, u * 12) : 0;
+    m.lookAt(camera.position);
+  });
+  headG.rotation.z = 0.42 + 0.006 * Math.sin(t * 9);
+  onAir.material.color.set(P.crimson).multiplyScalar(0.55 + 0.45 * talk); onGlow.material.opacity = 0.35 + 0.5 * talk;
+  moteUp(t); crowdUp(t);
+  composer.render();
+
+  v.copy(HEAD).project(camera);
+  const mx = (v.x * 0.5 + 0.5) * W - 80, my = (-v.y * 0.5 + 0.5) * H - 50;
+  show($("kicker"), ease(t / 0.4), 0);
+  show($("date"), ease((t - 0.15) / 0.4), 0);
+  speak($("l1"), t, 0.5, mx, my, 286); speak($("l2"), t, 1.3, mx, my, 410);
+  $("bar").style.width = `${lerp(0, 420, easeOut(seg(t, 1.9, 2.5))) + 26 * talk * seg(t, 2.5, 2.8)}px`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

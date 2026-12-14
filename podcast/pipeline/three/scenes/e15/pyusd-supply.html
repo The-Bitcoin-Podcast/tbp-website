@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>pyusd-supply</title>
+<!-- The emptied house: nine pieces under dust sheets, stood in a row from the largest down. Seen first from
+     the ceiling, then the camera comes down to the floor; the sheet on the ninth is lifted away and the
+     figure is counted out above it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<style>
+  #fig { font: 190px/0.95 TBPTwelve; color: #f7931a; white-space: nowrap; }
+  #lab { font: 700 42px/1.1 InterTight; white-space: nowrap; margin-top: 10px; }
+  #note { font: 500 26px/1.3 JetBrainsMono; color: #9b978d; white-space: nowrap; margin-top: 14px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="k" id="kicker"></div>
+<div class="p r" id="blk"><div id="fig"></div><div id="lab"></div><div id="note"></div></div>
+<script type="module">
+import { ready } from "../stage.js";
+import * as K from "./_E-kit.js";
+const { THREE, ease, easeOut, lerp } = K;
+const S = { kicker: "PayPal USD in circulation · as we record", value: 2.3, prefix: "$", suffix: "B", decimals: 1,
+  label: "the ninth-largest stablecoin", note: "Issued by Paxos. PayPal left Libra on October 4, 2019." };
+const { scene, camera, composer } = K.stage({ voff: 150, fog: [30, 90] });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = S.kicker; $("lab").textContent = S.label;
+$("note").innerHTML = S.note.replace(". ", ".<br>");
+let B = null;
+const WS = [3.4, 3.1, 2.8, 2.5, 2.2, 1.9, 1.7, 1.5, 1.3], HS = [6.0, 5.4, 4.8, 4.3, 3.8, 3.3, 2.9, 2.5, 2.1], GAP = 0.36;
+
+function build() {
+  K.lamps(scene, { amb: 1.2, key: 2.4, pos: [-9, 12, 12] });
+  K.wall(scene, { z: -4.5 }); K.floor(scene);
+  let x = -(WS.reduce((a, b) => a + b, 0) + GAP * 8) / 2, last = null, lx = 0;
+  WS.forEach((w, i) => {
+    const h = HS[i], cx = x + w / 2, inner = w / 2 - 0.42;
+    const boxes = [{ x: 0, z: 0, a: Math.max(inner, 0.22), c: 0.75, h }];
+    if (i % 3 === 1) boxes.push({ x: 0, z: 0.6, a: Math.max(inner, 0.22), c: 0.5, h: h * 0.55 });
+    if (i % 3 === 2) boxes[0].h = h * 0.8, boxes.push({ x: -inner * 0.4, z: -0.2, a: inner * 0.5, c: 0.4, h });
+    const d = K.drape(boxes, { n: 34, seed: i + 1, folds: 7 + (i % 3), color: i === 8 ? "#b3b6ad" : "#7c8079", opts: i === 8 ? { transparent: true } : {} });
+    d.position.set(cx, 0, 0); scene.add(d);
+    if (i === 8) { last = d; lx = cx; }
+    x += w + GAP;
+  });
+  // what was under the ninth sheet
+  const cab = new THREE.Group(); cab.position.set(lx, 0, 0); scene.add(cab);
+  const bd = K.box(0.84, 1.5, 0.9, "#3d3227"); bd.position.y = 1.2; cab.add(bd);
+  [-0.34, 0.34].forEach((dx) => { const l = K.box(0.1, 0.45, 0.1, "#3d3227"); l.position.set(dx, 0.22, 0.35); cab.add(l); });
+  const top = K.box(0.96, 0.08, 1.0, K.ORANGE); top.position.y = 1.99; top.material.emissive = new THREE.Color(K.ORANGE); top.material.emissiveIntensity = 0.5; cab.add(top);
+  const halo = K.glow(6, 6, K.GREEN, 0); halo.position.set(lx, 2.0, 0.6); scene.add(halo);
+  const pool = K.glow(8, 6, K.GREEN, 0); pool.rotation.x = -Math.PI / 2; pool.position.set(lx, 0.03, 1.2); scene.add(pool);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(lx, 2.1, 0.5), new THREE.Vector3(lx, 3.95, 0.5)]),
+    new THREE.LineBasicMaterial({ color: K.GREEN, transparent: true, opacity: 0, toneMapped: false, fog: false })); scene.add(line);
+  const slat = K.slatLight(14, 9, { n: 9, shear: 0.5, opacity: 0.13 }); slat.position.set(-2, 7.5, -4.46); scene.add(slat);
+  const mote = K.motes(scene, 260, [2, 5, 3], [26, 9, 8], "#bfeed2", 0.05);
+  return { last, lx, halo, pool, line, slat, mote };
+}
+
+function renderAt(t) {
+  if (!B) B = build();
+  const p = ease(t / 2.25), dr = 0.1 * t;
+  K.aim(camera, [lerp(-2, 0.4, p) + dr, lerp(31, 4.35, p), lerp(3.5, 22, p)], [lerp(-2, 0.4, p) + dr, lerp(0, 4.35, p), 0]);
+  const up = ease((t - 1.15) / 1.0);
+  B.last.position.y = 10 * up * up; B.last.position.x = B.lx + 1.6 * up; B.last.rotation.z = -0.5 * up;
+  B.last.scale.set(1 - 0.35 * up, 1 + 0.5 * Math.sin(up * Math.PI), 1 - 0.35 * up);
+  B.last.material.opacity = 1 - ease((up - 0.55) / 0.45); B.last.visible = up < 0.999;
+  const br = 1 + 0.12 * Math.sin(t * 1.7);
+  B.halo.material.opacity = 0.3 * up * br; B.pool.material.opacity = 0.32 * up * br; B.line.material.opacity = 0.9 * ease((t - 1.9) / 0.5);
+  B.slat.position.x = -3 + 0.6 * t;
+  B.mote(t);
+  composer.render();
+  $("kicker").style.opacity = ease((t - 0.2) / 0.5);
+  const v = S.value * easeOut((t - 1.45) / 0.95);
+  $("fig").textContent = `${S.prefix}${v.toFixed(S.decimals)}${S.suffix}`;
+  K.place($("blk"), camera, [12.3 + dr, 8.85, 0], ease((t - 1.4) / 0.4));
+  $("lab").style.opacity = ease((t - 1.9) / 0.4); $("note").style.opacity = ease((t - 2.1) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

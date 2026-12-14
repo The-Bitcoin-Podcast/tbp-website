@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e04 n-78: a hundred coins, seventy-eight turned over</title>
+<!-- A hundred coins laid out ten by ten, seen from above while the view turns slowly. Seventy-eight of them hop
+     and land dark side up, and the percentage is simply the number that have turned. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  .scrim { background: linear-gradient(90deg, rgba(12,11,11,.9) 0%, rgba(12,11,11,.7) 30%, rgba(12,11,11,0) 50%); }
+  #kicker { left: 120px; top: 132px; }
+  #num { left: 108px; top: 176px; font-size: 310px; line-height: 1; white-space: nowrap; }
+  #num b { font-weight: 400; color: #f7931a; }
+  #label { left: 120px; top: 492px; font: 700 50px/1.14 InterTight; max-width: 640px; }
+  #note { left: 120px; top: 640px; color: #ff5a4a; font-size: 28px; padding-left: 44px; }
+  #note::before { content: ""; position: absolute; left: 0; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #3a2523; border: 3px solid #ff5a4a; box-sizing: border-box; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="scrim"></div>
+<div class="d dk" id="kicker">Satis Group · July 2018</div>
+<div class="d tw" id="num"></div>
+<div class="d" id="label">of ICOs, by count, classified as scams</div>
+<div class="d dn" id="note">Remember this number</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, start, cashStage, table, coinGeo, coinTex, P, put, $, W } from "./_D-kit.js";
+
+start(() => {
+  const { scene, camera, composer, key } = cashStage({ fov: 30, side: -W * 0.185, up: 125, bloom: [0.3, 0.5, 0.86], key: 1.6,
+    glows: [[0.75, 0.5, 620, "247,147,26", 0.1], [0.4, 1.0, 420, "255,111,181", 0.1]] });
+  table(scene, { size: 44, pool: "#3d332c" });
+
+  const G = 10, N = G * G, BAD = 78, SP = 1.24;
+  const mats = [
+    new THREE.MeshStandardMaterial({ color: P.gold, metalness: 0.75, roughness: 0.45 }),
+    new THREE.MeshStandardMaterial({ map: coinTex(P.gold, "#8a5a14", "ring"), metalness: 0.75, roughness: 0.38 }),
+    new THREE.MeshStandardMaterial({ map: coinTex("#33201f", "#ff5a4a", "cross"), metalness: 0.3, roughness: 0.6 }),
+  ];
+  const coins = new THREE.InstancedMesh(coinGeo(28, 0.5, 0.1), mats, N); coins.frustumCulled = false;
+  const shG = new THREE.CircleGeometry(0.62, 20); shG.rotateX(-Math.PI / 2);
+  const shadows = new THREE.InstancedMesh(shG, new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.5, depthWrite: false }), N);
+  shadows.frustumCulled = false; scene.add(shadows, coins);
+  // which ones turn, and in what order
+  const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => rnd(a, 31) - rnd(b, 31));
+  const rank = new Array(N).fill(-1); order.slice(0, BAD).forEach((i, k) => { rank[i] = k; });
+  const o = new THREE.Object3D(); o.rotation.order = "YXZ";
+  const T0 = 0.4, TD = 1.45, FL = 0.42;
+
+  return function renderAt(t) {
+    let turned = 0;
+    for (let i = 0; i < N; i++) {
+      const x = (i % G - (G - 1) / 2) * SP, z = (Math.floor(i / G) - (G - 1) / 2) * SP;
+      const k = rank[i]; let hop = 0, rx = 0, wob = 0;
+      if (k >= 0) {
+        const p = clamp((t - T0 - (k / BAD) * TD) / FL);
+        hop = Math.sin(Math.PI * p) * 0.95; rx = Math.PI * ease(p);
+        if (p >= 1) { turned++; wob = 0.03 * Math.sin(t * 2.3 + i * 1.7); }
+      } else wob = 0.012 * Math.sin(t * 1.4 + i);
+      o.position.set(x, 0.05 + hop, z); o.rotation.set(rx + wob, rnd(i, 5) * 6.28 + (k < 0 ? 0.12 * t : 0), wob * 0.6); o.scale.setScalar(1); o.updateMatrix();
+      coins.setMatrixAt(i, o.matrix);
+      o.position.set(x, 0.012, z); o.rotation.set(0, 0, 0); o.scale.setScalar(1 - hop * 0.25); o.updateMatrix(); shadows.setMatrixAt(i, o.matrix);
+    }
+    coins.instanceMatrix.needsUpdate = true; shadows.instanceMatrix.needsUpdate = true;
+    key.position.set(6 * Math.cos(t * 0.35), 9, 6 * Math.sin(t * 0.35) + 3);
+
+    const a = 0.62 - 0.062 * t, d = 33.5 - 0.35 * t, el = 0.98 + 0.012 * t;
+    camera.position.set(d * Math.cos(el) * Math.sin(a), d * Math.sin(el), d * Math.cos(el) * Math.cos(a));
+    camera.lookAt(0, 0, 0);
+    composer.render();
+
+    put($("kicker"), ease(t / 0.5));
+    $("num").innerHTML = `${turned}<b>%</b>`;
+    const f = easeOut((t - 0.2) / 0.5); put($("num"), f, `scale(${0.94 + 0.06 * f})`);
+    const l = ease((t - 1.5) / 0.7); $("label").style.filter = `blur(${(1 - l) * 14}px)`; put($("label"), l);
+    const n = ease((t - 2.1) / 0.5); put($("note"), n, `translateX(${(1 - n) * -24}px)`);
+  };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>An answer for the chat</title>
+<!-- The wings: scenery flats stacked against the wall, seen from behind: timber frames and bare canvas.
+     The answer is stencilled across the back of the nearest one, word by word, as the camera swings
+     round from the side to face it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { P, DIST, sx, sy, wings, lights, brickTex, boardsTex, hessianTex, canvasTex, std, woodMat, box, motes, textMesh, words, fit, norm, loadFonts } from "./_E-kit.js";
+
+const spec = params({ kicker: "An answer for the chat", text: "Not hocus pocus. Every move was published, and anybody can check it.", hot: ["Not", "published,", "check"],
+  who: "The audience got a different trick from the one on the poster", when: "2018 to 2026", mark: false });
+await loadFonts();
+const { scene, camera, composer, renderer } = wings({});
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const LL = lights(scene, { key: [-15, 5, 9], at: [0, 0, 0], keyI: 3.3, angle: 0.75, pen: 0.8, fill: 0.38, rose: [14, -5, 6], roseI: 1.1, shadow: true });
+const wt = brickTex(4, [40, 36, 38]); wt.repeat.set(9, 6);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(70, 44), std({ map: wt })); wall.position.z = -4.6; scene.add(wall);
+const ft = boardsTex({ planks: 8, seed: 3 }); ft.repeat.set(4, 2);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), std({ map: ft, roughness: 0.8 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, sy(726), 6); floor.receiveShadow = true; scene.add(floor);
+
+// a flat, from behind: stiles, rails, a toggle, corner braces, and the back of the canvas
+const timber = woodMat(6, [92, 70, 52], [3, 1]), canvasBack = (() => { const t = hessianTex([98, 88, 72], 4); t.repeat.set(26, 11); return std({ map: t, roughness: 1 }); })();
+function flat(X0, X1, Y0, Y1, toggles) {
+  const g = new THREE.Group(), w = (X1 - X0) / 100, h = (Y1 - Y0) / 100, T = 0.56, cx = sx((X0 + X1) / 2), cy = sy((Y0 + Y1) / 2);
+  const add = (bw, bh, x, y, rot = 0, d = 0.22) => { const b = box(bw, bh, d, timber); b.position.set(x, y, 0); b.rotation.z = rot; b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
+  add(w, T, cx, cy + h / 2 - T / 2); add(w, T, cx, cy - h / 2 + T / 2); add(T, h, cx - w / 2 + T / 2, cy); add(T, h, cx + w / 2 - T / 2, cy);
+  for (const ty of toggles) add(w - 2 * T, 0.48, cx, sy(ty), 0, 0.18);
+  for (const [sxn, syn] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) add(1.5, 0.26, cx + sxn * (w / 2 - 0.92), cy + syn * (h / 2 - 0.92), -sxn * syn * Math.PI / 4, 0.12).position.z = -0.03;
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.1), canvasBack); c.position.set(cx, cy, -0.1); c.receiveShadow = true; g.add(c);
+  return g;
+}
+const stack = new THREE.Group(); stack.rotation.x = -0.05; scene.add(stack);
+const F = { x0: 150, x1: 1770, y0: 92, y1: 720, tog: 336 };
+const main = flat(F.x0, F.x1, F.y0, F.y1, [F.tog]); stack.add(main);
+const b1 = flat(330, 2050, -40, 720, [300]); b1.position.z = -1.3; stack.add(b1);
+const b2 = flat(-180, 1500, -160, 720, [240, 480]); b2.position.z = -2.6; stack.add(b2);
+
+// the answer, stencilled on the canvas
+const toks = spec.text.split(/\s+/), cut = toks.findIndex((w) => /[.!?]$/.test(w));
+const first = toks.slice(0, cut + 1).join(" "), rest = toks.slice(cut + 1).join(" "), LX = 262, MAXW = 1400, hs = new Set(spec.hot.map(norm));
+const stencil = [];
+function stamp(txt, size, top, maxW) {
+  const w = words(txt, { size, hot: spec.hot, maxW, lh: 1.1, gain: 1.03, hotGain: 1.14 });
+  w.group.position.set(sx(LX), sy(top), -0.085); main.add(w.group);
+  for (const m of w.items) { m.userData.k2 = stencil.length; stencil.push(m);
+    const mist = new THREE.Mesh(new THREE.PlaneGeometry(m.userData.w + 0.5, size * 0.011), new THREE.MeshBasicMaterial({ color: m.userData.hot ? P.orange : P.paper, transparent: true, opacity: 0, depthWrite: false }));
+    mist.position.set(m.userData.bx + m.userData.w / 2, m.userData.by + size * 0.0034, -0.002); w.group.add(mist); m.userData.mist = mist; }
+  return w;
+}
+const s1 = fit(first, MAXW, 1, 156, 80), w1 = stamp(first, s1, F.tog - 30 - s1 * 1.0, MAXW);
+const s2 = fit(rest, MAXW, 2, 118, 64), w2 = stamp(rest, s2, F.tog + 46, MAXW);
+const kicker = textMesh(spec.kicker.toUpperCase(), { size: 27, fam: "JetBrainsMono", weight: "500", color: P.orange, ls: 1.5, gain: 1.12 }); kicker.position.set(sx(F.x1 - 196) - kicker.userData.w, sy(F.y0 + 96), -0.085); main.add(kicker);
+const who = textMesh(spec.who.toUpperCase(), { size: 26, fam: "JetBrainsMono", weight: "500", color: P.paper, ls: 0.8 }); who.position.set(sx(LX + 4), sy(F.y1 - 19), 0.12); main.add(who);
+const when = textMesh(spec.when.toUpperCase(), { size: 26, fam: "JetBrainsMono", weight: "700", color: P.rose, ls: 1.2, gain: 1.1 }); when.position.set(sx(F.x1 - 80) - when.userData.w, sy(F.y1 - 19), 0.12); main.add(when);
+const dustM = motes(scene, { n: 260, box: [22, 12, 6], center: [0, 0, 3], opacity: 0.45 });
+
+function renderAt(t) {
+  const az = 0.52 * (1 - easeOut(t / 2.5)) + 0.085 - 0.017 * t;
+  camera.position.set(Math.sin(az) * (DIST + 0.6), 0.25 + 0.03 * t, Math.cos(az) * (DIST + 0.6) - 0.05 * t); camera.lookAt(0, 0.05, 0);
+  stencil.forEach((m) => { const x = (t - 0.45 - 0.135 * m.userData.k2) / 0.16; m.visible = x > 0; const s = 1 + 0.1 * (1 - easeOut(x)); m.scale.set(s, s, 1);
+    m.material.color.setScalar(m.userData.gain * (1 + 0.9 * (1 - clamp(x)))); m.userData.mist.material.opacity = 0; });
+  kicker.material.opacity = ease((t - 0.2) / 0.5); who.material.opacity = ease((t - 2.2) / 0.5); when.material.opacity = ease((t - 2.5) / 0.5);
+  LL.spot.position.set(-15 + 1.6 * Math.sin(t * 0.45), 5 + 1.2 * Math.cos(t * 0.36), 9);
+  dustM.update(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

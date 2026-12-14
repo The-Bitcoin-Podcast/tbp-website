@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pocket now: the fusee winds the reserve back</title>
+<!-- A barrel and a fusee cone lie side by side; the cord winds off the barrel onto the cone as the figure climbs. The figure's plate rises off the bench on four pillars while it counts; the camera pedestals slowly up the bench. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "The reserve · as we record", value: 2.0, prefix: "$", suffix: "B", decimals: 1, label: "USDC at one Ethereum address" };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [9, 10, 18], aim: [2, 2, 0], cone: 0.62 });
+  const drift = motes(scene);
+  const cordMat = new THREE.MeshStandardMaterial({ color: "#f2c84b", metalness: 0.6, roughness: 0.5, emissive: "#f2c84b", emissiveIntensity: 0.22 });
+
+  // fusee cone (axis along Y), lying in two cradles
+  const CX = 6.9, CY = 2.9, CL = 5.2, RA = 2.1, RB = 0.85, CZ = RA + 0.25;     // wide end up-screen
+  const prof = [[0, CL / 2 + 0.8], [0.22, CL / 2 + 0.8], [0.22, CL / 2 + 0.18], [RA + 0.22, CL / 2 + 0.18], [RA + 0.22, CL / 2], [RA, CL / 2], [RB, -CL / 2], [RB + 0.2, -CL / 2], [RB + 0.2, -CL / 2 - 0.16], [0.22, -CL / 2 - 0.16], [0.22, -CL / 2 - 0.8], [0, -CL / 2 - 0.8]]
+    .reverse().map(([r, y]) => new THREE.Vector2(r, y));
+  const cone = shadowed(new THREE.Mesh(new THREE.LatheGeometry(prof, 56), brass({ side: THREE.DoubleSide }))); cone.position.set(CX, CY, CZ); scene.add(cone);
+  const NTURN = 10, SEG = NTURN * 40, PITCH = (CL - 0.5) / NTURN, CR = 0.085;
+  const rc = (s) => RA - (RA - RB) * (0.25 + s * NTURN * PITCH) / CL + CR;                // cone radius under the cord
+  const yc = (s) => CL / 2 - 0.25 - s * NTURN * PITCH;
+  const hp = []; for (let i = 0; i <= SEG; i++) { const s = i / SEG, a = TAU * NTURN * s; hp.push(new THREE.Vector3(rc(s) * Math.cos(a), yc(s), rc(s) * Math.sin(a))); }
+  const helix = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), SEG, CR, 6, false), cordMat); helix.castShadow = true; cone.add(helix);
+
+  // barrel (axis along Y)
+  const BX = 1.75, BR = 1.45, BL = 4.3, BZ = BR + 0.45;
+  const bprof = [[0, BL / 2 + 0.7], [0.22, BL / 2 + 0.7], [0.22, BL / 2 + 0.2], [BR + 0.3, BL / 2 + 0.2], [BR + 0.3, BL / 2], [BR, BL / 2], [BR, -BL / 2], [BR + 0.3, -BL / 2], [BR + 0.3, -BL / 2 - 0.2], [0.22, -BL / 2 - 0.2], [0.22, -BL / 2 - 0.7], [0, -BL / 2 - 0.7]]
+    .reverse().map(([r, y]) => new THREE.Vector2(r, y));
+  const barrel = shadowed(new THREE.Mesh(new THREE.LatheGeometry(bprof, 48), brass({ color: "#b78f3a", side: THREE.DoubleSide }))); barrel.position.set(BX, CY, BZ); scene.add(barrel);
+  const BT = 12, BSEG = BT * 36, BP = (BL - 0.5) / BT;
+  const bp = []; for (let i = 0; i <= BSEG; i++) { const s = i / BSEG, a = TAU * BT * s; bp.push(new THREE.Vector3((BR + CR) * Math.cos(a), -BL / 2 + 0.25 + s * BT * BP, (BR + CR) * Math.sin(a))); }
+  const bhelix = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bp), BSEG, CR, 6, false), cordMat); bhelix.castShadow = true; barrel.add(bhelix);
+  const span = rod(CR, cordMat); scene.add(span);
+  for (const [x, w] of [[CX, 1.2], [BX, 1.2]]) for (const sy of [-1, 1]) {            // cradles
+    const len = x === CX ? CL : BL; const b = shadowed(new THREE.Mesh(new THREE.BoxGeometry(w, 0.34, (x === CX ? CZ : BZ) + 0.1), gun())); b.position.set(x, CY + sy * (len / 2 + 0.52), ((x === CX ? CZ : BZ) + 0.1) / 2); scene.add(b);
+  }
+
+  // the figure's plate on four pillars
+  const PW = 800, PH = 430, fig = (v) => `${spec.prefix}${v.toFixed(spec.decimals)}${spec.suffix}`;
+  const ns = fit(fig(spec.value), { size: 236 }, PW - 110), ls = fit(spec.label, { size: 42 }, PW - 100);
+  const P = plate(PW, PH, null, { depth: 0.16 }); P.position.set(-4.75, 2.45, 0); scene.add(P);
+  const pillars = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const c = cyl(0.14, 1, steel(), 16); c.position.set(P.position.x + sx * (P.userData.w / 2 - 0.3), P.position.y + sy * (P.userData.h / 2 - 0.3), 0.5); scene.add(c); pillars.push(c); }
+  const draw = (v, a) => (g, w, h) => {
+    mono(g, spec.kicker, { x: w / 2, y: 34, size: 27, align: "center" });
+    type(g, fig(v), { x: w / 2, y: 92, size: ns, align: "center", color: K.orange });
+    g.strokeStyle = K.brass; g.globalAlpha = 0.5 * a; g.lineWidth = 2; g.beginPath(); g.moveTo(70, 92 + ns * 1.02); g.lineTo(w - 70, 92 + ns * 1.02); g.stroke(); g.globalAlpha = 1;
+    type(g, spec.label, { x: w / 2, y: 92 + ns * 1.02 + 20, size: ls, align: "center", alpha: () => a });
+  };
+
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
+  return (t) => {
+    const k = ease((t - 0.4) / 1.8), frac = clamp(0.06 + 0.76 * k + 0.02 * t);
+    const v = spec.value * k, la = ease((t - 1.7) / 0.5);
+    P.userData.redraw(draw(v, la), `${v.toFixed(1)}|${la.toFixed(3)}`);
+    const rise = 1.5 * settle((t - 0.3) / 1.1) + 0.04 * Math.sin(0.8 * t);
+    P.position.z = rise; pillars.forEach((c) => { c.scale.y = Math.max(rise, 0.01); c.position.z = Math.max(rise, 0.01) / 2; });
+    // wind: reveal the cone's coils, hide the barrel's, keep both take-off points on top
+    helix.geometry.setDrawRange(0, Math.floor(SEG * frac) * 36);
+    cone.rotation.y = TAU * NTURN * frac - Math.PI / 2;
+    const rem = 1 - frac * 0.92;
+    bhelix.geometry.setDrawRange(0, Math.floor(BSEG * rem) * 36);
+    barrel.rotation.y = TAU * BT * rem - Math.PI / 2;
+    va.set(CX, CY + yc(frac), CZ + rc(frac)); vb.set(BX, CY - BL / 2 + 0.25 + rem * BT * BP, BZ + BR + CR);
+    span.userData.set(vb, va);
+    drift(t);
+    camera.position.set(-0.9 + 0.26 * t, -5.6 + 0.78 * t, 21.2);
+    camera.lookAt(-0.65 + 0.09 * t, 1.45 + 0.05 * t, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

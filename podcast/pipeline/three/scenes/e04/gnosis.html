@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>gnosis</title>
+<!-- A wheel of fortune with twenty wedges, one of them lit: it spins, stops on that one, and the prize board pops. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, K, TW, IT, MONO, clamp, ease, easeOut, rnd, start, fair, cam, board, words, fit, bulbs, lit, chase, box, cyl, mat, ground, tex } from "./_B-kit.js";
+
+const spec = { kicker: "Gnosis · April 24, 2017", date: "About 5% of tokens sold", headline: "$12.5 million, in minutes.", sub: "An implied valuation above $300 million, before launch." };
+
+start(() => {
+  const { scene, camera, composer } = fair({ fov: 30, up: 110, glows: [[0.72, 0.4, 760, "255,111,181", 0.2], [0.15, 0.9, 700, "247,147,26", 0.12]], seed: 41 });
+  ground(scene, -1.2, "#15110f");
+
+  // the wheel: 20 wedges, so one wedge is 5%
+  const WX = 3.9, WY = 2.55, R = 2.1, NW = 20;
+  const face = tex(1024, 1024, (g) => {
+    g.translate(512, 512);
+    for (let i = 0; i < NW; i++) {
+      const a0 = (i / NW) * Math.PI * 2 - Math.PI / NW, a1 = a0 + (Math.PI * 2) / NW;
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 500, a0, a1); g.closePath();
+      g.fillStyle = i === 0 ? P.orange : i % 2 ? "#3a1f33" : "#7a3560"; g.fill();
+      g.strokeStyle = "#0f0b0d"; g.lineWidth = 5; g.stroke();
+    }
+    g.strokeStyle = "#b8944c"; g.lineWidth = 16; g.beginPath(); g.arc(0, 0, 492, 0, 7); g.stroke();
+    g.fillStyle = "#b8944c"; g.beginPath(); g.arc(0, 0, 78, 0, 7); g.fill();
+    g.fillStyle = "#1a1216"; g.beginPath(); g.arc(0, 0, 40, 0, 7); g.fill();
+    for (let i = 0; i < NW; i++) { const a = (i / NW) * Math.PI * 2 + Math.PI / NW; g.fillStyle = "#e9e4d6"; g.beginPath(); g.arc(Math.cos(a) * 462, Math.sin(a) * 462, 9, 0, 7); g.fill(); }
+  });
+  const wheel = new THREE.Group(); wheel.position.set(WX, WY, 0);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(R, 64), new THREE.MeshBasicMaterial({ map: face, color: "#d9d9d9" })); wheel.add(disc);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 0.06, 0.09, 10, 64), mat("#8a6a3a", { metalness: 0.7, roughness: 0.35 })); wheel.add(rim);
+  scene.add(wheel);
+  const ring = bulbs(Array.from({ length: 40 }, (_, i) => [WX + Math.cos((i / 40) * 6.2832) * (R + 0.42), WY + Math.sin((i / 40) * 6.2832) * (R + 0.42), -0.05]), 0.075); scene.add(ring);
+  const back = new THREE.Mesh(new THREE.CircleGeometry(R + 0.75, 48), mat("#1d1418")); back.position.set(WX, WY, -0.12); scene.add(back);
+  // stand and pointer
+  for (const s of [-1, 1]) { const leg = box(0.22, 4.6, 0.22, "#2a1c1a", WX + s * 1.1, 0.6, -0.4); leg.rotation.z = s * 0.26; scene.add(leg); }
+  scene.add(box(4.4, 0.3, 1.4, "#2a1c1a", WX, -1.05, -0.3));
+  const ptr = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.62, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(P.mag).multiplyScalar(1.5) }));
+  const ptrG = new THREE.Group(); ptrG.position.set(WX, WY + R + 0.42, 0.25); ptr.rotation.z = Math.PI; ptr.position.y = -0.2; ptrG.add(ptr); scene.add(ptrG);
+
+  // the prize board on its post, left of the wheel
+  const BW = 7.6, BH = 3.75, BX = -3.5, BY = 2.5, PXU = 260;
+  const cw = Math.round(BW * PXU), ch = Math.round(BH * PXU);
+  scene.add(box(BW + 0.25, BH + 0.25, 0.24, "#3a2030", BX, BY, -0.2));
+  scene.add(box(0.26, 3.2, 0.26, "#2a1c1a", BX - 2, -0.2, -0.3), box(0.26, 3.2, 0.26, "#2a1c1a", BX + 2, -0.2, -0.3));
+  const m0 = document.createElement("canvas").getContext("2d");
+  const hl = ["$12.5 million,", "in minutes."], hs = Math.min(...hl.map((l) => fit(m0, l, TW, cw - 200, 250)));
+  const kick = board(cw, ch, BW, (g) => { g.font = MONO(60, 700); g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 100, 150); g.fillStyle = "#b04a7c"; g.fillRect(100, 185, cw - 200, 6); });
+  kick.position.set(BX, BY, 0); scene.add(kick);
+  const head = board(cw, ch, BW, (g) => { hl.forEach((l, i) => words(g, l, ["$12.5", "million,"], 100, 400 + i * (hs * 0.98), { font: TW(hs) })); });
+  head.position.set(BX, BY, 0.03); scene.add(head);
+  const sub = board(cw, ch, BW, (g) => {
+    const sl = ["An implied valuation above $300 million,", "before launch."], ss = fit(m0, sl[0], (s) => IT(s, 700), cw - 200, 84);
+    g.font = IT(ss, 700); g.fillStyle = "#d9d4c8"; sl.forEach((l, i) => g.fillText(l, 100, ch - 185 + i * ss * 1.22));
+  });
+  sub.position.set(BX, BY, 0.02); scene.add(sub);
+  const bfr = bulbs([...Array(23)].map((_, i) => [BX - BW / 2 + 0.15 + i * ((BW - 0.3) / 22), BY + BH / 2 + 0.28, 0]), 0.065); scene.add(bfr);
+  // the flag that names the lit wedge: hangs off the pointer
+  const fw = 1500, fh = 150, FW = 5.2;
+  const flag = board(fw, fh, FW, (g) => {
+    g.fillStyle = "#e0679f"; g.beginPath(); g.moveTo(0, 0); g.lineTo(fw, 0); g.lineTo(fw - 0, fh); g.lineTo(0, fh); g.lineTo(46, fh / 2); g.closePath(); g.fill();
+    const s = fit(g, spec.date.toUpperCase(), (s) => MONO(s, 700), fw - 150, 84);
+    g.font = MONO(s, 700); g.fillStyle = P.ink; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(spec.date.toUpperCase(), fw / 2 + 20, fh / 2 + 4);
+  });
+  const flagG = new THREE.Group(); flagG.position.set(WX - 0.28, WY + R + 0.5, 0.2); flag.position.set(-FW / 2, 0, 0); flagG.add(flag); scene.add(flagG);
+
+  const STOP = 1.75, END = Math.PI / 2;  // wedge 0 is drawn at angle 0 (east); +90deg puts it under the pointer
+  function renderAt(t) {
+    const a = -0.14 + 0.03 * t;
+    cam(camera, [Math.sin(a) * 17.5, 2.3 + 0.03 * t, Math.cos(a) * 17.5 - 0.08 * t], [0.05, 2.1, 0]);
+    const k = clamp(t / STOP), dt = t - STOP;
+    let th = END + Math.PI * 8 - 15.5 * Math.pow(1 - k, 3);
+    if (dt > 0) th += 0.05 * Math.exp(-dt * 3.2) * Math.sin(dt * 13);
+    wheel.rotation.z = th;
+    // the pointer ticks against the pegs while the wheel runs
+    ptrG.rotation.z = dt < 0 ? -0.35 * Math.abs(Math.sin(th * NW / 2)) * Math.min(1, (1 - k) * 4 + 0.2) : -0.12 * Math.exp(-dt * 4) * Math.cos(dt * 16);
+    lit(ring, (i) => dt < 0 ? [i % 2 ? K.warm : K.mag, chase(i, t, 4, 16 * (1 - k) + 3)] : [i % 2 ? K.warm : K.mag, 0.35 + 2.3 * Math.pow(Math.max(0, Math.sin(i * 0.9 - t * 3.2)), 6) + (dt < 0.5 ? 2.2 * (Math.floor(dt * 12) % 2) : 0)]);
+    kick.material.opacity = ease((t - 0.15) / 0.4);
+    // headline pops as the wheel lands
+    const p = clamp((t - STOP + 0.05) / 0.5), pop = p <= 0 ? 0 : 1 + 0.22 * Math.exp(-p * 5) * Math.cos(p * 9) - Math.exp(-p * 7);
+    head.material.opacity = clamp(p * 5); head.scale.setScalar(Math.max(0.01, pop));
+    sub.material.opacity = ease((t - STOP - 0.35) / 0.45);
+    const fp = clamp((t - STOP - 0.1) / 0.6);
+    flag.material.opacity = clamp(fp * 6); flagG.rotation.z = fp <= 0 ? 0.9 : 0.9 * Math.exp(-fp * 5) * Math.cos(fp * 8) + 0.012 * Math.sin(t * 1.7);
+    lit(bfr, (i) => [K.orange, dt < 0 ? 0.2 : 0.3 + 2.2 * Math.pow(Math.max(0, Math.sin(i * 0.55 + t * 2.6)), 8)]);
+    composer.render();
+  }
+  return renderAt;
+});
+</script>
+</body>
+</html>

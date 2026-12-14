@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tezos-filecoin</title>
+<!-- A show marquee seen from below: letter tiles drop onto its two rails one at a time, the bulb border chasing round them. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, K, TW, MONO, clamp, ease, easeOut, easeIn, rnd, start, fair, cam, board, tex, bulbs, lit, chase, rectPts, box, mat, pegs } from "./_B-kit.js";
+
+const spec = { kicker: "Summer 2017", date: "July · September", headline: "Tezos: ~$232M. Filecoin: $257M+." };
+
+start(() => {
+  const { scene, camera, composer } = fair({ fov: 34, up: 150, glows: [[0.5, 0.15, 900, "255,111,181", 0.14], [0.5, 0.95, 900, "247,147,26", 0.16]], seed: 71, far: 4 });
+  const BW = 13.6, BH = 3.5, BY = 3.9;
+  // the theatre front and the marquee box
+  scene.add(box(22, 16, 1, "#15101a", 0, 4, -2.2));
+  for (let i = -3; i <= 3; i++) scene.add(box(0.5, 16, 0.4, "#1f1724", i * 3.4, 4, -1.6));
+  const grooves = tex(64, 512, (g, w, h) => { g.fillStyle = "#241620"; g.fillRect(0, 0, w, h); g.fillStyle = "#17101a"; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 5); });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, 1.6), [mat("#2a1c1a"), mat("#2a1c1a"), mat("#2a1c1a"), mat("#2a1c1a"), new THREE.MeshStandardMaterial({ map: grooves, roughness: 0.9 }), mat("#2a1c1a")]);
+  back.position.set(0, BY, -0.8); scene.add(back);
+  scene.add(box(BW + 0.9, 0.3, 2.4, "#3a2030", 0, BY - BH / 2 - 0.42, -0.5), box(BW + 0.9, 0.2, 2.4, "#3a2030", 0, BY + BH / 2 + 1.25, -0.5));
+  // header: the kicker and the months
+  const hw = 2720, hh = 150, head = board(hw, hh, BW, (g) => {
+    g.fillStyle = "#3a2030"; g.fillRect(0, 0, hw, hh);
+    g.font = MONO(72, 700); g.textBaseline = "middle"; g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 70, hh / 2 + 4);
+    g.textAlign = "right"; g.fillStyle = P.paper; g.fillText(spec.date.toUpperCase(), hw - 70, hh / 2 + 4);
+  });
+  head.position.set(0, BY + BH / 2 + 0.68, 0.02); scene.add(head);
+  const frame = bulbs(rectPts(0, BY, BW + 0.2, BH + 0.2, 0.32, 0.06), 0.07); scene.add(frame);
+  const under = [];
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 30; i++) under.push([-BW / 2 + 0.3 + i * ((BW - 0.6) / 29), BY - BH / 2 - 0.6, 0.55 - r * 0.7]);
+  const ub = bulbs(under, 0.06); scene.add(ub);
+  // doors far below, and a crowd looking up
+  for (let i = -2; i <= 2; i++) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3), new THREE.MeshBasicMaterial({ color: "#33200f" })); d.position.set(i * 2.4, -1.4, -1.65); scene.add(d); }
+  const crowd = pegs(22, (i) => ["#6f6a8a", "#c9bfa8", "#b04a7c", "#8f8a80", "#7a6a58"][i % 5]); scene.add(crowd);
+
+  // letter tiles
+  const rows = ["Tezos: ~$232M.", "Filecoin: $257M+."], TWD = 0.75, THT = 1.22, tiles = [];
+  const RY = [BY + 0.78, BY - 0.78];
+  rows.forEach((row, r) => {
+    const amt = row.search(/[~$]/);
+    scene.add(box(BW - 0.5, 0.07, 0.16, "#b8944c", 0, RY[r] - THT / 2 - 0.05, 0.08, { metalness: 0.7, roughness: 0.35 }));
+    [...row].forEach((chr, i) => {
+      if (chr === " ") return;
+      const hot = i >= amt;
+      const t = tex(150, 244, (g, w, h) => {
+        g.fillStyle = hot ? "#151012" : P.stock; g.fillRect(0, 0, w, h);
+        g.strokeStyle = hot ? P.orange : "rgba(15,15,15,.5)"; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
+        g.font = TW(190); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = hot ? P.orange : P.ink;
+        const mw = g.measureText(chr).width, k = Math.min(1, (w - 26) / mw);
+        g.save(); g.translate(w / 2, h / 2 + 68); g.scale(k, 1); g.fillText(chr, 0, 0); g.restore();
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(TWD - 0.05, THT), new THREE.MeshBasicMaterial({ map: t }));
+      m.userData = { x: (i - (row.length - 1) / 2) * TWD, y: RY[r], n: tiles.length };
+      scene.add(m); tiles.push(m);
+    });
+  });
+
+  function renderAt(t) {
+    const a = -0.17 + 0.036 * t;
+    cam(camera, [Math.sin(a) * 16.2, 1.1 + 0.05 * t, Math.cos(a) * 16.2], [0, 3.95, 0]);
+    tiles.forEach((m) => {
+      const { x, y, n } = m.userData, dt = t - 0.3 - n * 0.052, fall = 0.34;
+      let dy, rz = 0;
+      if (dt < fall) dy = 8 * (1 - Math.pow(clamp(dt / fall), 2)); else { const b = dt - fall; dy = 0.22 * Math.abs(Math.sin(b * 13)) * Math.exp(-b * 7); rz = 0.09 * Math.sin(b * 15 + n) * Math.exp(-b * 5); }
+      m.visible = dt > 0;
+      m.position.set(x, y + dy, 0.12); m.rotation.z = rz + 0.012 * Math.sin(t * 1.2 + n * 1.9) * clamp(dt - 1);
+    });
+    head.material.opacity = ease((t - 0.1) / 0.4);
+    lit(frame, (i) => [i % 2 ? K.warm : K.mag, 0.45 + chase(i, t, 4, 9)]);
+    lit(ub, (i) => [K.warm, 0.5 + 1.5 * Math.pow(0.5 + 0.5 * Math.sin(i * 1.7 + t * 2.4 + Math.floor(i / 30)), 3)]);
+    for (let i = 0; i < 22; i++) crowd.place(i, -8 + (i % 11) * 1.6 + rnd(i, 3) * 0.8, -3.0 + 0.04 * Math.sin(t * 2 + i), 2.5 + Math.floor(i / 11) * 1.4, 1.5, 0.05 * Math.sin(t * 1.3 + i));
+    crowd.done();
+    composer.render();
+  }
+  return renderAt;
+});
+</script>
+</body>
+</html>

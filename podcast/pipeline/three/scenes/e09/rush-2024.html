@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 9 · rush-2024 · three towers, one name</title>
+<!-- From down at baseboard level: three stepped towers shoot up on neighbouring plots, their heights in proportion
+     to the three peaks, each carrying its own figure on the roof. Each one hoists the same name, and the three
+     copies slide together into a single headline. Small blocks keep popping up behind. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 0; width: 1920px; top: 66px; text-align: center; font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #5ee7ff; opacity: 0; }
+  .name { position: absolute; left: 0; top: 112px; width: 1920px; text-align: center; font: 104px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; transform-origin: 50% 50%; opacity: 0; text-shadow: 0 3px 22px rgba(0,0,0,.85); }
+  .tw { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; opacity: 0; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+  .tw b { display: block; font: 50px/1.05 TBPTwelve; letter-spacing: .05em; color: #f7931a; font-weight: normal; }
+  .tw i { display: block; font: 500 27px/1.3 JetBrainsMono; font-style: normal; color: #f5f3ee; letter-spacing: .04em; text-transform: uppercase; }
+  .thread { position: absolute; width: 2px; background: #5ee7ff; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div>
+<div class="name" id="n0"></div><div class="name" id="n1"></div><div class="name" id="n2"></div>
+<div class="thread" id="th0"></div><div class="thread" id="th1"></div><div class="thread" id="th2"></div>
+<div class="tw" id="t0"></div><div class="tw" id="t1"></div><div class="tw" id="t2"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, clamp, ease, easeOut, rnd, lerp, seg, back, fonts, studio, mat, box, baseboard, tree, figure, toPx, CYAN, ORANGE, PAPER } from "./_C-kit.js";
+await fonts();
+const $ = (id) => document.getElementById(id);
+
+const spec = { kicker: "The rush of 2024 · peak value locked, by DefiLlama's count",
+  date: "Merlin $529M (May 2024) · Bitlayer $407M (Dec 2024) · Core $1.01B (Dec 2024)", headline: "“Bitcoin layer two.”" };
+$("k").textContent = spec.kicker;
+const items = spec.date.split(" · ").map((s) => { const m = s.match(/^(.*) (\(.*\))$/); return { head: m[1], when: m[2] }; });
+const peaks = [529, 407, 1010];                                    // $M, from the same line: heights are to scale
+const XS = [-5.1, 0, 5.1], UNIT = 3.25 / 1000;
+[0, 1, 2].forEach((i) => { $("n" + i).textContent = spec.headline; $("t" + i).innerHTML = `<b>${items[i].head}</b><i>${items[i].when}</i>`; });
+
+const { scene, camera, composer, setSun } = studio({ fov: 30, look: [0, 100], glow: [0.5, 0.25], range: 18 });
+baseboard(scene, 30, 16, { z: -3, plots: XS.map((x) => ({ x, z: 3, w: 2.4, d: 2.4 })) });
+const towers = XS.map((x, i) => {
+  const h = peaks[i] * UNIT, g = new THREE.Group(); g.position.set(x, 0, 0); scene.add(g);
+  box(g, 1.7, h * 0.62, 1.7, 0, 0); box(g, 1.25, h * 0.26, 1.25, 0, 0, h * 0.62); box(g, 0.8, h * 0.12, 0.8, 0, 0, h * 0.88);
+  for (let k = 1; k < Math.floor(h * 0.62 / 0.22); k++) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.012, 1.72), mat.grey); l.position.y = k * 0.22; g.add(l); }
+  return { g, h, x, T: 0.35 + i * 0.3 };
+});
+// the rest of the rush: small blocks that keep arriving behind
+const wave = []; for (let i = 0; i < 46; i++) {
+  const x = -14 + rnd(i, 1) * 28, z = -2.6 - rnd(i, 2) * 6.5, h = 0.3 + rnd(i, 3) * 0.75;
+  const b = box(scene, 0.7 + rnd(i, 4) * 0.5, h, 0.7 + rnd(i, 5) * 0.5, x, z); b.geometry.translate(0, h / 2, 0); b.position.y = 0;
+  wave.push({ b, T: 0.4 + rnd(i, 6) * 7.6 });
+}
+for (let i = 0; i < 10; i++) tree(scene, -11.5 + i * 2.55 + rnd(i, 7) * 0.5, 1.7 + rnd(i, 8) * 0.5, 0.8);
+const folk = []; for (let i = 0; i < 12; i++) folk.push(figure(scene, 0, 2.3 + rnd(i, 9) * 0.8, 1.0));
+
+function renderAt(t) {
+  const p = t / 8.5;
+  camera.position.set(lerp(-1.7, 1.5, p), lerp(0.55, 1.15, p), 16.2);
+  camera.lookAt(0, lerp(1.0, 2.2, ease(seg(t, 0, 2.1))) + 0.12 * p, 0);
+  setSun(lerp(2.45, 1.85, p), lerp(0.48, 0.36, p), 3.2);
+  towers.forEach((o) => { o.u = back(seg(t, o.T, o.T + 1.15)); o.g.scale.y = Math.max(0.003, o.u); });
+  wave.forEach((w) => { w.b.scale.y = Math.max(0.003, back(seg(t, w.T, w.T + 0.45))); });
+  folk.forEach((f, i) => { f.position.x = -12 + ((i * 2.2 + t * (0.5 + rnd(i, 10) * 0.5) * (i % 2 ? 1 : -1) + 60) % 24); });
+  composer.render();
+
+  $("k").style.opacity = ease(seg(t, 0.2, 0.7));
+  const merge = ease(seg(t, 1.35, 2.15));
+  towers.forEach((o, i) => {
+    const [x, y] = toPx(camera, o.x, o.h * o.u, 0), a = ease(seg(t, o.T + 0.25, o.T + 0.8));
+    const tw = $("t" + i); tw.style.left = x + "px"; tw.style.top = (y - 14) + "px"; tw.style.opacity = a;
+    // each tower hoists the same name; the three copies slide into one
+    const n = $("n" + i), up = easeOut(seg(t, o.T + 0.1, o.T + 0.7));
+    const dx = (x - 960) * (1 - merge), s = lerp(0.42, 1, merge), dy = (1 - up) * 60;
+    n.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
+    n.style.opacity = i === 1 ? up : up * (1 - seg(t, 2.05, 2.2));
+    n.style.color = merge > 0.95 ? PAPER : CYAN;
+    const th = $("th" + i); th.style.left = (x - 1) + "px"; th.style.top = "196px"; th.style.height = Math.max(0, y - 120 - 196) + "px";
+    th.style.opacity = 0.5 * up * (1 - merge);
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

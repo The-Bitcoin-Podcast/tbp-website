@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>since-activation</title>
+<!-- Two upright cabinets on one rostrum. A section slides out of the foot of each, as tall as its share:
+     seventeen parts in a hundred of one, thirty-nine of the other. The camera comes down an arc from
+     high at the side to eye level in front. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { fonts, theatre, sign, box, lacq, glow, pinFrame, ROSE, ORANGE, PAPER, MUTED } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Five years added up · November 14, 2021 to November 2026",
+  then: { value: 17, suffix: "%", label: "of all new outputs were Taproot" },
+  now: { value: 39, suffix: "%", label: "of Taproot spends opened a script" },
+  note: "375 million Taproot outputs created. 125 million script-path spends." };
+
+const st = theatre({ fov: 36, key: [-7, 15, 12] });
+const { scene, camera, composer } = st;
+st.key.target.position.set(0, 5, 0);
+const body = lacq("#1b1215"), rostrum = lacq("#221619", { roughness: 0.5 });
+const Y0 = 3.55, HT = 4.9, CW = 3.8, CD = 2.6;
+
+// one rostrum under both, carrying the note; a plinth each, carrying the label
+for (const x of [-7.4, 7.4]) for (const z of [-1.0, 1.0]) scene.add(box(0.34, 2.2, 0.34, rostrum, x, 1.1, z));
+scene.add(box(15.8, 0.62, 3.2, rostrum, 0, 2.51, 0));
+const note = sign([S.note.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.32, align: "c", color: MUTED, ls: 1 }); note.position.set(0, 2.51, 1.61); scene.add(note);
+
+const cabs = [[S.then, -4.15, PAPER, ROSE], [S.now, 4.15, ORANGE, ORANGE]].map(([d, x, col, edge], i) => {
+  const g = new THREE.Group(); g.position.x = x; scene.add(g);
+  g.add(box(7.0, 0.72, 3.0, rostrum, 0, 2.82 + 0.36, 0));
+  const label = sign([d.label], { font: "InterTight", weight: "700", px: 96, size: 0.39, align: "c" }); label.position.set(0, 3.18, 1.51); g.add(label);
+  const h = HT * d.value / 100;
+  // the part that stays
+  g.add(box(CW, HT - h, CD, body, 0, Y0 + h + (HT - h) / 2, 0), box(CW + 0.4, 0.3, CD + 0.3, body, 0, Y0 + HT + 0.15, 0));
+  const f = pinFrame(CW - 0.5, HT - h - 0.5, 0.035, edge); f.position.set(0, Y0 + h + (HT - h) / 2, CD / 2 + 0.01); g.add(f);
+  const num = sign(["00%"], { px: 300, size: 1.55, align: "c", color: col }); num.position.set(0, Y0 + h + (HT - h) / 2, CD / 2 + 0.02); g.add(num);
+  // the section that slides out, as tall as the share
+  const sec = new THREE.Group(); g.add(sec);
+  const lit = new THREE.MeshStandardMaterial({ color: "#3a2208", emissive: ORANGE, emissiveIntensity: 0.5, roughness: 0.4 });
+  sec.add(box(CW, h - 0.04, CD, lit, 0, Y0 + h / 2, 0));
+  const sf = pinFrame(CW - 0.12, h - 0.14, 0.035, PAPER); sf.position.set(0, Y0 + h / 2, CD / 2 + 0.01); sec.add(sf);
+  return { d, g, label, num, sec, lit, h };
+});
+
+// kicker on a batten
+const bat = new THREE.Group(); bat.add(box(12.6, 0.7, 0.12, rostrum, 0, 0, 0));
+for (const x of [-5.8, 5.8]) bat.add(box(0.03, 12, 0.03, glow("#5a4a44"), x, 6.3, 0));
+const kick = sign([S.kicker.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.32, align: "c", color: ORANGE, ls: 2 }); kick.position.z = 0.07; bat.add(kick);
+bat.position.set(0, 9.3, 0.6); scene.add(bat);
+
+const A = new THREE.Vector3(-13, 12.5, 12), B = new THREE.Vector3(-0.9, 4.5, 19.0), P = new THREE.Vector3();
+function renderAt(t) {
+  st.tick(t);
+  cabs.forEach((c, i) => {
+    const p = easeOut((t - 0.8 - i * 0.3) / 1.2);
+    c.sec.position.x = (1.75 * p + 0.05 * Math.sin(t * 0.9 + i)) * (i ? 1 : -1);
+    c.num.set(`${Math.round(c.d.value * p)}${c.d.suffix}`);
+    c.num.op(ease((t - 0.7 - i * 0.3) / 0.3));
+    c.lit.emissiveIntensity = 0.25 + 0.5 * p + 0.12 * Math.sin(t * 2.2 + i * 1.3);
+    c.label.wipeX(ease((t - 1.4 - i * 0.3) / 0.6));
+  });
+  note.op(ease((t - 2.1) / 0.5)); kick.op(ease((t - 0.2) / 0.5));
+  bat.rotation.z = 0.01 * Math.sin(t * 0.9);
+  const e = ease((t - 0.1) / 2.1), d = Math.max(0, t - 2.0);
+  P.lerpVectors(A, B, e);
+  camera.position.set(P.x + 0.3 * d, P.y - 0.02 * d, P.z - 0.06 * d);
+  camera.lookAt(0.03 * d, 4.85 - 0.5 * e, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,858 @@
+# Production data for Episode 3, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, and what each [CHART] marker should draw.
+
+title: "The Block Size War"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 3
+
+
+# This episode's b-roll goes in its own folder, so ids shared with other episodes never overwrite their clips.
+broll_dir: podcast/build/broll/ep03
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP88": tbp/085-tbp88-bitcoin-bike-shed
+  "TBP126": tbp/151-tbp126-litecoins-segwit-activation
+  "TBP137": tbp/177-tbp137-countdown-to-segwit
+  "TBP139": tbp/183-tbp139-surviving-the-bip-148-uasf
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Types: tiles, steps, fork, compare, bars, scorecard.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+# (No `bars` chart: video.py prints bar values as "$X.XB", which doesn't fit BTC or sat/vB values.)
+
+charts:
+  - type: steps
+    title: "Three plans, three clocks"
+    steps:
+      - "BIP 9: 95% of miners, Nov 2016 – Nov 2017. Stalled."
+      - "New York Agreement, May 23, 2017: SegWit at 80%, then 2 MB"
+      - "BIP 148: users reject non-SegWit blocks from Aug 1, 2017"
+      - "BIP 91: miners lock in 80% signaling, July 21, 2017"
+      - "Lock-in at block 479,808 (Aug 9) → active at 481,824 (Aug 24)"
+    footnote: "BIP 91 kept the New York deal and the users' deadline on one chain."
+
+  - type: fork
+    title: "August 1, 2017: the chain splits"
+    block: "Last common block · 478,558"
+    left: { name: "Bitcoin", note: "1 MB base limit · SegWit active Aug 24" }
+    right: { name: "Bitcoin Cash", note: "8 MB limit · no SegWit · first block by ViaBTC" }
+
+  - type: tiles
+    title: "Bitcoin block space today"
+    asof: "mempool.space · Oct 23 – Nov 23, 2026"
+    live: true
+    tiles:
+      - { value: "98%", label: "of the 4M weight limit used", note: "average block weight 3.93M" }
+      - { value: "1.65 MB", label: "average block size", note: "largest ever: 3.96 MB, block 774,628" }
+      - { value: "~1 sat/vB", label: "to get into the next block", note: "average fee last 144 blocks ≈ $0.19" }
+
+  - type: compare
+    title: "Average fees per block, then and now"
+    asof: "mempool.space · Dec 2017 vs Oct 23 – Nov 23, 2026"
+    live: true
+    left: { name: "DEC 2017", value: "3.96 BTC", note: "about a quarter of miner revenue" }
+    right: { name: "NOV 2026", value: "0.024 BTC", note: "under half a percent of miner revenue" }
+    callout: "~165×"
+
+# Section names as the audience sees them (cards and YouTube chapters). The headings in
+# script.md are mixed case, so they pass through as written; only the first one gets
+# the episode title card.
+sections:
+  "July 15, 2010: One Line of Code": { title: "July 15, 2010: One Line of Code", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order, built into clips by
+# podcast/pipeline/broll.py and cut in under the narration by video.py.
+# Kinds: page (screenshot of a real page), code, video (film), motion (animated), three (3D scene).
+# Sources: capture (screenshot a URL), download (fetch a file) or src (a repo file).
+# url / tag are the on-screen credit. The generic 3D scenes (quote, headline, stat,
+# thennow) take their spec directly here.
+broll:
+  satoshi-commit:
+    leap: ["MAX_BLOCK_SIZE", "1000000", "openssl"]
+    kind: page
+    capture: "https://github.com/bitcoin/bitcoin/commit/a30b56ebe76ffff9f9cc8a6667186179413c6349"
+    url: "github.com/bitcoin/bitcoin · commit a30b56e · “fix openssl linkage problems”"
+    tag: "Satoshi Nakamoto · July 15, 2010"
+    start_y: 120
+  one-line:
+    kind: three
+    scene: e03/one-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "main.h · July 15, 2010"
+    # text: "static const unsigned int MAX_BLOCK_SIZE = 1000000;"
+    # hot: ["1000000;"]
+    # mark: false
+  five-years:
+    kind: three
+    scene: e03/five-years
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "What one line became"
+    # date: "2015 → 2017"
+    # headline: "Developers, miners and businesses at war."
+    # sub: "And, in 2017, a network broken in two."
+  nuclear:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/e/e3/PWR_nuclear_power_plant_animation.webm"
+    start: 0
+    url: "PWR nuclear power plant animation · Tennessee Valley Authority · Wikimedia Commons"
+    tag: "Public domain"
+  bikeshed:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/12/Nieuwe_fietsenstalling_Jaarbeursplein_Utrecht.webm"
+    start: 20
+    url: "Nieuwe fietsenstalling Jaarbeursplein Utrecht · ProRail · Wikimedia Commons"
+    tag: "CC BY 3.0"
+  tbp88-title:
+    kind: three
+    scene: e03/tbp88-title
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "From the archive"
+    # date: "September 22, 2016 · TBP88"
+    # headline: "“Bitcoin Bike-Shed”"
+    # sub: ""
+  reactor:
+    kind: three
+    scene: e03/reactor
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The bike shed and the reactor"
+    # text: "One megabyte was the bike shed. Who gets to change Bitcoin was the reactor."
+    # hot: ["bike", "reactor."]
+    # mark: false
+  flaw-or-point:
+    kind: three
+    scene: e03/flaw-or-point
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Two readings"
+    # text: "A system that resists change: the flaw, or the whole point?"
+    # hot: ["flaw,", "point?"]
+    # mark: false
+  tapes:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Uher_Report_Tape_Recorder_in_Action.webm"
+    start: 10
+    hold: 9   # under the brand line, through "…how it actually ended."
+    url: "Uher Report tape recorder · Maximilian Schönherr · Wikimedia Commons"
+    tag: "CC BY-SA 4.0"
+  ceiling:
+    kind: three
+    scene: e03/ceiling
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Average block size"   # mempool.space yearly averages
+    # then: { value: 0.48, suffix: " MB", label: "2015" }
+    # now: { value: 0.78, suffix: " MB", label: "2016" }
+    # scale: linear
+    # note: "The limit: 1 MB"
+  big-blocks:
+    kind: three
+    scene: e03/big-blocks
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Bigger blocks"
+    # text: "Bitcoin is cash. Raise the limit, and let more people pay on-chain."
+    # hot: ["cash.", "on-chain."]
+    # mark: false
+  small-blocks:
+    kind: three
+    scene: e03/small-blocks
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Smaller blocks"
+    # text: "Every byte is checked by every full node, forever. Bigger blocks mean fewer people can run one."
+    # hot: ["forever.", "fewer"]
+    # mark: false
+  gatekeepers:
+    kind: three
+    scene: e03/gatekeepers
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The third player"
+    # text: "Whatever the developers wrote, the miners held the switch."
+    # hot: ["switch."]
+    # mark: false
+  xt:
+    kind: three
+    scene: e03/xt
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Bitcoin XT"
+    # date: "August 2015 · Gavin Andresen and Mike Hearn"
+    # headline: "BIP 101: 8 MB, doubling every two years."
+    # sub: "It needed 75% of miners. It never got there."
+  core-roadmap:
+    leap: ["Capacity", "segregated", "witness"]
+    kind: page
+    capture: "https://bitcoincore.org/en/2015/12/07/roadmap/"
+    url: "bitcoincore.org · Capacity increases for the Bitcoin system"
+    tag: "December 7, 2015"
+  hearn-exit:
+    kind: three
+    scene: e03/hearn-exit
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Mike Hearn quits · January 2016"
+    # text: "The resolution of the Bitcoin experiment"
+    # hot: ["resolution"]
+    # who: "Mike Hearn"
+    # when: "January 2016"
+    # mark: true
+  classic:
+    kind: three
+    scene: e03/classic
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "February 2016"
+    # date: "Bitcoin Classic · the Hong Kong roundtable"
+    # headline: "SegWit first, then ~2 MB."
+    # sub: "Neither timeline was met."
+  roundtable:
+    kind: three
+    scene: e03/roundtable
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Cyberport, Hong Kong"
+    # date: "February 21, 2016 · The Bitcoin Roundtable"
+    # headline: "SegWit first. Then ~2 MB."
+    # sub: "Pools, exchanges and some Bitcoin Core contributors sign on."
+  truce-fails:
+    kind: three
+    scene: e03/truce-fails
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The truce"
+    # text: "It had dates in it. Neither timeline was met."
+    # hot: ["Neither"]
+    # mark: false
+  tbp88-page:
+    leap: ["TBP88", "BCoin", "Bike-Shed"]
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/085-tbp88-bitcoin-bike-shed"
+    url: "thebitcoinpodcast.com · TBP88 · Bitcoin Bike-Shed"
+    tag: "September 22, 2016"
+  release-0131:
+    leap: ["0.13.1", "Segregated", "95%"]
+    kind: page
+    capture: "https://bitcoincore.org/en/2016/10/27/release-0.13.1/"
+    url: "bitcoincore.org · Bitcoin Core 0.13.1 Released"
+    tag: "October 27, 2016"
+  bip141-code:
+    kind: code
+    hold: 14   # "The trick is in BIP 141… Signature data, the witness, costs one."
+    download: "https://raw.githubusercontent.com/bitcoin/bips/master/bip-0141.mediawiki"
+    lines: [113, 123]
+    notes: { 115: "① the old rule: 1,000,000 bytes", 117: "② weight = base × 3 + total", 123: "③ the new limit" }
+    url: "github.com/bitcoin/bips · BIP 141 · Segregated Witness · Block size"
+    tag: "Lombrozo, Lau, Wuille · 2015"
+  witness-discount:
+    kind: three
+    scene: e03/witness-discount
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The witness discount"
+    # text: "Transaction data: 4 weight units per byte. Signature data: 1."
+    # hot: ["4", "1."]
+    # mark: false
+  old-nodes:
+    kind: three
+    scene: e03/old-nodes
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Why it was a soft fork"
+    # text: "Old nodes never see the witness. They still see blocks under 1 MB."
+    # hot: ["1", "MB."]
+    # mark: false
+  vbytes:
+    kind: three
+    scene: e03/vbytes
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Sats per vbyte"
+    # text: "A virtual byte is just weight divided by four."
+    # hot: ["four."]
+    # mark: false
+  malleability:
+    kind: three
+    scene: e03/malleability
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "The bug engineers cared about"
+    # date: "Transaction malleability"
+    # headline: "Move the signatures, fix the ID."
+    # sub: "Safer ground for payment channels, like Lightning."
+  a-dodge:
+    kind: three
+    scene: e03/a-dodge
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Two readings of SegWit"
+    # text: "Capacity without risk. Or a complicated workaround for a one-line fix."
+    # hot: ["risk.", "workaround"]
+    # mark: false
+  bip9-95:
+    kind: three
+    scene: e03/bip9-95
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "BIP 9 · the miners' switch"
+    # date: "November 15, 2016 → November 15, 2017"
+    # headline: "95% of blocks must signal."
+    # sub: ""
+  stalled:
+    kind: three
+    scene: e03/stalled
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "BIP 9 · the 95% threshold"
+    # date: "May 2017"
+    # headline: "About 30% of miners signal."
+    # sub: ""
+  litecoin-coindesk:
+    leap: ["Litecoin", "SegWit", "Activates"]
+    kind: page
+    capture: "https://www.coindesk.com/markets/2017/05/10/litecoin-successfully-activates-segwit/"
+    url: "coindesk.com · Litecoin Successfully Activates SegWit"
+    tag: "May 10, 2017"
+    start_y: 120
+  litecoin-pools:
+    kind: three
+    scene: e03/litecoin-pools
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Charlie Lee, on our show"
+    # text: "Many Litecoin pools also ran Bitcoin pools."
+    # hot: ["Bitcoin"]
+    # who: "Charlie Lee"
+    # when: "May 2017"
+    # mark: false
+  lockstep:
+    kind: three
+    scene: e03/lockstep
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "In Lee's telling"
+    # text: "Price moved in lockstep with the signaling percentage."
+    # hot: ["lockstep"]
+    # who: "Charlie Lee"
+    # when: "May 2017"
+    # mark: false
+  sold-as:
+    kind: three
+    scene: e03/sold-as
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Charlie Lee, on our show"
+    # text: "SegWit was sold as a scaling solution."
+    # hot: ["sold"]
+    # who: "Charlie Lee"
+    # when: "May 2017"
+    # mark: true
+  litecoin-lockin:
+    kind: three
+    scene: e03/litecoin-lockin
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Litecoin"
+    # date: "May 10, 2017 · Block 1,201,536"
+    # headline: "SegWit goes live on Litecoin first."
+    # sub: ""
+  traffic:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/1f/Ayalon_trafic_congestion_time_lapse.webm"
+    start: 0
+    url: "Ayalon traffic congestion time lapse · Saifunny · Wikimedia Commons"
+    tag: "CC BY-SA 4.0"
+  nyc:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/9/9a/Time_Lapse_of_New_York_City.ogv
+    start: 8
+    url: Time Lapse of New York City · Wikimedia Commons
+    tag: CC BY 2.0
+  nya-medium:
+    leap: ["Agreement", "Segregated", "hashing"]
+    kind: page
+    capture: "https://web.archive.org/web/20171223044102if_/https://medium.com/@DCGco/bitcoin-scaling-agreement-at-consensus-2017-133521fe9a77"
+    url: "medium.com/@DCGco · Bitcoin Scaling Agreement at Consensus 2017"
+    tag: "Digital Currency Group · May 23, 2017"
+    start_y: 120
+  n-58:
+    kind: three
+    scene: e03/n-58
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "The New York Agreement · May 2017"
+    # value: 58
+    # prefix: ""
+    # suffix: ""
+    # decimals: 0
+    # label: "companies in 22 countries signed"
+    # note: "83% of hash power, by the group's own count"
+    # seed: 3
+  no-devs:
+    kind: three
+    scene: e03/no-devs
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "What it didn't have"
+    # text: "Most of Bitcoin's developers. Or the users running nodes."
+    # hot: ["developers.", "nodes."]
+    # mark: false
+  bip148-code:
+    kind: code
+    hold: 12   # "Its version was BIP 148… any block that doesn't signal for SegWit is rejected."
+    download: "https://raw.githubusercontent.com/bitcoin/bips/master/bip-0148.mediawiki"
+    lines: [44, 56]
+    notes: { 46: "① from midnight, August 1, 2017", 48: "② …unless SegWit is already locked in", 53: "③ a block that doesn't signal for SegWit", 54: "④ is rejected" }
+    url: "github.com/bitcoin/bips · BIP 148 · Mandatory activation of segwit deployment"
+    tag: "Shaolin Fry · 2017"
+  chicken:
+    kind: three
+    scene: e03/chicken
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "BIP 148 · the gamble"
+    # text: "Nobody could count the sides in advance."
+    # hot: ["count"]
+    # mark: false
+  three-plans:
+    kind: three
+    scene: e03/three-plans
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "July 2017"
+    # date: "Three plans, three clocks"
+    # headline: "95%. 80%. August 1st."
+    # sub: "The miners, New York, and the users."
+  bip91:
+    kind: three
+    scene: e03/bip91
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "BIP 91 · the bridge"
+    # date: "Locked in July 21 · active at block 477,120"
+    # headline: "Miners make SegWit signaling mandatory at 80%."
+    # sub: "Compatible with the August 1st deadline."
+  keys:
+    kind: three
+    scene: e03/keys
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The show's advice, July 2017"
+    # text: "Whatever happens on August 1st, hold your own private keys."
+    # hot: ["keys."]
+    # mark: false
+  split-coming:
+    kind: three
+    scene: e03/split-coming
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 5
+    # kicker: "TBP139 · July 17, 2017"
+    # text: "A split, whatever happens to SegWit."
+    # hot: ["split,"]
+    # mark: false
+  bch-split:
+    leap: ["Bitcoin", "Cash", "Split"]
+    kind: page
+    capture: "https://www.coindesk.com/markets/2017/08/01/bitcoin-cash-just-mined-its-first-block-making-blockchain-split-official/"
+    url: "coindesk.com · Bitcoin Cash Just Mined its First Block, Making Blockchain Split Official"
+    tag: "August 1, 2017"
+    start_y: 120
+  lockin-479808:
+    kind: three
+    scene: e03/lockin-479808
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Lock-in"
+    # date: "August 9, 2017 · Block 479,808"
+    # headline: "Every block in the window signals. SegWit is locked in."
+    # sub: ""
+  mempool-481824:
+    leap: ["481,824", "Block", "Segwit"]
+    kind: page
+    capture: "https://mempool.space/block/481824"
+    url: "mempool.space/block/481824"
+    tag: "SegWit goes live · August 24, 2017"
+  half-done:
+    kind: three
+    scene: e03/half-done
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 6
+    # kicker: "The New York Agreement"
+    # text: "Half done. The other half: November."
+    # hot: ["November."]
+    # mark: false
+  target-494784:
+    kind: three
+    scene: e03/target-494784
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 6
+    # kicker: "SegWit2x · phase two"
+    # date: "Block 494,784 · mid-November 2017"
+    # headline: "The 2 MB hard fork is scheduled."
+    # sub: ""
+  belshe-email:
+    leap: ["suspending", "consensus", "together"]
+    kind: page
+    capture: "https://web.archive.org/web/20181229220627if_/https://lists.linuxfoundation.org/pipermail/bitcoin-segwit2x/2017-November/000685.html"
+    url: "lists.linuxfoundation.org · bitcoin-segwit2x · Segwit2x Final Steps"
+    tag: "Mike Belshe et al. · November 8, 2017"
+    start_y: 60
+  together:
+    kind: three
+    scene: e03/together
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "SegWit2x is called off"
+    # text: "We have not built sufficient consensus for a clean blocksize upgrade at this time."
+    # hot: ["consensus"]
+    # who: "Mike Belshe et al."
+    # when: "November 8, 2017"
+    # mark: true
+  btc1-bug:
+    leap: ["494782", "off-by-one", "btc1"]
+    kind: page
+    capture: "https://bitcoinmagazine.com/technical/now-segwit2x-hard-fork-has-really-failed-activate"
+    url: "bitcoinmagazine.com · Now the SegWit2x Hard Fork Has Really Failed to Activate"
+    tag: "Bitcoin Magazine · November 2017"
+    start_y: 150
+  one-bitcoin:
+    kind: three
+    scene: e03/one-bitcoin
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "A guest's call · July 2017"
+    # text: "One Bitcoin is better than two."
+    # hot: ["One", "two."]
+    # who: "Aaron van Wirdum"
+    # when: "July 2017"
+    # mark: true
+  tn-bch:
+    kind: three
+    scene: e03/tn-bch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Market value, as we record"   # [DATA] CoinGecko, 2026-11-23
+    # then: { value: 3.93, prefix: "$", suffix: "B", label: "Bitcoin Cash" }
+    # now: { value: 1220, prefix: "$", suffix: "B", label: "Bitcoin" }
+    # scale: log
+    # note: "About 310 times. Both chains still exist."
+  fee-spike:
+    kind: three
+    scene: e03/fee-spike
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "And then the fees came anyway"
+    # date: "December 2017"
+    # headline: "Average fee: about $55."
+    # sub: ""
+  as-fees-rise:
+    kind: three
+    scene: e03/as-fees-rise
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "SegWit2x's parting prediction"
+    # text: "As fees rise on the blockchain, we believe it will eventually become obvious that on-chain capacity increases are necessary."
+    # hot: ["necessary."]
+    # who: "Mike Belshe et al."
+    # when: "November 8, 2017"
+    # mark: true
+  taproot:
+    kind: three
+    scene: e03/taproot
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "The next soft fork"
+    # date: "November 14, 2021 · Block 709,632"
+    # headline: "Taproot activates."
+    # sub: "Miners cleared Speedy Trial's 90% bar in June 2021."
+  ordinals:
+    kind: three
+    scene: e03/ordinals
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Ordinals · January 2023"
+    # date: "Block 774,628 · February 1, 2023"
+    # headline: "3.96 MB. 63 transactions."
+    # sub: "One of them a single image: the Taproot Wizard."
+  mempool-774628:
+    leap: ["774,628", "Luxor", "Size"]
+    kind: page
+    capture: "https://mempool.space/block/774628"
+    url: "mempool.space/block/774628"
+    tag: "The Taproot Wizard block · February 1, 2023"
+  halving-fees:
+    kind: three
+    scene: e03/halving-fees
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Block 840,000 · April 20, 2024"
+    # value: 37.7
+    # prefix: ""
+    # suffix: " BTC"
+    # decimals: 1
+    # label: "in fees, in the halving block"
+    # note: "That day's average fee: about $128"
+    # seed: 5
+  core-v30:
+    kind: three
+    scene: e03/core-v30
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 12
+    # kicker: "Bitcoin Core v30 · October 2025"
+    # date: "OP_RETURN default: 80 bytes → 100,000"
+    # headline: "A new fight over block space."
+    # sub: "Critics move to Bitcoin Knots. Supporters say the data was coming anyway."
+  same-question:
+    kind: three
+    scene: e03/same-question
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Different bike shed"
+    # text: "Who decides what block space is for?"
+    # hot: ["Who", "for?"]
+    # mark: false
+  mempool-now:
+    leap: ["sat/vB", "Mempool", "Fees"]
+    kind: page
+    capture: "https://mempool.space/"
+    url: "mempool.space"
+    tag: "As we record · November 2026"   # [DATA] capture on recording day
+  n-sub1:
+    kind: three
+    scene: e03/n-sub1
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "The waiting room · as we record"   # [DATA]
+    # value: 0.1
+    # prefix: ""
+    # suffix: " sat/vB"
+    # decimals: 1
+    # label: "what tens of thousands of waiting transactions offer"
+    # note: "Bitcoin Core lowered its default minimum in 2025"
+    # seed: 4
+  full-cheap:
+    kind: three
+    scene: e03/full-cheap
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Block space today"
+    # text: "Full, and cheap at the same time."
+    # hot: ["Full,", "cheap"]
+    # mark: false
+  security-budget:
+    kind: three
+    scene: e03/security-budget
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Fees as a share of miner revenue"   # [DATA] mempool.space reward stats
+    # then: { value: 24, suffix: "%", label: "December 2017" }
+    # now: { value: 0.44, suffix: "%", label: "the last day of blocks" }
+    # scale: log
+    # note: ""
+  two-bets:
+    kind: three
+    scene: e03/two-bets
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 12
+    # kicker: "Still open"
+    # text: "Small blocks bet on a fee market. Big blocks bet on volume. Neither bet is settled."
+    # hot: ["fee", "volume.", "settled."]
+    # mark: false
+  bikeshed-2:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/1/12/Nieuwe_fietsenstalling_Jaarbeursplein_Utrecht.webm"
+    start: 60
+    url: "Nieuwe fietsenstalling Jaarbeursplein Utrecht · ProRail · Wikimedia Commons"
+    tag: "CC BY 3.0"
+  lee-callback:
+    kind: three
+    scene: e03/lee-callback
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 5
+    # kicker: "Charlie Lee · May 2017"
+    # text: "It just won't change for anyone."
+    # hot: ["anyone."]
+    # who: "Charlie Lee"
+    # when: "May 2017"
+    # mark: true
+  sources:
+    kind: three
+    scene: e03/sources
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Then / Now"
+    # date: "In the description"
+    # headline: "Every date and number, sourced."
+    # sub: "With links to the four archive episodes."
+  next-time:
+    kind: three
+    scene: e03/next-time
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Then / Now · Episode 4"
+    # date: "Next time"
+    # headline: "ICO mania."
+    # sub: "In 2017, billions poured into token sales. What did that money become?"
