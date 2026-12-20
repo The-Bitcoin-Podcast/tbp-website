@@ -18,7 +18,25 @@ from pathlib import Path
 from audio import run
 
 W, H = 1920, 1080
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+def _find_chrome() -> str:
+    import os
+    import shutil
+    for c in [os.environ.get("CHROME_PATH", ""),
+              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+              r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+              os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")]:
+        if c and Path(c).exists():
+            return c
+    return shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chrome") or "chrome"
+
+
+CHROME = _find_chrome()
+
+
+def _filter_path(p: Path) -> str:
+    """A path inside an ffmpeg filter option: forward slashes, and the drive colon escaped (C\\:/...)."""
+    return p.resolve().as_posix().replace(":", r"\:")
 CHART_MAX = 8.0  # seconds a chart stays up; no still holds much past ~8 s
 MIN_CARD = 1.5  # never show a fallback section card for less than this
 BROLL_MAX = 8.0  # seconds a b-roll clip stays up
@@ -151,7 +169,7 @@ def card_chart(brand: str, c: dict) -> str:
 
 def screenshot(html_text: str, png: Path) -> Path:
     src = png.with_suffix(".html")
-    src.write_text(html_text)
+    src.write_text(html_text, encoding="utf-8")
     run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
          f"--window-size={W},{H}", "--virtual-time-budget=4000", f"--screenshot={png}", src.as_uri()])
     return png
@@ -196,7 +214,7 @@ def write_captions(timeline: list[dict], sentences: list[str], srt: Path, ass: P
             for s, e_, txt in caption_chunks(quote, ev["start"], ev["end"]):
                 lines.append((s, e_, txt, False))
     lines.sort()
-    srt.write_text("\n".join(f"{i + 1}\n{_ts(s, ',')} --> {_ts(e_, ',')}\n{t}\n" for i, (s, e_, t, _) in enumerate(lines)))
+    srt.write_text("\n".join(f"{i + 1}\n{_ts(s, ',')} --> {_ts(e_, ',')}\n{t}\n" for i, (s, e_, t, _) in enumerate(lines)), encoding="utf-8")
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -211,7 +229,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     ev_lines = [f"Dialogue: 0,{_ts(s, '.')},{_ts(e_, '.')},Cap,,0,0,0,,{t.replace('{', '(').replace('}', ')')}"
                 for s, e_, t, burn in lines if burn]
-    ass.write_text(head + "\n".join(ev_lines) + "\n")
+    ass.write_text(head + "\n".join(ev_lines) + "\n", encoding="utf-8")
 
 
 def chapters(timeline: list[dict], cfg: dict | None = None) -> str:
@@ -333,14 +351,14 @@ def render(timeline: list[dict], sentences: list[str], cfg: dict, audio: Path, w
     with ThreadPoolExecutor(6) as pool:
         segs = list(pool.map(segment, range(len(cleaned))))
     lst = work / "segments.txt"
-    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in segs))
+    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in segs), encoding="utf-8")
 
     ass = work / "captions.ass"
     write_captions(timeline, sentences, out_srt, ass)
     filt = (f"[1:a]aformat=channel_layouts=mono,showwaves=s={W - 240}x110:mode=cline:rate={FPS}:colors=0xF7931A:scale=sqrt:draw=full,"
             f"format=rgba,colorchannelmixer=aa=0.9[w];"
             f"[0:v]format=yuv420p[bg];[bg][w]overlay=120:{H - 190}:shortest=1,"
-            f"ass='{ass.as_posix()}'[v]")
+            f"ass='{_filter_path(ass)}'[v]")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(audio),
          "-filter_complex", filt, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",

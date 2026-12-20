@@ -16,7 +16,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../..");
 const [scene, out, seconds = "16", fps = "30", specJson = "{}"] = process.argv.slice(2);
 const W = 1920, H = 1080;
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+  process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google\\Chrome\\Application\\chrome.exe"),
+  "/usr/bin/google-chrome", "/usr/bin/chromium",
+].find((p) => p && fs.existsSync(p));
+// Metal on a Mac, Direct3D 11 on Windows, the default (GL/Vulkan) elsewhere.
+const ANGLE = { darwin: "--use-angle=metal", win32: "--use-angle=d3d11" }[process.platform];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
   ".ttf": "font/ttf", ".css": "text/css", ".json": "application/json", ".png": "image/png" };
 
@@ -24,6 +33,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 const server = http.createServer((req, res) => {
   const p = path.join(repo, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!p.startsWith(repo) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
+    if (process.env.THREE_DEBUG) console.error("404", req.url);
     res.writeHead(404); return res.end();
   }
   res.writeHead(200, { "Content-Type": TYPES[path.extname(p)] || "application/octet-stream" });
@@ -34,7 +44,7 @@ const port = server.address().port;
 
 const browser = await puppeteer.launch({
   executablePath: CHROME, headless: true,
-  args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--hide-scrollbars",
+  args: [...(ANGLE ? [ANGLE] : []), "--enable-gpu", "--ignore-gpu-blocklist", "--hide-scrollbars",
          "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic",
          "--disable-extensions", `--window-size=${W},${H}`],
   protocolTimeout: 900000, timeout: 600000, dumpio: !!process.env.THREE_DEBUG,

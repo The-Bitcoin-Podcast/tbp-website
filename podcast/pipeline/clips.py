@@ -22,7 +22,7 @@ WINDOWS = [(20, 60), (75, 90)]
 
 
 def episode_meta(content_dir: Path, slug: str) -> dict:
-    text = (content_dir / "episodes" / f"{slug}.md").read_text()
+    text = (content_dir / "episodes" / f"{slug}.md").read_text(encoding="utf-8")
     m = re.match(r"\A---\s*\n(.*?)\n---", text, re.S)
     return yaml.safe_load(m.group(1)) if m else {}
 
@@ -65,7 +65,7 @@ def cut_clip(clip: dict, slug: str, meta: dict, work: Path, log: list[str]) -> P
 
     out = work / "clips" / f"clip{clip['n']}.wav"
     if len(pieces) == 1:
-        pieces[0].rename(out)
+        pieces[0].replace(out)
         return out
     # Two cuts from the same answer: join with a short breath.
     gap = silence(work / "clips" / "gap_0.35.wav", 0.35)
@@ -76,7 +76,7 @@ def cut_clip(clip: dict, slug: str, meta: dict, work: Path, log: list[str]) -> P
 
 def concat(paths: list[Path], dest: Path) -> Path:
     lst = dest.with_suffix(".txt")
-    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in paths))
+    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in paths), encoding="utf-8")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(dest)])
     lst.unlink()
     return dest

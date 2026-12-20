@@ -39,8 +39,12 @@ REPO = Path(__file__).resolve().parents[2]
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode", type=Path, help="episode folder holding script.md and episode.yaml")
-    ap.add_argument("--narration", type=Path, nargs="+", required=True,
-                    help="narration recording(s), in reading order")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--narration", type=Path, nargs="+",
+                     help="narration recording(s), in reading order")
+    src.add_argument("--tts-voice", type=Path, metavar="WAV",
+                     help="no recording: speak the narration in a cloned voice (Chatterbox) from this "
+                          "reference clip of the host. Cached in the build folder; see tts_narration.py")
     ap.add_argument("--out", type=Path, help="output folder (default podcast/build/<episode>)")
     ap.add_argument("--assets", type=Path, default=REPO / "podcast" / "assets",
                     help="folder with optional sting.wav / outro.wav")
@@ -50,8 +54,8 @@ def main() -> int:
     ep = args.episode.resolve()
     out = (args.out or REPO / "podcast" / "build" / ep.name).resolve()
     work = out / "work"
-    cfg = yaml.safe_load((ep / "episode.yaml").read_text())
-    items = parse_script((ep / "script.md").read_text())
+    cfg = yaml.safe_load((ep / "episode.yaml").read_text(encoding="utf-8"))
+    items = parse_script((ep / "script.md").read_text(encoding="utf-8"))
     content = REPO / "content"
     report: list[str] = [f"{cfg['show']} #{cfg['number']}: {cfg['title']}", ""]
     t0 = time.time()
@@ -62,9 +66,25 @@ def main() -> int:
         if it["kind"] == "narration":
             blocks.append(list(range(len(sentences), len(sentences) + len(it["sentences"]))))
             sentences += it["sentences"]
-    print(f"Narration: aligning {len(sentences)} sentences with your recording…", flush=True)
-    narr, notes, spans = process([p.expanduser().resolve() for p in args.narration], sentences, blocks, work / "narration",
-                                pacing=cfg.get("pacing"))
+    recordings = [p.expanduser().resolve() for p in args.narration or []]
+    tts_notes: list[str] = []
+    known_spans = None
+    if args.tts_voice:
+        from tts_narration import speak
+        print(f"Narration: speaking {len(sentences)} sentences in the cloned voice…", flush=True)
+        tts_wav = work / "tts" / "narration.wav"
+        summary = speak(ep, args.tts_voice.expanduser().resolve(), tts_wav)
+        tts_notes = [f"VOICE    AI voice clone (Chatterbox) from {summary['voice']}: "
+                     f"{summary['seconds']:.0f}s of narration; {summary['spoken_this_run']} sentences spoken "
+                     f"this run in {summary['generate_seconds']:.0f}s, the rest from cache",
+                     *summary["notes"]]
+        recordings = [tts_wav]
+        known_spans = summary["spans"]
+        assert len(known_spans) == len(sentences), "TTS and script disagree on the sentence list"
+    print(f"Narration: aligning {len(sentences)} sentences with the narration audio…", flush=True)
+    narr, notes, spans = process(recordings, sentences, blocks, work / "narration", pacing=cfg.get("pacing"),
+                                 known_spans=known_spans)
+    notes = tts_notes + notes
     for b, blk in zip(blocks, narr):
         if blk:
             blk["first"] = b[0]
@@ -94,8 +114,8 @@ def main() -> int:
     mp3 = out / "episode.mp3"
     timeline = assemble(items, narr, clip_wavs, args.assets, work / "assemble", mp3)
     total = duration(mp3)
-    (out / "timeline.json").write_text(json.dumps(timeline, indent=1, ensure_ascii=False))
-    (out / "chapters.txt").write_text(chapters(timeline, cfg) + "\n")
+    (out / "timeline.json").write_text(json.dumps(timeline, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out / "chapters.txt").write_text(chapters(timeline, cfg) + "\n", encoding="utf-8")
     m, s = divmod(int(total), 60)
     report += [f"RUNTIME {m}:{s:02d}", "", "CHAPTERS", chapters(timeline, cfg), ""]
 
@@ -109,7 +129,7 @@ def main() -> int:
     missing = [n for n in notes if n.startswith("MISSING")]
     if missing or any(c.startswith("ERROR") for c in clip_log):
         report.insert(2, "⚠  Needs attention: see MISSING / ERROR lines below.\n")
-    (out / "report.txt").write_text("\n".join(report) + "\n")
+    (out / "report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
     print("\n".join(report))
     print(f"Done in {time.time() - t0:.0f}s → {out}")
     return 0
