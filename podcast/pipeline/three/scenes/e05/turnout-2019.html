@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>turnout-2019</title>
+<!-- Two hundred small weights stood in a ring on the bench, 5,000 MKR apiece. Thirty-seven of them step up into
+     the lamp light one after another; the rest stay dark. The count sits in the middle of the ring. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  .c { left: 0; width: 1920px; text-align: center; }
+  #num { top: 222px; font-size: 136px; }
+  #label { top: 376px; font: 700 48px InterTight; }
+  #note { top: 452px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t k c" id="kicker" style="top:172px">Biggest vote so far · May 2019, per Kunkel</div>
+<div class="t d c" id="num"><span id="nv">185,000</span><span class="hot"> MKR</span></div>
+<div class="t c" id="label">of 1,000,000 voted</div>
+<div class="t m c" id="note">The venture funds had not started voting</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, land, fmt, workbench, mats, motes, knobWeight, orbit, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer } = workbench({ lamp: [-7, 12, 10], aim: [-3.5, 0, 5], power: 1.5, angle: 0.62, fog: [22, 70] });
+const M = mats(), dustAt = motes(scene, 220, [20, 8, 16], [0, 4, 0]);
+const R = 7.2, N = 200, V = 37, STEP = Math.PI * 2 / N, A0 = 0.12;
+const geo = knobWeight(0.1, 0.36, 16);
+const dark = new THREE.InstancedMesh(geo, M.iron, N - V), lit = new THREE.InstancedMesh(geo, M.brass, V);
+dark.castShadow = lit.castShadow = true; dark.frustumCulled = lit.frustumCulled = false; scene.add(dark, lit);
+const o = new THREE.Object3D(), ang = (k) => -(A0 + k * STEP);       // from the front, round to the left
+for (let k = V; k < N; k++) { o.position.set(R * Math.sin(ang(k)), 0, R * Math.cos(ang(k))); o.scale.setScalar(1); o.updateMatrix(); dark.setMatrixAt(k - V, o.matrix); }
+// scribed circles on the bench
+for (const r of [R - 0.45, R + 0.45]) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.012, r + 0.012, 160), new THREE.MeshBasicMaterial({ color: "#f2c84b", transparent: true, opacity: 0.55 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.004; scene.add(m);
+}
+
+function renderAt(t) {
+  let n = 0;
+  for (let k = 0; k < V; k++) {
+    const x = t - 0.5 - k * (1.7 / V), p = land(x / 0.45, 8, 4), up = x > 0 ? 0.5 * Math.exp(-5 * x) * Math.abs(Math.sin(9 * x)) : 0;
+    o.position.set(R * Math.sin(ang(k)), 0.1 * p + up + 0.012 * Math.sin(t * 2 + k * 0.6) * (x > 1), R * Math.cos(ang(k)));
+    o.scale.setScalar(x > 0 ? 1 + 0.3 * clamp(p) : 0.0001); o.rotation.y = t * 0.3 + k; o.updateMatrix(); lit.setMatrixAt(k, o.matrix);
+    if (x > 0) n++;
+  }
+  lit.instanceMatrix.needsUpdate = true;
+  dustAt(t);
+  const u = t / 8.5;
+  orbit(camera, [0, -2.75, 0], -0.2 + 0.4 * u, 0.44 + 0.03 * u, 18.6 - 0.9 * u);
+  composer.render();
+
+  $("nv").textContent = fmt(n * 5000);
+  const a = ease((t - 0.3) / 0.4); $("num").style.opacity = a; $("num").style.transform = `scale(${0.86 + 0.14 * easeOut((t - 0.3) / 2.0)})`;
+  $("kicker").style.opacity = ease(t / 0.5);
+  const l = ease((t - 1.7) / 0.6); $("label").style.opacity = l; $("label").style.letterSpacing = `${(1 - l) * 0.25 - 0.01}em`;
+  $("note").style.opacity = ease((t - 2.1) / 0.5);
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

@@ -1,0 +1,896 @@
+[
+ {
+  "id": "chat-line",
+  "section": "Overture: Hocus Pocus",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The show's chat · The Bitcoin Podcast #325 · October 19, 2020",
+   "text": "This sounds like hocus pocus. You cannot hocus pocus people's money.",
+   "hot": [
+    "hocus",
+    "pocus.",
+    "money."
+   ],
+   "who": "Alicia, in the chat",
+   "when": "read out on air by a host",
+   "mark": true
+  },
+  "line": "Alicia, who is following along in the show's chat, types a reply, and a host stops to read it out:"
+ },
+ {
+  "id": "three-parts",
+  "section": "Overture: Hocus Pocus",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "A stage trick comes in three parts",
+   "date": "1 · 2 · 3",
+   "headline": "The Pledge. The Turn. The Prestige.",
+   "sub": "Shown something ordinary. It disappears. It comes back."
+  },
+  "line": "A stage trick comes in three parts. The pledge: you are shown something ordinary and told what it will do. The turn: it disappears. The prestige: it comes back. The upgrade was called Taproot. Its turn lasted nearly four years, and what came back was not what had gone under the cloth."
+ },
+ {
+  "id": "brand-line",
+  "section": "Overture: Hocus Pocus",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "TBP's: Then to Now",
+   "date": "From The Bitcoin Podcast archive",
+   "headline": "TAPROOT",
+   "sub": "An upgrade in three parts, watched from the wings."
+  },
+  "line": "This is TBP's: Then to Now, from The Bitcoin Podcast archive. After each part of the act we will stop and say plainly how it is done, and whether our hosts called it."
+ },
+ {
+  "id": "before-taproot",
+  "section": "The Pledge: One Ordinary Key",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "A shared wallet on the chain, 2018",
+   "date": "Before Taproot",
+   "headline": "3 keys and the rule, in plain sight",
+   "sub": "Anyone looking could tell what sort of arrangement held the coins."
+  },
+  "line": "The problem he was working on is simple to state. In 2018, when three people shared a wallet, the chain showed three keys and the rule that joined them. Anyone could see what sort of arrangement it was."
+ },
+ {
+  "id": "boring-payments",
+  "section": "The Pledge: One Ordinary Key",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The pledge · bitcoin-dev · January 23, 2018",
+   "text": "Fancier contract use cases as indistinguishable as possible from the most common and boring payments.",
+   "hot": [
+    "indistinguishable",
+    "boring"
+   ],
+   "who": "Gregory Maxwell",
+   "when": "“Taproot: Privacy preserving switchable scripting”",
+   "mark": true
+  },
+  "line": "Maxwell wanted to make \"fancier contract use cases as indistinguishable as possible from the most common and boring payments.\""
+ },
+ {
+  "id": "how-tweak",
+  "section": "The Pledge: One Ordinary Key",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Here is how it's done",
+   "text": "P = C + H(C||S)G. One key on the chain, with the fine print folded inside it.",
+   "hot": [
+    "P",
+    "fine",
+    "print"
+   ],
+   "who": "The construction in Maxwell's note",
+   "when": "C: everyone's keys added together · S: the script",
+   "mark": false
+  },
+  "line": "Here is how it's done. The group adds its public keys together into one key. Then it nudges that key by a number made from the fine print, the rules for what happens if somebody stops cooperating."
+ },
+ {
+  "id": "one-key-shown",
+  "section": "The Pledge: One Ordinary Key",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "What the chain is shown",
+   "date": "Everyone agrees: sign once, together",
+   "headline": "One key. One signature.",
+   "sub": "If they fall out, one of them opens the fine print and proves it was inside the key all along."
+  },
+  "line": "The chain is shown one key. If everyone agrees, they sign once, together, and the fine print never appears. If they fall out, one of them opens the fine print and proves it was inside the key all along."
+ },
+ {
+  "id": "zero-overhead",
+  "section": "The Pledge: One Ordinary Key",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "bitcoin-dev · January 23, 2018",
+   "text": "In the all-sign case there is zero overhead; and no one can tell that the contract alternative exists.",
+   "hot": [
+    "zero",
+    "no",
+    "one",
+    "can",
+    "tell"
+   ],
+   "who": "Gregory Maxwell",
+   "when": "January 23, 2018",
+   "mark": true
+  },
+  "line": "Maxwell again: \"in the all-sign case there is zero overhead; and no one can tell that the contract alternative exists.\""
+ },
+ {
+  "id": "nine-nine",
+  "section": "The Pledge: One Ordinary Key",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Andrew Poelstra · Hashing It Out · July 4, 2019",
+   "value": 99.9,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 1,
+   "label": "of use cases covered by one key and one signature, in his estimate",
+   "note": "Keep this number. It is measured in the third part."
+  },
+  "line": "One key and one signature, for 99.9 percent of use cases. Keep that number in your pocket. It gets measured in the third part."
+ },
+ {
+  "id": "patent-dates",
+  "section": "The Pledge: One Ordinary Key",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "When did the Schnorr patent run out?",
+   "then": {
+    "value": 2008,
+    "label": "as told on our shows, 2019 and 2020"
+   },
+   "now": {
+    "value": 2010,
+    "label": "the reference we checked (February 2010)"
+   },
+   "note": "Either way Bitcoin shipped with a different signature: ECDSA."
+  },
+  "line": "Poelstra told the show it ran out in 2008, and our host repeated that the following year. The reference we checked says February 2010. The story is the same with both dates. While Bitcoin was being written, the free code libraries carried a different signature, ECDSA, and that is what Bitcoin got. Taproot was partly a repair.  ---"
+ },
+ {
+  "id": "promise-two",
+  "section": "The Pledge: What the Poster Said",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Promise 2 · in the box",
+   "date": "MAST",
+   "headline": "Show only the branch you use",
+   "sub": "A Merkelized abstract syntax tree: the other branches stay folded away."
+  },
+  "line": "Promise 2: a contract with many branches shows only the branch it uses. In the box. Engineers call that a Merkelized abstract syntax tree, or MAST."
+ },
+ {
+  "id": "promise-three",
+  "section": "The Pledge: What the Poster Said",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "Promise 3 · not in the box",
+   "date": "The Bitcoin Podcast #325 · October 19, 2020",
+   "headline": "30 coins, one signature",
+   "sub": "“It looks the exact same as a transaction and it's the exact same size.”"
+  },
+  "line": "Promise 3: thirty coins spent with one signature, at the size of a single payment. Not in the box."
+ },
+ {
+  "id": "sixty-four",
+  "section": "The Pledge: What the Poster Said",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Under Taproot, as activated",
+   "value": 64,
+   "prefix": "",
+   "suffix": " bytes",
+   "decimals": 0,
+   "label": "one Schnorr signature for every coin spent",
+   "note": "BIP 340. Spending 30 coins still takes 30 signatures."
+  },
+  "line": "Under Taproot, every coin you spend still carries its own signature, 64 bytes each. The privacy promise also grew in the telling. In May 2021 one of our hosts said the upgrade would \"allow for very anonymous transactions.\""
+ },
+ {
+  "id": "privacy-small-print",
+  "section": "The Pledge: What the Poster Said",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The small print on the privacy promise",
+   "text": "Hidden: what kind of arrangement holds a coin. Not hidden: the amount, or which coin moved.",
+   "hot": [
+    "Hidden:",
+    "Not",
+    "hidden:"
+   ],
+   "who": "A host in May 2021 called it “very anonymous transactions”",
+   "when": "It only works as cover if plenty of others use it",
+   "mark": false
+  },
+  "line": "It does less than that. Taproot can hide what kind of arrangement holds a coin. It does not hide the amount, or which coin moved, and it only works as cover if plenty of other people are using it too.  ---"
+ },
+ {
+  "id": "bip-numbers",
+  "section": "The Turn: Into the Cabinet",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Numbers assigned · January 19, 2020",
+   "date": "Proposal sent May 6, 2019 · Wuille, Nick, Towns",
+   "headline": "BIP 340 · BIP 341 · BIP 342",
+   "sub": "Schnorr signatures · Taproot · Tapscript"
+  },
+  "line": "January 19th, 2020. It is given its numbers: BIP 340 for Schnorr signatures, BIP 341 for Taproot, and BIP 342 for the new script rules, called Tapscript."
+ },
+ {
+  "id": "review-quote",
+  "section": "The Turn: Into the Cabinet",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "Why review could not be hurried",
+   "text": "Because there's money riding on it, we get review from attackers, which is very nice.",
+   "hot": [
+    "attackers,",
+    "nice."
+   ],
+   "who": "Andrew Poelstra",
+   "when": "Hashing It Out · July 4, 2019",
+   "mark": true
+  },
+  "line": "In between came review, and Poelstra had told our hosts why it could not be hurried: \"Because there's money riding on it, we get review from attackers, which is very nice.\""
+ },
+ {
+  "id": "thirty-three-months",
+  "section": "The Turn: Into the Cabinet",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "January 23, 2018 → October 15, 2020",
+   "value": 33,
+   "prefix": "",
+   "suffix": " months",
+   "decimals": 0,
+   "label": "from Maxwell's note to merged code",
+   "note": "“I remember talking about these like two years ago.” He was right."
+  },
+  "line": "His memory was good. From Maxwell's note to that merge was two years and nine months. And Corey Petty told the audience the cloth was still on:"
+ },
+ {
+  "id": "two-forecasts",
+  "section": "The Turn: Into the Cabinet",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Two forecasts · Corey Petty · October 19, 2020",
+   "text": "1. “It may be over a year” to switch on.  2. Then “a tremendous boom of development.”",
+   "hot": [
+    "over",
+    "a",
+    "year”",
+    "boom"
+   ],
+   "who": "The Bitcoin Podcast #325",
+   "when": "Both get checked",
+   "mark": false
+  },
+  "line": "There are two forecasts in that clip. Switching it on could take more than a year. And once it got through, a tremendous boom of development. We will check both.  ---"
+ },
+ {
+  "id": "lot-true-false",
+  "section": "The Turn: Who Pulls the Lever",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "The winter argument, 2020 to 2021",
+   "date": "One setting: lock in on timeout",
+   "headline": "TRUE or FALSE",
+   "sub": "If miners never signal: do nodes force the change, or let the attempt lapse?"
+  },
+  "line": "So through the winter the developers argued about a single setting. If the miners never signal, do the nodes force the change through anyway, or let the attempt lapse? True, or false."
+ },
+ {
+  "id": "speedy-rules",
+  "section": "The Turn: Who Pulls the Lever",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Speedy Trial · the rules",
+   "date": "April 24 to August 11, 2021",
+   "headline": "90% of one period, or try again",
+   "sub": "1,815 of 2,016 blocks. About three months to do it. No forced activation."
+  },
+  "line": "Miners get about three months. If 90 percent of a two-week period's blocks signal yes, the upgrade locks in. If they do not, the attempt fails quickly and everyone starts over."
+ },
+ {
+  "id": "rival-client",
+  "section": "The Turn: Who Pulls the Lever",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "The other proposal · April 25, 2021",
+   "date": "Status today: Closed",
+   "headline": "BIP 343",
+   "sub": "“Mandatory activation of taproot deployment”: the switch set to true."
+  },
+  "line": "Not everyone took the deal. A second proposal, BIP 343, kept the forcing switch set to true and published its own client. Today it is marked \"Closed.\" Counting began at block 681,408, on May 1st, 2021. A site called taproot.watch coloured every block green or red, and our hosts kept it open on air:"
+ },
+ {
+  "id": "third-forecast",
+  "section": "The Turn: Who Pulls the Lever",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "A third forecast · The Bitcoin Podcast #351 · May 10, 2021",
+   "text": "It's gonna be five to seven years before bitcoin has any bona fide contracts that are holding a lot of value.",
+   "hot": [
+    "five",
+    "to",
+    "seven",
+    "years"
+   ],
+   "who": "A host of The Bitcoin Podcast",
+   "when": "May 10, 2021",
+   "mark": true
+  },
+  "line": "That is a third forecast, from May 10th, 2021: five to seven years before Bitcoin has real contracts holding real value. Hold that one as well."
+ },
+ {
+  "id": "lock-in",
+  "section": "The Turn: Who Pulls the Lever",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Third counting period · blocks 685,440 to 687,455 · June 2021",
+   "value": 98,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "1,983 of 2,016 blocks signalled yes",
+   "note": "The 1,815 needed were reached on June 12, 2021."
+  },
+  "line": "In the third period, on June 12th, 2021, the count passed the 1,815 blocks it needed. By the end, 1,983 of 2,016 had signalled yes. That is 98 percent."
+ },
+ {
+  "id": "forecast-one",
+  "section": "The Turn: Who Pulls the Lever",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Forecast 1: “It may be over a year”",
+   "then": {
+    "value": 12,
+    "suffix": " months",
+    "label": "the forecast, October 2020: more than this"
+   },
+   "now": {
+    "value": 13,
+    "suffix": " months",
+    "label": "merge to activation, Oct 15, 2020 to Nov 14, 2021"
+   },
+   "note": "Held. From Maxwell's pledge: 3 years, 9 months, 22 days."
+  },
+  "line": "So the first forecast held. From the merge to the switch was 13 months. From Maxwell's pledge it was 3 years, 9 months and 22 days."
+ },
+ {
+  "id": "no-split",
+  "section": "The Turn: Who Pulls the Lever",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Why it went quietly · Corey Petty · October 19, 2020",
+   "text": "The people who would have thought it was contentious are no longer in the Bitcoin ecosystem. They're on a different network like Bitcoin cash.",
+   "hot": [
+    "different",
+    "network",
+    "Bitcoin",
+    "cash."
+   ],
+   "who": "Corey Petty",
+   "when": "The Bitcoin Podcast #325",
+   "mark": true
+  },
+  "line": "And the turn was clean: one chain, no rival coin. Corey Petty had offered a reason a year earlier. The people who would have fought it, he said, were by then \"on a different network like Bitcoin cash.\"  ---"
+ },
+ {
+  "id": "first-year",
+  "section": "The Prestige: An Empty Stage",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Taproot's share of new outputs · mainnet.observer",
+   "then": {
+    "value": 0.14,
+    "suffix": "%",
+    "label": "December 2021, the first full month"
+   },
+   "now": {
+    "value": 0.68,
+    "suffix": "%",
+    "label": "November 2022, a year after the switch"
+   },
+   "note": "About 1 output in 150."
+  },
+  "line": "A year after the switch, in November 2022, it was 0.68 percent. About 1 output in 150. Part of that was plumbing. Bitcoin Core's own wallet did not set up Taproot addresses for new users until version 23, in April 2022. Our hosts had seen it coming. This is September 2021, two months before the switch:"
+ },
+ {
+  "id": "jan-2022",
+  "section": "The Prestige: An Empty Stage",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The Bitcoin Podcast #380 · January 3, 2022",
+   "text": "It took like three years to get Schnorr signatures started. Taproot's just now going.",
+   "hot": [
+    "three",
+    "years",
+    "just",
+    "now"
+   ],
+   "who": "A host of The Bitcoin Podcast",
+   "when": "January 3, 2022",
+   "mark": true
+  },
+  "line": "On January 3rd, 2022, a host summed up the act so far: \"It took like three years to get Schnorr signatures started. Taproot's just now going.\""
+ },
+ {
+  "id": "forecast-two",
+  "section": "The Prestige: An Empty Stage",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "Forecast 2: “a tremendous boom of development”",
+   "text": "One year after the switch: 0.68 percent of new outputs. No boom yet.",
+   "hot": [
+    "0.68",
+    "No",
+    "boom"
+   ],
+   "who": "It was on its way",
+   "when": "And it was not the one on the poster",
+   "mark": false
+  },
+  "line": "So a year in, the second forecast, a boom of development, had not shown up. It was on its way, and it was not the one on the poster."
+ },
+ {
+  "id": "nft-line",
+  "section": "The Prestige: An Empty Stage",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "The Bitcoin Podcast #366 · September 6, 2021",
+   "text": "Everybody right now is trying to make an NFT.",
+   "hot": [
+    "NFT."
+   ],
+   "who": "A host of The Bitcoin Podcast",
+   "when": "Two months before Taproot switched on",
+   "mark": true
+  },
+  "line": "Listen again to how that clip ended. \"Everybody right now is trying to make an NFT.\" That is the rabbit, and it is already in the hat.  ---"
+ },
+ {
+  "id": "reveal",
+  "section": "The Prestige: The Wrong Rabbit",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "The trick, turned inside out",
+   "text": "To publish the picture, you have to open the fine print.",
+   "hot": [
+    "open",
+    "fine",
+    "print."
+   ],
+   "who": "The hidden branch is the one put on show",
+   "when": "An inscription is a script-path spend",
+   "mark": false
+  },
+  "line": "And to publish the picture, you have to open the fine print. The very branch Taproot was built to keep out of sight is the one put on show."
+ },
+ {
+  "id": "may-2023",
+  "section": "The Prestige: The Wrong Rabbit",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "May 2023 · mainnet.observer",
+   "value": 39.7,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 1,
+   "label": "of all new outputs were Taproot",
+   "note": "58% of transactions spent a Taproot coin. Six months earlier: 0.68% of outputs."
+  },
+  "line": "The stage filled. In May 2023, Taproot was 39.7 percent of all new outputs, and 58 percent of transactions spent one."
+ },
+ {
+  "id": "dec-2023",
+  "section": "The Prestige: The Wrong Rabbit",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "The peak month · December 2023",
+   "value": 46.4,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 1,
+   "label": "of all new outputs were Taproot",
+   "note": "December 31, 2023: 65% in a single day."
+  },
+  "line": "The peak month was December 2023, at 46.4 percent. On New Year's Eve the daily figure touched 65."
+ },
+ {
+  "id": "brc20",
+  "section": "The Prestige: The Wrong Rabbit",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 8,
+   "kicker": "March 2023 · a developer known as Domo",
+   "date": "Tokens written as inscriptions",
+   "headline": "BRC-20",
+   "sub": "A few lines of text per token move, each one a Taproot script."
+  },
+  "line": "In March 2023 a pseudonymous developer called Domo used inscriptions to make tradable tokens, named BRC-20."
+ },
+ {
+  "id": "binance-pause",
+  "section": "The Prestige: The Wrong Rabbit",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "May 7, 2023",
+   "date": "Block 788,695 · fees 6.70 BTC · subsidy 6.25 BTC",
+   "headline": "Binance pauses bitcoin withdrawals. Twice.",
+   "sub": "It blamed congestion. That night a block's fees beat its new coins."
+  },
+  "line": "On May 7th, 2023, the exchange Binance paused bitcoin withdrawals twice in one day and blamed congestion. That night, block 788,695 paid its miner 6.7 bitcoin in fees, more than the 6.25 it paid in new coins."
+ },
+ {
+  "id": "fees-then-now",
+  "section": "The Prestige: The Wrong Rabbit",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Average fees per block · mempool.space",
+   "then": {
+    "value": 0.13,
+    "suffix": " BTC",
+    "label": "November 8, 2022"
+   },
+   "now": {
+    "value": 4.64,
+    "suffix": " BTC",
+    "label": "May 8, 2023"
+   },
+   "scale": "log",
+   "note": "About 35 times more, six months apart."
+  },
+  "line": "The next day the average block carried 4.6 bitcoin in fees. Six months earlier the figure had been under 0.2. Some developers called all of this spam. To miners it was revenue. Both descriptions are accurate."
+ },
+ {
+  "id": "ord-count",
+  "section": "The Prestige: The Wrong Rabbit",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Inscriptions counted by the Ordinals software, as we record",
+   "value": 128.6,
+   "prefix": "",
+   "suffix": " million",
+   "decimals": 1,
+   "label": "inscriptions since December 14, 2022",
+   "note": "128,575,153 at block 978,147."
+  },
+  "line": "As we record, the Ordinals software counts 128.6 million inscriptions.  Our hosts returned to it in May 2025, and Corey Petty had made his peace:"
+ },
+ {
+  "id": "musig2",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Many signers, one signature",
+   "date": "BIP 327 · status: Deployed",
+   "headline": "MuSig2",
+   "sub": "Bitcoin Core wallet support merged October 14, 2025. Almost 4 years after the switch."
+  },
+  "line": "MuSig2, the many-signers, one-signature method, is BIP 327, now marked \"Deployed.\" The change that lets Bitcoin Core's own wallet spend that way was merged on October 14th, 2025, almost four years after the switch."
+ },
+ {
+  "id": "default-address",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "bitcoin/bitcoin · src/wallet/wallet.h · as we record",
+   "text": "inline constexpr OutputType DEFAULT_ADDRESS_TYPE{OutputType::BECH32};",
+   "hot": [
+    "DEFAULT_ADDRESS_TYPE",
+    "BECH32"
+   ],
+   "who": "Bitcoin Core",
+   "when": "The older address kind. Taproot's is Bech32m.",
+   "mark": false
+  },
+  "line": "One line in that wallet's source code still reads DEFAULT_ADDRESS_TYPE, BECH32. That is the older kind. Taproot is in there, but you have to ask for it."
+ },
+ {
+  "id": "lightning-taproot",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Lightning · October 2023",
+   "date": "LND 0.17, October 3 · Taproot Assets 0.3, October 18",
+   "headline": "Taproot channels, behind a flag",
+   "sub": "And a way to carry other tokens over Bitcoin reaches the main network."
+  },
+  "line": "On Lightning, Taproot channels arrived as an opt-in experiment in LND version 0.17, in October 2023. The same month, Taproot Assets, which carries other tokens over Bitcoin, reached the main network.  Then the third forecast: \"five to seven years\" before Bitcoin had contracts \"holding a lot of value.\""
+ },
+ {
+  "id": "babylon-doc",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Babylon · bitcoin staking · from 2024",
+   "date": "One Taproot output, key path disabled",
+   "headline": "3 script branches",
+   "sub": "A time lock · an exit · a penalty"
+  },
+  "line": "In 2024 a staking system called Babylon began locking bitcoin in Taproot outputs with three script branches: a time lock, an exit and a penalty."
+ },
+ {
+  "id": "babylon-tvl",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Bitcoin locked in Babylon's Taproot scripts · DefiLlama",
+   "then": {
+    "value": 7.1,
+    "prefix": "$",
+    "suffix": "B",
+    "label": "peak, October 6, 2025"
+   },
+   "now": {
+    "value": 1.5,
+    "prefix": "$",
+    "suffix": "B",
+    "label": "as we record · 25,434 BTC"
+   },
+   "note": "The forecast, May 2021: five to seven years. This took about three and a half."
+  },
+  "line": "DefiLlama puts its peak at 7.1 billion dollars, in October 2025, and at about 1.5 billion as we record.  Count from the forecast and you get about three and a half years, not five. Whether staking counts as \"bona fide\" is your call."
+ },
+ {
+  "id": "keypath-now",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Taproot spends using the single key · last 30 days",
+   "value": 89,
+   "prefix": "",
+   "suffix": "%",
+   "decimals": 0,
+   "label": "one key, one signature",
+   "note": "Taproot now: 7.1% of new outputs, 11.4% of coins spent."
+  },
+  "line": "Of those spends, 89 percent use the single key. The inscription crowd thinned out this spring, and what is left looks a good deal like the pledge."
+ },
+ {
+  "id": "since-activation",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "thennow",
+   "hold": 9,
+   "kicker": "Five years added up · November 14, 2021 to November 2026",
+   "then": {
+    "value": 17,
+    "suffix": "%",
+    "label": "of all new outputs were Taproot"
+   },
+   "now": {
+    "value": 39,
+    "suffix": "%",
+    "label": "of Taproot spends opened a script"
+   },
+   "note": "375 million Taproot outputs created. 125 million script-path spends."
+  },
+  "line": "Added up over five years: 17 percent of all new outputs were Taproot, and 39 percent of Taproot spends opened a script."
+ },
+ {
+  "id": "bip110-rules",
+  "section": "The Prestige: The Doves That Were Promised",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "BIP 110 · “Reduced Data Temporary Softfork”",
+   "date": "Numbered December 3, 2025",
+   "headline": "Put the rabbit back",
+   "sub": "Rule 7: “Tapscripts executing the OP_IF or OP_NOTIF instruction (regardless of result) are invalid.”"
+  },
+  "line": "Some of the audience wanted the rabbit put back. BIP 110, a temporary soft fork, would have outlawed the exact Tapscript moves that inscriptions rely on, the unexecuted \"if\" among them."
+ },
+ {
+  "id": "nums",
+  "section": "Up the Sleeve",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "BIP 341 · Constructing and spending Taproot outputs",
+   "text": "Pick as internal key a “Nothing Up My Sleeve” (NUMS) point, i.e., a point with unknown discrete logarithm.",
+   "hot": [
+    "“Nothing",
+    "Up",
+    "My",
+    "Sleeve”"
+   ],
+   "who": "BIP 341",
+   "when": "A key that provably nobody holds",
+   "mark": false
+  },
+  "line": "One last look backstage. BIP 341 contains the phrase \"Nothing Up My Sleeve.\" It names a key that provably nobody holds, for when you want the single-key door welded shut. Babylon's staking outputs use it."
+ },
+ {
+  "id": "no-fork-since",
+  "section": "Up the Sleeve",
+  "spec": {
+   "kind": "three",
+   "scene": "stat",
+   "hold": 8,
+   "kicker": "Soft forks switched on since Taproot",
+   "value": 0,
+   "prefix": "",
+   "suffix": "",
+   "decimals": 0,
+   "label": "in 268,515 blocks, five years",
+   "note": "Block 709,632 to block 978,147."
+  },
+  "line": "What Bitcoin does have up its sleeve is a long list. In the 268,000 blocks since Taproot, it has switched on no further soft fork."
+ },
+ {
+  "id": "ctv-cat",
+  "section": "Up the Sleeve",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Up the sleeve · built on Taproot's script rules",
+   "date": "Not active",
+   "headline": "BIP 119: Draft · BIP 347: Complete",
+   "sub": "CHECKTEMPLATEVERIFY, numbered January 2020 · OP_CAT in Tapscript, numbered December 2023"
+  },
+  "line": "CHECKTEMPLATEVERIFY, BIP 119, was numbered in January 2020 and is still \"Draft.\" OP_CAT in Tapscript, BIP 347, is marked \"Complete\" and is not active. Both would build on Taproot's script rules."
+ },
+ {
+  "id": "key-removed",
+  "section": "Up the Sleeve",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 8,
+   "kicker": "BIP 360 · abstract",
+   "text": "Nearly the same functionality as P2TR (Pay-to-Taproot) outputs, but with the key path spend removed.",
+   "hot": [
+    "key",
+    "path",
+    "removed."
+   ],
+   "who": "BIP 360, Pay-to-Merkle-Root",
+   "when": "Draft · November 2026",
+   "mark": true
+  },
+  "line": "One ordinary key was the entire pledge. The next act may open by removing it."
+ },
+ {
+  "id": "scorecard-wings",
+  "section": "Up the Sleeve",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Three forecasts from the archive",
+   "date": "2020 and 2021, checked in 2026",
+   "headline": "Right. Late and in costume. Early.",
+   "sub": "Over a year to switch on · a boom of development · contracts in five to seven years"
+  },
+  "line": "So, the forecasts. More than a year to switch on: correct. A boom of development: it came 14 months after the switch, and it was pictures. Contracts holding value in five to seven years: early, if anything."
+ },
+ {
+  "id": "alicia-answer",
+  "section": "Up the Sleeve",
+  "spec": {
+   "kind": "three",
+   "scene": "quote",
+   "hold": 9,
+   "kicker": "An answer for the chat",
+   "text": "Not hocus pocus. Every move was published, and anybody can check it.",
+   "hot": [
+    "Not",
+    "published,",
+    "check"
+   ],
+   "who": "The audience got a different trick from the one on the poster",
+   "when": "2018 to 2026",
+   "mark": false
+  },
+  "line": "And for Alicia in the chat: it was not hocus pocus. Every move was published, and anybody can check it. The audience simply got a different trick from the one on the poster. Take no part of this as advice on what to hold, mint or build on."
+ },
+ {
+  "id": "next-act",
+  "section": "Up the Sleeve",
+  "spec": {
+   "kind": "three",
+   "scene": "headline",
+   "hold": 9,
+   "kicker": "Next on TBP's: Then to Now",
+   "date": "Episode 14",
+   "headline": "The Bitcoin Cash Split",
+   "sub": "The crowd that had already left the theatre. Sources are in the notes under this episode."
+  },
+  "line": "Next time, the crowd Corey Petty said had already left the theatre. Episode 14: \"The Bitcoin Cash Split.\" Each date, block height and percentage in this act is sourced in the notes under the episode."
+ }
+]

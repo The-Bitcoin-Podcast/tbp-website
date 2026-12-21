@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>parent-entry</title>
+<!-- The parent's nameplate, still screwed to the family's front door. A raking lamp slides across the brass and the
+     engraving catches the light letter by letter; the camera walks slowly up to the door. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .c { position: absolute; left: 110px; right: 110px; text-align: center; opacity: 0; }
+  #kick { top: 118px; font: 500 28px JetBrainsMono; letter-spacing: .14em; text-transform: uppercase; color: #f7931a; }
+  #sub { top: 628px; font: 700 42px/1.2 InterTight; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="c" id="kick"></div>
+<div class="c" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, show, ready, study, lamps, M, canvasTex, wipeMap, setWipe, fitFont, motes, lerp, $, ORANGE } from "./_D-kit.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const S = params({ kicker: "The parent", date: "First block · January 3, 2009", headline: "Bitcoin (BTC)",
+  sub: "By mid-2017: two years of argument over a 1 MB block limit." });
+$("kick").textContent = S.kicker; $("sub").textContent = S.sub;
+
+const { scene, camera, composer } = study({ fov: 32, glow: [0.5, 0.05], cobalt: [0.95, 0.95] });
+const L = lamps(scene, { key: [-9, 3.4, 6], at: [0, 1.3, 0], power: 800, angle: 0.5, rim: [9, -3, 5], rimI: 25 });
+
+// the door: a slab of walnut with raised panels and a moulding
+const doorM = M.wood(4, "#1c110a", [1, 2], true);
+const door = new THREE.Mesh(new THREE.BoxGeometry(16, 20, 0.4), doorM); door.position.set(0, 0, -0.25); door.receiveShadow = true; scene.add(door);
+const panelM = M.wood(7, "#24160b", [1, 1], true);
+for (const [x, y, w, h] of [[-3.9, -5.2, 6.4, 6.6], [3.9, -5.2, 6.4, 6.6], [-3.9, 6.6, 6.4, 5.0], [3.9, 6.6, 6.4, 5.0]]) {
+  const p = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.18, 3, 0.08), panelM); p.position.set(x, y, 0.02); p.castShadow = p.receiveShadow = true; scene.add(p);
+}
+const rail = new THREE.Mesh(new RoundedBoxGeometry(15.2, 0.14, 0.1, 2, 0.04), panelM); rail.position.set(0, -1.55, 0.02); scene.add(rail);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.42, 40, 24), M.brass(0.26)); knob.position.set(6.9, -2.6, 0.5); knob.castShadow = true; scene.add(knob);
+const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 40), M.brass(0.35)); rose.rotation.x = Math.PI / 2; rose.position.set(6.9, -2.6, 0.04); scene.add(rose);
+
+// the plate
+const PW = 7.6, PH = 2.3;
+const plateM = M.brass(0.34);
+const plate = new THREE.Mesh(new RoundedBoxGeometry(PW, PH, 0.1, 4, 0.05), plateM); plate.position.set(0, 1.35, 0.06); plate.castShadow = true; scene.add(plate);
+const bev = new THREE.Mesh(new RoundedBoxGeometry(PW - 0.3, PH - 0.3, 0.04, 2, 0.02), M.brass(0.22)); bev.position.set(0, 1.35, 0.12); scene.add(bev);
+const screws = [];
+for (const [x, y] of [[-PW / 2 + 0.28, PH / 2 - 0.28], [PW / 2 - 0.28, PH / 2 - 0.28], [-PW / 2 + 0.28, -PH / 2 + 0.28], [PW / 2 - 0.28, -PH / 2 + 0.28]]) {
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.brass(0.3)); s.rotation.x = Math.PI / 2; s.position.set(x, 1.35 + y, 0.14); scene.add(s);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.02, 0.02), M.flat("#3a2a12")); slot.position.set(x, 1.35 + y, 0.235); slot.rotation.z = 0.6 + x; scene.add(slot); screws.push(slot);
+}
+
+// the engraving: cut letters, dark in the groove with a bright lower lip, wiped on with the light
+let engr, wipe, glint;
+function build() {
+  const tex = canvasTex(2048, 620, (g, w, h) => {
+    const draw = (txt, y, size, face, col, lip) => {
+      const s = fitFont(g, txt, w - 180, size, face); g.textAlign = "center"; g.textBaseline = "alphabetic";
+      g.fillStyle = lip; g.fillText(txt, w / 2 + 2, y + 4);
+      g.fillStyle = col; g.fillText(txt, w / 2, y); return s;
+    };
+    draw(S.headline, 330, 250, "TBPTwelve", "#241604", "rgba(255,230,170,.75)");
+    g.letterSpacing = "6px";
+    draw(S.date.toUpperCase(), 500, 64, "JetBrainsMono", "#2b1b07", "rgba(255,230,170,.6)");
+  });
+  wipe = wipeMap(false, 0.12);
+  engr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.4, (PW - 0.4) * 620 / 2048),
+    new THREE.MeshStandardMaterial({ map: tex, alphaMap: wipe, transparent: true, metalness: 0.6, roughness: 0.5, depthWrite: false }));
+  engr.position.set(0, 1.35, 0.145); scene.add(engr);
+  // the ink-cobalt glint that travels with the light
+  glint = new THREE.Mesh(new THREE.PlaneGeometry(0.5, PH - 0.35), new THREE.MeshBasicMaterial({ color: "#fff1d6", transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glint.position.set(0, 1.35, 0.15); scene.add(glint);
+}
+const dustP = motes(scene, 240, [16, 9, 6], [0, 1, 4], "#d9b98a", 0.03);
+
+function renderAt(t) {
+  if (!engr) build();
+  const p = ease((t - 0.35) / 1.9);
+  setWipe(wipe, p);
+  glint.position.x = lerp(-PW / 2, PW / 2, p);
+  glint.material.opacity = 0.22 * Math.sin(Math.PI * clamp(p));
+  // the lamp rakes across, then settles high-left and breathes
+  L.spot.position.set(lerp(-11, -8, ease(t / 3)) + 0.4 * Math.sin(t * 0.7), 3.4 + 0.3 * Math.sin(t * 0.5), 6);
+  L.spot.target.position.set(lerp(-3.5, 0.6, p) + 0.25 * Math.sin(t * 0.6), 1.3, 0);
+  const cz = lerp(15.5, 12.2, easeOut(t / 8.5)), cx = lerp(-1.6, 0.9, ease(t / 8.5));
+  camera.position.set(cx, 1.6 + 0.12 * Math.sin(t * 0.6), cz);
+  camera.lookAt(cx * 0.25, 0.55, 0);
+  dustP.userData.at(t);
+  composer.render();
+  show($("kick"), ease((t - 0.1) / 0.5), 0);
+  show($("sub"), ease((t - 2.0) / 0.6), 16);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

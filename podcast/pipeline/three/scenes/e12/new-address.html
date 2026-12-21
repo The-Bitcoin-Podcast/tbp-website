@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A new address</title>
+<!-- Three shelving bays side by side: one emptied, one filling to 35 machines, one holding 18 (one machine per
+     point of share). Each bay's header board swings down on its hinge. Camera rises from floor level. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { HEX, K, lerp, seg, backOut, fonts, F, hall, plate, txt, fit, units, place, leds, blink, bars, floor, UW, UH, UD } from "./_E-kit.js";
+
+const spec = params({ kicker: "Share of hashrate, end of August 2021 · Cambridge", date: "China: effectively zero",
+  headline: "United States 35.4% · Kazakhstan 18.1%", sub: "U.S. share at the end of April: 16.8%" });
+await fonts();
+const { scene, camera, composer } = hall({ fov: 30, bloom: [0.28, 0.5, 0.76], fog: 0.012, hemi: 1.3, sun: 2.2, sunPos: [2, 7, 10] });
+const S = 150, D = 2015.4 / S;
+floor(scene, { color: "#1b1c1b", rough: 0.6 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 16), new THREE.MeshStandardMaterial({ color: "#141615", roughness: 0.95 })); wall.position.set(0, 6, -2.4); scene.add(wall);
+
+// the headline is two shares; each goes on its own bay
+const parts = spec.headline.split("·").map((s) => s.trim());
+const split = (s) => { const m = s.match(/^(.*?)\s+([\d.]+%)$/); return m ? [m[1], m[2]] : [s, ""]; };
+const [d1, d2] = spec.date.split(/:\s*/);
+const subM = spec.sub.match(/^(.*?:)\s*(.*)$/);
+const bays = [
+  { x: -3.72, n0: 18, n1: 0, top: d1 + ":", big: d2, kind: "empty" },
+  { x: 0, n0: Math.round(parseFloat(subM[2])), n1: Math.round(parseFloat(split(parts[0])[1])), top: split(parts[0])[0], big: split(parts[0])[1], kind: "hot" },
+  { x: 3.72, n0: Math.round(parseFloat(split(parts[1])[1])), n1: Math.round(parseFloat(split(parts[1])[1])), top: split(parts[1])[0], big: split(parts[1])[1], kind: "hot" },
+];
+const BW = 3.36, PX = 0.56, PY = 0.36, TOPY = 2.62;
+const fr = [];
+bays.forEach((b) => {
+  for (const sx of [-1, 1]) for (const z of [0.02, -UD - 0.02]) fr.push([b.x + sx * (BW / 2 + 0.01), TOPY / 2, z, 0.07, TOPY, 0.07]);
+  for (let r = 0; r <= 7; r++) fr.push([b.x, 0.035 + r * PY, -UD / 2, BW, 0.03, UD + 0.06]);
+});
+fr.push([0, 4.3, -0.2, 11.4, 0.26, 0.12]);
+for (const x of [-5.6, -1.86, 1.86, 5.6]) fr.push([x, 3.45, -0.3, 0.08, 1.7, 0.08]);
+scene.add(bars(fr, "#3a3b3a"));
+
+const NU = bays.reduce((a, b) => a + Math.max(b.n0, b.n1), 0);
+const U = units(NU); scene.add(U);
+const L = leds(NU, 0.08); scene.add(L.pts);
+const list = [];
+bays.forEach((b, bi) => {
+  for (let k = 0; k < Math.max(b.n0, b.n1); k++) {
+    const row = Math.floor(k / 6), col = k % 6;
+    list.push({ b, bi, k, x: b.x - BW / 2 + PX / 2 + col * PX, y: 0.05 + UH / 2 + row * PY });
+  }
+});
+
+// header boards on hinges
+const boards = bays.map((b, bi) => {
+  const hinge = new THREE.Group(); hinge.position.set(b.x, 4.1, 0.1); scene.add(hinge);
+  const back = bars([[0, -0.7, -0.03, BW, 1.4, 0.04]], "#151616"); hinge.add(back);
+  const p = plate(756, 315, BW, (g, w, h) => {
+    g.strokeStyle = b.kind === "empty" ? "rgba(155,151,141,0.6)" : "rgba(127,209,174,0.75)"; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12);
+    if (b.kind === "empty") {
+      txt(g, b.top, 34, 128, F.d(fit(g, b.top, F.d, 96, w - 70)), HEX.muted);
+      txt(g, b.big, 34, 250, F.d(fit(g, b.big, F.d, 96, w - 70)), HEX.paper);
+    } else {
+      txt(g, b.top, 34, 112, F.d(fit(g, b.top, F.d, 96, w - 70)), HEX.paper);
+      txt(g, b.big, 34, 272, F.d(fit(g, b.big, F.d, 176, w - 70)), HEX.orange);
+    }
+  });
+  p.position.set(0, -0.7, 0); hinge.add(p);
+  return hinge;
+});
+const kick = plate(1260, 54, 1260 / 1.5 / S, (g) => txt(g, spec.kicker.toUpperCase(), 0, 38, F.mono(37), HEX.orange, { ls: 1.5 }));
+kick.position.set(-5.4 + 1260 / 3 / S, 4.3, -0.13); scene.add(kick);
+
+// the April mark: a tape line across the U.S. bay at 16.8 machines, labelled in the empty bay beside it
+const yA = 0.05 + (parseFloat(subM[2]) / 6) * PY;
+const tape = bars([[0, 0, 0, 1, 0.022, 0.02]], HEX.verd, { basic: true }); tape.position.set(-5.4, yA, 0.06); scene.add(tape);
+const subP = plate(760, 130, 760 / 1.5 / S, (g, w) => {
+  txt(g, subM[1], w - 4, 44, F.mono(38), HEX.paper, { align: "right" });
+  txt(g, subM[2], w - 4, 112, F.d(62), HEX.verd, { align: "right" });
+});
+subP.position.set(-2.04 - 760 / 3 / S, yA + 0.34, 0.07); scene.add(subP);
+const cable = bars([[0, -0.5, 0, 0.025, 1.0, 0.025], [0, -1.02, 0, 0.09, 0.07, 0.05]], "#4a4c4a"); cable.position.set(-5.0, TOPY - 0.02, -0.3); scene.add(cable);
+
+function renderAt(t) {
+  const yc = 0.45 + 0.697 * easeOut(t / 2.3) + 0.12 * seg(t, 2.0, 8.5);
+  camera.position.set(0.25 * Math.sin(t * 0.25), yc, D); camera.lookAt(0.25 * Math.sin(t * 0.25), yc, 0);
+  list.forEach((u, i) => {
+    let s = 1, z = -UD / 2;
+    if (u.b.kind === "empty") { const q = ease(seg(t, 0.15 + 0.05 * (17 - u.k), 0.6 + 0.05 * (17 - u.k))); s = 1 - q; z += 1.6 * q; }
+    else if (u.k >= u.b.n0) { const a = 0.45 + 0.085 * (u.k - u.b.n0), q = easeOut(seg(t, a, a + 0.4)); s = clamp(q * 2.5); z += 1.5 * (1 - q); }
+    place(U, i, u.x, u.y, z, 0, Math.max(s, 0.0001));
+    L.at(i, u.x, s > 0.98 ? u.y + 0.118 : -50, z + UD / 2 + 0.012); L.set(i, rnd(i, 5) > 0.8 ? K.orange : K.verd, s > 0.98 ? blink(i, t, 6) : 0);
+  });
+  U.instanceMatrix.needsUpdate = true; L.flush();
+  boards.forEach((h, k) => { h.rotation.x = -Math.PI / 2 * (1 - backOut(seg(t, 0.8 + 0.4 * k, 1.5 + 0.4 * k))); });
+  kick.material.opacity = ease(seg(t, 0.3, 0.8));
+  const tq = ease(seg(t, 1.9, 2.5)); tape.scale.x = Math.max(0.001, tq * 7.08); tape.position.x = 1.68 - tape.scale.x / 2;
+  subP.material.opacity = ease(seg(t, 2.2, 2.7));
+  cable.rotation.z = 0.1 * Math.sin(t * 1.3);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

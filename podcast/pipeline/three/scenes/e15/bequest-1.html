@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bequest-1</title>
+<!-- The emptied house: the first removal crate, packed and waiting. Its side is stencilled as the camera
+     comes round it: what is inside, and who it goes to. The lid does not quite close on the lamp light. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import * as K from "./_E-kit.js";
+const { THREE, ease, easeOut } = K;
+const S = { kicker: "First bequest", date: "To Tether and to Circle",
+  headline: "A digital coin, backed in full by reserves, used across the world" };
+const { scene, camera, composer } = K.stage({ voff: 150 });
+let B = null;
+const CW = 9.2, CH = 4.6, CD = 4.4;
+
+function build() {
+  K.lamps(scene, { amb: 1.5, key: 2.7, pos: [-5, 9, 12] });
+  K.wall(scene, { z: -12 }); K.floor(scene);
+  const wood = K.boardsTex({ rows: 6, base: [128, 104, 74], vary: 10, seed: 5, nails: true }); wood.repeat.set(1, 1);
+  const crate = new THREE.Group(); scene.add(crate);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(CW, CH, CD), new THREE.MeshLambertMaterial({ map: wood })); body.position.y = CH / 2; crate.add(body);
+  const bat = "#8a6f4d";
+  [[0, CH - 0.2, CW + 0.2, 0.4], [0, 0.2, CW + 0.2, 0.4], [-CW / 2 + 0.2, CH / 2, 0.4, CH], [CW / 2 - 0.2, CH / 2, 0.4, CH]].forEach(([x, y, w, h]) => {
+    [CD / 2 + 0.06, -CD / 2 - 0.06].forEach((z) => { const b = K.box(w, h, 0.14, bat); b.position.set(x, y, z); crate.add(b); });
+  });
+  [[-1, 1], [1, 1]].forEach(([sx]) => { [[CH - 0.2, 0.4], [0.2, 0.4]].forEach(([y, h]) => { const b = K.box(0.14, h, CD, bat); b.position.set(sx * (CW / 2 + 0.06), y, 0); crate.add(b); }); });
+  // the lid, not quite shut
+  const hinge = new THREE.Group(); hinge.position.set(0, CH, -CD / 2); crate.add(hinge);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(CW + 0.3, 0.22, CD + 0.3), new THREE.MeshLambertMaterial({ map: wood })); lid.position.set(0, 0.11, CD / 2); hinge.add(lid);
+  const inner = K.glow(CW * 1.25, 2.4, K.GREEN, 0.5); inner.position.set(0, CH + 0.2, CD / 2 + 0.05); crate.add(inner);
+  const lampIn = new THREE.PointLight(K.GREEN, 30, 14); lampIn.position.set(0, CH + 0.6, CD / 2 + 1.2); crate.add(lampIn);
+
+  // the stencil
+  const lines = ["A digital coin, backed", "in full by reserves,", "used across the world"];
+  const map = K.ctex(2048, 922, (g, w, h) => {
+    g.textBaseline = "alphabetic";
+    g.font = "600 56px JetBrainsMono"; g.letterSpacing = "5px"; g.fillStyle = K.GREEN;
+    const kw = g.measureText(S.kicker.toUpperCase()).width;
+    g.fillText(S.kicker.toUpperCase(), 70, 108); g.lineWidth = 5; g.strokeStyle = K.GREEN; g.strokeRect(42, 44, kw + 52, 92);
+    g.letterSpacing = "0px";
+    let px = 190; for (const l of lines) px = Math.min(px, K.fit(g, l, "% TBPTwelve", px, w - 90));
+    g.font = `${px}px TBPTwelve`; g.fillStyle = "#f1eee6";
+    lines.forEach((l, i) => g.fillText(l, 44, 150 + px * (0.98 + i * 1.12)));
+    const y = 150 + px * 3.36 + 60;
+    g.fillStyle = K.ORANGE; const p2 = K.fit(g, S.date, "% TBPTwelve", Math.min(118, h - y - 20 + 40), w - 90);
+    g.fillText(S.date, 44, Math.min(h - 26, y + p2 * 0.8));
+  });
+  const U = { p: { value: 0 }, map: { value: map } };
+  const sten = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 8.1 * 922 / 2048), new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float p; varying vec2 vUv;
+      float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() { vec4 c = texture2D(map, vUv);
+        float n = h(floor(vUv * vec2(1100.0, 500.0))), n2 = h(floor(vUv * vec2(40.0, 18.0)));
+        float c0 = (1.0 - vUv.y) * 0.62 + vUv.x * 0.2 + n2 * 0.05;
+        float a = smoothstep(c0, c0 + 0.13, p * 1.02);
+        float spray = step(n, a * 1.15) * (0.88 + 0.12 * h(floor(vUv * vec2(300.0, 140.0))));
+        gl_FragColor = vec4(pow(c.rgb, vec3(0.4545)), c.a * spray); }` }));
+  sten.position.set(0, CH / 2 - 0.02, CD / 2 + 0.02); crate.add(sten);
+
+  // other things waiting to go
+  const c2 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 3.4), new THREE.MeshLambertMaterial({ map: wood, color: "#8f8f8f" })); c2.position.set(-11.5, 1.6, -6.5); c2.rotation.y = 0.35; scene.add(c2);
+  const sh = K.drape([{ x: 0, z: 0, a: 1.6, c: 1.1, h: 4.2 }], { seed: 2, color: "#6f726c" }); sh.position.set(11.5, 0, -7.5); scene.add(sh);
+  const slat = K.slatLight(13, 9, { n: 8, shear: 0.5, opacity: 0.16 }); slat.position.set(-6, 6, -11.96); scene.add(slat);
+  const pool = K.glow(24, 14, K.GREEN, 0.1); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02, 3); scene.add(pool);
+  const mote = K.motes(scene, 240, [0, 4.5, 3], [22, 8, 8], "#bfeed2", 0.035);
+  return { U, hinge, inner, lampIn, slat, mote };
+}
+
+function renderAt(t) {
+  if (!B) B = build();
+  const az = (-42 + 31 * easeOut(t / 3.0) + 0.9 * t) * Math.PI / 180, R = 13.6;
+  K.aim(camera, [R * Math.sin(az), 4.3 + 0.03 * t, R * Math.cos(az)], [0, 2.9, 0]);
+  B.U.p.value = ease((t - 0.5) / 1.85);
+  const br = 0.5 + 0.5 * Math.sin(t * 1.3);
+  B.hinge.rotation.x = -(0.12 + 0.035 * br);
+  B.inner.material.opacity = 0.34 + 0.2 * br; B.lampIn.intensity = 9 + 6 * br;
+  B.slat.position.x = -7 + 0.55 * t;
+  B.mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

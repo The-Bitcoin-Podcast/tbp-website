@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>issue-coins</title>
+<!-- A single great sort held up in tweezers and turned to the lamp; its face counts up to 99%. One small sort left on the stone. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { left: 120px; top: 84px; }
+  #l { left: 1130px; top: 300px; width: 660px; font: 700 46px/1.18 InterTight; white-space: normal; }
+  #rule { position: absolute; left: 1130px; top: 492px; width: 0; height: 2px; background: #2dd4bf; opacity: .8; }
+  #n { left: 1130px; top: 516px; width: 660px; white-space: normal; line-height: 1.45; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Known issue 3 · Other coins</div>
+<div class="a" id="l">of deployments took just Bitcoin, by Dorier's 2019 estimate</div>
+<div id="rule"></div>
+<div class="a m" id="n">Every extra coin is another full node to run</div>
+<script type="module">
+import { ready, easeOut } from "../stage.js";
+import { THREE, shop, loadType, glyphGeo, adv, capH, box, edged, motes, overlays, $, fade, ease, clamp, M, ORANGE, TEAL } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL, lamp } = shop({ fov: 28 });
+const S = 2.7, ch = capH(font), cell = Math.max(...[..."0123456789"].map((c) => adv(font, c))) * S + 0.12;
+const wP = adv(font, "%") * S + 0.1, faceW = 2 * cell + wP + 0.7, faceD = S * 1.32, bodyH = 7.5;
+const rig = new THREE.Group(); scene.add(rig);
+const sort = new THREE.Group(); sort.rotation.x = Math.PI / 2; rig.add(sort);
+const lead = M.lead(), dull = M.dull(), ink = M.ink(ORANGE, 0.6);
+sort.add(box(faceW, bodyH, faceD, lead, 0, -bodyH / 2, 0));
+sort.add(box(faceW + 0.02, 0.34, 0.1, dull, 0, -bodyH * 0.72, faceD / 2));
+sort.add(box(faceW + 0.02, 0.2, 0.1, dull, 0, -bodyH * 0.6, faceD / 2));
+const xs = [-faceW / 2 + 0.35 + cell / 2, -faceW / 2 + 0.35 + cell * 1.5];
+const digits = xs.map((cx) => [..."0123456789"].map((c) => {
+  const m = new THREE.Mesh(glyphGeo(font, c, 0.12), [ink, lead]); m.scale.setScalar(S);
+  m.position.set(cx - adv(font, c) * S / 2, 0, ch * S / 2); m.castShadow = true; sort.add(m); return m;
+}));
+const pct = new THREE.Mesh(glyphGeo(font, "%", 0.12), [ink, lead]); pct.scale.setScalar(S);
+pct.position.set(-faceW / 2 + 0.35 + 2 * cell + 0.05, 0, ch * S / 2); pct.castShadow = true; sort.add(pct);
+// tweezers gripping the body from above
+const steel = M.iron();
+for (const sgn of [-1, 1]) {
+  const arm = edged(box(0.26, 16, 0.8, steel, 0, 8, 0), TEAL, 0.55);
+  const a = new THREE.Group(); a.add(arm); a.position.set(sgn * (faceW / 2 + 0.08), -0.6, -bodyH * 0.55); a.rotation.z = -sgn * 0.05;
+  rig.add(a);
+}
+// the one in a hundred: a sort a tenth the size, left on the stone
+const small = new THREE.Group(); small.position.set(8.4, 0, -6); small.rotation.y = -0.4; scene.add(small);
+small.add(edged(box(faceW * 0.1, bodyH * 0.1, faceD * 0.1, M.lead(), 0, bodyH * 0.05, 0), TEAL, 0.9));
+const dust = motes(scene, 240, [26, 10, 14], 0.3);
+
+function renderAt(t) {
+  const v = Math.round(99 * easeOut((t - 0.45) / 1.65));
+  digits[0].forEach((m, i) => { m.visible = v >= 10 && Math.floor(v / 10) === i; });
+  digits[1].forEach((m, i) => { m.visible = v % 10 === i; });
+  rig.position.set(-4.7, 4.5 + 0.08 * Math.sin(t * 0.8), 0);
+  rig.rotation.y = -0.3 - 2.3 * (1 - easeOut(t / 1.9)) + 0.02 * t + 0.02 * Math.sin(t * 0.6);
+  rig.rotation.x = -0.1 + 0.02 * Math.sin(t * 0.5 + 1);
+  rig.rotation.z = 0.03 * Math.sin(t * 0.4);
+  const az = 0.16 - 0.03 * t, R = 25 - 0.22 * t, el = 0.2 + 0.006 * t;
+  camera.position.set(0.9 + R * Math.sin(az) * Math.cos(el), 3.4 + R * Math.sin(el), R * Math.cos(az) * Math.cos(el));
+  camera.lookAt(0.9, 3.4, 0);
+  keyL.position.set(4 - 0.4 * t, 12, 9); lamp.position.set(-8 + 1.2 * t, 9, 6);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5));
+  fade($("l"), ease((t - 1.5) / 0.6), 24, 0);
+  $("rule").style.width = `${660 * ease((t - 1.9) / 0.8)}px`;
+  fade($("n"), ease((t - 2.2) / 0.5), 0, 12);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

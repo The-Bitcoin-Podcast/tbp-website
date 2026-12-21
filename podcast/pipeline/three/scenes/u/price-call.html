@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>price-call</title>
+<!--
+  A candlestick chart standing on a glowing floor: the line the host drew. Candles build left to
+  right and keep testing the floor; the camera pushes in (narrowing lens) with a slow roll. Words
+  glide in from the right along their baseline.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #q { position: absolute; left: 120px; top: 228px; width: 900px; font: 700 78px/1.12 InterTight; letter-spacing: -.02em; color: #f5f3ee; }
+  #q span { display: inline-block; opacity: 0; margin-right: .24em; white-space: nowrap; }
+  #q span.hot { color: #f7931a; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.78) 38%, rgba(15,15,15,0) 60%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="q"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "A host's call · June 2016", text: "Ether won't “dip too far below ten dollars.”", hot: ["ten", "dollars.”"] });
+const { scene, camera, composer } = makeStage({ fov: 40, shift: 0.22, bloom: [0.4, 0.45, 0.6] });
+dust(scene, 1000, 26, 70);
+
+// floor: a lit sheet with a grid, the "ten dollar" line
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 30),
+  new THREE.MeshBasicMaterial({ color: "#4a2a06", transparent: true, opacity: 0.7, depthWrite: false }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const grid = new THREE.GridHelper(60, 60, C.orange, "#5a3a12"); grid.material.transparent = true; grid.material.opacity = 0.5; scene.add(grid);
+const edgeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-30, 0.01, 0.6), new THREE.Vector3(30, 0.01, 0.6)]);
+const edge = new THREE.Line(edgeGeo, new THREE.LineBasicMaterial({ color: C.orange })); scene.add(edge);
+// a dim underworld below the floor
+const under = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ color: "#2a0d0a", transparent: true, opacity: 0.6 }));
+under.rotation.x = -Math.PI / 2; under.position.y = -4; scene.add(under);
+
+// candles: a walk that sags toward the floor and bounces off it
+const N = 44, S = 0.62, candles = [];
+let p = 6.5;
+const body = new THREE.BoxGeometry(0.4, 1, 0.4), wick = new THREE.BoxGeometry(0.06, 1, 0.06);
+for (let i = 0; i < N; i++) {
+  const target = 6.5 - 5.6 * Math.pow(i / N, 0.8);
+  const o = p, c = Math.max(0.35, o + (target - o) * 0.18 + (rnd(i, 1) - 0.5) * 1.5);
+  const hi = Math.max(o, c) + rnd(i, 2) * 0.7, lo = Math.max(0.12, Math.min(o, c) - rnd(i, 3) * 0.8);
+  p = c;
+  const up = c >= o, near = lo < 0.55;
+  const g = new THREE.Group();
+  const mb = new THREE.MeshBasicMaterial({ color: near ? C.orange : up ? new THREE.Color("#a29e95") : new THREE.Color("#5e5b54") });
+  const b = new THREE.Mesh(body, mb); b.scale.y = Math.max(0.08, Math.abs(c - o)); b.position.y = (o + c) / 2;
+  const w = new THREE.Mesh(wick, mb); w.scale.y = hi - lo; w.position.y = (hi + lo) / 2;
+  g.add(b, w); g.position.set((i - N / 2) * S + 9, 0, 0);
+  g.userData = { near, lo };
+  scene.add(g); candles.push(g);
+}
+// touch flashes on the floor where a wick comes close
+const flashes = candles.filter((c) => c.userData.near).map((c) => {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 40),
+    new THREE.MeshBasicMaterial({ color: C.orange, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(c.position.x, 0.02, 0); scene.add(m); return { m, c };
+});
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set(spec.hot.map(norm));
+const words = spec.text.split(/\s+/);
+$("q").innerHTML = words.map((w) => `<span class="${hot.has(norm(w)) ? "hot" : ""}">${w}</span>`).join("");
+const spans = [...$("q").children];
+
+function renderAt(t) {
+  const f = t / 8.5;
+  camera.fov = 44 - 14 * ease(f * 1.05); camera.updateProjectionMatrix();
+  const roll = 0.05 * Math.sin(t * 0.45) - 0.03;
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  camera.position.set(-8 + 3 * f, 3.4 + 0.5 * f, 19);
+  camera.lookAt(9 + 2 * f, 2.2, 0);
+  candles.forEach((g, i) => {
+    const a = easeOut((t - 0.15 - i * 0.05) / 0.45);
+    g.scale.set(1, Math.max(0.001, a), 1);
+    g.visible = a > 0.001;
+  });
+  flashes.forEach(({ m, c }, k) => {
+    const born = 0.15 + candles.indexOf(c) * 0.05 + 0.3;
+    const r = ((t - born) * 0.7 + k * 0.17) % 1;
+    const on = t > born ? 1 : 0;
+    m.scale.setScalar(1 + 5 * r); m.material.opacity = on * (1 - r) * 0.9;
+  });
+  grid.material.opacity = 0.45 + 0.1 * Math.sin(t * 2.2);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  spans.forEach((s, i) => {
+    const a = easeOut((t - 0.35 - i * 0.2) / 0.6);
+    s.style.opacity = a; s.style.transform = `translateX(${(1 - a) * 160}px)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

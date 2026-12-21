@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>last-quarter</title>
+<!-- A four-way fuse block: three cartridge fuses drop into their clips, the fourth pair of clips is left open and glows. The quote rises line by line from behind a rule; the camera slides close along the row to the empty place. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  #veil { background: linear-gradient(180deg, rgba(13,12,11,.9) 0%, rgba(13,12,11,.7) 32%, rgba(13,12,11,0) 48%); }
+  #col { left: 120px; top: 104px; width: 1680px; }
+  .ln { overflow: hidden; padding: 4px 0 2px; margin-top: 6px; }
+  .ln > div { font-size: 68px; white-space: nowrap; }
+  #l1 { margin-top: 26px; }
+  #who { margin-top: 26px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="veil" id="veil"></div>
+<div class="col" id="col">
+  <div class="kick" id="kicker"></div>
+  <div class="ln" id="l1"><div class="t12" id="q1"></div></div>
+  <div class="ln" id="l2"><div class="t12" id="q2"></div></div>
+  <div class="attr" id="who"></div>
+</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, start, whenLoaded, workbench, mats, glow, M, box, cyl, ball, grp, words, settle, P } from "./_D-kit.js";
+whenLoaded(() => {
+
+const spec = { kicker: "The host who left 75 percent convinced", text: "I always leave that little bit extra, because I got more to learn.",
+  hot: ["more", "to", "learn."], who: "HIO host, lightly condensed", when: "Hashing It Out #48 · 2019" };
+
+const st = workbench({ fov: 30, shift: 0, lamp: [-4, 9, 6], aim: [1, 0.5, 0], glow: [0.3, 0.0], power: 420, cone: 0.7, motesAt: [1, 2.5, 0], benchRot: 0.5, fog: [14, 40] });
+const { scene, camera, composer } = st;
+const m = mats();
+const XS = [-2.85, -0.95, 0.95, 2.85];
+m.fibre.color.set("#26282c"); m.fibre.roughness = 0.6;
+const paperM = new THREE.MeshStandardMaterial({ color: "#8f8873", roughness: 0.85 });
+
+const G = grp(scene); G.rotation.y = 0.12;
+box(8.4, 0.4, 3.4, m.slate, G, 0, 0.2, 0);
+for (const [x, z] of [[-3.9, -1.4], [3.9, -1.4], [-3.9, 1.4], [3.9, 1.4]]) cyl(0.12, 0.06, m.steel, G, x, 0.44, z, "y", 6);
+box(8.4, 0.5, 0.2, m.brass, G, 0, 0.45, -1.62);                       // bus bar along the back
+const slot = XS.map((x, i) => {
+  for (const z of [-0.95, 0.95]) {
+    box(0.9, 0.12, 0.6, m.brass, G, x, 0.46, z);
+    for (const s of [-1, 1]) { const c = box(0.07, 0.72, 0.5, m.brass, G, x + s * 0.37, 0.86, z); c.rotation.z = s * 0.1; }
+    cyl(0.1, 0.1, m.steel, G, x, 0.55, z + Math.sign(z) * 0.5, "y", 6);
+  }
+  const g = glow(i < 3 ? P.brass : P.orange, 0);
+  box(0.46, 0.03, 1.3, g, G, x, 0.415, 0);
+  if (i === 3) return { g };
+  const F = grp(G, x, 0.82, 0);
+  cyl(0.3, 1.6, m.fibre, F, 0, 0, 0, "z", 32);
+  cyl(0.33, 0.46, m.brass, F, 0, 0, -0.95, "z", 32); cyl(0.33, 0.46, m.brass, F, 0, 0, 0.95, "z", 32);
+  cyl(0.305, 0.5, paperM, F, 0, 0, 0, "z", 32);
+  return { g, F };
+});
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("who").textContent = `${spec.who} · ${spec.when}`;
+const [a, b] = spec.text.split(/(?<=,)\s+/);
+words($("q1"), a, []); words($("q2"), b, spec.hot);
+
+function renderAt(t) {
+  st.live(t);
+  slot.forEach((s, i) => {
+    if (i < 3) {
+      const t0 = 0.3 + 0.42 * i, p = (t - t0) / 0.45, e = settle(p);
+      s.F.position.y = 0.82 + (1 - Math.min(e, 1.04)) * 3.6; s.F.visible = p > 0;
+      s.F.rotation.z = (1 - clamp(p)) * 0.5;
+      s.g.emissiveIntensity = 1.5 * ease((t - t0 - 0.2) / 0.3);
+    } else s.g.emissiveIntensity = ease((t - 1.6) / 0.5) * (1.9 + 1.1 * Math.sin(t * 2.4));
+  });
+  const cx = -2.7 + 3.4 * ease(t / 3.4) + 0.2 * Math.max(0, t - 3.4);
+  camera.position.set(cx, 4.0 + 0.05 * t, 9.2 - 0.07 * t);
+  camera.lookAt(cx * 0.75 + 0.75, 1.1, 0);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.4);
+  const r1 = easeOut((t - 0.4) / 0.6), r2 = easeOut((t - 1.25) / 0.6);
+  $("q1").style.transform = `translateY(${(1 - r1) * 108}%)`; $("q2").style.transform = `translateY(${(1 - r2) * 108}%)`;
+  $("who").style.opacity = ease((t - 2.1) / 0.4);
+}
+start(renderAt);
+});
+</script>
+</body>
+</html>

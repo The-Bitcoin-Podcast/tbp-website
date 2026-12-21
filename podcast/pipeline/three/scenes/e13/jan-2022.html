@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>January 2022: the hat, seen from above, empty</title>
+<!-- Straight down onto the table: an upturned top hat with nothing in it but light moving round the lining. The quote lies on a card tied to its brim, uncovered by an opening iris. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #card { width: 850px; padding: 30px 60px 32px 44px; }
+  #card::after { content: ""; position: absolute; right: 18px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #0a0808; box-shadow: 0 0 0 3px #ff7aa8; }
+  #mark { font: 800 170px/.62 InterTight; color: #f7931a; height: 62px; }
+  #card .k { color: #f7931a; margin-top: 4px; }
+  #q { font: 800 61px/1.12 InterTight; letter-spacing: -.018em; margin: 16px 0 20px; }
+  #q b { font-weight: 800; color: #f7931a; }
+  #card .w { color: #9b978d; font-size: 26px; letter-spacing: .04em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="pcard" id="card"><div id="mark">“</div>
+  <div class="mono k">The Bitcoin Podcast #380 · January 3, 2022</div>
+  <div id="q">It took like <b>three years</b> to get Schnorr signatures started. Taproot's <b>just now</b> going.</div>
+  <div class="mono w">A host of The Bitcoin Podcast · January 3, 2022</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, table, motes, satin, glow, sh, scr, V, strings, tie, put, ROSE } from "./_B-kit.js";
+
+const { scene, camera, composer, lamp } = table({ glowX: 0.8, size: [44, 30], key: [-7, 17, 5] });
+const dustAt = motes(scene, 110, [18, 5, 10], [0, 5, 0]);
+
+// top hat, crown down, mouth up
+const prof = [[2.38, 0.2], [2.34, 0.08], [2.12, 0], [1.52, 0], [1.47, 0.08], [1.42, 1.2], [1.5, 2.5], [0, 2.5]].map(([r, y]) => new THREE.Vector2(r, y));
+const hg = new THREE.LatheGeometry(prof, 96);
+const hat = new THREE.Group();
+const outer = new THREE.Mesh(hg, satin("#131114", 0.36));
+const lin = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ color: "#4c1a2e", roughness: 0.6, side: THREE.BackSide, emissive: ROSE, emissiveIntensity: 0.03 }));
+lin.scale.set(0.985, 0.992, 0.985);
+const band = new THREE.Mesh(new THREE.CylinderGeometry(1.475, 1.455, 0.42, 96, 1, true), glow(ROSE, 0.45)); band.material.side = THREE.DoubleSide; band.position.y = 0.3;
+hat.add(outer, lin, band); hat.rotation.x = Math.PI; hat.position.set(4.25, 2.5, -1.0); scene.add(sh(hat));
+const inner = new THREE.PointLight(ROSE, 9, 7, 1.5); scene.add(inner);
+const inner2 = new THREE.PointLight("#ffd9b0", 2.5, 6, 1.6); scene.add(inner2);
+
+const card = document.getElementById("card"), S = strings(1);
+const A = V(-7.35, 0.02, -3.6), B = V(-6.35, 0.02, -3.6), brim = V(0, 0, 0), ce = V(0, 0, 0);
+
+function renderAt(t) {
+  dustAt(t);
+  const roll = (-2.4 + 0.5 * t) * Math.PI / 180, hgt = 15.5 + 0.12 * t;
+  camera.position.set(0, hgt, 0); camera.up.set(Math.sin(roll), 0, -Math.cos(roll)); camera.lookAt(0, 0, 0);
+  inner.position.set(4.25 + 0.85 * Math.cos(1.15 * t), 1.5, -1.0 + 0.85 * Math.sin(1.15 * t));
+  inner2.position.set(4.25 - 0.8 * Math.cos(0.7 * t + 1), 1.0, -1.0 - 0.8 * Math.sin(0.7 * t + 1));
+  inner.intensity = 8 + 3.5 * Math.sin(2.1 * t);
+  hat.rotation.y = 0.05 * t;
+  composer.render();
+
+  const a = scr(camera, A), b = scr(camera, B);
+  const ppu = Math.hypot(b[0] - a[0], b[1] - a[1]), deg = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+  const p = ease((t - 0.3) / 1.6);
+  card.style.clipPath = "circle(" + (p * 1150).toFixed(1) + "px at 100% 50%)";
+  card.style.filter = p < 1 ? "blur(" + (9 * (1 - ease((t - 0.3) / 1.9))).toFixed(2) + "px)" : "none";
+  put(card, a[0], a[1], { ox: 0, oy: 0, deg, s: ppu / 110.4, a: 1 });
+  // string from the card's punched hole to the hat brim
+  const w = card.offsetWidth, h = card.offsetHeight, s = ppu / 110.4, cr = Math.cos(deg * Math.PI / 180), sr = Math.sin(deg * Math.PI / 180);
+  const hx = a[0] + s * ((w - 27) * cr - (h / 2) * sr), hy = a[1] + s * ((w - 27) * sr + (h / 2) * cr);
+  const [bx, by] = scr(camera, brim.set(4.25 - 2.36, 2.42, -1.0));
+  tie(S[0], hx, hy, bx, by, 34 + 6 * Math.sin(1.2 * t), ease((t - 1.5) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

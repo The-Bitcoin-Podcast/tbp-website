@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>framework-38</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// framework-38: a packing-house crate with its pasted label, and beside it a tilted grading tray. Oranges drop into the tray one at a time and the figure on the label counts them.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, ground, grove, canvasTex, plank, box, decal, layout, paint, motes, cam, fruitMat, TW, IT, MONO, lerp } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "SEC staff framework · April 2019", value: 38, label: "separate considerations for applying Howey to a token", note: "Per Commissioner Hester Peirce" };
+const { scene, camera, composer } = stage({ sunU: 0.7, sun: [-14, 13, -15], shadow: 20, key: 3.0, fill: 1.3 });
+ground(scene, {});
+const spots = [];
+for (let k = 0; k < 14; k++) spots.push({ x: -48 + k * 7.2, z: -24 - (k % 2) * 8, s: 1.3 + rnd(k, 2) * 0.3 });
+const G = grove(scene, spots, { per: 8 });
+const mote = motes(scene, { n: 45, center: [0, 5, -6], box: [40, 8, 12], color: P.magenta, size: 0.2 });
+
+// left: two stacked crates, the upper one end-on with its label
+const left = new THREE.Group(); left.position.set(-4.75, 0, 0); left.rotation.y = 0.1; scene.add(left);
+for (let i = 0; i < 2; i++) left.add(plank(8.8, 0.66, 0.16, P.wood, 2 + i, [0, 0.4 + i * 0.74, 2.5]));
+left.add(box(8.6, 1.5, 4.9, "#1a130d", [0, 0.75, 0]));
+left.add(plank(8.6, 5.4, 0.2, P.wood, 4, [0, 4.2, 2.4]), box(8.5, 5.4, 4.8, "#231910", [0, 4.2, 0]));
+for (const x of [-4.1, 4.1]) left.add(plank(0.4, 5.4, 0.12, P.bark, 5, [x, 4.2, 2.56]));
+const LW = 7.5, LH = 5.0, RES = 200;
+const lab = decal(LW, LH, canvasTex(LW * RES, LH * RES, (g, w, h) => {
+  g.fillStyle = "#16120e"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(255,240,210,${rnd(i, 1) * 0.035})`; g.fillRect(rnd(i, 2) * w, rnd(i, 3) * h, 30 * rnd(i, 4), 2); }
+  g.strokeStyle = P.orange; g.lineWidth = 9; g.strokeRect(26, 26, w - 52, h - 52); g.strokeStyle = "#6d6659"; g.lineWidth = 3; g.strokeRect(46, 46, w - 92, h - 92);
+  g.fillStyle = P.orange; g.font = MONO(58, 700); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.letterSpacing = "3px"; g.fillText(S.kicker.toUpperCase(), w / 2, 138); g.letterSpacing = "0px";
+  const L = layout(g, S.label, (p) => IT(p, 700), w - 220, 210, { maxLines: 2, lh: 1.14, max: 120 });
+  paint(g, L, 0, 640, { align: "center", boxW: w });
+  g.fillStyle = P.muted; g.font = MONO(56, 500); g.textAlign = "center"; g.letterSpacing = "3px"; g.fillText(S.note.toUpperCase(), w / 2, h - 86);
+}), { transparent: false, depthWrite: true });
+lab.position.set(0, 4.2, 2.52); left.add(lab);
+const numC = document.createElement("canvas"); numC.width = 900; numC.height = 480;
+const ng = numC.getContext("2d"), numT = new THREE.CanvasTexture(numC); numT.colorSpace = THREE.SRGBColorSpace; numT.anisotropy = 8;
+const num = decal(4.5, 2.4, numT); num.position.set(0, 5.0, 2.54); left.add(num);
+let shown = -1;
+const setNum = (v) => { if (v === shown) return; shown = v; ng.clearRect(0, 0, 900, 480); ng.font = TW(500); ng.fillStyle = P.orange; ng.textAlign = "center"; ng.textBaseline = "alphabetic"; ng.fillText(String(v), 450, 436); numT.needsUpdate = true; };
+
+// right: the grading tray, tilted towards us on a low crate
+const right = new THREE.Group(); right.position.set(4.95, 0, 0); right.rotation.y = -0.12; scene.add(right);
+right.add(box(7.4, 1.9, 3.6, "#1a130d", [0, 0.95, -0.6]));
+for (let i = 0; i < 2; i++) right.add(plank(7.6, 0.85, 0.14, P.wood, 7 + i, [0, 0.5 + i * 0.95, 1.25]));
+const tray = new THREE.Group(); tray.position.set(0, 4.3, 0.2); tray.rotation.x = -0.42; right.add(tray);
+const TW_ = 7.9, TH = 5.0;
+tray.add(plank(TW_, TH, 0.14, P.stain, 9, [0, 0, -0.1]));
+tray.add(plank(TW_ + 0.3, 0.2, 0.7, P.wood, 10, [0, -TH / 2 - 0.1, 0.2]), plank(TW_ + 0.3, 0.2, 0.7, P.wood, 10, [0, TH / 2 + 0.1, 0.2]), plank(0.2, TH + 0.4, 0.7, P.wood, 11, [-TW_ / 2 - 0.1, 0, 0.2]), plank(0.2, TH + 0.4, 0.7, P.wood, 11, [TW_ / 2 + 0.1, 0, 0.2]));
+for (let j = 1; j < 5; j++) tray.add(plank(TW_, 0.06, 0.3, P.bark, 12, [0, -TH / 2 + j * TH / 5, 0.05]));
+const N = S.value, im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.43, 18, 12), fruitMat(0.55), N), o = new THREE.Object3D(), col = new THREE.Color();
+im.castShadow = true; im.frustumCulled = false; tray.add(im);
+const cell = (i) => { const r = Math.floor(i / 8), c = i % 8; return [(c - 3.5) * 0.96, TH / 2 - (r + 0.5) * TH / 5 - 0.05, 0.42]; };
+
+const T0 = 0.45, STEP = 0.044;
+function renderAt(t) {
+  let n = 0;
+  for (let i = 0; i < N; i++) {
+    const [x, y, z] = cell(i), p = (t - T0 - i * STEP) / 0.32;
+    if (p >= 1) n++;
+    const drop = p < 1 ? 5 * (1 - clamp(p)) ** 2 : 0.22 * Math.exp(-7 * (p - 1) * 0.32) * Math.abs(Math.sin(14 * (p - 1) * 0.32));
+    o.position.set(x, y, z + drop); o.scale.setScalar(p <= 0 ? 0.001 : 1); o.rotation.set(i + t * 0.25, i * 2, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+    const w = 0.5 + 0.5 * Math.sin(t * 2.2 - (i % 8) * 0.55 - Math.floor(i / 8) * 0.3);
+    im.setColorAt(i, col.setScalar(0.82 + 0.3 * w * ease((t - 2.4) / 0.6)));
+  }
+  im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
+  setNum(n);
+  num.scale.setScalar(1 + 0.03 * Math.sin(t * 2.2) * ease((t - 2.5) / 0.5));
+  for (let i = 0; i < G.count; i++) G.glow(i, 0.35 + 0.3 * Math.sin(t * 1.4 + i * 1.9));
+  G.flush();
+  const p = t / 8.5, e = 1 - (1 - p) ** 2;
+  cam(camera, [lerp(-2.2, 1.6, p), lerp(5.0, 4.3, p), lerp(25.5, 22.8, e)], [0.1, 3.6, 0]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

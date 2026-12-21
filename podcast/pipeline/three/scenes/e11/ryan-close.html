@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ryan-close</title>
+<!-- Looking up the line from the box: a row of signal lamps clears one by one from the far distance toward us, and a light grows at the vanishing point. The words come up out of the distance as each lamp clears. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .ln { font: 800 76px/1 InterTight; letter-spacing: -.015em; }
+  .ln .w, .big .w { transform-origin: 0 70%; margin-right: .04em; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, night, mat, box, cyl, halo, motes, el, words, seg, mix, IV, OR, RED, PAPER, W, H } from "./_C-kit.js";
+
+const spec = { kicker: "Signing off · September 2018", text: "This stuff takes time, but we're doing it right. It's coming.", hot: ["takes", "time,", "coming."],
+  who: "Danny Ryan", when: "Hashing It Out #22 · the Merge arrived September 15, 2022" };
+const { scene, camera, composer } = night({ fov: 42, shift: 0.17, glows: [[0.66, 0.42, 0.3, IV, 0.07], [0.66, 0.9, 0.6, OR, 0.04]], amb: 0.55 });
+
+const N = 8, LX = 3.1, LY = 3.3, dk = mat.dark("#3a3936", 0.7);
+const posts = [];
+for (let i = 0; i < N; i++) {
+  const z = 3 - i * 8.5, g = new THREE.Group(); g.position.set(LX, 0, z); scene.add(g);
+  cyl(0.07, LY + 0.6, dk, 0, (LY + 0.6) / 2 - 0.6, 0, g);
+  box(0.5, 0.95, 0.3, mat.dark("#1d1d1c", 0.8), 0, LY, 0, g);
+  box(0.62, 0.04, 0.5, mat.dark("#1d1d1c", 0.8), 0, LY + 0.5, 0.12, g);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), mat.glow(RED, 1.6)); lens.position.set(0, LY, 0.16); g.add(lens);
+  const h = halo(RED, 2.4, 1); h.position.set(0, LY, 0.3); g.add(h);
+  posts.push({ lens, h, T: 0.5 + (N - 1 - i) * 0.21 });
+}
+// the ground and the wire run beside the line
+box(80, 0.1, 160, mat.dark("#100f0e", 1), 0, -0.65, -60, scene);
+box(0.03, 0.03, 120, mat.dark("#3a3833", 0.6), LX - 0.7, -0.35, -52, scene); box(0.03, 0.03, 120, mat.dark("#3a3833", 0.6), LX - 0.85, -0.35, -52, scene);
+for (let i = 0; i < 24; i++) box(0.3, 0.3, 0.06, mat.dark("#2a2927", 0.8), LX - 0.78, -0.45, 6 - i * 5, scene);
+const far = halo(IV, 1, 0); far.position.set(1.2, 1.5, -78); scene.add(far);
+const far2 = halo(OR, 1, 0); far2.position.set(1.2, 1.5, -78); scene.add(far2);
+const drift = motes(scene, 300, 20, 9, 14, 0.022, "#756d5a");
+const cR = new THREE.Color(RED), cI = new THREE.Color(IV), cc = new THREE.Color();
+
+const kick = el("kick", spec.kicker, { left: 120, top: 128 });
+const mark = el("hl hot", "“", { left: 112, top: 176, fontSize: 130 });
+const [l1, l2, l3] = ["This stuff takes time,", "but we're doing it right.", "It's coming."];
+const e1 = el("ln", words(l1, spec.hot), { left: 120, top: 262 });
+const e2 = el("ln", words(l2, spec.hot), { left: 120, top: 352 });
+const e3 = el("hl big", words(l3, spec.hot), { left: 114, top: 450, fontSize: 138 });
+const who = el("who", spec.who, { left: 120, top: 622, color: "#f5f3ee" });
+const when = el("who", spec.when, { left: 120, top: 664 });
+const ws = [...e1.children, ...e2.children, ...e3.children];
+const WT = ws.map((_, i) => (i < 9 ? 0.5 + i * 0.165 : 2.0 + (i - 9) * 0.2));
+
+function renderAt(t) {
+  camera.position.set(0.15 * Math.sin(t * 0.3), 2.0 + 0.03 * t, 9.5 - 0.42 * t);
+  camera.lookAt(0.2, 2.25, -60);
+  posts.forEach((p, i) => {
+    const k = ease((t - p.T) / 0.16), fl = 0.93 + 0.07 * Math.sin(t * 5.3 + i * 1.7);
+    cc.copy(cR).lerp(cI, k);
+    p.lens.material.color.copy(cc).multiplyScalar(1.7 * fl);
+    p.h.material.color.copy(cc); p.h.scale.setScalar(2.4 * (0.9 + 0.35 * k) * fl);
+  });
+  const g = ease((t - 2.0) / 6.5);                                         // it's coming
+  far.position.z = far2.position.z = -78 + 22 * g;
+  far.scale.setScalar(0.6 + 2.6 * g + 0.08 * Math.sin(t * 7)); far.material.opacity = clamp((t - 1.9) / 0.6);
+  far2.scale.setScalar(1.5 + 7 * g); far2.material.opacity = 0.3 * clamp((t - 1.9) / 0.6);
+  drift(t);
+  composer.render();
+
+  kick.style.opacity = ease(t / 0.4);
+  mark.style.opacity = ease((t - 0.25) / 0.35);
+  ws.forEach((w, i) => {
+    const p = easeOut(seg(t, WT[i], WT[i] + 0.34));
+    w.style.opacity = clamp(p * 1.5);
+    w.style.transform = `scale(${0.5 + 0.5 * p})`;
+    w.style.filter = p < 1 ? `blur(${(1 - p) * 9}px)` : "none";
+  });
+  who.style.opacity = ease((t - 2.4) / 0.4);
+  when.style.opacity = ease((t - 2.6) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

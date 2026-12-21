@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>reason-flaw</title>
+<!-- The block bell on its shelf: two beats, then three. Each beat sends a ring across the shelf and knocks a piece of the text into place. -->
+<link rel="stylesheet" href="../stage.css">
+<style> .pop { transform-origin: 0 60%; } </style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, night, mat, box, cyl, halo, motes, el, seg, back, IV, OR, RED, PAPER, W, H } from "./_C-kit.js";
+
+const spec = { kicker: "Reasons two and three", date: "Two separate games · and a flaw in the vote handling", headline: "A rewrite either way.",
+  sub: "“at least four months”, in his telling" };
+const { scene, camera, composer, key } = night({ shift: 0.215, glows: [[0.74, 0.42, 0.42, IV, 0.11], [0.1, 1.05, 0.5, OR, 0.05]], amb: 0.6, keyI: 1.9 });
+key.position.set(3, 6, 5);
+
+// shelf, plinth, the bell dome on its pillar, and the hammer
+const wood = mat.dark("#2c241a", 0.65), wood2 = mat.dark("#3a2e20", 0.6);
+box(9, 0.22, 3.4, wood, 0, -1.11, 0, scene);
+box(9, 2.0, 0.2, mat.dark("#161514", 1), 0, 0.0, -1.8, scene);
+box(2.3, 0.5, 1.7, wood2, 0, -0.75, 0, scene);
+box(2.5, 0.08, 1.9, wood, 0, -0.48, 0, scene);
+cyl(0.09, 0.5, mat.brass(), 0, -0.2, 0, scene);
+const bell = new THREE.Group(); bell.position.set(0, 0.05, 0); scene.add(bell);
+const brass = new THREE.MeshStandardMaterial({ color: "#e0bd6a", roughness: 0.3, metalness: 0.25, side: THREE.DoubleSide });
+const dome = new THREE.Mesh(new THREE.SphereGeometry(0.82, 48, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), brass); dome.scale.y = 0.72; bell.add(dome);
+const nut = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 10), mat.brass()); nut.position.y = 0.62; bell.add(nut);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.03, 8, 48), brass); rim.rotation.x = Math.PI / 2; bell.add(rim);
+const hp = new THREE.Group(); hp.position.set(1.45, -0.42, 0.25); scene.add(hp);            // hammer pivot
+box(0.24, 0.3, 0.24, wood2, 1.45, -0.42, 0.25, scene);
+cyl(0.028, 0.95, mat.steel(), 0, 0.47, 0, hp);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), mat.steel()); ball.position.y = 0.95; hp.add(ball);
+// coils of the bell's electromagnet beside it
+cyl(0.17, 0.5, mat.paint("#7a2d22", 0.6), -1.5, -0.2, 0.2, scene); cyl(0.17, 0.5, mat.paint("#7a2d22", 0.6), -1.5, -0.2, -0.25, scene);
+
+const S = [0.4, 0.72, 1.25, 1.57, 1.89], AMB = [3.0, 4.1, 5.2, 6.3, 7.4, 8.3];
+const rings = [...S.map((s) => [s, 1]), ...AMB.map((s) => [s, 0.35])].map(([s, k]) => {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.988, 1, 128), new THREE.MeshBasicMaterial({ color: IV, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = -0.95; scene.add(m); return { m, s, k };
+});
+const glow = halo(IV, 3.2, 0.25); glow.position.set(0, 0.2, 0.6); scene.add(glow);
+const drift = motes(scene, 240, 12, 6, 7, 0.028, "#7a7260");
+
+const kick = el("kick", spec.kicker, { left: 120, top: 140 });
+const [d1, d2] = spec.date.split(" · ");
+const dA = el("date pop", d1, { left: 120, top: 194 });
+const dB = el("date pop", "· " + d2, { left: 120, top: 194 });
+const h1 = el("hl pop", "A rewrite", { left: 114, top: 258, fontSize: 136 });
+const h2 = el("hl pop", "either way.", { left: 114, top: 394, fontSize: 136 });
+const sub = el("sub", spec.sub, { left: 120, top: 574, fontSize: 42 });
+const pop = (e, p) => { e.style.opacity = clamp(p * 3); e.style.transform = `scale(${0.72 + 0.28 * back(p)})`; };
+
+function renderAt(t) {
+  const a = -0.5 + 0.72 * (t / 8.5);
+  camera.position.set(7.6 * Math.sin(a), 1.75 + 0.03 * t, 7.6 * Math.cos(a));
+  camera.lookAt(0, -0.25, 0);
+  let off = 0, env = 0;
+  for (const s of S) {
+    const u = t - s;
+    if (u >= -0.13 && u < 0) off = Math.max(off, Math.pow((u + 0.13) / 0.13, 2));
+    else if (u >= 0) off = Math.max(off, 1 - easeOut(u / 0.22));
+    if (u >= 0) env += Math.exp(-u * 4.5);
+  }
+  hp.rotation.z = 0.5 + 0.2 * off;
+  const hum = 0.25 + 0.2 * Math.sin(t * 1.9);
+  bell.scale.setScalar(1 + 0.012 * env * Math.sin(t * 75));
+  bell.rotation.z = 0.006 * env * Math.sin(t * 40);
+  glow.material.opacity = 0.2 + 0.22 * Math.min(env, 1.4) + 0.03 * hum;
+  for (const r of rings) {
+    const age = (t - r.s) / 2.4;
+    r.m.visible = age > 0 && age < 1;
+    if (r.m.visible) { r.m.scale.setScalar(0.85 + 4.2 * easeOut(age)); r.m.material.opacity = r.k * 0.5 * Math.pow(1 - age, 1.6); }
+  }
+  drift(t);
+  composer.render();
+
+  kick.style.opacity = ease(t / 0.35);
+  pop(dA, seg(t, S[0], S[0] + 0.28));
+  dB.style.left = `${120 + dA.offsetWidth + 16}px`;
+  pop(dB, seg(t, S[2], S[2] + 0.28));
+  pop(h1, seg(t, S[4], S[4] + 0.3));
+  pop(h2, seg(t, S[4] + 0.22, S[4] + 0.52));
+  sub.style.opacity = ease((t - 2.15) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

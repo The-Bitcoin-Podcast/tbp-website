@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>thirty-to-one</title>
+<!-- The roll rack: thirty-three pigeonholes seen end-on. Rolled drawings slide forward into them one after another,
+     thirty-two with orange end caps and a single cyan one, while the figure on the rack's header board counts with
+     them. Camera pulls back from the rack and keeps easing away, turning a little. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, P, DISPLAY, fonts, stageE, sheet, crate, flat, table, boom, motes, drawingFrame, lerp, seg, ease, easeOut, clamp, rnd } from "./_E-kit.js";
+
+const spec = { kicker: "Custodial tokens vs. sidechains, as we record", value: 32, prefix: "", suffix: " : 1",
+  label: "WBTC + cbBTC: $13.4B · Liquid + Rootstock + sBTC: $0.42B", note: "About 224,000 bitcoin against about 7,000" };
+await fonts();
+const { scene, camera, render } = stageE({ fov: 35, fog: [20, 48], wash: [0.5, 0.6, 0.06] });
+const wall = table(scene, 0, 200, 2.5, 0.08); wall.rotation.x = 0; wall.position.set(0, 0, -16);
+const dustP = motes(scene, 300, [50, 24, 20]);
+
+const COLS = 11, ROWS = 3, CX = 1.5, CY = 1.3, RW = COLS * CX, RH = ROWS * CY, DEPTH = 4.2;
+for (let r = 0; r <= ROWS; r++) { const b = crate(RW + 0.1, 0.09, DEPTH, { eo: 0.7 }); b.position.set(0, -RH / 2 + r * CY, -DEPTH / 2); scene.add(b); }
+for (let c = 0; c <= COLS; c++) { const b = crate(0.09, RH, DEPTH, { eo: 0.7 }); b.position.set(-RW / 2 + c * CX, 0, -DEPTH / 2); scene.add(b); }
+const base = crate(RW + 1.2, 7, DEPTH + 0.8, { fill: P.wood2, eo: 0.5 }); base.position.set(0, -RH / 2 - 3.55, -DEPTH / 2); scene.add(base);
+
+// the rolls
+const bodyGeo = new THREE.CylinderGeometry(0.5, 0.5, 3.8, 24, 1, true), ringGeo = new THREE.RingGeometry(0.3, 0.5, 28), coreGeo = new THREE.CircleGeometry(0.3, 24), notch = new THREE.PlaneGeometry(0.06, 0.2);
+const tubes = [];
+for (let i = 0; i < COLS * ROWS; i++) {
+  const r = Math.floor(i / COLS), c = i % COLS, one = i === COLS * ROWS - 1;
+  const grp = new THREE.Group(); grp.position.set(-RW / 2 + (c + 0.5) * CX, RH / 2 - (r + 0.5) * CY - 0.1, 0); scene.add(grp);
+  const body = new THREE.Mesh(bodyGeo, new THREE.MeshLambertMaterial({ color: "#e9e6df" })); body.rotation.x = Math.PI / 2; body.position.z = -1.9; grp.add(body);
+  const face = new THREE.Group(); face.position.z = 0.002; grp.add(face);
+  face.add(new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: one ? P.cyan : P.orange })));
+  face.add(new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: "#0a0d0e" })));
+  const n = new THREE.Mesh(notch, new THREE.MeshBasicMaterial({ color: "#0a0d0e" })); n.position.set(0, 0.4, 0.001); face.add(n);
+  tubes.push({ grp, face, one, t0: one ? 2.15 : 0.4 + i * 0.05 });
+}
+
+// header board
+const BH = 3.2;
+const B = sheet(RW + 0.1, BH, 2490);
+B.mesh.position.set(0, RH / 2 + 0.05 + BH / 2, 0.02); scene.add(B.mesh);
+const bback = crate(RW + 0.1, BH, 0.5, { fill: P.wood2 }); bback.position.set(0, RH / 2 + 0.05 + BH / 2, -0.25); scene.add(bback);
+const [labA, labB] = (() => { const k = spec.label.indexOf("·"); return [spec.label.slice(0, k + 1).trim(), spec.label.slice(k + 1).trim()]; })();
+let lastN = -1, lastA = -1;
+function drawBoard(n, oneA, textA) {
+  const key = Math.round(oneA * 40) + Math.round(textA * 40) * 100; if (n === lastN && key === lastA) return; lastN = n; lastA = key;
+  const g = B.g, cw = B.cw, ch = B.ch;
+  g.globalAlpha = 1; g.fillStyle = P.sheet; g.fillRect(0, 0, cw, ch);
+  g.strokeStyle = P.cyan; g.lineWidth = 1; for (let x = 60; x < cw; x += 60) { g.globalAlpha = 0.06; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ch); g.stroke(); }
+  g.globalAlpha = 1; drawingFrame(g, cw, ch, 24);
+  g.textBaseline = "alphabetic"; g.font = `372px ${DISPLAY}`;
+  const fin = `${spec.prefix}${spec.value}`, wN = g.measureText(fin).width, s = `${spec.prefix}${n}`;
+  g.textAlign = "right"; g.fillStyle = P.orange; g.fillText(s, 80 + wN, 378); g.textAlign = "left";
+  const parts = spec.suffix.split("1");     // " : " then the lone 1
+  g.globalAlpha = 0.35 + 0.65 * oneA; g.fillStyle = P.paper; g.fillText(parts[0], 80 + wN, 378);
+  const wC = g.measureText(parts[0]).width;
+  g.globalAlpha = oneA; g.fillStyle = P.cyan; g.fillText("1", 80 + wN + wC, 378 + (1 - oneA) * 30);
+  const x0 = 80 + wN + wC + g.measureText("1").width + 96;
+  g.globalAlpha = 0.5; g.strokeStyle = P.cyan; g.lineWidth = 3; g.beginPath(); g.moveTo(x0 - 48, 70); g.lineTo(x0 - 48, ch - 70); g.stroke();
+  g.globalAlpha = textA;
+  g.font = "500 44px JetBrainsMono"; g.fillStyle = P.cyan;
+  let kw = g.measureText(spec.kicker.toUpperCase()).width, kf = 44; if (kw > cw - x0 - 60) { kf = Math.floor(44 * (cw - x0 - 60) / kw); g.font = `500 ${kf}px JetBrainsMono`; }
+  g.fillText(spec.kicker.toUpperCase(), x0, 124);
+  g.font = "700 70px InterTight"; g.fillStyle = P.orange; g.fillText(labA, x0, 232);
+  g.fillStyle = P.cyan; g.fillText(labB, x0, 320);
+  g.font = "500 46px JetBrainsMono"; g.fillStyle = P.muted; g.fillText(spec.note, x0, 414);
+  g.globalAlpha = 1; B.touch();
+}
+
+function renderAt(t) {
+  let n = 0, oneA = 0;
+  tubes.forEach((tb, i) => {
+    const a = seg(t, tb.t0, tb.t0 + 0.5), e = easeOut(a);
+    tb.grp.position.z = lerp(-11, 0.22, e) + 0.05 * Math.sin(t * 1.5 + i * 0.45) * e;
+    tb.face.rotation.z = (1 - e) * 4 + 0.25 * Math.sin(t * 0.6 + i);
+    tb.grp.visible = a > 0;
+    if (tb.one) oneA = ease(seg(a, 0.5, 1)); else if (a > 0.6) n++;
+  });
+  drawBoard(n, oneA, ease(seg(t, 0.9, 1.7)));
+  const e = easeOut(seg(t, 0, 2.3)), late = Math.max(0, t - 2.3);
+  boom(camera, { x: lerp(-2.2, 0, e), y: lerp(1.9, 0.02, e), z: 0 }, lerp(13.5, 19.5, e) + 0.05 * late, 0.03, lerp(-0.3, -0.12, e) + 0.03 * late);
+  dustP.position.set(0.2 * t, 0.05 * t, 0);
+  render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

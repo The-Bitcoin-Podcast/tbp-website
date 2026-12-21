@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>beam-first</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .t { position: absolute; color: #f5f3ee; white-space: nowrap; }
+  #kick { left: 0; width: 1920px; text-align: center; top: 104px; font: 500 27px JetBrainsMono; letter-spacing: .09em; text-transform: uppercase; color: #a78bfa; }
+  #hl { left: 0; width: 1920px; text-align: center; top: 142px; font: 90px/1 TBPTwelve; }
+  #hl .w { display: inline-block; }
+  .d { font: 500 26px JetBrainsMono; letter-spacing: .02em; text-transform: uppercase; transform: translate(-50%, -100%); text-shadow: 0 2px 12px #000; }
+  #d1 { color: #f7931a; } #d2 { color: #a78bfa; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="t" id="kick"></div><div class="t" id="hl"></div>
+<div class="t d" id="d1"></div><div class="t d" id="d2"></div>
+<script type="module">
+// beam-first: two cut-out figures stand either side of twelve sheets of glass. A light leaves the first and has to
+// cross every sheet before it reaches the second. We start close on the first figure and pull back to see the whole row.
+import { THREE, P, clamp, ease, easeOut, seg, lerp, rnd, fonts, stage, standingShape, words, fit, pin, ready, $ } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "The first Mimblewimble coins", date: "January 3, 2019 · January 15, 2019", headline: "Beam went live twelve days before Grin." };
+const [dA, dB] = S.date.split(" · ");
+
+const { scene, camera, composer } = stage({ fov: 30, bloom: [0.7, 0.7, 0.45], glows: [[0.2, 0.75, 900, "247,147,26", 0.07], [0.85, 0.55, 900, "167,139,250", 0.09]] });
+const row = new THREE.Group(); row.rotation.y = 0.42; scene.add(row);
+const N = 12, X0 = -4.4, DX = 0.8, FH = 2.9;
+const cO = new THREE.Color(P.orange), cU = new THREE.Color(P.uv), c = new THREE.Color();
+
+const figG = new THREE.ShapeGeometry(standingShape(), 24);
+const fig = (x, col) => {
+  const g = new THREE.Group(); g.position.set(x, 0, 0); g.rotation.y = -0.42;
+  const rim = new THREE.Mesh(figG, new THREE.MeshBasicMaterial({ color: col, transparent: true })); rim.scale.set(FH * 1.07, FH * 1.012, 1); rim.position.set(0, -0.012, -0.02);
+  const body = new THREE.Mesh(figG, new THREE.MeshBasicMaterial({ color: "#0b0b0e" })); body.scale.setScalar(FH);
+  g.add(rim, body); row.add(g);
+  return { g, rim, body };
+};
+const f1 = fig(-6.1, P.orange), f2 = fig(6.1, P.uv);
+
+// the twelve sheets: one instanced mesh for the glass, one line object for the edges (additive, so brightness is opacity)
+const sg = new THREE.PlaneGeometry(2.3, 3.3);
+const glass = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), N);
+const M4 = new THREE.Matrix4(), QY = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)), ONE = new THREE.Vector3(1, 1, 1), tint = [];
+const ep = [], ec = new Float32Array(N * 8 * 3);
+for (let i = 0; i < N; i++) {
+  const x = X0 + i * DX;
+  glass.setMatrixAt(i, M4.compose(new THREE.Vector3(x, 1.65, 0), QY, ONE));
+  tint.push(c.copy(cO).lerp(cU, i / (N - 1)).clone());
+  const y0 = 0, y1 = 3.3, z0 = -1.15, z1 = 1.15;
+  ep.push(x, y0, z0, x, y1, z0, x, y1, z0, x, y1, z1, x, y1, z1, x, y0, z1, x, y0, z1, x, y0, z0);
+}
+glass.frustumCulled = false; row.add(glass);
+const eGeo = new THREE.BufferGeometry(); eGeo.setAttribute("position", new THREE.Float32BufferAttribute(ep, 3)); eGeo.setAttribute("color", new THREE.BufferAttribute(ec, 3));
+const edges = new THREE.LineSegments(eGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); edges.frustumCulled = false; row.add(edges);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: "#060608" })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.001; scene.add(floor);
+const track = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 0.03), new THREE.MeshBasicMaterial({ color: "#3a3550" })); track.rotation.x = -Math.PI / 2; track.position.y = 0.005; row.add(track);
+// the travelling light
+const spark = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshBasicMaterial({ color: "#fff1d8" })); row.add(spark);
+
+$("kick").textContent = S.kicker; $("d1").textContent = dA; $("d2").textContent = dB;
+const ws = words($("hl"), S.headline, ["twelve", "days"]); fit($("hl"), 1640);
+const head = new THREE.Vector3();
+// one crossing: leaves figure one at T0, a sheet every STEP seconds
+const cross = (t, T0, STEP) => {
+  const u = (t - T0) / STEP;                         // -1 at figure one, 0..11 at the sheets, 12.6 at figure two
+  return { u, x: u < 0 ? lerp(-6.1, X0, clamp((u + 1.6) / 1.6)) : u < N - 1 ? X0 + u * DX : lerp(X0 + (N - 1) * DX, 6.1, clamp((u - N + 1) / 1.6)) };
+};
+
+function renderAt(t) {
+  const back = ease(seg(t, 0.2, 2.7)), d = t / 8.5;
+  camera.position.set(lerp(-5.4, 0.2, back) + 0.7 * d, lerp(1.7, 2.5, back) + 0.25 * d, lerp(8.2, 16.6, back) + 0.5 * d);
+  camera.lookAt(lerp(-4.6, -0.5, back), lerp(1.55, 1.2, back), 0);
+  const runs = [cross(t, 1.0, 0.105), cross(t, 4.4, 0.16), cross(t, 7.0, 0.16)];
+  const live = runs.filter((r) => r.u > -1.6 && r.u < N + 0.7).pop();
+  spark.visible = !!live; if (live) spark.position.set(live.x, 1.75 + 0.06 * Math.sin(t * 9), 0);
+  for (let i = 0; i < N; i++) {
+    let fl = 0; for (const r of runs) if (r.u >= i) fl = Math.max(fl, Math.exp(-(r.u - i) * 0.55));
+    const passed = runs[0].u >= i ? 1 : 0;
+    glass.setColorAt(i, c.copy(tint[i]).multiplyScalar(0.05 + 0.07 * passed + 0.5 * fl));
+    c.copy(tint[i]).multiplyScalar(0.3 + 0.35 * passed + 0.6 * fl);
+    for (let v = 0; v < 8; v++) ec.set([c.r, c.g, c.b], (i * 8 + v) * 3);
+  }
+  glass.instanceColor.needsUpdate = true; eGeo.attributes.color.needsUpdate = true;
+  const arrive = ease(seg(runs[0].u, N + 0.3, N + 2.2));
+  f1.rim.material.opacity = 0.85 + 0.15 * Math.sin(t * 1.6);
+  f2.rim.material.opacity = 0.14 + 0.86 * arrive * (0.9 + 0.1 * Math.sin(t * 1.6 + 1));
+  composer.render();
+
+  $("kick").style.opacity = ease(seg(t, 0.1, 0.6));
+  ws.forEach((w, k) => {
+    const a = 0.7 + k * 0.22, p = ease(seg(t, a, a + 0.3)), fl = Math.exp(-Math.max(0, t - a - 0.15) * 3) * p;
+    const hot = w.classList.contains("hot");
+    w.style.color = "#" + c.set("#26252a").lerp(new THREE.Color(hot ? P.orange : P.paper), p).getHexString();
+    w.style.textShadow = `0 0 ${50 * fl}px rgba(${hot ? "247,147,26" : "200,190,255"},${0.9 * fl}), 0 2px 18px rgba(0,0,0,.8)`;
+    w.style.opacity = ease(seg(t, 0.3, 0.7));
+  });
+  for (const [el, f, a] of [[$("d1"), f1, 0.9], [$("d2"), f2, 2.0]]) {
+    head.set(0, FH + 0.28, 0); f.g.localToWorld(head);
+    pin(el, camera, head, 0, 0); el.style.opacity = ease(seg(t, a, a + 0.5));
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

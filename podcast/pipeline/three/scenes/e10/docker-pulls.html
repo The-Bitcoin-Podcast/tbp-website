@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>docker-pulls</title>
+<!-- The delivery pile: pull after pull slides onto the stack between its guides, and the figure on the top sheet runs up with them. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready, easeOut } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, orbit, cv, tex, paper, fit, type, label, salt, crop, stoneTex, slab, blob, fadeIn } from "./_C-kit.js";
+
+const spec = { k1: "Docker Hub · btcpayserver/btcpayserver", k2: "November 29, 2026", value: 4.15, suffix: "M", decimals: 2, label: "image pulls", note: "Downloads, updates and test machines. Not shops." };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.35, key: 2.5, keyPos: [-7, 15, 6], rim: 0.7 });
+scene.add(slab(stoneTex(3, [50, 52, 53]), 90, 90));
+const W = 1100, H = 660, w = W / 100, h = H / 100;
+let bg, top, tg, ttex, pile, fliers = [], size;
+const times = []; for (let T = 0.3; T < 2.25; T += 0.24) times.push(T); for (let T = 2.9; T < 9; T += 0.95) times.push(T);
+
+function build() {
+  const [c, g] = paper(W, H, { seed: 16 }); bg = c;
+  crop(g, W, H, 22, 18);
+  g.fillStyle = K.orange; g.fillRect(70, 76, 48, 6);
+  label(g, spec.k1, 134, 90, { size: 32, upper: false });
+  label(g, spec.k2, 134, 136, { size: 32, upper: false, color: "rgba(15,15,15,.72)" });
+  size = fit(g, ["4.15M"], "TBPTwelve", 760, 290);
+  type(g, [spec.label], { x: 70, y: 500, size: 88 });
+  g.fillStyle = K.teal; g.fillRect(70, 528, W - 140, 3);
+  type(g, [spec.note], { x: 70, y: 590, size: 38, family: "InterTight", weight: "700", color: "rgba(15,15,15,.9)" });
+  salt(g, W, H);
+  const tc = cv(W, H); tg = tc.getContext("2d"); ttex = tex(tc);
+  const mat = new THREE.MeshLambertMaterial({ map: ttex }), geo = new THREE.PlaneGeometry(w, h, 12, 1);
+  top = new THREE.Mesh(geo, mat); top.rotation.x = -Math.PI / 2; scene.add(top);
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: ttex, side: THREE.DoubleSide })); scene.add(m); fliers.push(m); }
+  const sc = cv(64, 128), sg = sc.getContext("2d"); for (let y = 0; y < 128; y++) { const v = 150 + Math.round(70 * rnd(y, 3)); sg.fillStyle = `rgb(${v},${v - 6},${v - 18})`; sg.fillRect(0, y, 64, 1); }
+  const st = tex(sc), side = new THREE.MeshLambertMaterial({ map: st }), cap = new THREE.MeshLambertMaterial({ color: "#d9d2c2" });
+  pile = new THREE.Mesh(new THREE.BoxGeometry(w, 1, h), [side, side, cap, cap, side, side]); scene.add(pile);
+  const sh = blob(w * 1.3, h * 1.5, 0.85); sh.rotation.x = -Math.PI / 2; sh.position.set(0.4, 0.01, 0.4); scene.add(sh);
+  // the guides the pile is knocked up against
+  const gm = new THREE.MeshLambertMaterial({ color: "#1f9c8d" });
+  for (const [x, z, sx, sz] of [[-w / 2 - 0.16, -1.6, 0.2, 0.9], [-w / 2 - 0.16, 1.9, 0.2, 0.9], [-2.6, -h / 2 - 0.16, 0.9, 0.2], [2.6, -h / 2 - 0.16, 0.9, 0.2]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, 2.3, sz), gm); m.position.set(x, 1.15, z); scene.add(m);
+  }
+}
+
+function renderAt(t) {
+  if (!top) build();
+  fadeIn(t, 0.3);
+  const v = spec.value * easeOut((t - 0.4) / 1.8);
+  tg.drawImage(bg, 0, 0);
+  tg.font = `${size}px TBPTwelve`; tg.fillStyle = K.ink; tg.textBaseline = "alphabetic";
+  tg.fillText((t >= 2.2 ? spec.value : v).toFixed(spec.decimals) + spec.suffix, 62, 412);
+  ttex.needsUpdate = true;
+  let landed = 0; fliers.forEach((m) => { m.visible = false; });
+  times.forEach((T, k) => {
+    const u = (t - T) / 0.36; if (u >= 1) { landed++; return; } if (u <= 0) return;
+    const m = fliers[k % 3], e = easeOut(u); m.visible = true; m.userData.e = e;
+  });
+  const ph = 0.7 + 0.035 * landed;
+  pile.scale.y = ph; pile.position.y = ph / 2; top.position.y = ph + 0.012;
+  fliers.forEach((m, i) => { if (!m.visible) return; const e = m.userData.e; m.position.set((1 - e) * 0.5 * (i - 1), ph + 0.03 + 2.6 * (1 - e) * (1 - e), -10.5 * (1 - e)); m.rotation.set(-Math.PI / 2 + 0.3 * (1 - e), 0, 0.05 * (1 - e) * (i - 1)); });
+  orbit(camera, [0.2, 0.9, 1.2], 16.9 - 0.1 * t, 61 + 0.5 * t, 5 - 0.8 * t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

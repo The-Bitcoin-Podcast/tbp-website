@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · slot-now</title>
+<!-- The platform's tiled back wall, with a service still running through: the light from a passing train's
+     windows slides across the wall and over the number plates, whose digits roll round and stop. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, MONO, fonts, night, rr, mono, metal, box, cyl, NOISE } from "./_B-kit.js";
+
+const S = { kicker: "Beacon chain · as we record", prefix: "slot", value: 15765472, label: "2,189 days of service", note: "Six years old on December 1, 2026" };
+await fonts();
+const { scene, camera, composer } = night({ fov: 30 });
+scene.add(new THREE.HemisphereLight("#3c404b", "#101010", 0.6));
+
+const PATCH = `
+float winLight(float x, float y){
+  float pitch = 2.9, n = floor(x/pitch), c = mod(x, pitch) - pitch*.5;
+  float wx = smoothstep(.98, .8, abs(c));
+  float gap = step(.5, mod(n, 6.));                       // the dark join between two coaches
+  return wx*y*gap;
+}`;
+const VS = `varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
+const SPEED = 2.5;
+const wallFS = `uniform sampler2D uMap; uniform float uT, uHas; varying vec3 vW; varying vec2 vUv; ${NOISE} ${PATCH}
+void main(){
+  vec2 w = vW.xy;
+  vec2 tl = vec2(w.x/.62, w.y/.31); tl.x += step(1., mod(floor(tl.y), 2.))*.5;
+  vec2 f = fract(tl), id = floor(tl);
+  float grout = smoothstep(0., .035, f.x)*smoothstep(1., .965, f.x)*smoothstep(0., .07, f.y)*smoothstep(1., .93, f.y);
+  vec3 base = vec3(.115, .11, .10)*(.72 + .5*h1(id))*mix(.4, 1., grout)*(.8 + .35*smoothstep(.9, .1, f.y));
+  base = mix(base, vec3(.07, .065, .06)*mix(.5, 1., grout), smoothstep(1.36, 1.3, w.y));          // darker dado tiles
+  base = mix(base, vec3(.19, .17, .13), smoothstep(.05, .0, abs(w.y - 1.36)));                     // dado rail
+  float p = winLight(w.x + uT*${SPEED.toFixed(1)} + (w.y - 3.)*.1, smoothstep(1.5, 1.85, w.y)*smoothstep(5.3, 4.95, w.y));
+  vec3 col = base*(.62 + 1.5*p)*vec3(1., .95, .82);
+  if (uHas > .5) { vec4 m = texture2D(uMap, vUv); col = mix(col, m.rgb*(.8 + .2*p), m.a); }
+  gl_FragColor = vec4(pow(col, vec3(2.2)), 1.);
+}`;
+const floorFS = `uniform float uT; varying vec3 vW; ${NOISE} ${PATCH}
+void main(){
+  vec2 w = vW.xz;
+  float sp = n1(w*42.)*.5 + n1(w*11.)*.5;
+  vec3 base = vec3(.085, .085, .09)*(.7 + .6*sp);
+  base *= mix(.6, 1., smoothstep(0., .02, abs(fract(w.x/2.4) - .5) - .0) );
+  float line = smoothstep(.09, .07, abs(w.y - 1.75))*(.55 + .45*n1(w*vec2(30., 90.)));
+  base = mix(base, vec3(1., .914, .69)*.5, line);
+  float p = winLight(w.x + uT*${SPEED.toFixed(1)} - w.y*.4 - .3, smoothstep(.1, .45, w.y)*smoothstep(2.9, 1.9, w.y));
+  vec3 col = base*(.62 + 1.5*p)*vec3(1., .95, .82);
+  gl_FragColor = vec4(pow(col, vec3(2.2)), 1.);
+}`;
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(48, 12), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: wallFS, uniforms: { uMap: { value: null }, uT: { value: 0 }, uHas: { value: 0 } } }));
+wall.position.set(0, 6, 0); scene.add(wall);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 9), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: floorFS, uniforms: { uT: { value: 0 } } }));
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 4.5); scene.add(floor);
+
+// the plates: kicker strip, prefix, one tile per digit, the caption
+const TWd = 13, THt = 4.6, U = 150, X0 = 1.42, CY = 3.75;
+const cv = document.createElement("canvas"); cv.width = TWd * U; cv.height = THt * U;
+const g = cv.getContext("2d");
+const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 8;
+const digits = String(S.value).split("").map(Number), ND = digits.length;
+const TILE = 1.02, COMMA = 0.42, GAP = 0.085, ROWY = 1.62, ROWH = 1.5;
+const cells = []; { let x = X0; for (let i = 0; i < ND; i++) { cells.push(x); x += TILE + GAP; if ((ND - 1 - i) % 3 === 0 && i < ND - 1) { cells.push(-x); x += COMMA + GAP; } } }
+function plateBg(x, y, w, h) { rr(g, x * U, y * U, w * U, h * U, 0.09 * U); g.fillStyle = "#141415"; g.fill(); rr(g, (x + 0.05) * U, (y + 0.05) * U, (w - 0.1) * U, (h - 0.1) * U, 0.06 * U); g.strokeStyle = P.ivory; g.lineWidth = 3; g.stroke(); }
+function draw(t) {
+  g.clearRect(0, 0, cv.width, cv.height);
+  plateBg(X0, 0.2, 4.35, 0.56); mono(g, S.kicker, (X0 + 0.24) * U, 0.565 * U, 0.2 * U, P.orange, { weight: 700 });
+  g.font = `${0.54 * U}px ${TW}`; g.fillStyle = P.orange; g.fillText(S.prefix, X0 * U, 1.44 * U);
+  let k = 0;
+  for (const c of cells) {
+    if (c < 0) { plateBg(-c, ROWY + ROWH - 0.62, COMMA, 0.62); g.font = `${1.3 * U}px ${TW}`; g.fillStyle = P.paper; g.textAlign = "center"; g.fillText(",", (-c + COMMA / 2) * U, (ROWY + ROWH - 0.22) * U); g.textAlign = "left"; continue; }
+    plateBg(c, ROWY, TILE, ROWH);
+    const stop = 0.85 + k * 0.2, turns = 7 + k * 5;
+    const pos = digits[k] - turns * (1 - easeOut(t / stop));                    // wheel position, in digits
+    const b = Math.floor(pos), fr = pos - b;
+    g.save(); g.beginPath(); g.rect((c + 0.07) * U, (ROWY + 0.07) * U, (TILE - 0.14) * U, (ROWH - 0.14) * U); g.clip();
+    g.font = `${1.36 * U}px ${TW}`; g.fillStyle = P.paper; g.textAlign = "center";
+    for (const [d, off] of [[b, fr], [b + 1, fr - 1]]) g.fillText(String(((d % 10) + 10) % 10), (c + TILE / 2) * U, (ROWY + 1.24 + off * 1.45) * U);
+    g.restore(); g.textAlign = "left"; k++;
+  }
+  g.font = `${0.5 * U}px ${TW}`; g.fillStyle = P.paper; g.fillText(S.label, X0 * U, 3.84 * U);
+  mono(g, S.note, X0 * U, 4.32 * U, 0.19 * U, P.muted);
+  tx.needsUpdate = true;
+}
+const plates = new THREE.Mesh(new THREE.PlaneGeometry(TWd, THt), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: wallFS, uniforms: { uMap: { value: tx }, uT: { value: 0 }, uHas: { value: 1 } } }));
+plates.position.set(0, CY, 0.02); scene.add(plates);
+
+// a bench and a case in front, dark against the wall
+const dk = new THREE.MeshStandardMaterial({ color: "#0d0d0e", roughness: 1 });
+const bench = new THREE.Group();
+for (let i = 0; i < 3; i++) { const s = box(3.4, 0.06, 0.16, dk); s.position.set(0, 0.62, i * 0.2); bench.add(s); const b = box(3.4, 0.16, 0.05, dk); b.position.set(0, 0.85 + i * 0.22, -0.12); bench.add(b); }
+for (const x of [-1.5, 1.5]) { const l = box(0.08, 1.3, 0.6, dk); l.position.set(x, 0.65, 0.12); bench.add(l); }
+bench.position.set(-6.1, 0, 2.3); scene.add(bench);
+const cs = box(1.0, 0.75, 0.4, dk); cs.position.set(6.3, 0.375, 2.5); cs.rotation.y = -0.3; scene.add(cs);
+
+let last = -1;
+function renderAt(t) {
+  const td = Math.min(t, 2.6); if (td !== last) { draw(td); last = td; }
+  for (const o of [wall, plates, floor]) o.material.uniforms.uT.value = t;
+  camera.position.set(-0.34 + 0.08 * t, 2.86 + 0.012 * t, 13.1 - 0.035 * t);
+  camera.lookAt(-0.34 + 0.08 * t, 2.9 + 0.012 * t, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

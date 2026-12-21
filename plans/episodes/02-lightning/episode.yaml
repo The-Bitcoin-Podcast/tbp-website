@@ -1,0 +1,963 @@
+# Production data for Episode 2, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, and what each [CHART] marker should draw.
+# Draft 2 (2026-11-22): rewritten around one coffee payment. Draft 1 is episode.yaml.v1-template.
+
+title: "Lightning: Promise vs. Capacity"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 2
+
+
+# This episode's b-roll goes in its own folder, so ids shared with other episodes never overwrite their clips.
+broll_dir: podcast/build/broll/ep02
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP83": tbp/080-tbp83-lightning-network-deep-dive
+  "TBP #276": tbp/699-the-bitcoin-podcast-276-alex-bosworth-and-the
+  "TBP #280": tbp/711-the-bitcoin-podcast-280-norm-lightning-in-a-box
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Types: tiles, steps, fork, compare, bars, scorecard.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: steps
+    title: "One coffee, over Lightning"
+    steps:
+      - "The café's till makes a secret and puts its hash on the invoice"
+      - "You pay Bob, locked to that hash and a deadline"
+      - "Bob pays the café, locked the same way"
+      - "The café reveals the secret to collect"
+      - "The same secret lets Bob collect from you"
+    footnote: "No secret before the deadline? Everyone keeps their money."
+
+  - type: compare
+    title: "Public capacity: record vs. today"
+    asof: "Nov 22, 2026 · mempool data (mempool.emzy.de)"
+    live: true
+    left: { name: "RECORD · DEC 28, 2025", value: "5,851 BTC", note: "trackers range 5,606–5,851" }
+    right: { name: "TODAY", value: "3,056 BTC", note: "≈ $185M at $60,485" }
+    callout: "−48%"
+
+  - type: compare
+    title: "Payments per second: test bench vs. network"
+    asof: "TBP83 (2016) · River estimate (Nov 2025)"
+    left: { name: "2016 · TWO TEST NODES", value: "1,000", note: "Osuntokun, on TBP83" }
+    right: { name: "NOV 2025 · WHOLE NETWORK", value: "~2", note: "5.2M payments a month, River's estimate" }
+    callout: "÷500"
+
+# Section names as the audience sees them (cards and YouTube chapters). Headings in
+# script.md already name the chapters, so only the opening needs the title card.
+sections:
+  "A Coffee, Someday": { title: "A Coffee, Someday", card: title }
+
+# One entry per [BROLL] marker id in script.md, built into clips by
+# podcast/pipeline/broll.py and cut in under the narration by video.py.
+# Kinds: page (screenshot of a real page), code, video (film), motion (animated), three (3D scene).
+# url / tag are the on-screen credit. 3D cards use the generic stat / quote / headline /
+# thennow scenes with their parameters written out here.
+broll:
+  espresso:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/2/21/Morning_Espresso_Routine_%28abridged_version%29.webm
+    start: 4
+    url: Morning Espresso Routine · Scott Schiller · Wikimedia Commons
+    tag: CC BY 2.0
+  dee-coffee:
+    kind: three
+    scene: e02/dee-coffee
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: 'TBP #276 · October 2019'
+    # text: Not open a channel. Just order a coffee.
+    # hot:
+    # - coffee.
+    # who: Dee
+    # when: '2019'
+    # mark: true
+  storm:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/9/9a/Lightning_Storm_in_Rolla.webm
+    start: 5
+    url: Lightning Storm in Rolla · sterwing · Wikimedia Commons
+    tag: CC BY 3.0
+  cup-question:
+    kind: three
+    scene: e02/cup-question
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: This episode
+    # date: 2016 → 2026
+    # headline: One coffee, followed all the way.
+    # sub: How it was imagined, tried, stuck, and finally poured.
+  ln-paper:
+    leap:
+    - Lightning
+    - Scalable
+    - Instant
+    kind: page
+    capture: https://web.archive.org/web/2016if_/https://lightning.network/
+    url: lightning.network · The Bitcoin Lightning Network
+    tag: Wayback Machine · 2016
+  n-7tps:
+    kind: three
+    scene: e02/n-7tps
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: The problem · 2016
+    # value: 7
+    # prefix: <
+    # suffix: ' tx/sec'
+    # decimals: 0
+    # label: what Bitcoin could handle, per the white paper
+    # note: Visa had peaked at 47,000 a second, per the paper
+    # seed: 4
+  billions:
+    kind: three
+    scene: e02/billions
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The white paper · Jan 14, 2016
+    # text: Bitcoin "can scale to billions of transactions per day."
+    # hot:
+    # - billions
+    # who: Joseph Poon & Thaddeus Dryja
+    # when: '2016'
+    # mark: true
+  n-133mb:
+    kind: three
+    scene: e02/n-133mb
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Everyone on Earth, two channels a year
+    # value: 133
+    # prefix: ''
+    # suffix: ' MB'
+    # decimals: 0
+    # label: blocks the white paper said that would need
+    # note: 7 billion people · 500 bytes per transaction
+    # seed: 6
+  custodian:
+    kind: three
+    scene: e02/custodian
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Remember this line
+    # text: Today's fix for small payments? Hand them to a custodian.
+    # hot:
+    # - custodian.
+    # who: The Lightning white paper
+    # when: '2016'
+    # mark: true
+  tbp83-page:
+    leap:
+    - Lightning
+    - Osuntokun
+    - Justice
+    kind: page
+    capture: https://thebitcoinpodcast.com/episodes/tbp/080-tbp83-lightning-network-deep-dive
+    url: thebitcoinpodcast.com · TBP83 · Lightning Network Deep Dive
+    tag: Sept 1, 2016
+    hold: 9
+  micro:
+    kind: three
+    scene: e02/micro
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: What the builders wanted
+    # text: Pennies per minute. Sub-pennies per second.
+    # hot:
+    # - Sub-pennies
+    # who: Valerian Bennett
+    # when: '2016'
+    # mark: true
+  tom-dick:
+    kind: three
+    scene: e02/tom-dick
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: A host's worry · 2016
+    # text: How are Tom, Dick and Harry gonna have a chance?
+    # hot:
+    # - chance?
+    # who: TBP83
+    # when: '2016'
+    # mark: true
+  roasbeef:
+    kind: three
+    scene: e02/roasbeef
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The guests
+    # date: TBP83 · 2016
+    # headline: Olaoluwa "Roasbeef" Osuntokun, Lightning Labs.
+    # sub: With Steven McKie (Yours) and Valerian Bennett (PopChest).
+  htlc-idea:
+    kind: three
+    scene: e02/htlc-idea
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: HTLC
+    # text: 'A payment with two strings attached: a secret, and a deadline.'
+    # hot:
+    # - secret,
+    # - deadline.
+    # who: ''
+    # when: ''
+    # mark: false
+  exhausted:
+    kind: three
+    scene: e02/exhausted
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Osuntokun's word, 2016
+    # text: Exhausted.
+    # hot:
+    # - Exhausted.
+    # who: Olaoluwa Osuntokun
+    # when: '2016'
+    # mark: true
+  passive:
+    kind: three
+    scene: e02/passive
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The other promise · 2016
+    # text: Plug in a computer. Route payments. Earn a little.
+    # hot:
+    # - Earn
+    # who: Olaoluwa Osuntokun
+    # when: '2016'
+    # mark: true
+  segwit:
+    kind: three
+    scene: e02/segwit
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The prerequisite
+    # date: August 24, 2017 · Block 481,824
+    # headline: SegWit activates.
+    # sub: The fix Lightning needed.
+  lnd-beta:
+    leap:
+    - mainnet
+    - beta
+    - lnd
+    kind: page
+    capture: https://lightning.engineering/posts/2018-03-15-lnd-beta
+    url: lightning.engineering · lnd 0.4-beta
+    tag: Lightning Labs · March 15, 2018
+    start_y: 120
+  torch:
+    kind: three
+    scene: e02/torch
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: The Lightning Torch
+    # date: January 19 – April 2019
+    # headline: One payment, passed hand to hand around the world.
+    # sub: Started by Hodlonaut.
+  norm:
+    kind: three
+    scene: e02/norm
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: From the archive
+    # date: October 30, 2019 · TBP
+    # headline: Norman Moore, Lightning in a Box.
+    # sub: Plug-in Lightning nodes, built in his spare time.
+  torch-87:
+    kind: three
+    scene: e02/torch-87
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Norm's Lightning Torch
+    # text: Number 87. Passed on to Nicolas Dorier.
+    # hot:
+    # - '87.'
+    # who: Norman Moore, by his account
+    # when: '2019'
+    # mark: true
+  early-node:
+    kind: three
+    scene: e02/early-node
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Norm's first node
+    # text: Eclair had maybe 500 downloads. He was in the first few hundred nodes.
+    # hot:
+    # - '500'
+    # who: Norman Moore, by his account
+    # when: '2019'
+    # mark: true
+  tbp280-page:
+    leap:
+    - Lightning
+    - Box
+    - node
+    kind: page
+    capture: https://thebitcoinpodcast.com/episodes/tbp/711-the-bitcoin-podcast-280-norm-lightning-in-a-box
+    url: 'thebitcoinpodcast.com · TBP #280 · Norm: Lightning in a Box'
+    tag: Oct 30, 2019
+  n-10k:
+    kind: three
+    scene: e02/n-10k
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: October 2019
+    # value: 10000
+    # prefix: ~$
+    # suffix: ''
+    # decimals: 0
+    # label: where bitcoin had just jumped back toward
+    # note: ''
+    # seed: 7
+  magnet:
+    kind: three
+    scene: e02/magnet
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: 'TBP #280 · October 2019'
+    # text: A fridge magnet, about four dollars, three seconds.
+    # hot:
+    # - three
+    # - seconds.
+    # who: Dee
+    # when: '2019'
+    # mark: true
+  two-camps:
+    kind: three
+    scene: e02/two-camps
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Collin vs. Dee
+    # text: Running Lightning, and using it, are two different things.
+    # hot:
+    # - running
+    # - using
+    # who: ''
+    # when: ''
+    # mark: false
+  cafe:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/7/7e/Latte_Coffee_making.webm
+    start: 2
+    url: Latte coffee making · Stevenndori289 · Wikimedia Commons
+    tag: CC BY-SA 4.0
+  bolt3:
+    kind: code
+    hold: 14
+    download: https://raw.githubusercontent.com/lightning/bolts/191462825ae341f0a27098765c075f01ca9bc6c2/03-transactions.md
+    lines:
+    - 251
+    - 271
+    notes:
+      263: ① show the secret behind the payment hash, and the money is yours
+      267: ② miss the deadline, and it goes back
+    url: github.com/lightning/bolts · 03-transactions.md · Received HTLC output
+    tag: 'The Lightning spec · BOLT #3'
+  hop:
+    kind: three
+    scene: e02/hop
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: You → Bob → the café
+    # text: Bob only gets paid if he can show the secret before the deadline.
+    # hot:
+    # - secret
+    # - deadline.
+    # who: ''
+    # when: ''
+    # mark: false
+  unlock:
+    kind: three
+    scene: e02/unlock
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: One secret
+    # text: It unlocks every hop. No secret, and everyone keeps their money.
+    # hot:
+    # - every
+    # - keeps
+    # who: ''
+    # when: ''
+    # mark: false
+  onion:
+    kind: three
+    scene: e02/onion
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Onion routing
+    # text: Bob only knows who's on either side of him.
+    # hot:
+    # - either
+    # who: ''
+    # when: ''
+    # mark: false
+  tbp276-page:
+    leap:
+    - Loop
+    - liquidity
+    - Bosworth
+    kind: page
+    capture: https://thebitcoinpodcast.com/episodes/tbp/699-the-bitcoin-podcast-276-alex-bosworth-and-the
+    url: 'thebitcoinpodcast.com · TBP #276 · Alex Bosworth and the Lightning Loop'
+    tag: Oct 2, 2019
+  inbound:
+    kind: three
+    scene: e02/inbound
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The café's problem
+    # text: A new channel can pay. It can't be paid.
+    # hot:
+    # - can't
+    # who: ''
+    # when: ''
+    # mark: false
+  loop:
+    leap:
+    - Loop
+    - Lightning
+    - channels
+    kind: page
+    capture: https://lightning.engineering/posts/2019-03-20-loop/
+    url: lightning.engineering · Announcing Lightning Loop Alpha
+    tag: March 20, 2019
+    start_y: 150
+  traffic:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/1/1f/Ayalon_trafic_congestion_time_lapse.webm
+    start: 0
+    url: Ayalon traffic congestion time lapse · Saifunny · Wikimedia Commons
+    tag: CC BY-SA 4.0
+  watching:
+    kind: three
+    scene: e02/watching
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Chore two
+    # date: Since 2016
+    # headline: You have to be watching.
+    # sub: '"A day or two," or "up to a week." Osuntokun, 2016.'
+  n-2016:
+    kind: three
+    scene: e02/n-2016
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: The wait, in Lightning Labs' software
+    # value: 2016
+    # prefix: 144–
+    # suffix: ' blocks'
+    # decimals: 0
+    # label: about one day to two weeks, set by channel size
+    # note: ''
+    # seed: 11
+  watchtower:
+    leap:
+    - watchtower
+    - altruist
+    - justice
+    kind: page
+    capture: https://github.com/lightningnetwork/lnd/blob/master/docs/watchtower.md
+    url: github.com/lightningnetwork/lnd · docs/watchtower.md
+    tag: Watchtowers · since lnd 0.7, July 2019
+    start_y: 120
+  n-100ppm:
+    kind: three
+    scene: e02/n-100ppm
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Median routing fee · mempool, Aug 2026
+    # value: 100
+    # prefix: ''
+    # suffix: ' ppm'
+    # decimals: 0
+    # label: parts per million
+    # note: 'On a $5 coffee: a twentieth of a cent'
+    # seed: 13
+  roi:
+    kind: three
+    scene: e02/roi
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: A 2019 traffic simulation
+    # text: Annual returns "way below 5%" for almost every node.
+    # hot:
+    # - below
+    # who: ''
+    # when: ''
+    # mark: false
+  mempool-ln:
+    leap:
+    - Capacity
+    - Nodes
+    - Channels
+    kind: page
+    capture: https://mempool.emzy.de/lightning
+    url: mempool.emzy.de/lightning · Lightning network dashboard
+    tag: Nov 2026
+  n-record:
+    kind: three
+    scene: e02/n-record
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: The record · end of December 2025
+    # value: 5600
+    # prefix: ''
+    # suffix: + BTC
+    # decimals: 0
+    # label: public Lightning capacity, by the trackers' count
+    # note: Estimates range 5,606 to 5,851
+    # seed: 8
+  channels-down:
+    kind: three
+    scene: e02/channels-down
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Public channels · Nov 22, 2026
+    # value: 26300
+    # prefix: '~'
+    # suffix: ''
+    # decimals: 0
+    # label: down from a peak of 82,825 in March 2022
+    # note: About 13,800 public nodes · [DATA] refresh
+    # seed: 14
+  onem-l:
+    leap:
+    - Capacity
+    - Channels
+    - Nodes
+    kind: page
+    capture: https://1ml.com/statistics
+    url: 1ml.com/statistics
+    tag: 1ML · Nov 2026
+  boltz:
+    leap:
+    - Boltz
+    - swaps
+    - indefinitely
+    kind: page
+    capture: https://decrypt.co/374933/bitcoin-bridge-shuts-down-ai-finding-bugs-too-fast
+    url: decrypt.co · Boltz halts swaps
+    tag: Aug 2026
+    start_y: 200
+  cln:
+    leap:
+    - Core
+    - Lightning
+    - Update
+    kind: page
+    capture: https://blog.blockstream.com/core-lightning-26-06-7/
+    url: blog.blockstream.com · Core Lightning v26.06.7
+    tag: Blockstream · Aug 28, 2026
+    start_y: 120
+  cause:
+    kind: three
+    scene: e02/cause
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Summer 2026
+    # text: The numbers line up. Cause and effect? Not shown.
+    # hot:
+    # - Not
+    # - shown.
+    # who: ''
+    # when: ''
+    # mark: false
+  tn-supply:
+    kind: three
+    scene: e02/tn-supply
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: Lightning's share of all bitcoin
+    # then:
+    #   value: 20.1
+    #   size: 20100000.0
+    #   prefix: ''
+    #   suffix: M BTC
+    #   label: all bitcoin in existence
+    # now:
+    #   value: 3060
+    #   size: 3060
+    #   prefix: ''
+    #   suffix: ' BTC'
+    #   label: public Lightning capacity
+    # scale: linear
+    # note: About 0.015% · 1.5 coins in every 10,000
+  pipes:
+    kind: three
+    scene: e02/pipes
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: How to read capacity
+    # text: Capacity is the size of the pipes. It isn't the water.
+    # hot:
+    # - pipes.
+    # - water.
+    # who: ''
+    # when: ''
+    # mark: false
+  river-2023:
+    leap:
+    - Lightning
+    - 1212%
+    - transactions
+    kind: page
+    capture: https://river.com/content/the-lightning-network-in-2023
+    url: river.com · The Lightning Network Grew by 1212% in 2 Years
+    tag: River · Oct 2023
+    start_y: 120
+  tn-volume:
+    kind: three
+    scene: e02/tn-volume
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: Monthly Lightning volume · River estimates
+    # then:
+    #   value: 12.1
+    #   size: 12100000.0
+    #   prefix: $
+    #   suffix: M
+    #   label: August 2021
+    # now:
+    #   value: 1.17
+    #   size: 1170000000.0
+    #   prefix: $
+    #   suffix: B
+    #   label: November 2025
+    # scale: linear
+    # note: More than twice the dollar value of all public capacity at the time
+  n-223:
+    kind: three
+    scene: e02/n-223
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: November 2025
+    # value: 223
+    # prefix: $
+    # suffix: ''
+    # decimals: 0
+    # label: the average Lightning payment, per River
+    # note: Up from $118 a year earlier
+    # seed: 9
+  who-pours:
+    kind: three
+    scene: e02/who-pours
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Who pours it
+    # date: 2019 → 2026
+    # headline: Companies that do the hard parts for you.
+    # sub: ''
+  bosworth-year:
+    kind: three
+    scene: e02/bosworth-year
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: 'TBP #276 · the goal'
+    # text: A wallet that's non-custodial, that just works, within one year.
+    # hot:
+    # - year.
+    # who: Alex Bosworth
+    # when: '2019'
+    # mark: true
+  phoenix:
+    leap:
+    - Phoenix
+    - non-custodial
+    - Lightning
+    kind: page
+    capture: https://medium.com/@ACINQ/introducing-phoenix-5c5cc76c7f9e
+    url: medium.com/@ACINQ · Introducing Phoenix
+    tag: ACINQ · Dec 12, 2019
+    start_y: 120
+  coinbase:
+    leap:
+    - Coinbase
+    - Lightning
+    - Lightspark
+    kind: page
+    capture: https://www.theblock.co/post/291662/coinbase-lightning-network-lightspark
+    url: theblock.co · Coinbase rolls out Lightning Network support with Lightspark
+    tag: April 30, 2024
+    start_y: 150
+  coinbase-15:
+    kind: three
+    scene: e02/coinbase-15
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: motion
+    # design: rescue
+    # kicker: Coinbase · April 2025
+    # to: 15
+    # fmt: '{:.0f}%'
+    # label: of Coinbase's bitcoin transaction volume went over Lightning, the company said
+    # share: 0.15
+    # share_label: Lightning
+    # rest_label: everything else
+  tether:
+    leap:
+    - Tether
+    - Lightning
+    - Stablecoins
+    kind: page
+    capture: https://lightning.engineering/posts/2025-01-30-Tether-on-Lightning/
+    url: lightning.engineering · Tether Is Coming to Bitcoin and Lightning
+    tag: Lightning Labs · Jan 30, 2025
+    start_y: 120
+  el-salvador:
+    kind: three
+    scene: e02/el-salvador
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: El Salvador
+    # date: Sept 7, 2021 → Jan 29, 2025
+    # headline: Legal tender. Then voluntary.
+    # sub: A 55–2 vote, part of a $1.4 billion IMF deal.
+  square:
+    leap:
+    - bitcoin
+    - payments
+    - Square
+    kind: page
+    capture: https://block.xyz/inside/block-to-roll-out-bitcoin-payments-on-square
+    url: block.xyz · Block to roll out bitcoin payments on Square
+    tag: Block · May 27, 2025
+    start_y: 120
+  n-1m:
+    kind: three
+    scene: e02/n-1m
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: Square · on by default since March 30, 2026
+    # value: 1
+    # prefix: '~'
+    # suffix: M
+    # decimals: 0
+    # label: U.S. merchants with bitcoin payments switched on, by May 2026
+    # note: Paid over Lightning · merchants receive dollars by default
+    # seed: 10
+  custodial-quote:
+    kind: three
+    scene: e02/custodial-quote
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: 'TBP #280 · roundtable, 2019'
+    # text: The average person wants a custodial solution.
+    # hot:
+    # - custodial
+    # who: Exiled Surfer
+    # when: '2019'
+    # mark: true
+  tom-dick-2:
+    kind: three
+    scene: e02/tom-dick-2
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: The 2016 worry, answered
+    # text: They never had to understand it. Someone runs it for them.
+    # hot:
+    # - Someone
+    # who: ''
+    # when: ''
+    # mark: false
+  storm-2:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/2/21/Lightning_within_Severe_Storm_near_Chicago_%28CIRA_2022-06-14_-_nolabels%29.webm
+    start: 0
+    speed: 0.5
+    url: Lightning within a severe storm near Chicago · CSU/CIRA & NOAA GOES imagery · Wikimedia Commons
+    tag: Public domain · 2022
+  diy:
+    kind: three
+    scene: e02/diy
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: Still out there
+    # text: Running their own nodes. Balancing channels. Watchtowers on.
+    # hot:
+    # - own
+    # who: ''
+    # when: ''
+    # mark: false
+  tn-checking:
+    kind: three
+    scene: e02/tn-checking
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: Savings and checking
+    # then:
+    #   value: 20.1
+    #   size: 20100000.0
+    #   prefix: ''
+    #   suffix: M BTC
+    #   label: the base layer · savings
+    # now:
+    #   value: 3060
+    #   size: 3060
+    #   prefix: ''
+    #   suffix: ' BTC'
+    #   label: Lightning · checking
+    # scale: linear
+    # note: 'Norman Moore''s analogy, TBP #280, 2019'
+  nyc:
+    kind: video
+    download: https://upload.wikimedia.org/wikipedia/commons/9/9a/Time_Lapse_of_New_York_City.ogv
+    start: 8
+    url: Time Lapse of New York City · Wikimedia Commons
+    tag: CC BY 2.0
+  sources:
+    kind: three
+    scene: e02/sources
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Then / Now
+    # date: Show notes
+    # headline: Dates and sources for every number.
+    # sub: Plus links to all three archive episodes.
+  next-ep:
+    kind: three
+    scene: e02/next-ep
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: Then / Now · Episode 3
+    # date: Coming up next
+    # headline: The Block Size War.
+    # sub: ''

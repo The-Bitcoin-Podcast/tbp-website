@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>a-dodge</title>
+<!-- Two terminals facing each other, one green, one paper-white; a raster bar paints each reading while the camera trucks past. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, monitor, keyboard, layout, drawLayout, greek, T, blink } from "./_D-kit.js";
+
+const spec = { kicker: "Two readings of SegWit", text: "Capacity without risk. Or a complicated workaround for a one-line fix.", hot: ["risk.", "workaround"] };
+const PART = ["Capacity without risk.", "Or a complicated workaround for a one-line fix."];
+const { scene, camera, composer } = room({ gy: 0.35 });
+const o = { w: 4.5, h: 3.375, cw: 960, ch: 720, m: 0.4, depth: 3.2, lines: 180, glowI: 60 };
+const A = monitor({ ...o, glow: COL.g }), B = monitor({ ...o, glow: "#e6e2d6", baseK: 0.018, body: "#4a463e" });
+A.group.position.set(-2.85, 0, 0); A.group.rotation.y = 0.24;
+B.group.position.set(2.85, 0, 0); B.group.rotation.y = -0.24;
+scene.add(A.group, B.group);
+desk(scene, A.deskY);
+const ka = keyboard({ cols: 10, rows: 4, k: 0.36, gap: 0.07 }), kb = keyboard({ cols: 10, rows: 4, k: 0.36, gap: 0.07, cap: "#575248" });
+ka.group.position.set(-3.1, A.deskY, 3.6); ka.group.rotation.y = 0.24; kb.group.position.set(3.1, A.deskY, 3.6); kb.group.rotation.y = -0.24;
+scene.add(ka.group, kb.group);
+
+const FONT = "86px TBPTwelve";
+let LA, LB;
+function pane(mon, L, color, t0, t, kicker) {
+  const g = mon.ctx; mon.clear(color === COL.p ? "#050505" : COL.bg);
+  const p = clamp((t - t0) / 0.95), barY = p * (mon.ch + 30);
+  g.save(); g.beginPath(); g.rect(0, 0, mon.cw, barY); g.clip();
+  if (kicker) T(g, kicker, 64, 92, "500 34px JetBrainsMono", COL.o);
+  else greek(g, 64, 88, 14, 5, 420, color, 0.25);
+  g.fillStyle = color; g.globalAlpha = 0.5; g.fillRect(64, 118, mon.cw - 128, 3); g.globalAlpha = 1;
+  const y0 = L.lines > 3 ? 228 : 262, lh = 98;
+  drawLayout(g, L, 64, y0, lh, color, COL.o);
+  const last = L.items[L.items.length - 1];
+  if (blink(t + (kicker ? 0 : 0.3))) { g.fillStyle = color; g.fillRect(64 + last.x + last.width + 14, y0 + last.line * lh - 66, 36, 74); }
+  g.restore();
+  if (p > 0 && p < 1) {       // the raster bar that paints the page
+    const gr = g.createLinearGradient(0, barY - 90, 0, barY); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(255,255,255,0.28)");
+    g.fillStyle = gr; g.fillRect(0, barY - 90, mon.cw, 90); g.fillStyle = color; g.fillRect(0, barY - 5, mon.cw, 7);
+  }
+  return p;
+}
+function renderAt(t) {
+  if (!LA) { LA = layout(A.ctx, PART[0], spec.hot, FONT, 830); LB = layout(B.ctx, PART[1], spec.hot, FONT, 830); }
+  const pa = pane(A, LA, COL.g, 0.35, t, spec.kicker), pb = pane(B, LB, COL.p, 1.2, t, "");
+  A.update(t, 0.25 + 0.75 * pa + 0.5 * Math.sin(pa * Math.PI)); B.update(t + 3.1, 0.25 + 0.75 * pb + 0.5 * Math.sin(pb * Math.PI));
+  A.mat.uniforms.hl.value = 0.2 + 0.05 * t; B.mat.uniforms.hl.value = 0.6 - 0.05 * t;
+  const x = -1.9 + 0.45 * t;
+  camera.position.set(x, -0.75, 12.3 - 0.03 * Math.abs(x) * Math.abs(x));
+  camera.lookAt(x * 0.35, -1.0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

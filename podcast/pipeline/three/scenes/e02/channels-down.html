@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Channels down: the pipe stack</title>
+<!-- A stack of copper pipes seen end-on, every mouth lit by the water inside. Two in three go dark while the
+     count falls from the peak. The camera tracks across the stack. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #scrim { position: absolute; left: 110px; top: -60px; width: 1700px; height: 800px; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, rgba(7,8,10,.92) 0%, rgba(7,8,10,.84) 40%, rgba(7,8,10,0) 70%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="scrim"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, lerp, stageB, copper, el, at, fmt, ready } from "./_b-kit.js";
+
+const spec = { kicker: "Public channels · Nov 22, 2026", value: 26300, prefix: "~", peak: 82825,
+  label: "down from a peak of 82,825 in March 2022", note: "About 13,800 public nodes" };
+const { scene, camera, composer } = stageB({ fov: 36, bloom: [0.5, 0.45, 0.55] });
+scene.background = new THREE.Color("#060708");
+const COLS = 38, ROWS = 20, N = COLS * ROWS, DX = 1.0, DY = 0.87;
+const tube = new THREE.CylinderGeometry(0.47, 0.47, 1.6, 20, 1, true); tube.rotateX(Math.PI / 2);
+const pipes = new THREE.InstancedMesh(tube, copper({ side: THREE.DoubleSide, roughness: 0.4 }), N);
+const rim = new THREE.InstancedMesh(new THREE.TorusGeometry(0.47, 0.035, 6, 24), copper({ roughness: 0.25 }), N);
+const lights = new THREE.InstancedMesh(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ color: "#ffffff" }), N);
+const m4 = new THREE.Matrix4(), col = new THREE.Color(), order = [], phase = [];
+const volt = new THREE.Color("#6fb7ff"), ember = new THREE.Color("#f7931a"), dead = new THREE.Color("#04060a");
+for (let i = 0; i < N; i++) {
+  const c = i % COLS, r = Math.floor(i / COLS);
+  const x = (c - COLS / 2 + (r % 2) * 0.5) * DX, y = (r - ROWS / 2) * DY, z = (rnd(i, 1) - 0.5) * 0.5;
+  m4.makeTranslation(x, y, z); pipes.setMatrixAt(i, m4);
+  m4.makeTranslation(x, y, z + 0.8); rim.setMatrixAt(i, m4);
+  m4.makeTranslation(x, y, z - 0.15); lights.setMatrixAt(i, m4);
+  order.push(rnd(i, 2)); phase.push(rnd(i, 3) * 6.28);
+}
+scene.add(pipes, rim, lights);
+const keep = spec.value / spec.peak;
+
+const kicker = el("mono hot", spec.kicker, "transform:translateX(-50%)");
+const num = el("disp", "", "font-size:250px;transform:translateX(-50%)");
+const label = el("sans", spec.label.replace("82,825", `<span class="volt">82,825</span>`), "font-size:46px;transform:translateX(-50%)");
+const note = el("mono mut", spec.note, "transform:translateX(-50%)");
+
+function renderAt(t) {
+  const p = ease((t - 0.55) / 1.75);
+  const frac = lerp(1, keep, p);
+  for (let i = 0; i < N; i++) {
+    // a pipe goes out when the falling share passes its place in the order
+    const gone = order[i] > frac ? clamp((order[i] - frac) / 0.035 + clamp((t - 2.3) / 0.5)) : 0, sh = 0.46 + 0.25 * Math.sin(t * 1.7 + phase[i]) + 0.12 * Math.sin(t * 4.3 + phase[i] * 3);
+    if (gone <= 0) col.copy(volt).multiplyScalar(sh);
+    else if (gone < 1) col.copy(ember).multiplyScalar(1.1 * (1 - gone)).lerp(dead, gone * 0.5);
+    else col.copy(dead);
+    lights.setColorAt(i, col);
+  }
+  lights.instanceColor.needsUpdate = true;
+  const q = t / 8.5, yaw = lerp(-0.2, 0.16, q);
+  camera.position.set(Math.sin(yaw) * 17 + lerp(-1.2, 1.2, q), 0.9 - 0.5 * q, Math.cos(yaw) * 17 - 0.8 * q);
+  camera.lookAt(lerp(-1.2, 1.2, q), 0.9, 0);
+  composer.render();
+
+  const v = Math.round(lerp(spec.peak, spec.value, p));
+  num.innerHTML = `<span style="opacity:${ease((t - 2.15) / 0.3)}">${spec.prefix}</span>${fmt(v)}`;
+  const a = ease(t / 0.45);
+  num.style.filter = `blur(${(1 - a) * 14}px)`;
+  at(kicker, 960, 112, ease(t / 0.5));
+  at(num, 960, 190, a);
+  const b = ease((t - 1.7) / 0.5), c = ease((t - 2.0) / 0.5);
+  at(label, 960, 470 + (1 - b) * 20, b);
+  at(note, 960, 552 + (1 - c) * 20, c);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

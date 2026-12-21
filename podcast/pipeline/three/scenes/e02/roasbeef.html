@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 roasbeef: guest badges on lanyards</title>
+<!-- Three guest badges swing in on lanyards; the lead guest's name is printed onto his by a thermal head. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, makeStage, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, canvasTex, rr, slab, fitSize, bokeh, swing } from "./_E-kit.js";
+
+const spec = { kicker: "The guests", date: "TBP83 · 2016",
+  lines: ['Olaoluwa "Roasbeef"', "Osuntokun,", "Lightning Labs."],
+  sub: [["With Steven McKie", "(Yours)"], ["and Valerian Bennett", "(PopChest)."]] };
+
+const { scene, camera, composer } = makeStage({ fov: 32, shift: 0, bloom: [0.16, 0.6, 0.85] });
+backdrop(scene, (g) => { glow(g, 250, 1200, 1200, RGB.orange, 0.2); glow(g, 1750, -150, 1000, RGB.volt, 0.1); });
+const live = bokeh(scene, 36, { x: [-34, 34], y: [-16, 4], z: [-50, -28] }, [HEX.orange, HEX.orange, HEX.volt], 6, 3, 0.11);
+scene.add(new THREE.AmbientLight("#ffffff", 0.9));
+const key = new THREE.DirectionalLight("#ffd9a8", 2.4); key.position.set(-6, 8, 12); scene.add(key);
+const rim = new THREE.PointLight(HEX.volt, 1.6, 0, 0); rim.position.set(12, 2, 6); scene.add(rim);
+
+const strapMat = new THREE.MeshStandardMaterial({ color: "#c9741a", roughness: 0.8, emissive: "#5a3206" });
+const holderMat = new THREE.MeshStandardMaterial({ color: "#26241f", roughness: 0.45, metalness: 0.5 });
+const steel = new THREE.MeshStandardMaterial({ color: "#8d8a82", roughness: 0.3, metalness: 0.9 });
+
+function makeBadge(w, h, cw, ch, drop) {
+  const pivot = new THREE.Group(), card = new THREE.Group();
+  card.position.y = -drop; pivot.add(card);
+  card.add(new THREE.Mesh(slab(w + 0.4, h + 0.4, 0.3, 0.14), holderMat));
+  const face = canvasTex(cw, ch);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: face.tex }));
+  plane.position.z = 0.12; card.add(plane);
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.2), steel); clip.position.y = h / 2 + 0.45; card.add(clip);
+  // lanyard: two straps from the clip up to the neck (the pivot)
+  const top = drop - h / 2 - 0.7;
+  for (const s of [-1, 1]) {
+    const dx = s * 1.5, len = Math.hypot(dx, top);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.34, len, 0.04), strapMat);
+    strap.position.set(dx / 2, -top / 2, -0.02); strap.rotation.z = -Math.atan2(dx, top); pivot.add(strap);
+  }
+  // plastic sleeve glare
+  const gl = canvasTex(256, 8); const gg = gl.g.createLinearGradient(0, 0, 256, 0);
+  gg.addColorStop(0.3, "rgba(255,255,255,0)"); gg.addColorStop(0.5, "rgba(255,255,255,1)"); gg.addColorStop(0.7, "rgba(255,255,255,0)");
+  gl.g.fillStyle = gg; gl.g.fillRect(0, 0, 256, 8); gl.tex.wrapS = THREE.RepeatWrapping; gl.tex.repeat.set(0.5, 1); gl.tex.needsUpdate = true;
+  const glare = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: gl.tex, transparent: true, opacity: 0.07,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  glare.position.z = 0.13; card.add(glare);
+  scene.add(pivot);
+  return { pivot, card, face, glare: gl.tex };
+}
+
+const main = makeBadge(11, 6.2, 2048, 1154, 13.6);  main.pivot.position.set(-2.12, 15.05, 0);
+const b2 = makeBadge(5.4, 2.5, 1080, 500, 12.6);     b2.pivot.position.set(6.95, 16.0, -1.5);
+const b3 = makeBadge(5.4, 2.5, 1080, 500, 15.9);     b3.pivot.position.set(6.75, 16.0, -1.5);
+
+let nameSize = 0, lastP = -1;
+function paintMain(p) {
+  const { g, c, tex } = main.face, Wc = c.width, Hc = c.height;
+  g.fillStyle = "#171614"; g.fillRect(0, 0, Wc, Hc);
+  const gr = g.createLinearGradient(0, 150, 0, Hc); gr.addColorStop(0, "rgba(247,147,26,.10)"); gr.addColorStop(0.5, "rgba(247,147,26,0)");
+  g.fillStyle = gr; g.fillRect(0, 150, Wc, Hc);
+  g.fillStyle = HEX.orange; g.fillRect(0, 0, Wc, 150);
+  g.fillStyle = "#0f0f0f"; g.font = "600 56px JetBrainsMono"; g.textBaseline = "middle";
+  g.textAlign = "left"; g.fillText(spec.kicker.toUpperCase(), 84, 78);
+  g.textAlign = "right"; g.fillText(spec.date, Wc - 84, 78);
+  if (!nameSize) nameSize = fitSize(g, spec.lines, (s) => `${s}px TBPTwelve`, Wc - 190, 210);
+  const pitch = nameSize * 1.16, y0 = 150 + (Hc - 150 - pitch * 3) / 2 + pitch * 0.5, bodyH = Hc - 150;
+  g.save(); g.beginPath(); g.rect(0, 150, Wc, bodyH * p); g.clip();
+  g.textAlign = "left"; g.font = `${nameSize}px TBPTwelve`;
+  spec.lines.forEach((l, i) => {
+    const y = y0 + i * pitch;
+    if (i === 0) {
+      const a = "Olaoluwa ", b = '"Roasbeef"';
+      g.fillStyle = HEX.paper; g.fillText(a, 92, y);
+      g.fillStyle = HEX.orange; g.fillText(b, 92 + g.measureText(a).width, y);
+    } else { g.fillStyle = HEX.paper; g.fillText(l, 92, y); }
+  });
+  g.restore();
+  if (p > 0 && p < 1) {  // the print head
+    const y = 150 + bodyH * p;
+    const hg = g.createLinearGradient(0, y - 46, 0, y + 6);
+    hg.addColorStop(0, "rgba(111,183,255,0)"); hg.addColorStop(0.85, "rgba(111,183,255,.5)"); hg.addColorStop(1, "rgba(220,238,255,1)");
+    g.fillStyle = hg; g.fillRect(0, y - 46, Wc, 52);
+  }
+  tex.needsUpdate = true;
+}
+function paintSmall(b, lines) {
+  const { g, c, tex } = b.face, Wc = c.width, Hc = c.height;
+  g.fillStyle = "#171614"; g.fillRect(0, 0, Wc, Hc);
+  g.fillStyle = HEX.orange; g.fillRect(0, 0, 26, Hc);
+  // a plain guest silhouette where the photo would go
+  rr(g, 70, 90, 250, 320, 26); g.fillStyle = "#24221e"; g.fill();
+  g.save(); rr(g, 70, 90, 250, 320, 26); g.clip(); g.fillStyle = "#6e6a62";
+  g.beginPath(); g.arc(195, 215, 62, 0, 7); g.fill(); g.beginPath(); g.ellipse(195, 430, 118, 120, 0, 0, 7); g.fill(); g.restore();
+  const x = 370, size = fitSize(g, lines, (s) => `700 ${s}px InterTight`, Wc - x - 50, 84);
+  g.textBaseline = "middle"; g.textAlign = "left"; g.font = `700 ${size}px InterTight`;
+  g.fillStyle = HEX.paper; g.fillText(lines[0], x, Hc / 2 - size * 0.62);
+  g.fillStyle = HEX.muted; g.fillText(lines[1], x, Hc / 2 + size * 0.62);
+  tex.needsUpdate = true;
+}
+
+let built = false;
+function renderAt(t) {
+  if (!built) { paintSmall(b2, spec.sub[0]); paintSmall(b3, spec.sub[1]); built = true; }
+  const p = Math.round(ease((t - 1.0) / 1.3) * 400) / 400;
+  if (p !== lastP) { paintMain(p); lastP = p; }
+
+  main.pivot.rotation.z = swing(t, -1.25, 1.7, 2.4) + 0.011 * Math.sin(1.1 * t);
+  main.card.rotation.y = swing(t, 0.9, 1.3, 3.0, 0.2) + 0.07 * Math.sin(0.8 * t + 1);
+  b2.pivot.rotation.z = swing(t, 1.05, 1.6, 2.6, 0.3) + 0.014 * Math.sin(1.3 * t + 2);
+  b2.card.rotation.y = swing(t, -1.2, 1.2, 3.4, 0.4) + 0.12 * Math.sin(0.9 * t);
+  b3.pivot.rotation.z = swing(t, 1.05, 1.5, 2.3, 0.55) + 0.012 * Math.sin(1.0 * t + 4);
+  b3.card.rotation.y = swing(t, 1.2, 1.1, 3.1, 0.65) + 0.1 * Math.sin(0.7 * t + 2.5);
+  main.glare.offset.x = 0.25 + main.card.rotation.y * 1.6 + 0.02 * t;
+  b2.glare.offset.x = 0.25 + b2.card.rotation.y * 1.6; b3.glare.offset.x = 0.25 + b3.card.rotation.y * 1.6;
+
+  live(t);
+  camera.position.set(-0.6 + 0.14 * t, 0.15 * Math.sin(0.4 * t), 21.4 - 0.17 * t + 2.6 * Math.exp(-1.3 * t));
+  camera.lookAt(0, 0, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

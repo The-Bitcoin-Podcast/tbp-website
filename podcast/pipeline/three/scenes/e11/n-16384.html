@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-16384</title>
+<!-- A two-lamp starting signal seen from the foot of its post: it holds red while the deposits count up, and clears the moment the threshold is met. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, night, mat, box, cyl, halo, motes, el, seg, IV, OR, RED, PAPER, W, H } from "./_C-kit.js";
+
+const spec = { kicker: "Threshold to start · eth2 v1.0 spec", value: 16384, label: "deposits of 32 ETH each", note: "524,288 ETH, in the contract seven days ahead" };
+const { scene, camera, composer } = night({ fov: 40, glows: [[0.74, 0.3, 0.45, RED, 0.06], [0.2, 1.1, 0.6, IV, 0.06]], amb: 0.6 });
+
+const head = new THREE.Group(); head.position.set(3.7, 1.5, 0); head.rotation.y = -0.38; scene.add(head);
+const dk = mat.dark("#2b2a28", 0.7);
+box(1.5, 3.3, 0.08, mat.dark("#161615", 0.9), 0, 0, -0.3, head);                    // backboard
+box(1.0, 2.7, 0.6, dk, 0, 0, 0, head);
+cyl(0.11, 12, mat.dark("#3a3936", 0.7), 0, -7.3, -0.1, head);
+box(0.5, 0.1, 0.5, dk, 0, -1.4, -0.05, head);
+const lamps = [0.66, -0.66].map((y, i) => {
+  const col = i ? RED : IV;
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), mat.glow(col, 0.1)); lens.position.set(0, y, 0.305); head.add(lens);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.04, 8, 40), mat.dark("#0c0c0c")); ring.position.copy(lens.position); head.add(ring);
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.7, 28, 1, true, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: "#1c1c1b", roughness: 0.8, side: THREE.DoubleSide }));
+  hood.rotation.x = Math.PI / 2; hood.position.set(0, y, 0.62); head.add(hood);
+  const h = halo(col, 4.2, 0); h.position.set(0, y, 0.75); head.add(h);
+  const pl = new THREE.PointLight(col, 0, 12, 1.5); pl.position.set(0, y, 1.6); head.add(pl);
+  return { lens, h, pl, c: new THREE.Color(col) };
+});
+// ladder up the post and the far lights of the yard
+for (let y = -9; y < -1.6; y += 0.36) box(0.42, 0.03, 0.03, dk, 0, y, -0.45, head);
+box(0.03, 8, 0.03, dk, -0.21, -5.6, -0.45, head); box(0.03, 8, 0.03, dk, 0.21, -5.6, -0.45, head);
+const far = [];
+for (let i = 0; i < 8; i++) { const h = halo(i % 2 ? IV : RED, 0.5 + rnd(i, 4) * 0.4, 0.45); h.position.set(-16 + rnd(i, 1) * 26, -4 + rnd(i, 2) * 1.6, -30 - rnd(i, 3) * 25); scene.add(h); far.push(h); }
+const drift = motes(scene, 260, 18, 10, 8, 0.03, "#756d5a");
+
+const kick = el("kick", spec.kicker, { left: 120, top: 150 });
+const fig = el("hl", "0", { left: 110, top: 212, fontSize: 250 });
+const label = el("sub", spec.label, { left: 120, top: 478, fontSize: 56, fontWeight: 700 });
+const note = el("date", spec.note, { left: 120, top: 580 });
+const TH = 2.25;
+
+function renderAt(t) {
+  const r = -0.06 + 0.1 * (t / 8.5);
+  camera.up.set(Math.sin(r), Math.cos(r), 0);
+  camera.position.set(0.1 + 0.05 * t, -3.0 + 0.05 * t, 9.4 - 1.6 * ease(t / 8.5) - 0.04 * t);
+  camera.lookAt(0.55, 0.15, 0);
+  const on = t >= TH ? 1 : 0, sw = ease((t - TH) / 0.12);
+  const fl = 0.93 + 0.07 * Math.sin(t * 6.1) * Math.sin(t * 2.3);
+  const kR = (1 - sw) * fl, kI = sw * (fl + 0.5 * Math.exp(-(t - TH) * 3) * on);
+  [kI, kR].forEach((k, i) => {
+    const L = lamps[i];
+    L.lens.material.color.copy(L.c).multiplyScalar(0.1 + 1.7 * k);
+    L.h.material.opacity = Math.min(1, k); L.h.scale.setScalar(4.2 * (0.8 + 0.25 * k));
+    L.pl.intensity = 22 * k;
+  });
+  far.forEach((h, i) => { h.material.opacity = 0.3 + 0.2 * Math.sin(t * (0.7 + rnd(i, 5)) + i); });
+  drift(t);
+  composer.render();
+
+  kick.style.opacity = ease(t / 0.4);
+  const v = t >= TH ? spec.value : Math.round(spec.value * easeOut(seg(t, 0.35, TH)) * 0.985);
+  fig.textContent = v.toLocaleString("en-US");
+  fig.style.opacity = ease((t - 0.25) / 0.3);
+  const g = sw * (0.55 + 0.45 * Math.exp(-(t - TH) * 2.2) * on);
+  fig.style.color = t >= TH ? OR : PAPER;
+  fig.style.textShadow = `0 2px 18px rgba(0,0,0,.75), 0 0 ${60 * g}px rgba(255,233,176,${0.55 * g})`;
+  label.style.opacity = ease((t - 0.7) / 0.5);
+  note.style.opacity = ease((t - TH - 0.1) / 0.4);
+  note.style.transform = `translateX(${(1 - ease((t - TH - 0.1) / 0.4)) * -18}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

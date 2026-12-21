@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>144–2016 blocks: the tumbler lock</title>
+<!-- n-2016: a brass-and-steel combination lock with four number wheels. The wheels sit at 0144 and
+     roll over to 2016 beside the engraved "144–". The camera starts tight on the wheels and pulls
+     back to the whole lock, then keeps a slow arc while a glint travels the bar. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { white-space: nowrap; }
+  #label { position: absolute; opacity: 0; font: 600 38px/1 InterTight; color: #f5f3ee; white-space: nowrap; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">The wait, in Lightning Labs’ software</div>
+<div id="label">about one day to two weeks, set by channel size</div>
+<script type="module">
+import { THREE, W, H, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { backdrop, WARM, COOL, lightRig, metal, textTex, motes, halo, RoundedBoxGeometry } from "./_D-kit.js";
+
+const { renderer, scene, camera, composer } = makeStage({ fov: 35, shift: 0, bloom: [0.3, 0.5, 0.85] });
+backdrop(scene, [[0.2, 1.1, 0.6, WARM, 0.2], [0.9, 0.0, 0.5, COOL, 0.12], [0.5, 0.4, 0.5, WARM, 0.05]]);
+lightRig(renderer, scene, { env: 0.75, key: 2.0 });
+const drift = motes(scene, 150, [26, 12, 8], 61);
+
+const lock = new THREE.Group(); scene.add(lock);
+const BW = 12.8, BH = 3.2, BD = 3.0, A = 2.0, FH = 2 * A * Math.tan(Math.PI / 10), FW = 0.94, PITCH = 1.04;
+lock.add(new THREE.Mesh(new RoundedBoxGeometry(BW, BH, BD, 4, 0.22), metal("#1f2228", 0.42, 0.85)));
+const copper = metal("#c46a2e", 0.32), brass = metal("#b8873a", 0.35);
+[-1, 1].forEach((s) => { const c = new THREE.Mesh(new RoundedBoxGeometry(0.5, BH + 0.12, BD + 0.12, 3, 0.12), copper); c.position.x = s * (BW / 2 - 0.1); lock.add(c); });
+// shackle on the right
+const sh = new THREE.Group(); sh.position.set(3.7, BH / 2, 0); lock.add(sh);
+const sm = metal("#c9ccd1", 0.22);
+const arc = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.24, 12, 32, Math.PI), sm); arc.position.y = 0.45; sh.add(arc);
+[-1.15, 1.15].forEach((x) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.9, 14), sm); l.position.set(x, 0, 0); sh.add(l); });
+
+// wheels: ten flat faces each
+const WX0 = -1.72, START = [0, 1, 4, 4], END = [2, 0, 1, 6], TURNS = [1, 1, 2, 2];
+const wheels = [];
+const faceMats = [];
+for (let j = 0; j < 4; j++) {
+  const w = new THREE.Group(); w.position.x = WX0 + j * PITCH; lock.add(w); wheels.push(w);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(A - 0.02, A - 0.02, FW - 0.02, 10), metal("#111216", 0.6, 0.6)); drum.rotation.z = Math.PI / 2; drum.rotation.x = Math.PI / 10; w.add(drum);
+  [-1, 1].forEach((s) => { const rim = new THREE.Mesh(new THREE.CylinderGeometry(A + 0.1, A + 0.1, 0.07, 40), brass); rim.rotation.z = Math.PI / 2; rim.position.x = s * (FW / 2 + 0.01); w.add(rim); });
+  for (let k = 0; k < 10; k++) {
+    const holder = new THREE.Group(); holder.rotation.x = -k * Math.PI / 5;
+    const m = faceMats[k] || (faceMats[k] = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55, metalness: 0.1, emissive: "#ffffff", emissiveIntensity: 0.55 }));
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(FW - 0.04, FH - 0.02), m); f.position.z = A; holder.add(f); w.add(holder);
+  }
+}
+// engraved figures either side of the wheels
+const sideMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false });
+const side = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.8, 2.4), sideMat); side.position.z = BD / 2 + 0.012; lock.add(side);
+function build() {
+  for (let k = 0; k < 10; k++) {
+    faceMats[k].map = faceMats[k].emissiveMap = textTex(188, 260, (g, w, h) => {
+      g.fillStyle = "#16171b"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#050505"; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+      g.fillStyle = "#f5f3ee"; g.font = "268px TBPTwelve"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+      const mm = g.measureText(String(k)), asc = mm.actualBoundingBoxAscent;
+      g.fillText(String(k), w / 2, h / 2 + asc / 2);
+    });
+    faceMats[k].needsUpdate = true;
+  }
+  const PX = 200;   // canvas px per world unit
+  sideMat.map = textTex((BW - 0.8) * PX, 2.4 * PX, (g, w, h) => {
+    const cx = (x) => w / 2 + x * PX;
+    g.textBaseline = "alphabetic";
+    g.fillStyle = "#f5f3ee"; g.font = "268px TBPTwelve"; g.textAlign = "right";
+    const asc = g.measureText("144").actualBoundingBoxAscent, base = h / 2 + asc / 2;
+    g.fillText("144–", cx(WX0 - PITCH / 2 - 0.22), base);
+    g.fillStyle = "#f7931a"; g.font = "150px TBPTwelve"; g.textAlign = "left";
+    g.fillText("blocks", cx(WX0 + 3 * PITCH + PITCH / 2 + 0.32), base);
+  });
+  sideMat.needsUpdate = true;
+}
+// a glint that travels the bar
+const glint = new THREE.PointLight("#bfe0ff", 0, 7); scene.add(glint);
+const gl = halo("#bfe0ff", 1.4, 0.35); scene.add(gl);
+
+const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
+function at(el, x, y, z, dx, dy) { v.set(x, y, z).project(camera); el.style.left = `${(v.x * 0.5 + 0.5) * W + dx}px`; el.style.top = `${(-v.y * 0.5 + 0.5) * H + dy}px`; }
+let built = false;
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  wheels.forEach((w, j) => {
+    const u = ease((t - 0.55 - 0.13 * j) / 1.35), a0 = START[j] * Math.PI / 5, a1 = END[j] * Math.PI / 5 + TURNS[j] * Math.PI * 2;
+    const done = t - (0.55 + 0.13 * j + 1.35);
+    w.rotation.x = a0 + (a1 - a0) * u + (done > 0 ? 0.05 * Math.exp(-done * 7) * Math.sin(done * 22) : 0);
+  });
+  lock.rotation.set(0.03 * Math.sin(t * 0.5), 0.05 * Math.sin(t * 0.37 + 1), 0);
+  const gx = -9 + ((t * 2.6) % 18);
+  glint.position.set(gx, 1.2, 3.2); glint.intensity = 14; gl.position.set(gx, BH / 2 + 0.02, BD / 2); gl.scale.setScalar(1.2 + 0.3 * Math.sin(t * 9));
+
+  drift(t);
+  const k = ease(t / 2.3);
+  const px = -4.2 * (1 - k) + 1.3 * Math.sin((t - 2.3) * 0.2) * k, py = -1.6 * (1 - k) + 0.9 * k + 0.02 * t;
+  const D = 6.4 + (15.4 - 6.4) * k - 0.05 * t;
+  camera.position.set(px, py, D);
+  camera.lookAt(-0.4 * (1 - k), -1.15 * k, 0);
+  composer.render();
+
+  const a = ease((t - 1.7) / 0.6);
+  at($("kicker"), -BW / 2, BH / 2, BD / 2, 0, -96); $("kicker").style.opacity = a;
+  at($("label"), -BW / 2, -BH / 2, BD / 2, 0, 64);
+  const lab = $("label"); lab.style.opacity = clamp(a * 3);
+  lab.style.clipPath = `inset(-10px ${(1 - ease((t - 1.8) / 0.7)) * 100}% -10px 0)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

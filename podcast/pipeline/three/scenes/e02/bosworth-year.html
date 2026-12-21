@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e02 bosworth-year: the goal, thumbed out on a phone</title>
+<!-- A phone flips over to show a wallet app and its keyboard. The goal is typed out key by key: each
+     letter lights its key on the phone as it lands in the line beside it. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 120px; top: 130px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+  #mark { position: absolute; left: 112px; top: 168px; font: 170px/1 TBPTwelve; color: #f7931a; }
+  #q { position: absolute; left: 120px; top: 286px; font: 104px/1.1 TBPTwelve; color: #f5f3ee; white-space: nowrap;
+    text-shadow: 0 2px 20px rgba(0,0,0,.8); }
+  #q span { visibility: hidden; } #q span.on { visibility: visible; } #q .hot { color: #f7931a; }
+  #caret { position: absolute; width: 16px; background: #6fb7ff; box-shadow: 0 0 22px rgba(111,183,255,.9); }
+  #who { position: absolute; left: 120px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #9b978d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div><div id="mark">“</div>
+<div id="q"></div><div id="caret"></div>
+<div id="who"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import { HEX, RGB, backdrop, glow, canvasTex, rr, slab, fitEl, qr, bokeh } from "./_E-kit.js";
+
+const spec = { kicker: "TBP #276 · the goal", who: "Alex Bosworth", when: "2019",
+  lines: ["A wallet that's", "non-custodial,", "that just works,", "within one year."], hot: "year." };
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker; $("who").textContent = `${spec.who} · ${spec.when}`;
+// every character is its own span, so the line never reflows while it is typed
+const chars = [];
+$("q").innerHTML = spec.lines.map((l) => {
+  const hotAt = l.indexOf(spec.hot);
+  return [...l].map((ch, i) => { chars.push(ch); return `<span class="${hotAt >= 0 && i >= hotAt ? "hot" : ""}">${ch === " " ? "&nbsp;" : ch}</span>`; }).join("");
+}).join("<br>");
+const spans = [...$("q").querySelectorAll("span")];
+const T0 = 0.6, PER = 0.0285, typedAt = (i) => T0 + i * PER;   // all typed by ~2.3 s
+
+const { scene, camera, composer } = makeStage({ fov: 30, shift: 0, bloom: [0.45, 0.6, 0.72] });
+backdrop(scene, (g) => { glow(g, 1500, 1250, 1100, RGB.orange, 0.2); glow(g, 1500, 380, 700, RGB.volt, 0.09); });
+const live = bokeh(scene, 30, { x: [-6, 34], y: [-14, 10], z: [-46, -26] }, [HEX.orange, HEX.orange, "#ffc98a", HEX.volt], 6.5, 11, 0.1);
+scene.add(new THREE.AmbientLight("#ffffff", 0.7));
+const key = new THREE.DirectionalLight("#ffd3a0", 2.6); key.position.set(4, 6, 10); scene.add(key);
+const back = new THREE.DirectionalLight(HEX.volt, 1.5); back.position.set(-8, 2, -6); scene.add(back);
+
+const phone = new THREE.Group(); phone.position.set(3.95, 0.72, 0); scene.add(phone);
+const tilt = new THREE.Group(); phone.add(tilt);
+const bodyMat = new THREE.MeshStandardMaterial({ color: "#3b3936", roughness: 0.35, metalness: 0.6 });
+tilt.add(new THREE.Mesh(slab(3.0, 6.2, 0.44, 0.3, 0.05), bodyMat));
+const scr = canvasTex(600, 1250);
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.78, 5.8), new THREE.MeshBasicMaterial({ map: scr.tex }));
+screen.position.z = 0.205; tilt.add(screen);
+// back: lens island
+const island = new THREE.Mesh(slab(1.15, 1.15, 0.3, 0.1, 0.02), new THREE.MeshStandardMaterial({ color: "#2a2927", roughness: 0.3, metalness: 0.7 }));
+island.position.set(0.72, 2.2, -0.24); tilt.add(island);
+for (const [x, y] of [[0.47, 2.45], [0.97, 1.95]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 24), new THREE.MeshStandardMaterial({ color: "#0a0a0a", roughness: 0.1, metalness: 1 }));
+  l.rotation.x = Math.PI / 2; l.position.set(x, y, -0.31); tilt.add(l); }
+
+const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+function keyRect(ch) {   // on the 600x1250 screen canvas
+  ch = ch.toLowerCase();
+  if (ch === " ") return [150, 1112, 300, 74];
+  for (let r = 0; r < 3; r++) { const i = ROWS[r].indexOf(ch); if (i >= 0) { const n = ROWS[r].length, x0 = (600 - n * 56) / 2; return [x0 + i * 56 + 3, 860 + r * 84, 50, 74]; } }
+  return ch === "." || ch === "," ? [470, 1112, 50, 74] : ch === "-" || ch === "'" ? [80, 1112, 50, 74] : null;
+}
+function paintScreen(t) {
+  const g = scr.g; g.fillStyle = "#0b0f15"; g.fillRect(0, 0, 600, 1250);
+  // status row
+  g.fillStyle = "#33404f"; rr(g, 240, 22, 120, 26, 13); g.fill();
+  // the wallet card: a code to scan and two actions (no figures: nothing to invent)
+  const cg = g.createLinearGradient(0, 80, 0, 600); cg.addColorStop(0, "#13243a"); cg.addColorStop(1, "#0e1826");
+  g.fillStyle = cg; rr(g, 36, 80, 528, 540, 36); g.fill();
+  g.strokeStyle = "rgba(111,183,255,.35)"; g.lineWidth = 2; rr(g, 36, 80, 528, 540, 36); g.stroke();
+  qr(g, 166, 124, 268, 25, 5, "#0b0f15", "#dcebff", Math.floor(t * 3) + 1);
+  for (const [x, c] of [[72, HEX.volt], [312, "#22354d"]]) { g.fillStyle = c; rr(g, x, 470, 216, 70, 35); g.fill(); }
+  g.fillStyle = "#0b0f15"; g.beginPath(); g.moveTo(180, 520); g.lineTo(180, 490); g.lineTo(166, 504); g.moveTo(180, 490); g.lineTo(194, 504); g.lineWidth = 6; g.strokeStyle = "#0b0f15"; g.stroke();
+  g.strokeStyle = HEX.volt; g.beginPath(); g.moveTo(420, 490); g.lineTo(420, 520); g.lineTo(406, 506); g.moveTo(420, 520); g.lineTo(434, 506); g.stroke();
+  // the message field, showing the tail of what has been typed
+  const n = clamp(Math.floor((t - T0) / PER) + 1, 0, chars.length);
+  g.fillStyle = "#141c27"; rr(g, 36, 660, 528, 150, 28); g.fill();
+  g.font = "600 40px InterTight"; g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "#e9f2ff";
+  let rem = n, typed = "";
+  for (const l of spec.lines) { if (rem <= 0) break; typed += (typed ? " " : "") + l.slice(0, rem); rem -= l.length; }
+  let tail = typed; while (g.measureText(tail).width > 450) tail = tail.slice(1);
+  g.fillText(tail, 62, 736);
+  if (Math.floor(t * 2.5) % 2 === 0 || n < chars.length) { g.fillStyle = HEX.volt; g.fillRect(66 + g.measureText(tail).width, 712, 5, 48); }
+  // keyboard
+  g.fillStyle = "#101319"; g.fillRect(0, 836, 600, 414);
+  const hitI = n - 1, hit = hitI >= 0 && n <= chars.length && t - typedAt(hitI) < 0.12 && t < typedAt(chars.length - 1) + 0.12 ? keyRect(chars[hitI]) : null;
+  g.font = "600 34px InterTight"; g.textAlign = "center";
+  ROWS.forEach((row, r) => [...row].forEach((ch) => { const k = keyRect(ch); g.fillStyle = "#222a35"; rr(g, k[0], k[1], k[2], k[3], 10); g.fill(); g.fillStyle = "#aab6c6"; g.fillText(ch.toUpperCase(), k[0] + k[2] / 2, k[1] + k[3] / 2 + 2); }));
+  for (const k of [[150, 1112, 300, 74], [470, 1112, 50, 74], [80, 1112, 50, 74]]) { g.fillStyle = "#222a35"; rr(g, ...k, 10); g.fill(); }
+  if (hit) { g.fillStyle = HEX.volt; g.shadowColor = HEX.volt; g.shadowBlur = 40; rr(g, hit[0] - 6, hit[1] - 6, hit[2] + 12, hit[3] + 12, 12); g.fill(); g.shadowBlur = 0; }
+  scr.tex.needsUpdate = true;
+}
+
+let built = false;
+function renderAt(t) {
+  if (!built) { fitEl($("q"), 1000, 104, 64); built = true; }
+  paintScreen(t);
+  // the phone turns over to face us, then floats
+  const flip = easeOut(t / 1.15);
+  tilt.rotation.y = Math.PI * (1 - flip) - 0.34 + 0.07 * Math.sin(0.7 * t);
+  tilt.rotation.x = 0.06 + 0.035 * Math.sin(0.5 * t + 1); tilt.rotation.z = -0.1 + 0.02 * Math.sin(0.4 * t);
+  phone.position.y = 0.72 + 0.07 * Math.sin(0.9 * t) - (1 - flip) * 1.2;
+  live(t);
+  camera.position.set(0.3 * Math.sin(0.25 * t), 0, 16 + 2.4 * Math.exp(-1.4 * t) - 0.05 * t);
+  camera.lookAt(0, 0, 0);
+  composer.render();
+
+  $("k").style.opacity = ease(t / 0.5); $("mark").style.opacity = ease((t - 0.2) / 0.4);
+  let last = null;
+  spans.forEach((s, i) => { const on = t >= typedAt(i); s.classList.toggle("on", on); if (on) last = s; });
+  const car = $("caret"), q = $("q"), fs = parseFloat(q.style.fontSize);
+  const done = t > typedAt(chars.length - 1) + 0.15;
+  const first = spans[0];
+  const ref = last || first;
+  car.style.left = `${q.offsetLeft + ref.offsetLeft + (last ? ref.offsetWidth : 0) + 6}px`;
+  car.style.top = `${q.offsetTop + ref.offsetTop + fs * 0.18}px`; car.style.height = `${fs * 0.72}px`;
+  car.style.opacity = t < 0.35 ? 0 : (done ? (Math.floor(t * 2.5) % 2 === 0 ? 1 : 0.12) : 1);
+  $("who").style.top = `${q.offsetTop + q.offsetHeight + 30}px`;
+  $("who").style.opacity = ease((t - 2.4) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

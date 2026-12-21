@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Taproot channels, behind a flag: the poster column</title>
+<!-- The round poster column on the corner, layered with old bills. It turns until this month's bill comes
+     round to face us, curved to the drum, while the camera rises past it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, mix, flicker, sheet, tex, put, para, rule, star, plaster, spot, glow, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "Lightning · October 2023", date: "LND 0.17, October 3 · Taproot Assets 0.3, October 18",
+  headline: "Taproot channels, behind a flag", sub: "And a way to carry other tokens over Bitcoin reaches the main network." });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, rose: 0.14, warm: 0.05 });
+
+scene.add(new THREE.AmbientLight("#ffe9d2", 0.5));
+const key = spot(scene, { at: [-7, 8, 14], to: [0, 0, 3], color: "#ffd9ae", power: 3.6, angle: 0.5, soft: 0.9 });
+const rim = spot(scene, { at: [12, 2, -4], to: [3, 0, 0], color: K.rose, power: 5, angle: 0.7, soft: 1 });
+// the street behind: lamps out of focus, at two depths
+const lamps = [];
+for (let i = 0; i < 12; i++) { const far = i % 2, s = glow(i % 3 === 0 ? K.orange : K.rose, far ? 2.2 : 3.4, far ? 0.22 : 0.16);
+  s.position.set((rnd(i, 1) - 0.5) * 44, -3 + rnd(i, 2) * 9, far ? -26 : -14); scene.add(s); lamps.push(s); }
+const dustAt = motes(scene, 170, [0, 0, 8, 20, 10, 8]);
+
+const R = 4.0;
+const drum = new THREE.Group(); scene.add(drum);
+const coreT = tex(plaster(2048, 1024, { seed: 23, ghosts: 26, base: "#4f4841" })); coreT.wrapS = THREE.RepeatWrapping; coreT.repeat.set(2, 1);
+const core = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 24, 72, 1, true), new THREE.MeshStandardMaterial({ map: coreT, roughness: 1 })); drum.add(core);
+for (const y of [5.6, -5.4]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.16, R + 0.16, 0.4, 72), new THREE.MeshStandardMaterial({ color: "#1c1916", roughness: 0.6 })); band.position.y = y; drum.add(band); }
+
+/** Paste a sheet round the drum: centred at angle `th` (radians), `arc` wide, at height y. */
+function paste(c, th, arc, y, lift = 0.02, tilt = 0) {
+  const h = (arc * R * c.height) / c.width;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(R + lift, R + lift, h, 40, 1, true, th - arc / 2, arc), new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.93 }));
+  m.position.y = y; m.rotation.z = tilt; drum.add(m); return m;
+}
+// this month's bill
+const ARC = 1.26, CW = 1840, CH = 1350;
+const [h1, h2] = (() => { const i = spec.headline.indexOf(", "); return i < 0 ? [spec.headline, ""] : [spec.headline.slice(0, i + 1), spec.headline.slice(i + 2)]; })();
+const bill = sheet(CW, CH, (g, w, h) => {
+  g.strokeStyle = K.ink; g.lineWidth = 8; g.strokeRect(34, 34, w - 68, h - 68);
+  g.fillStyle = K.ink; g.fillRect(64, 64, w - 128, 128);
+  put(g, spec.kicker.toUpperCase(), w / 2, 150, { fam: F.m, px: 62, color: K.paper, align: "center", track: 12 });
+  star(g, 150, 128, 36, K.orange); star(g, w - 150, 128, 36, K.orange);
+  put(g, h1, w / 2, 430, { px: 250, align: "center", maxW: w - 250 });
+  put(g, h2, w / 2 + 8, 678, { px: 270, align: "center", maxW: w - 250, color: K.ink });
+  put(g, h2, w / 2, 670, { px: 270, align: "center", maxW: w - 250, color: K.orange });
+  g.strokeStyle = K.ink; g.lineWidth = 5; g.strokeRect(80, 742, w - 160, 120);
+  put(g, spec.date.toUpperCase(), w / 2, 822, { fam: F.m, px: 56, align: "center", maxW: w - 196, color: K.ink });
+  para(g, spec.sub, w / 2, 985, w - 420, { px: 66, wt: 700, align: "center", color: "#1b1814", lh: 1.2 });
+  rule(g, 420, 1190, w - 840, K.ink, 8);
+  star(g, w / 2, 1262, 28, K.rose);
+}, { seed: 43 });
+paste(bill, 0, ARC, 0.12, 0.035);
+// its neighbours: older bills with no words left, only their ornament
+const orn = [
+  (g, w, h) => { g.fillStyle = K.ink; for (let i = 0; i < 9; i++) g.fillRect(60, 70 + i * (h - 140) / 9, w - 120, (h - 140) / 18); },
+  (g, w, h) => { star(g, w / 2, h / 2, Math.min(w, h) * 0.36, K.paper); g.strokeStyle = K.rose; g.lineWidth = 6; g.strokeRect(40, 40, w - 80, h - 80); },
+  (g, w, h) => { g.strokeStyle = K.ink; g.lineWidth = 12; for (let r = 60; r < w; r += 70) { g.beginPath(); g.arc(w / 2, h * 0.55, r, 0, 7); g.stroke(); } },
+  (g, w, h) => { g.fillStyle = K.orange; g.fillRect(50, 50, w - 100, h * 0.3); g.fillStyle = K.ink; for (let i = 0; i < 6; i++) g.fillRect(50, h * 0.42 + i * 70, (w - 100) * (0.5 + 0.5 * rnd(i, 7)), 26); },
+  (g, w, h) => { g.strokeStyle = K.paper; g.lineWidth = 10; for (let x = -h; x < w; x += 80) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); } },
+];
+const spots = [[-1.25, 0.9, 1.6, 0, "#181614"], [1.2, 0.8, 2.1, 1, "#181614"], [-1.2, 1.0, -2.4, 2, K.paper], [1.3, 1.0, -1.7, 3, K.paper], [2.4, 1.1, 0.6, 4, "#1b1917"], [-2.5, 1.1, 0.2, 3, K.paper],
+  [3.5, 1.0, 1.8, 2, K.paper], [-3.6, 0.9, -1.4, 1, "#181614"], [0.1, 0.8, 3.6, 0, K.paper], [0.05, 1.1, -3.5, 4, "#1a1816"], [4.6, 1.0, -0.9, 0, K.paper], [-4.6, 1.0, 2.2, 3, K.paper]];
+spots.forEach(([th, arc, y, k, stock], i) => {
+  const w = 900, h = Math.round(900 * (0.75 + 0.6 * rnd(i, 9)));
+  paste(sheet(w, h, orn[k], { stock, seed: 50 + i }), th, arc, y, 0.012 + 0.002 * (i % 4), (rnd(i, 4) - 0.5) * 0.006);
+});
+
+function renderAt(t) {
+  drum.rotation.y = -2.05 * (1 - easeOut(t / 2.15)) + 0.17 * (t / 8.5) - 0.05;
+  const p = t / 8.5, up = 0.55 * easeOut(t / 3) + 0.45 * p;
+  const cy = -1.55 + 1.5 * easeOut(t / 2.1) + 0.17 * p;
+  camera.position.set(mix(1.2, 0.3, p), cy, mix(15.9, 15.0, up));
+  camera.lookAt(0, cy + 0.03, 0);
+  key.intensity = 3.6 * flicker(t, 19); rim.intensity = 5 * flicker(t, 6);
+  lamps.forEach((s, i) => { s.material.opacity = (i % 2 ? 0.22 : 0.16) * flicker(t, i * 4); });
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

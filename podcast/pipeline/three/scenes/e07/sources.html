@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sources</title>
+<!-- Lanterns set afloat on dark water, each with its own light laid on the surface beneath it; the letters lift off like lanterns. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { position: absolute; left: 120px; top: 112px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+  #date { position: absolute; left: 120px; top: 154px; font: 500 30px JetBrainsMono; letter-spacing: .05em; color: #a78bfa; text-transform: uppercase; opacity: 0; }
+  #h { position: absolute; left: 116px; top: 208px; font: 92px/1.08 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 3px 26px rgba(0,0,0,.9); }
+  #h .wd { display: inline-block; margin-right: .26em; }
+  #h .c { display: inline-block; opacity: 0; }
+  #sub { position: absolute; left: 120px; top: 426px; font: 600 40px InterTight; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 16px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kicker"></div><div id="date"></div><div id="h"></div><div id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { night, haze, glowTex, canvasTex } from "./_E-kit.js";
+
+const spec = params({ kicker: "Then / Now", date: "In the description", headline: "Each date, docket entry and figure, with its source.", sub: "Not legal or investment advice." });
+const HZ = 505;
+const { scene, camera, composer } = night({ fov: 36, shift: 0, bloom: [0.7, 0.6, 0.45] }, (g) => {
+  const k = g.createLinearGradient(0, 0, 0, HZ);
+  k.addColorStop(0, "#08080b"); k.addColorStop(0.7, "#0e0d16"); k.addColorStop(1, "#231e3c");
+  g.fillStyle = k; g.fillRect(0, 0, 1920, HZ + 4);
+  haze(g, 1250, HZ, 620, "167,139,250", 0.2);
+});
+
+const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 500), new THREE.MeshBasicMaterial({ map: canvasTex(8, 512, (g, w, h) => {
+  const k = g.createLinearGradient(0, 0, 0, h);                 // far edge picks up the glow of the shore
+  k.addColorStop(0, "#1c1832"); k.addColorStop(0.5, "#0d0c14"); k.addColorStop(0.56, "#08080b"); k.addColorStop(1, "#08080b");
+  g.fillStyle = k; g.fillRect(0, 0, w, h);
+}) }));
+water.rotation.x = -Math.PI / 2; water.position.set(0, 0, -130); scene.add(water);
+// the far shore
+const shoreMat = new THREE.MeshBasicMaterial({ color: "#060608" });
+for (let i = 0; i < 70; i++) {
+  const h = 1.5 + rnd(i, 1) * 5 + (rnd(i, 2) > 0.85 ? 5 : 0), w = 4 + rnd(i, 3) * 7;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2), shoreMat); m.position.set(-250 + i * 7.3, h / 2, -230 - rnd(i, 4) * 20); scene.add(m);
+}
+
+const N = 170, XW = 100;
+const lanGeo = new THREE.BoxGeometry(0.46, 0.56, 0.46);
+{ const p = lanGeo.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const v = p.getY(i) < 0 ? 1 : 0.6; c.set([v, v, v], i * 3); }
+  lanGeo.setAttribute("color", new THREE.BufferAttribute(c, 3)); }
+const lan = new THREE.InstancedMesh(lanGeo, new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true }), N);
+const raft = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.05, 0.7), new THREE.MeshBasicMaterial({ color: "#050506" }), N);
+// each lantern's light on the water, drawn toward us
+const refGeo = new THREE.PlaneGeometry(0.5, 1); refGeo.translate(0, -0.5, 0);
+const ref = new THREE.InstancedMesh(refGeo, new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, map: canvasTex(32, 256, (g, w, h) => {
+  const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, "rgba(255,255,255,.95)"); k.addColorStop(0.25, "rgba(255,255,255,.45)"); k.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = k; g.fillRect(0, 0, w, h);
+  const e = g.createLinearGradient(0, 0, w, 0); e.addColorStop(0, "rgba(0,0,0,1)"); e.addColorStop(0.5, "rgba(0,0,0,0)"); e.addColorStop(1, "rgba(0,0,0,1)");
+  g.globalCompositeOperation = "destination-out"; g.fillStyle = e; g.fillRect(0, 0, w, h);
+}) }), N);
+lan.frustumCulled = raft.frustumCulled = ref.frustumCulled = false; scene.add(raft, lan, ref);
+const gp = new Float32Array(N * 3), gc = new Float32Array(N * 3);
+const ggeo = new THREE.BufferGeometry();
+ggeo.setAttribute("position", new THREE.BufferAttribute(gp, 3)); ggeo.setAttribute("color", new THREE.BufferAttribute(gc, 3));
+const glows = new THREE.Points(ggeo, new THREE.PointsMaterial({ map: glowTex(64), size: 2.6, vertexColors: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+glows.frustumCulled = false; scene.add(glows);
+const tones = [new THREE.Color("#ffcf8f"), new THREE.Color("#f7931a"), new THREE.Color("#a78bfa")], col = new THREE.Color(), d = new THREE.Object3D();
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const words = spec.headline.split(/\s+/);
+let acc = 0, brk = 0; const half = spec.headline.length / 2;
+for (let i = 0; i < words.length; i++) { acc += words[i].length + 1; if (acc >= half - 3) { brk = i + 1; break; } }
+$("h").innerHTML = words.map((w, i) => `${i === brk ? "<br>" : ""}<span class="wd">${[...w].map((c) => `<span class="c">${c}</span>`).join("")}</span>`).join("");
+const chars = [...$("h").querySelectorAll(".c")];
+let fitted = false;
+
+function renderAt(t) {
+  if (!fitted) { fitted = true; let px = 92; while (px > 60 && $("h").scrollWidth > 1684) { px -= 2; $("h").style.fontSize = px + "px"; } }
+  const cz = 20 - 0.42 * t;
+  camera.position.set(0.3 * Math.sin(t * 0.3), 1.7 + 0.03 * Math.sin(t * 0.7), cz);
+  camera.lookAt(0.3 * Math.sin(t * 0.3), -0.42, cz - 100);
+  for (let i = 0; i < N; i++) {
+    const z = 9 - Math.pow(rnd(i, 1), 1.5) * 95;
+    const x = ((rnd(i, 2) * XW + t * (0.28 + rnd(i, 3) * 0.2)) % XW) - XW / 2;
+    const bob = 0.04 * Math.sin(t * 1.3 + i * 2.7);
+    const tone = rnd(i, 4) < 0.66 ? 0 : rnd(i, 4) < 0.88 ? 1 : 2;
+    const lit = easeOut((t - rnd(i, 7) * 1.4) / 0.8) * (0.8 + 0.2 * Math.sin(t * (3 + rnd(i, 5) * 3) + i));
+    const s = 0.85 + rnd(i, 6) * 0.4;
+    d.rotation.set(0.03 * Math.sin(t + i), i + 0.1 * Math.sin(t * 0.4 + i), 0.04 * Math.sin(t * 1.1 + i * 1.3));
+    d.scale.setScalar(s);
+    d.position.set(x, 0.36 * s + bob, z); d.updateMatrix(); lan.setMatrixAt(i, d.matrix);
+    d.position.set(x, 0.03 + bob, z); d.updateMatrix(); raft.setMatrixAt(i, d.matrix);
+    col.copy(tones[tone]).multiplyScalar(0.25 + 0.75 * lit); lan.setColorAt(i, col);
+    d.rotation.set(-Math.PI / 2, 0, 0.02 * Math.sin(t * 2.3 + i));
+    d.scale.set(s * (0.9 + 0.25 * Math.sin(t * 4.1 + i * 3.3)), s * (2.6 + 0.5 * Math.sin(t * 2.7 + i)), 1);
+    d.position.set(x + 0.04 * Math.sin(t * 5 + i), 0.02, z + 0.35); d.updateMatrix(); ref.setMatrixAt(i, d.matrix);
+    col.copy(tones[tone]).multiplyScalar(0.55 * lit); ref.setColorAt(i, col);
+    gp[i * 3] = x; gp[i * 3 + 1] = 0.4 * s + bob; gp[i * 3 + 2] = z;
+    col.copy(tones[tone]).multiplyScalar(0.8 * lit); gc[i * 3] = col.r; gc[i * 3 + 1] = col.g; gc[i * 3 + 2] = col.b;
+  }
+  lan.instanceMatrix.needsUpdate = raft.instanceMatrix.needsUpdate = ref.instanceMatrix.needsUpdate = true;
+  lan.instanceColor.needsUpdate = ref.instanceColor.needsUpdate = true;
+  ggeo.attributes.position.needsUpdate = true; ggeo.attributes.color.needsUpdate = true;
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5); $("date").style.opacity = ease((t - 0.2) / 0.5);
+  chars.forEach((c, i) => {
+    const k = easeOut((t - 0.45 - i * 0.026) / 0.75);
+    const drift = k >= 1 ? 2.2 * Math.sin(t * 1.1 + i * 0.6) : 0;
+    c.style.opacity = clamp(k * 1.8);
+    c.style.transform = `translateY(${(1 - k) * 90 + drift}px) rotate(${(1 - k) * (i % 2 ? 7 : -7)}deg)`;
+  });
+  const a = ease((t - 1.9) / 0.5);
+  $("sub").style.opacity = a; $("sub").style.transform = `translateY(${(1 - a) * 14}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

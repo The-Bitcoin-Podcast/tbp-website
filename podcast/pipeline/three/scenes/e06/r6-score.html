@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Round 6 score</title>
+<!-- Low and close on the red corner's cushion, the ropes running out of frame on both sides. A body hits the
+     canvas: the frame jolts, the ropes whip, and the score is slammed onto the cushion. Then a slow creep in. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { top: 214px; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import * as K from "./_A-kit.js";
+
+const spec = params({ kicker: "Round 6 · The Gate", value: 10, prefix: "OPTIMISTIC ", suffix: "–8", decimals: 0,
+  label: "A knockdown round", note: "Nine dollars to one." });
+const { scene, camera, composer } = K.ringStage({ fov: 30, bloom: [0.4, 0.6, 0.82], glow: [[0.6, 0.1, 0.8, "rgba(255,59,92,0.07)"]] });
+const ring = K.buildRing(scene, { ropeR: 0.034, ropeCols: ["#d8d4ca", "#d8d4ca", "#d8d4ca", K.COL.crimson] });
+K.L.uAmb.value.set("#19191c"); K.L.uLampH.value = 4.2;
+const tickC = K.seats(scene, { r0: 8, rows: 16, size: 0.12, dim: 0.13, rake: 0.3 });
+const tickM = K.motes(scene, { n: 240, center: [-2.6, 1.3, -2.6], box: [4, 3, 4], size: 0.018, opacity: 0.22 });
+document.getElementById("kicker").textContent = spec.kicker;
+
+// the big corner cushion
+const S2 = Math.SQRT1_2, C = new THREE.Vector3(-2.6, 0.93, -2.6), PW = 1.02, PH = 1.22;
+const padG = new THREE.Group(); padG.position.copy(C); padG.rotation.y = Math.PI / 4; scene.add(padG);
+const cushion = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.16, 1, 1, 1), K.lit({ color: "#262422", emissive: "#070606" }));
+padG.add(cushion);
+let print, base;
+function init() {
+  const bb = K.board(1020, 1220), g = bb.g;
+  g.strokeStyle = K.COL.crimson; g.lineWidth = 9; g.strokeRect(30, 30, 960, 1160);
+  g.setLineDash([16, 14]); g.lineWidth = 3; g.strokeStyle = "rgba(245,243,238,0.35)"; g.strokeRect(52, 52, 916, 1116); g.setLineDash([]);
+  g.fillStyle = K.COL.crimson; g.fillRect(30, 30, 190, 58);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(255,255,255,${0.02 + rnd(i, 2) * 0.03})`; g.lineWidth = 1 + rnd(i, 3) * 2; g.beginPath(); const x = rnd(i, 4) * 1020, y = rnd(i, 5) * 1220; g.moveTo(x, y); g.lineTo(x + (rnd(i, 6) - 0.5) * 90, y + (rnd(i, 7) - 0.5) * 90); g.stroke(); }
+  bb.tex.needsUpdate = true;
+  base = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), K.lit({ decal: true, paint: bb.tex, paintMin: 0.75 }));
+  base.position.z = 0.083; padG.add(base);
+  const pb = K.board(1020, 1220), p = pb.g; p.textAlign = "center";
+  p.font = "132px TBPTwelve"; p.fillStyle = K.COL.paper; p.fillText(spec.prefix.trim(), 510, 330);
+  p.font = "330px TBPTwelve";
+  const fig = String(spec.value) + spec.suffix, wv = p.measureText(String(spec.value)).width, wf = p.measureText(fig).width;
+  p.textAlign = "left"; p.fillStyle = K.COL.orange; p.fillText(String(spec.value), 510 - wf / 2, 650);
+  p.fillStyle = K.COL.paper; p.fillText(spec.suffix, 510 - wf / 2 + wv, 650);
+  p.fillStyle = K.COL.crimson; p.fillRect(250, 716, 520, 8);
+  p.textAlign = "center"; p.font = "500 60px JetBrainsMono"; p.letterSpacing = "5px"; p.fillStyle = K.COL.paper; p.fillText(spec.label.toUpperCase(), 510, 812);
+  p.letterSpacing = "0px"; p.font = "600 60px InterTight"; p.fillStyle = "#cdc9bf"; p.fillText(spec.note, 510, 902);
+  pb.tex.needsUpdate = true;
+  print = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), K.lit({ decal: true, paint: pb.tex, paintMin: 0.95 }));
+  print.position.z = 0.087; print.renderOrder = 3; padG.add(print);
+}
+let inited = false;
+const T = 1.0, right = new THREE.Vector3(S2, 0, -S2);
+
+function renderAt(t) {
+  if (!inited) { init(); inited = true; }
+  const u = t - T, hit = u > 0 ? Math.exp(-u * 3.2) : 0, q = ease(t / 8.5);
+  const D = 4.25 - 0.5 * q - 0.35 * easeOut(u / 0.25) * (u > 0 ? 1 : 0);
+  const shx = hit * 0.07 * Math.sin(u * 47), shy = hit * 0.09 * Math.cos(u * 39);
+  camera.position.set(C.x + S2 * D + right.x * (0.25 - 0.3 * q) + shx, 0.62 + 0.1 * q + shy, C.z + S2 * D + right.z * (0.25 - 0.3 * q));
+  camera.lookAt(C.x - right.x * 0.3 + shx * 0.5, 0.86 + shy * 0.6, C.z - right.z * 0.3);
+  camera.rotation.z += hit * 0.03 * Math.sin(u * 31);
+  // the cushion takes the shock
+  padG.position.set(C.x - S2 * 0.07 * hit * Math.cos(u * 22), C.y, C.z - S2 * 0.07 * hit * Math.cos(u * 22));
+  padG.rotation.z = 0.02 * hit * Math.sin(u * 26) + 0.004 * Math.sin(t * 1.3);
+  const sl = clamp(u / 0.13), k = 1 + 0.55 * Math.pow(1 - sl, 2);
+  print.scale.set(k, k, 1); print.material.uniforms.uOpacity.value = u > 0 ? sl : 0;
+  print.material.uniforms.uPaintGain.value = 1 + 0.9 * (u > 0 ? Math.exp(-u * 5) : 0);
+  // ropes: calm, then whipped, then a long tremble
+  const amp = 0.006 + (u > 0 ? 0.07 * Math.exp(-u * 1.5) + 0.014 * Math.exp(-u * 0.25) : 0);
+  [ring.ropes[0], ring.ropes[3]].forEach((side, s) => side.forEach((r, i) => {
+    const a = amp * Math.sin(t * (23 + i * 3) + s * 2 + i), b = amp * 0.6 * Math.cos(t * (19 + i * 2) + s);
+    const mode = 3 + ((i + s) % 2) * 2;
+    s ? r.vib(b, -0.03 * 0 + a, 0, mode) : r.vib(0, a, b, mode);
+  }));
+  const fl = 1 + (u > 0 ? 0.8 * Math.exp(-u * 6) * (0.5 + 0.5 * Math.sin(u * 90)) : 0) + 0.04 * Math.sin(t * 5.3);
+  K.pool(0, C.x + 1.0, C.z + 1.0, 3.2, 1.5 * fl, "#fff3e6", 0.7);
+  K.pool(1, C.x - 0.45, C.z - 0.45, 1.9, 1.3 * (1 + 0.1 * Math.sin(t * 1.9)), K.COL.crimson, 0.8);
+  K.pool(2, 0.5, 0.5, 4, 0.25, "#ffffff", 0.9);
+  tickC(t); tickM(t);
+  composer.render();
+  show(document.getElementById("kicker"), ease((t - 0.2) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

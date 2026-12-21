@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>shrem-blocks</title>
+<!-- Straight down on an album page laid out for eight large photographs: eight sets of corner mounts,
+     all empty but one, which holds a print the size of a stamp. A glassine interleaf lies over the page;
+     it lifts and turns away, and the quotation written above the mounts comes clear. The camera turns
+     slowly about the vertical as it settles. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, printMesh, mounts,
+  wrap, drawLines, put, leaf, V, lerp, ORANGE, COBALT, INKW, MUTED } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "On the show · TBP146 · August 13, 2017", text: "bitcoin cash blocks are are like tiny like nothing in them",
+  hot: ["tiny", "nothing"], who: "Charlie Shrem, reading a block explorer on air", when: "August 2017 · about 300 kilobytes in an 8 MB limit" };
+
+const st = study({ fov: 30, key: [-6, 24, 3], keyI: 2.2, pool: [0.5, 0.5] });
+const { scene, camera, composer, lamp } = st;
+lamp.target.position.set(0, 0.5, -0.5);
+const drift = motes(scene, { centre: [0, 5, 0], box: [22, 8, 14], size: 0.07 });
+
+const board = new THREE.Mesh(new THREE.BoxGeometry(17.8, 0.48, 11.4), new THREE.MeshStandardMaterial({ color: "#161925", roughness: 0.9 }));
+board.position.y = 0.24; board.receiveShadow = true; scene.add(board);
+const PW = 17, PH = 10.6, pg = sheet(PW, PH, 140);
+const page = flat(PW, PH, pageMat(pg.tex, { glow: 0.3 })); page.position.y = 0.5; scene.add(page);
+
+// eight empty places for photographs
+const slots = [];
+for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) slots.push({ x: -6 + 4 * c, z: 1.75 + 2.3 * r, w: 3.3, h: 1.85 });
+for (const s of slots) { const m = mounts(s.w, s.h, 0.38, 0.03); m.position.set(s.x, 0.5, s.z); scene.add(m); }
+// one tiny print, tucked in the corner of the first place
+const tp = new THREE.Group();
+tp.add(printMesh(portrait(110, 84, { n: 3, seed: 6, tone: 1, border: 0.08 }), 0.56, 0.43, { th: 0.015 }));
+tp.add(mounts(0.56, 0.43, 0.12, 0.02));
+tp.position.set(slots[0].x - slots[0].w / 2 + 0.45, 0.52, slots[0].z - slots[0].h / 2 + 0.38); tp.rotation.y = 0.04; scene.add(tp);
+
+// the words, in white ink
+const g = pg.g, L = pg.X(-5.85), MAXW = pg.U(13.2);
+const Q = { fam: "InterTight", w: "800", px: 112, ls: -1 };
+const lines = wrap(g, S.text, Q, MAXW, S.hot);
+const M = { fam: "JetBrainsMono", w: "500", px: 38, ls: 3 };
+put(g, S.kicker.toUpperCase(), L, pg.Z(-4.3), { ...M, color: ORANGE });
+put(g, "“", pg.X(-7.45), pg.Z(-1.35), { fam: "InterTight", w: "800", px: 300, color: ORANGE });
+drawLines(g, lines, L, pg.Z(-2.75), 126, Q);
+const yW = pg.Z(-2.75) + (lines.length - 1) * 126 + 92;
+put(g, S.who.toUpperCase(), L, yW, { ...M, color: INKW });
+put(g, S.when.toUpperCase(), L, yW + 58, { ...M, color: COBALT });
+g.strokeStyle = "rgba(111,140,255,0.5)"; g.lineWidth = 3; g.setLineDash([16, 12]);
+for (const s of slots) g.strokeRect(pg.X(s.x - s.w / 2), pg.Z(s.z - s.h / 2), pg.U(s.w), pg.U(s.h));
+g.setLineDash([]); pg.up();
+
+// the glassine interleaf, hinged at the page's left edge
+const tsh = sheet(17, 10.6, 80, { base: "#e9e4d7", light: true, fibre: 0.5 });
+const tmat = () => new THREE.MeshStandardMaterial({ map: tsh.tex, color: "#ffffff", transparent: true, opacity: 0.84, roughness: 0.75, depthWrite: false });
+const tissue = leaf(PW, PH, tmat(), tmat(), 48);
+tissue.group.position.set(-PW / 2, 0.56, 0); scene.add(tissue.group);
+
+function renderAt(t) {
+  drift(t);
+  const p = ease((t - 0.35) / 1.75);
+  tissue.set(p * Math.PI * 0.985, 1.1, 0);
+  const fade = 1 - ease((t - 1.55) / 0.6);
+  tissue.front.material.opacity = 0.84 * fade; tissue.back.material.opacity = 0.84 * fade;
+  tissue.group.visible = fade > 0.001;
+  const k = 0.75 * easeOut(t / 3.2) + 0.25 * (t / 8.5);
+  const phi = lerp(-0.085, 0.06, k);
+  camera.up.set(Math.sin(phi), 0, -Math.cos(phi));
+  camera.position.set(0.15 * Math.sin(t * 0.3), lerp(21.5, 19.4, k), -0.35 + 0.001);
+  camera.lookAt(0, 0.5, -0.35);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

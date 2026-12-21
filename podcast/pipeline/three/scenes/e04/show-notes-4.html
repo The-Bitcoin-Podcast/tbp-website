@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>show-notes-4</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// show-notes-4: the whole corkboard; the summary card is pinned up and magenta string runs out from it to every photo.
+import { THREE, P, clamp, ease, easeIn, easeOut, rnd, ready, fonts, stage, lamp, motes, canvasTex, paper, panel, box, pushpin, string,
+  fitWrap, drawFit, cam, TW, IT, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "Then / Now", date: "Show notes", headline: "Every fact, dated and sourced.", sub: "With links to the full archive episodes we quoted." };
+const { scene, camera, composer } = stage({ fov: 30 });
+const LP = lamp(scene, { pos: [-10, 13, 18], target: [0, 0, 0], angle: 0.72, ambient: 0.55, intensity: 3.5 });
+const mote = motes(scene, { c: [0, -4, 6], box: [30, 12, 8] });
+
+// the board
+const cork = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = "#8f6238"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 7000; i++) { g.fillStyle = rnd(i, 1) > 0.5 ? `rgba(40,22,8,${0.1 + rnd(i, 2) * 0.3})` : `rgba(230,180,120,${0.08 + rnd(i, 3) * 0.2})`;
+    g.beginPath(); g.arc(rnd(i, 4) * w, rnd(i, 5) * h, 1 + rnd(i, 6) * 4, 0, 7); g.fill(); } });
+cork.wrapS = cork.wrapT = THREE.RepeatWrapping; cork.repeat.set(4, 2.4);
+const board = new THREE.Mesh(new THREE.PlaneGeometry(34, 20), new THREE.MeshLambertMaterial({ map: cork })); board.receiveShadow = true; scene.add(board);
+const wood = "#3a2617";
+scene.add(box(35.2, 0.8, 0.7, wood, { y: 10.3, z: 0.2 }), box(35.2, 0.8, 0.7, wood, { y: -10.3, z: 0.2 }), box(0.8, 21, 0.7, wood, { x: -17.3, z: 0.2 }), box(0.8, 21, 0.7, wood, { x: 17.3, z: 0.2 }));
+
+// the summary card
+const CW = 2080, CH = 880, KW = 13, KH = 5.5;
+const card = new THREE.Group(); scene.add(card);
+const face = panel(KW, KH, canvasTex(CW, CH, (g, w, h) => {
+  paper(g, w, h, P.coal, 3, 900);
+  g.strokeStyle = "rgba(255,255,255,.1)"; g.lineWidth = 3; g.strokeRect(18, 18, w - 36, h - 36);
+  g.fillStyle = P.orange; g.font = MONO(54, 700); g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(S.kicker.toUpperCase(), 100, 128);
+  g.fillRect(100, 156, 150, 8);
+  const F = fitWrap(g, S.headline, TW, w - 200, 420, 2, 400, 0.46);
+  drawFit(g, F, 100, 215 + (430 - (F.cap + F.step * (F.L.length - 1))) / 2, { color: P.paper });
+  g.fillStyle = "#d9d5c9"; const G = fitWrap(g, S.sub, (s) => IT(s, 700), w - 200, 90, 1, 64);
+  drawFit(g, G, 100, 730, { color: "#d9d5c9" });
+}), { d: 0.06, edge: "#141312" });
+card.add(face);
+const corners = [[-KW / 2 + 0.35, KH / 2 - 0.35], [KW / 2 - 0.35, KH / 2 - 0.35], [-KW / 2 + 0.35, -KH / 2 + 0.35], [KW / 2 - 0.35, -KH / 2 + 0.35]];
+const cardPins = corners.map(([x, y]) => { const p = pushpin(P.orange, "z"); p.position.set(x, y, 0.03); card.add(p); return p; });
+// the "show notes" ticket
+const ticket = new THREE.Group(); scene.add(ticket);
+ticket.add(panel(3.9, 1.0, canvasTex(624, 160, (g, w, h) => { paper(g, w, h, P.magenta, 8, 200);
+  g.fillStyle = P.ink; g.font = MONO(62, 700); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(S.date.toUpperCase(), w / 2, h / 2 + 3); }), { d: 0.04, edge: "#c04f86" }));
+const tp = pushpin("#f5f3ee", "z"); tp.position.set(-1.6, 0.2, 0.02); ticket.add(tp);
+
+// photos around the board (blank prints) and the string to each
+const spots = [[-12, 6.1, 0], [-4.2, 7.3, 0], [4.6, 7.2, 1], [12.3, 5.6, 1], [-13.2, -0.6, 2], [13.4, -1.2, 3], [-11.2, -6.6, 2], [-2.5, -7.4, 2], [5.5, -7.3, 3], [12, -6.8, 3]];
+const strings = spots.map(([x, y, c], i) => {
+  const r = (rnd(i, 7) - 0.5) * 0.3, g = new THREE.Group(); g.position.set(x, y, 0.04); g.rotation.z = r; scene.add(g);
+  g.add(panel(2.7, 3.2, canvasTex(270, 320, (c2, w, h) => { paper(c2, w, h, "#ece8dc", 20 + i, 80);
+    const gr = c2.createLinearGradient(0, 20, w, 250); gr.addColorStop(0, ["#2a2622", "#30251c", "#22262a", "#2c2228"][i % 4]); gr.addColorStop(1, "#131211"); c2.fillStyle = gr; c2.fillRect(20, 20, w - 40, 225);
+    for (let k = 0; k < 5; k++) { c2.fillStyle = `rgba(${k % 2 ? "247,147,26" : "245,243,238"},${0.05 + rnd(i * 9 + k, 3) * 0.1})`; c2.beginPath(); c2.arc(40 + rnd(i * 9 + k, 4) * (w - 80), 50 + rnd(i * 9 + k, 5) * 170, 14 + rnd(i * 9 + k, 6) * 40, 0, 7); c2.fill(); } }), { d: 0.04 }));
+  const pp = pushpin(P.magenta, "z"); pp.position.set(0, 1.35, 0.02); g.add(pp);
+  const px = x - Math.sin(r) * 1.35, py = y + Math.cos(r) * 1.35, [cx, cy] = corners[c];
+  const mx = (px + cx) / 2, my = (py + cy) / 2 - 0.35;
+  const s = string([[cx, cy, 0.36], [mx, my, 0.3], [px, py, 0.36]], { r: 0.04, seg: 40 }); s.grow = ((f) => (p) => f(p))(s.grow); scene.add(s);
+  return s;
+});
+
+function renderAt(t) {
+  const p = t / 8.5;
+  const a = easeIn((t - 0.1) / 0.45);
+  card.position.set(0.4 * (1 - a), 0.15 - 0.6 * (1 - a), 0.04 + 5 * (1 - a)); card.rotation.z = -0.012 + 0.1 * (1 - a); card.rotation.x = -0.25 * (1 - a);
+  cardPins.forEach((pn, i) => pn.scale.setScalar(clamp((t - 0.55 - i * 0.07) / 0.1)));
+  const b = easeIn((t - 1.0) / 0.4);
+  ticket.position.set(0.3, 3.3, 0.12 + 4 * (1 - b)); ticket.rotation.z = -0.04 + 0.2 * (1 - b); ticket.visible = t > 0.9;
+  strings.forEach((s, i) => s.grow(easeOut((t - 0.9 - i * 0.22) / 0.9)));
+  const sw = Math.sin(t * 0.5); LP.light.target.position.set(1.5 * sw, 0.6 * Math.cos(t * 0.37), 0);
+  const ang = -0.13 + 0.23 * p, D = 19.6 + 4.6 * (0.4 * p + 0.6 * ease(p));
+  cam(camera, [Math.sin(ang) * D, 0.5, Math.cos(ang) * D], [0, 0, 0]);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

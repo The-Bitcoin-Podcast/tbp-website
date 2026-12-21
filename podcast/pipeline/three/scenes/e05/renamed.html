@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>renamed</title>
+<!-- Ep 5 / C: a long pendulum swings across a brass-framed nameplate; its rod wipes the new name on, letter by letter. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  #blk { position: absolute; width: 1190px; text-align: center; transform-origin: 50% 50%; }
+  #row { display: flex; justify-content: space-between; padding: 0 6px; }
+  #hl { font-size: 86px; line-height: 1; margin-top: 26px; white-space: nowrap; }
+  #sub { font: 600 35px Inter; color: #f5f3ee; margin-top: 26px; white-space: nowrap; }
+  .c { opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="blk"><div id="row"><span class="mono" id="kick"></span><span class="mono or" id="date"></span></div>
+  <div class="t12 sh" id="hl"></div><div class="sh" id="sub"></div></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, bench, brass, steel, wood, glowMat, mesh, grain, plate, chars, $, clamp, ease, BRASS } from "./_C-kit.js";
+
+const spec = { kicker: "A new nameplate", date: "August 27, 2024", headline: "MakerDAO becomes Sky.",
+  sub: "Dai gets a successor, USDS. MKR gets one too: SKY." };
+const { scene, camera, composer, tick } = bench({ glow: [0.18, -0.08], lamp: [-9, 17, 15], aim: [0, 6, 0], floorY: -3, power: 1.0, spotAngle: 0.75 });
+
+// the case's back board and the nameplate frame
+const board = mesh(new THREE.PlaneGeometry(70, 44), wood({ map: grain(8), color: "#3a2d22", roughness: 0.75 }), 0, 8, -0.9, false);
+scene.add(board);
+const PC = [0, 8.6, -0.8], PW = 17.6, PH = 4.4, PX = 70;   // plate centre, size, design px per unit
+const bm = brass();
+scene.add(mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ color: "#14110e", roughness: 0.55, metalness: 0.3 }), PC[0], PC[1], PC[2] + 0.02, false));
+for (const [w, h, x, y] of [[PW + 0.3, 0.14, 0, PH / 2], [PW + 0.3, 0.14, 0, -PH / 2], [0.14, PH, -PW / 2, 0], [0.14, PH, PW / 2, 0]])
+  scene.add(mesh(new THREE.BoxGeometry(w, h, 0.12), bm, PC[0] + x, PC[1] + y, PC[2] + 0.06));
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+  const s = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 16), bm, PC[0] + sx * (PW / 2 - 0.4), PC[1] + sy * (PH / 2 - 0.4), PC[2] + 0.08);
+  s.rotation.x = Math.PI / 2; scene.add(s);
+}
+
+// the pendulum
+const PIV = 30, LEN = 26, TM = 0.37, T0 = 0.15, HALF = 1.3;
+const pend = new THREE.Group(); pend.position.set(0, PIV, 0); scene.add(pend);
+pend.add(mesh(new THREE.BoxGeometry(0.16, LEN, 0.08), brass({ color: "#a8892f", roughness: 0.5 }), 0, -LEN / 2, 0));
+const bob = mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.4, 64), bm, 0, -LEN, 0.1); bob.rotation.x = Math.PI / 2; pend.add(bob);
+const rimT = mesh(new THREE.TorusGeometry(1.45, 0.09, 12, 64), brass({ color: "#f2c84b", roughness: 0.2 }), 0, -LEN, 0.3); pend.add(rimT);
+const hub = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), steel(), 0, -LEN, 0.2); hub.rotation.x = Math.PI / 2; pend.add(hub);
+pend.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 6), bm, 0, -LEN - 1.75, 0.1));
+// beat scale under the swing
+const ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 1, 0.02), glowMat(BRASS, 0.9), 45);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p3 = new THREE.Vector3();
+for (let i = 0; i < 45; i++) {
+  const a = (i - 22) * 0.019, len = i % 5 === 2 ? 0.55 : 0.28, r = LEN + 2.6 + len / 2;
+  q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a);
+  m4.compose(p3.set(Math.sin(a) * r, PIV - Math.cos(a) * r, -0.85), q, sc.set(1, len, 1)); ticks.setMatrixAt(i, m4);
+}
+scene.add(ticks);
+
+$("kick").textContent = spec.kicker; $("date").textContent = spec.date;
+const hc = chars($("hl"), spec.headline), sub = chars($("sub"), spec.sub);
+let geo = null;
+function measure() {
+  const b = $("blk"), bw = b.offsetWidth, bh = b.offsetHeight;
+  const one = (el, pass) => {
+    let x = 0, y = 0, n = el;
+    while (n && n !== b) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    const wx = PC[0] + (x + el.offsetWidth / 2 - bw / 2) / PX, wy = PC[1] - (y + el.offsetHeight / 2 - bh / 2) / PX;
+    const k = Math.acos(clamp(-Math.atan(wx / (PIV - wy)) / TM, -1, 1)) / Math.PI;
+    return T0 + HALF * (pass ? 2 - k : k);
+  };
+  geo = { h: hc.map((e) => one(e, 0)), s: sub.map((e) => one(e, 1)) };
+}
+
+function renderAt(t) {
+  if (!geo) measure();
+  const th = -TM * Math.cos(Math.PI * Math.max(t - T0, 0) / HALF);
+  pend.rotation.z = th;
+  camera.position.set(-0.9 + 0.2 * t, 5.6 + 0.05 * t, 26.5 - 0.36 * t);
+  camera.lookAt(0, 5.3, 0);
+  tick(t);
+  composer.render();
+  plate($("blk"), camera, PC, PW - 0.6, (PW - 0.6) * PX);
+  const k = ease((t - 0.1) / 0.5); $("kick").style.opacity = k; $("date").style.opacity = k;
+  hc.forEach((e, i) => { const a = clamp((t - geo.h[i]) / 0.22); e.style.opacity = a; e.style.color = a < 1 ? "#f2c84b" : ""; });
+  sub.forEach((e, i) => { const a = clamp((t - geo.s[i]) / 0.22); e.style.opacity = a; e.style.color = a < 1 ? "#f2c84b" : ""; });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

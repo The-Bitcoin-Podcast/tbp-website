@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>malleability</title>
+<!-- A hex dump on an angled CRT: the signature bytes slide out to a bracketed region and the ID row stops scrambling; headline arrives under an inverse-video bar. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, monitor, keyboard, T } from "./_D-kit.js";
+
+const spec = { kicker: "The bug engineers cared about", date: "Transaction malleability", headline: "Move the signatures, fix the ID.", sub: "Safer ground for payment channels, like Lightning." };
+const HL = ["Move the signatures,", "fix the ID."];
+const { scene, camera, composer } = room({ gx: 0.6 });
+const mon = monitor(); mon.group.rotation.y = -0.3; scene.add(mon.group);
+desk(scene, mon.deskY);
+const kb = keyboard(); kb.group.position.set(-1.2, mon.deskY, 5.0); kb.group.rotation.y = -0.3; scene.add(kb.group);
+
+const HEX = "0123456789abcdef", MONO = "700 28px JetBrainsMono", PITCH = 44, X0 = 96, COLS = 20, ROWY = [202, 244, 286, 328];
+const byte = (s) => HEX[Math.floor(rnd(s, 1) * 16)] + HEX[Math.floor(rnd(s, 2) * 16)];
+function draw(t) {
+  const g = mon.ctx; mon.clear();
+  T(g, spec.kicker, X0, 84, "500 30px JetBrainsMono", COL.o);
+  T(g, spec.date, X0, 146, "50px TBPTwelve", COL.g);
+  const mv = ease((t - 0.7) / 0.8), locked = t >= 1.6, tick = Math.floor(t * 18);
+  // where the signatures go: a bracketed region off to the right
+  g.strokeStyle = COL.o; g.globalAlpha = 0.35 + 0.5 * mv; g.lineWidth = 3; g.setLineDash([10, 8]); g.lineDashOffset = -t * 14;
+  g.strokeRect(X0 + 21 * PITCH - 12, ROWY[1] - 34, 6 * PITCH + 14, 2 * 42 + 48); g.setLineDash([]); g.globalAlpha = 1;
+  g.font = MONO; g.textBaseline = "alphabetic";
+  for (let r = 0; r < 4; r++) for (let c = 0; c < COLS; c++) {
+    const sig = r >= 1 && c >= 14;
+    let x = X0 + c * PITCH, col = COL.g, a = 0.5, s = r * 100 + c;
+    if (r === 0) { if (!locked) { s += tick * 977; a = 0.55 + 0.4 * rnd(s, 3); } else { col = COL.p; a = 1; } }
+    if (sig) { x += mv * 7 * PITCH; col = COL.o; a = 0.95; g.fillStyle = COL.g; g.globalAlpha = 0.16 * mv; g.fillRect(X0 + c * PITCH + 6, ROWY[r] - 12, 22, 4); }
+    g.globalAlpha = a; g.fillStyle = col; g.fillText(byte(s), x, ROWY[r]);
+  }
+  g.globalAlpha = 1;
+  // the ID row settles once the signatures are out of it
+  g.strokeStyle = locked ? COL.p : COL.g; g.globalAlpha = locked ? 0.9 : 0.4; g.lineWidth = 3;
+  g.strokeRect(X0 - 14, ROWY[0] - 32, COLS * PITCH + 12, 44); g.globalAlpha = 1;
+  if (locked) { const fl = Math.exp(-(t - 1.6) * 5); g.fillStyle = `rgba(245,243,238,${0.5 * fl})`; g.fillRect(X0 - 14, ROWY[0] - 32, COLS * PITCH + 12, 44); }
+  // headline: an inverse-video bar runs across each line and leaves the words behind it
+  const F = "74px TBPTwelve"; g.font = F;
+  HL.forEach((line, i) => {
+    const y = 432 + i * 86, w = g.measureText(line).width + 30, f1 = ease((t - 1.25 - 0.3 * i) / 0.45), f0 = ease((t - 1.6 - 0.3 * i) / 0.45);
+    if (f1 <= 0) return;
+    g.save(); g.beginPath(); g.rect(X0 - 15, y - 70, w * f0, 92); g.clip(); T(g, line, X0, y, F, COL.p); g.restore();
+    g.fillStyle = COL.g; g.fillRect(X0 - 15 + w * f0, y - 68, w * (f1 - f0), 88);
+    g.save(); g.beginPath(); g.rect(X0 - 15 + w * f0, y - 70, w * (f1 - f0), 92); g.clip(); T(g, line, X0, y, F, "#04130a"); g.restore();
+  });
+  T(g, spec.sub, X0, 574, "600 33px InterTight", COL.p, 0.85 * ease((t - 2.1) / 0.4));
+  // the dump carries on below
+  g.font = MONO;
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 28; c++) { g.globalAlpha = 0.22; g.fillStyle = COL.g; g.fillText(byte(900 + r * 40 + c + Math.floor(t * 3 + r) * (c % 9 === 0 ? 1 : 0)), X0 + c * PITCH, 650 + r * 44); }
+  g.globalAlpha = 1;
+}
+function renderAt(t) {
+  draw(t); mon.update(t, 1);
+  mon.mat.uniforms.hl.value = 0.5 - 0.06 * t;
+  const x = -3.4 + 0.42 * t;
+  camera.position.set(x, 0.85, 10.6 - 0.04 * t);
+  camera.lookAt(-0.25 + 0.03 * t, 0.62, 0);
+  kb.press((i) => (i === 30 + (Math.floor(t * 4) % 9) && t < 2.4 ? 1 - ((t * 4) % 1) : 0));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

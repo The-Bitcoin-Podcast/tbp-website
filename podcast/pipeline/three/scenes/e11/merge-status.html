@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · merge-status</title>
+<!-- Two platforms seen from the station roof, each as long as a delay: a short one and one eight times its
+     length. A lamp runs out along each, lighting the platform lamps as the days count up. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .t { position: absolute; opacity: 0; white-space: nowrap; display: flex; align-items: flex-end; gap: 28px; text-shadow: 0 2px 16px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.8); }
+  #kick { left: 120px; top: 70px; font: 700 27px JetBrainsMono; letter-spacing: .08em; color: #f7931a; text-transform: uppercase; }
+  #note { left: 120px; top: 112px; font: 600 28px InterTight; color: #9b978d; }
+  .fig { font: 104px/1 TBPTwelve; color: #f5f3ee; }
+  .fig small { font-size: .5em; margin-left: .12em; }
+  .lab { font: 600 29px/1.25 InterTight; color: #ffe9b0; margin-bottom: 9px; }
+  #then { transform: translateY(-50%); } #now { transform: translateY(-100%); }
+  #now .fig { font-size: 156px; color: #f7931a; }
+  #now .lab { font-size: 32px; margin-bottom: 14px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="t" id="kick"></div><div class="t" id="note"></div>
+<div class="t" id="then"><div class="fig"><span></span><small></small></div><div class="lab"></div></div>
+<div class="t" id="now"><div class="fig"><span></span><small></small></div><div class="lab"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, pin, ready } from "../stage.js";
+import { P, fonts, night, tex, platformTex, speckle, glow, pool, lamp, metal, box, cyl, strip, motes, flick } from "./_B-kit.js";
+
+const S = { kicker: "The Merge · status: arrived",
+  then: { value: 258, suffix: " days", label: "late on Hauner's “end of this year”" },
+  now: { value: 2111, suffix: " days", label: "late on the August 2015 timetable:", label2: "5 years and 9 months" },
+  note: "On the December 2020 panel's range of one to two years: 21 months" };
+await fonts();
+const $ = (q) => document.querySelector(q);
+$("#kick").textContent = S.kicker; $("#note").textContent = S.note;
+for (const k of ["then", "now"]) { $(`#${k} small`).textContent = S[k].suffix.trim(); $(`#${k} .lab`).textContent = S[k].label; if (S[k].label2) { const l = $(`#${k} .lab`); l.append(document.createElement("br"), S[k].label2); } }
+
+const { scene, camera, composer } = night({ fov: 34, top: "#0a0b0d", bottom: "#0d0d0d" });
+scene.add(new THREE.HemisphereLight("#50545f", "#161616", 1.0));
+const moon = new THREE.DirectionalLight(P.ivory, 0.5); moon.position.set(-6, 10, 4); scene.add(moon);
+const m = metal();
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 50), new THREE.MeshStandardMaterial({ map: tex(512, 512, (g, w, h) => { g.fillStyle = "#1c1b1a"; g.fillRect(0, 0, w, h); speckle(g, w, h, 2500, 9, 0.02, 0.06, 3); }, { repeat: [14, 9] }), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.5; scene.add(ground);
+
+const DAY = 1 / 128, X0 = -8.2, rows = [];
+function platform(days, z, color) {
+  const len = days * DAY, g = new THREE.Group(); g.position.set(X0, 0, z); scene.add(g);
+  const top = strip(1.5, len, platformTex({ lineAt: 0.84, lineW: 0.05, coping: 0.93, studs: false }), { repeat: Math.max(1, len / 3) }); top.position.set(len / 2, 0, 0); g.add(top);
+  const body = box(len, 0.5, 1.5, new THREE.MeshStandardMaterial({ color: "#2e2d2b", roughness: 1 })); body.position.set(len / 2, -0.255, 0); g.add(body);
+  for (const s of [1.2, 1.75]) { const r = box(len + 3.4, 0.07, 0.06, new THREE.MeshStandardMaterial({ color: "#9a968c", roughness: 0.3, metalness: 0.5 })); r.position.set(len / 2 + 0.3, -0.42, s); g.add(r); }
+  for (let i = 0; i < (len + 3.4) / 0.42; i++) { const sl = box(0.14, 0.04, 0.95, new THREE.MeshStandardMaterial({ color: "#2b2723" })); sl.position.set(-1.4 + i * 0.42, -0.47, 1.475); g.add(sl); }
+  const stop = box(0.16, 0.5, 0.9, m); stop.position.set(-1.45, -0.2, 1.475); g.add(stop);
+  const red = glow(P.red, 0.9, 0.9); red.position.set(-1.45, 0.15, 1.475); g.add(red);
+  const n = Math.max(1, Math.round(len / 1.42)), lamps = [];
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.6) * len / n, L = lamp({ h: 1.2, arm: 0.34, light: false, halo: 1.3 }); L.scale.setScalar(0.5); L.position.set(x, 0, -0.5); g.add(L);
+    const pp = pool(P.ivory, 1.25, 0); pp.position.set(x + 0.2, 0.02, -0.1); g.add(pp);
+    lamps.push({ L, pp, x });
+  }
+  const run = new THREE.Group(); g.add(run);
+  const eng = box(0.7, 0.42, 0.5, new THREE.MeshStandardMaterial({ color: "#131313" })); eng.position.set(-0.4, -0.15, 0); run.add(eng);
+  const head = glow(color, 2.3, 1); head.position.set(0, -0.1, 0); run.add(head);
+  const pl = new THREE.PointLight(color, 26, 7, 2); pl.position.set(0.2, 0.35, 0); run.add(pl);
+  run.position.z = 1.475;
+  const endMark = box(0.07, 1.1, 1.5, new THREE.MeshBasicMaterial({ color })); endMark.position.set(len, 0.35, 0); endMark.visible = false; g.add(endMark);
+  const o = { g, len, days, lamps, run, head, pl, z }; rows.push(o); return o;
+}
+const A = platform(S.then.value, -4.7, P.ivory), B = platform(S.now.value, 3.1, P.orange);
+const mo = motes(50, [0, 0.9, 0.5], [17, 1.0, 7], P.ivory, 0.045, 0.6); scene.add(mo);
+
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const v = new THREE.Vector3();
+function renderAt(t) {
+  const d = S.now.value * ease((t - 0.35) / 1.95);
+  rows.forEach((r, k) => {
+    const days = Math.min(d, r.days), x = days * DAY, f = flick(t, k * 3, 0.07);
+    r.run.position.x = x + 0.12 * Math.sin(t * 0.9 + k) * (days >= r.days ? 1 : 0) * 0;
+    r.head.material.opacity = f; r.head.scale.setScalar(2.3 + 0.25 * Math.sin(t * 2.4 + k)); r.pl.intensity = 26 * f;
+    r.lamps.forEach(({ L, pp, x: lx }, i) => { const a = clamp((x - lx) / 0.25) * flick(t, i + k * 7, 0.06); L.set(a); pp.material.opacity = 0.34 * a; });
+    document.querySelector(`#${k ? "now" : "then"} span`).textContent = fmt(days);
+  });
+  const a = -0.03 + 0.012 * t;
+  camera.position.set(0.3 + 16.5 * Math.sin(a), 12.6 - 0.07 * t, 16.4 * Math.cos(a) - 0.05 * t);
+  camera.lookAt(0.25, 0, 1.6);
+  mo.update(t);
+  composer.render();
+  const k1 = ease((t - 0.1) / 0.4);
+  $("#kick").style.opacity = k1; $("#note").style.opacity = ease((t - 2.0) / 0.5);
+  v.set(X0 + A.len + 0.75, 0.2, A.z + 0.4); pin($("#then"), camera, v, 0, -8); $("#then").style.opacity = ease((t - 0.3) / 0.4);
+  v.set(X0 - 0.2, 0, B.z - 0.75); pin($("#now"), camera, v, 0, -40); $("#now").style.opacity = ease((t - 0.3) / 0.4);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

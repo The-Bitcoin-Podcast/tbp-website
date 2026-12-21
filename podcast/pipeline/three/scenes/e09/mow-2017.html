@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 9 · mow-2017 · the site board</title>
+<!-- A dark site board is tipped up on its hinge beside a plot where floor plates are still being stacked inside
+     the cyan outline of the finished building. The camera cranes up with the floors. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, clamp, ease, easeOut, rnd, lerp, seg, back, fonts, studio, mat, box, baseboard, tree, figure, wireBox, label, CYAN, ORANGE, PAPER } from "./_C-kit.js";
+await fonts();
+
+const spec = { kicker: "Samson Mow, Blockstream · The Bitcoin Podcast #148, August 2017", text: "Liquid: “coming out on the market early next year.”", hot: ["early next year."] };
+const { scene, camera, composer, setSun } = studio({ fov: 30, look: [0, 140], glow: [0.8, 0.35], range: 18 });
+const BX = 6.7;
+baseboard(scene, 28, 11, { z: -0.5, plots: [{ x: BX, z: 0.5, w: 3.6, d: 3.6, dash: true }] });
+
+// the site board, hinged at its feet
+const SW = 10.1, SH = 4.15, SX = -2.15, LEG = 0.85;
+const hinge = new THREE.Group(); hinge.position.set(SX, 0, 1.2); scene.add(hinge);
+for (const s of [-1, 1]) { const l = box(hinge, 0.16, LEG + SH, 0.16, s * (SW / 2 - 0.7), -0.14); }
+const panel = new THREE.Mesh(new THREE.BoxGeometry(SW, SH, 0.1), new THREE.MeshStandardMaterial({ color: "#10171b", roughness: 0.9 }));
+panel.position.set(0, LEG + SH / 2, 0); panel.castShadow = true; hinge.add(panel);
+const frameM = mat.cyan;
+for (const [w, h, x, y] of [[SW - 0.3, 0.03, 0, SH / 2 - 0.15], [SW - 0.3, 0.03, 0, -SH / 2 + 0.15], [0.03, SH - 0.3, -SW / 2 + 0.15, 0], [0.03, SH - 0.3, SW / 2 - 0.15, 0]]) {
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), frameM); b.position.set(x, y, 0.056); panel.add(b);
+}
+const [who, src] = spec.kicker.split(" · ");
+const kk = label("", { lines: [who.toUpperCase(), src.toUpperCase()], font: "JetBrainsMono", weight: "500", px: 64, em: 0.275, color: CYAN, anchor: "tl", ls: 4, lh: 1.3, boost: 1 });
+kk.position.set(-SW / 2 + 0.42, SH / 2 - 0.3, 0.06); panel.add(kk);
+const q = label("", { lines: ["Liquid:", "“coming out on the market", "early next year.”"], hot: spec.hot, font: "TBPTwelve", px: 150, em: 0.6, anchor: "tl", lh: 1.16, boost: 1.05 });
+q.position.set(-SW / 2 + 0.36, SH / 2 - 1.22, 0.06); panel.add(q);
+
+// the building that is still going up
+wireBox(scene, 3.1, 7.6, 3.1, BX, 0, 0.03, mat.cyanDim);
+const core = box(scene, 0.8, 1, 0.8, BX, 0); core.geometry.translate(0, 0.5, 0); core.position.y = 0;
+const N = 12, slabs = [];
+for (let k = 0; k < N; k++) {
+  const s = box(scene, 3.0, 0.11, 3.0, BX, 0, 0), T = k < 6 ? 0.3 + k * 0.34 : 2.5 + (k - 6) * 1.02;
+  const cols = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => { const c = box(scene, 0.09, 0.44, 0.09, BX + a * 1.3, b * 1.3, 0); return c; });
+  slabs.push({ s, T, y: 0.45 + k * 0.52, cols });
+}
+for (let i = 0; i < 8; i++) { const x = -12 + i * 2.1; box(scene, 1.3 + rnd(i, 1) * 0.5, 0.7 + rnd(i, 2) * 1.2, 1.3, x, -4.2); }
+for (let i = 0; i < 6; i++) tree(scene, 3.0 + rnd(i, 3) * 0.9, -2.5 + i * 0.9, 1.0);
+const crew = []; for (let i = 0; i < 6; i++) crew.push(figure(scene, BX - 2.6 + rnd(i, 4) * 5.2, 2.6 + rnd(i, 5) * 0.9, 1.2));
+const lifters = [figure(scene, SX - SW / 2 + 0.2, 2.4, 1.3), figure(scene, SX + SW / 2 - 0.2, 2.4, 1.3)];
+
+function renderAt(t) {
+  const p = t / 8.5;
+  camera.position.set(lerp(-0.9, 0.5, p), lerp(1.2, 4.7, p), 19); camera.lookAt(0.6, 3.0, 0);
+  setSun(lerp(2.2, 1.75, p), lerp(0.46, 0.36, p), 3.1);
+  hinge.rotation.x = (1 - back(seg(t, 0.3, 1.7))) * Math.PI / 2 + 0.006 * Math.sin(t * 1.4);
+  let topY = 0.3;
+  for (const o of slabs) {
+    const u = easeOut(seg(t, o.T, o.T + 0.55)), y = o.y + (1 - u) * 3.2;
+    o.s.position.y = y; o.s.visible = u > 0; o.s.material = mat.white;
+    o.cols.forEach((c) => { c.visible = u > 0.98; c.position.y = o.y - 0.275; });
+    if (u > 0.98) topY = o.y;
+  }
+  core.scale.y = topY + 0.5;
+  crew.forEach((c, i) => { c.position.x += 0; c.position.y = 0.03 * Math.abs(Math.sin(t * 2.6 + i * 2)); c.rotation.y = t * 0.3 + i; });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

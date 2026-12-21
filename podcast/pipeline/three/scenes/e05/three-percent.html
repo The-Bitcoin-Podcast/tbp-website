@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>three-percent</title>
+<!-- A notched post with two cursors strapped together and locked by a thumbscrew: the upper one rides the feed, the lower one is held a fixed three notches under it. The two halves of the headline drop in and clamp beside their cursors and ride with them. Low camera, trucking sideways. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  #top { left: 120px; top: 112px; }
+  #date { margin-top: 12px; }
+  #left { font-size: 64px; white-space: nowrap; transform-origin: 100% 50%; }
+  #right { white-space: nowrap; font-size: 66px; }
+  #right .n { font-size: 168px; color: #f7931a; margin-right: 22px; line-height: .9; }
+  #sub { left: 120px; top: 590px; width: 600px; font-size: 32px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="col" id="top"><div class="kick" id="kicker"></div><div class="date" id="date"></div></div>
+<div class="d t12" id="left"></div>
+<div class="d t12" id="right"></div>
+<div class="d sub" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, start, whenLoaded, workbench, mats, glow, M, box, cyl, ball, grp, inlays, place, tint, settle, screen, P } from "./_D-kit.js";
+whenLoaded(() => {
+
+const spec = { kicker: "The sale, early 2019", date: "Single-Collateral Dai", headline: "A fixed price: 3% under the feed.",
+  sub: "First come, first served. An auction was about to replace it." };
+
+const st = workbench({ fov: 30, shift: -0.09, lamp: [-6, 12, 8], aim: [0, 4, 0], glow: [0.5, 0.0], power: 430, cone: 0.5, motesAt: [0, 5, 0], bloom: [0.4, 0.6, 0.85] });
+const { scene, camera, composer } = st;
+const m = mats();
+
+const G = grp(scene);
+cyl(1.5, 0.5, m.iron, G, 0, 0.25, 0, "y", 8);
+cyl(0.7, 0.7, m.iron, G, 0, 0.8, 0, "y", 8);
+box(0.5, 10.5, 0.5, m.steel, G, 0, 5.25, 0);
+const NN = 24, notches = inlays(NN, new THREE.BoxGeometry(0.34, 0.05, 0.03), G);
+for (let i = 0; i < NN; i++) { place(notches, i, 0, 1.6 + i * 0.4, 0.26, 0, 0, 0, i % 5 === 0 ? 1 : 0.6, 1, 1); notches.setColorAt(i, new THREE.Color("#1a1a1a")); }
+
+// the strapped pair
+const A = grp(G, 0, 5.6, 0);
+const cone = (mat, x, y, dir) => { const c = M(new THREE.ConeGeometry(0.27, 0.9, 4), mat, A, x, y, 0); c.rotation.z = dir * -Math.PI / 2; c.rotation.x = Math.PI / 4; return c; };
+box(1.15, 0.56, 1.0, m.brass, A, 0, 0, 0);
+cone(m.brass, -1.0, 0, -1);
+const feedGlow = glow(P.brass, 1.6); box(0.7, 0.07, 0.03, feedGlow, A, 0, 0, 0.51);
+box(0.16, 1.9, 0.34, m.iron, A, 0, -0.6, -0.62);
+box(1.15, 0.56, 1.0, m.steel, A, 0, -1.2, 0);
+cone(m.steel, 1.0, -1.2, 1);
+const jawGlow = glow(P.orange, 0); box(0.7, 0.07, 0.03, jawGlow, A, 0, -1.2, 0.51);
+const tipGlow = glow(P.orange, 0); ball(0.09, tipGlow, A, 1.46, -1.2, 0);
+const screw = grp(A, 0.3, -1.2, 0.5);
+cyl(0.2, 0.5, m.brass, screw, 0, 0, 0.25, "z", 10); cyl(0.07, 0.5, m.steel, screw, 0, 0, 0, "z", 8);
+box(0.7, 0.1, 0.1, m.brass, screw, 0, 0, 0.42);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const [lh, rh] = spec.headline.split(/(?<=:)\s+/);
+$("left").textContent = lh;
+$("right").innerHTML = rh.replace(/^(\S+)\s/, '<span class="n">$1</span>');
+
+function renderAt(t) {
+  st.live(t);
+  const Y = 5.75 + 0.3 * Math.sin(0.8 * t + 0.4) + 0.13 * Math.sin(2.1 * t + 1);
+  A.position.y = Y;
+  const tight = ease((t - 0.9) / 0.7);
+  screw.rotation.z = -tight * 9; screw.position.z = 0.62 - 0.12 * tight;
+  jawGlow.emissiveIntensity = 2.6 * ease((t - 1.5) / 0.3) * (0.85 + 0.15 * Math.sin(t * 3));
+  tipGlow.emissiveIntensity = 3 * ease((t - 1.5) / 0.3);
+
+  camera.position.set(-1.9 + 0.44 * t, 2.5 + 0.03 * t, 15.2 - 0.08 * t);
+  camera.lookAt(0, 4.75, 0);
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.4); $("date").style.opacity = ease((t - 0.15) / 0.4);
+  const [lx, ly] = screen(camera, -1.75, Y, 0), [rx, ry] = screen(camera, 1.8, Y - 1.2, 0);
+  const a = settle((t - 0.35) / 0.55), b = settle((t - 1.45) / 0.55);
+  const L = $("left"), R = $("right");
+  L.style.left = `${lx}px`; L.style.top = `${ly}px`; L.style.opacity = clamp((t - 0.35) * 6);
+  L.style.transform = `translate(-100%, -50%) translateY(${(1 - a) * -150}px)`;
+  R.style.left = `${rx}px`; R.style.top = `${ry}px`; R.style.opacity = clamp((t - 1.45) * 6);
+  R.style.transform = `translate(0, -50%) translateY(${(1 - b) * -150}px)`;
+  const s = ease((t - 2.1) / 0.5); $("sub").style.opacity = s; $("sub").style.transform = `translateY(${(1 - s) * 16}px)`;
+}
+start(renderAt);
+});
+</script>
+</body>
+</html>

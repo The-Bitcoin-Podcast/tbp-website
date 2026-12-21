@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>brand-register</title>
+<!-- A collage page of the family album, seen from above as the camera settles over it. The title is
+     written onto the black page in white ink, line by line, by a nib that leaves a glint as it goes. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, printMesh, mounts,
+  wrap, drawLines, put, V, lerp, ORANGE, COBALT, INKW, MUTED } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "TBP's: Then to Now", date: "From The Bitcoin Podcast archive",
+  headline: "A family tree, filled in branch by branch.",
+  sub: "Who was born. On what date. Who kept the name. What each one inherited." };
+
+const st = study({ fov: 30, key: [-9, 24, 5], keyI: 2.3, pool: [0.42, 0.4] });
+const { scene, camera, composer, lamp } = st;
+lamp.target.position.set(-1, 0.5, -1);
+const drift = motes(scene, { centre: [0, 4, -1], box: [26, 7, 16] });
+
+// the album board and its page
+const board = new THREE.Mesh(new THREE.BoxGeometry(21, 0.48, 13.3), new THREE.MeshStandardMaterial({ color: "#161925", roughness: 0.9 }));
+board.position.y = 0.24; board.receiveShadow = true; board.castShadow = true; scene.add(board);
+const PW = 20, PH = 12.5, pg = sheet(PW, PH, 130);
+const page = flat(PW, PH, pageMat(pg.tex, { glow: 0.3 })); page.position.y = 0.5; scene.add(page);
+
+// the collage: prints of varied sizes, each held by four corner mounts
+const prints = [
+  { w: 5.8, h: 4.1, x: 4.4, z: -3.3, r: 0.05, n: 7, seed: 3, tone: 0 },
+  { w: 3.1, h: 4.0, x: 8.0, z: 1.2, r: -0.08, n: 2, seed: 8, tone: 2 },
+  { w: 3.9, h: 2.9, x: 3.6, z: 2.0, r: -0.035, n: 4, seed: 5, tone: 1 },
+  { w: 3.3, h: 2.5, x: -1.6, z: 4.3, r: 0.06, n: 5, seed: 11, tone: 0 },
+  { w: 2.7, h: 2.1, x: -6.2, z: 4.6, r: -0.05, n: 3, seed: 14, tone: 2 },
+];
+for (const p of prints) {
+  const grp = new THREE.Group();
+  grp.add(printMesh(portrait(Math.round(p.w * 160), Math.round(p.h * 160), { n: p.n, seed: p.seed, tone: p.tone }), p.w, p.h));
+  grp.add(mounts(p.w, p.h, 0.46, 0.035));
+  grp.position.set(p.x, 0.53, p.z); grp.rotation.y = p.r; scene.add(grp);
+}
+
+// the words
+const g = pg.g, L = pg.X(-8.4), MAXW = pg.U(8.7);
+const K = { fam: "JetBrainsMono", w: "500", px: 40, ls: 4 };
+const HD = { fam: "TBPTwelve", px: 128, ls: 1 };
+const SB = { fam: "InterTight", w: "600", px: 50 };
+const head = wrap(g, S.headline, HD, MAXW), sub = wrap(g, S.sub, SB, MAXW);
+const yK = pg.Z(-5.05), yH = yK + 70 + 118, lhH = 136, yS = yH + (head.length - 1) * lhH + 100, lhS = 66;
+const yD = yS + (sub.length - 1) * lhS + 84;
+
+function writeLine(ln, x, y, o, p, glint) {
+  if (p <= 0) return;
+  g.save(); g.beginPath(); g.rect(x - 10, y - o.px * 1.1, ln.w * p + 10, o.px * 1.5); g.clip();
+  drawLines(g, [ln], x, y, 0, o); g.restore();
+  if (glint && p < 1) {
+    const nx = x + ln.w * p, ny = y - o.px * 0.32, r = o.px * 0.35;
+    const rg = g.createRadialGradient(nx, ny, 0, nx, ny, r);
+    rg.addColorStop(0, "rgba(255,240,215,0.95)"); rg.addColorStop(0.35, "rgba(247,147,26,0.45)"); rg.addColorStop(1, "rgba(247,147,26,0)");
+    g.fillStyle = rg; g.fillRect(nx - r, ny - r, 2 * r, 2 * r);
+  }
+}
+let last = -1;
+function drawPage(t) {
+  const key = Math.min(t, 3);
+  if (key === last) return; last = key;
+  pg.clear();
+  put(g, S.kicker.toUpperCase(), L, yK, { ...K, color: ORANGE, a: ease(t / 0.5) });
+  g.globalAlpha = ease((t - 0.2) / 0.5); g.fillStyle = COBALT; g.fillRect(L, yK + 26, pg.U(1.6) * ease((t - 0.2) / 0.6), 4); g.globalAlpha = 1;
+  head.forEach((ln, i) => writeLine(ln, L, yH + i * lhH, HD, clamp((t - 0.45 - 0.5 * i) / 0.55), true));
+  sub.forEach((ln, i) => writeLine(ln, L, yS + i * lhS, SB, clamp((t - 1.85 - 0.25 * i) / 0.4), false));
+  put(g, S.date.toUpperCase(), L, yD, { ...K, px: 38, color: COBALT, a: ease((t - 2.2) / 0.4) });
+  pg.up();
+}
+
+function renderAt(t) {
+  drawPage(t);
+  drift(t);
+  const k = 0.82 * easeOut(t / 3.4) + 0.18 * (t / 8.5);
+  camera.position.set(lerp(-1.6, 0.5, k), lerp(25.5, 19.4, k), lerp(9.6, 7.2, k));
+  camera.lookAt(lerp(-0.9, 0.1, k), 0.5, lerp(-1.9, -1.35, k));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

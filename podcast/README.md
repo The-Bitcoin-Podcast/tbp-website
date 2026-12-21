@@ -38,16 +38,21 @@ archive episode audio ────┘                              episode.mp4  
 
 | Step | File | How |
 |---|---|---|
-| Read the script | `script_parse.py` | Sections, narration sentences, `[CLIP]`, `[CHART]` and `[STING]` cues. `[DATA]` notes are never read aloud. |
+| Read the script | `script_parse.py` | Sections, narration sentences, `[CLIP]`, `[CHART]`, `[BROLL]` and `[STING]` cues. `[DATA]` notes are never read aloud; inline `code` is read as its words. |
 | Archive clips | `clips.py` | For each quote, transcribes a window of the source episode around the script timestamp (local Whisper), finds the exact words, and cuts just before the first word to just after the last. Two-part clips are joined with a breath. |
-| Your narration | `narration.py` | Transcribes your recording, finds every script sentence in order, keeps the last good take, and joins sentences recorded back to back. Retakes, flubs and long pauses are cut out. |
+| Your narration | `narration.py` | Transcribes your recording, finds every script sentence in order, keeps the last good take, and joins sentences recorded back to back. Retakes, flubs and long pauses are cut out. Names Whisper spells its own way ("Hygate's" as "high gates") still match, and stay in. |
 | Assemble and master | `assemble.py` | Brings each piece to the same loudness so 2016 Skype calls sit level with you, puts everything in script order, and masters to -16 LUFS (the Spotify/Apple target) as a 160 kbps MP3. |
-| Video | `video.py` | Draws section cards, archive-quote cards and the charts defined in `episode.yaml` (headless Chrome), adds a live waveform and burned-in captions, and writes `captions.srt` and YouTube chapters. |
+| B-roll | `broll.py` | Builds a short clip for each `[BROLL]` cue in `episode.yaml`: a real web page (archived via the Wayback Machine if need be) scrolling in a browser window whose address bar is the credit, source code scrolling to highlighted lines, a public-domain or CC film, or an animated graphic. Sources are captured or downloaded once and cached in `podcast/build/broll/`. |
+| Video | `video.py` | Draws section cards, archive-quote cards and the charts defined in `episode.yaml` (headless Chrome), cuts in the b-roll, fades between visuals, adds a live waveform and burned-in captions, and writes `captions.srt` and YouTube chapters. |
 
 ## Per-episode files
 
 - **`script.md`:** the words, as written. The format is described at the top of `script_parse.py`.
-- **`episode.yaml`:** what the script can't say on its own: which archive episode each clip source means (`TBP68` → `tbp/066-tbp68-…`), and the data for each `[CHART]`. The chart types are `tiles`, `steps`, `fork`, `compare`, `bars` and `scorecard`.
+- **`episode.yaml`:** what the script can't say on its own:
+  - `sources`: which archive episode each clip source means (`TBP68` → `tbp/066-tbp68-…`).
+  - `charts`: the data for each `[CHART]`. The types are `tiles`, `steps`, `fork`, `compare`, `bars` and `scorecard`.
+  - `broll`: one entry per `[BROLL: id]` cue. The kinds are `page`, `code`, `video` and `motion`; the format is at the top of `broll.py`. Credit every source on screen (`url`, `tag`) and in the show notes, and use only public-domain, CC or archival material.
+  - `sections`: the names viewers see on the cards and chapters, when the script's own names are production terms ("Cold Open" → "Intro").
 
 ## Music
 
@@ -55,5 +60,5 @@ The intro and outro stings are placeholder chimes. To use real ones, drop `sting
 
 ## Requirements
 
-- ffmpeg (with libass and libx264), Google Chrome, and the `tbp-next/.venv-tools` Python environment. It already has `mlx_whisper`, which needs an Apple Silicon Mac.
+- ffmpeg (with libass, libx264 and librubberband), Google Chrome, and the `tbp-next/.venv-tools` Python environment. It already has `mlx_whisper`, which needs an Apple Silicon Mac. The b-roll graphics also need Pillow and numpy: `uv pip install --python tbp-next/.venv-tools/bin/python pillow numpy`.
 - Output goes to `podcast/build/` and is not committed.

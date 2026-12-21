@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>shopify</title>
+<!-- The line lies on the stone the way type really is, backwards; a glass swings down over it and there it reads right. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { left: 120px; top: 84px; }
+  #d { right: 120px; top: 84px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Added · v1.0.5.6</div>
+<div class="a d" id="d">October 1, 2020</div>
+<script type="module">
+import { ready, easeOut } from "../stage.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
+import { THREE, shop, loadType, setLine, stick, box, edged, motes, overlays, $, fade, thud, ease, clamp, M, TEAL } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL, lamp } = shop({ fov: 28 });
+const body = 0.9, size = 1.35;
+const line = setLine(font, "“Shopify support”", { size, body });
+const bed = new THREE.Group(); bed.position.set(0, body + 0.14, 1.3); scene.add(bed);
+line.scale.z = -1;                      // metal type: a mirror image, read through the glass
+bed.add(line, stick(line.w + 0.2, line.d, body));
+const W = line.w + 1.8, Hm = 5.0, hinge = new THREE.Vector3(0, 3.1, -0.6);
+const pivot = new THREE.Group(); pivot.position.copy(hinge); scene.add(pivot);
+const glass = new Reflector(new THREE.PlaneGeometry(W, Hm), { textureWidth: 1920, textureHeight: 1080, color: 0xb8b8b8, clipBias: 0.003 });
+glass.position.y = Hm / 2; pivot.add(glass);
+const iron = M.iron(), f = 0.22;
+pivot.add(edged(box(W + 2 * f, f, 0.3, iron, 0, -f / 2, -0.1)), edged(box(W + 2 * f, f, 0.3, iron, 0, Hm + f / 2, -0.1)));
+pivot.add(edged(box(f, Hm, 0.3, iron, -W / 2 - f / 2, Hm / 2, -0.1)), edged(box(f, Hm, 0.3, iron, W / 2 + f / 2, Hm / 2, -0.1)));
+pivot.add(box(W, Hm, 0.06, iron, 0, Hm / 2, -0.06));
+for (const sx of [-1, 1]) {
+  scene.add(edged(box(0.3, hinge.y + 0.2, 0.3, iron, sx * (W / 2 + f + 0.2), (hinge.y + 0.2) / 2, hinge.z)));
+  scene.add(box(1.4, 0.16, 1.6, iron, sx * (W / 2 + f + 0.2), 0.08, hinge.z));
+}
+const dust = motes(scene, 200, [26, 9, 10], 0.3);
+
+function renderAt(t) {
+  const p = easeOut((t - 0.35) / 1.35);
+  pivot.rotation.x = -0.55 + (Math.PI / 4 + 0.55) * p + thud(t, 1.7, 0.012, 14, 5) + 0.006 * Math.sin(t * 0.7);
+  const k = ease(t / 2.4);
+  camera.position.set(-1.6 + 0.36 * t, 7.0 + 1.2 * k + 0.12 * t, 30.5 - 1.8 * k - 0.16 * t);
+  camera.lookAt(-0.3 + 0.05 * t, 2.1, 0);
+  keyL.position.set(5 - 0.5 * t, 13, 9); lamp.position.set(-6 + 1.4 * t, 9, 7);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5)); fade($("d"), ease((t - 0.25) / 0.5), 20);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>vitalik-2026</title>
+<!-- Ep 6 · D the corners. A hand wrap let go across the canvas: the roll runs back and forth, laying the quote
+     down a line at a time, then keeps creeping on past the last word. The camera starts low beside the roll
+     and cranes up until the whole wrap reads. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 150px; top: 60px; }
+  #who { position: absolute; right: 150px; top: 50px; text-align: right; opacity: 0; }
+  #who b { display: block; font: 40px/1 TBPTwelve; color: #f5f3ee; font-weight: normal; }
+  #who span { display: block; margin-top: 10px; font: 500 24px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #9b978d; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div id="who"><b></b><span></span></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { P, tex, fit, printMat, mat, motes, floor, rope, V, post } from "./_D-kit.js";
+
+const spec = { kicker: "The promoter · February 3, 2026",
+  text: "The original vision of L2s and their role in Ethereum no longer makes sense, and we need a new path.",
+  hot: ["no", "longer", "new", "path."], who: "Vitalik Buterin", when: "Post on X · February 3, 2026" };
+const w = spec.text.split(" ");
+const lines = [w.slice(0, 5), w.slice(5, 10), w.slice(10, 14), w.slice(14)];   // line breaks only
+const hot = new Set(spec.hot);
+
+const { scene, camera, composer, renderer } = makeStage({ fov: 30, shift: 0, bloom: [0.15, 0.4, 0.9] });
+scene.background = new THREE.Color("#060607");
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight("#9aa0ad", "#22141a", 0.35));
+const key = new THREE.SpotLight("#fff8ea", 3.1, 0, 0.5, 0.6, 0);
+key.position.set(-7, 22, -12); key.target.position.set(0, 0, 0.5); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.001; key.shadow.radius = 4; key.shadow.camera.near = 5; key.shadow.camera.far = 60;
+scene.add(key, key.target);
+const rim = new THREE.PointLight(P.crimson, 2.4, 0, 0); rim.position.set(14, 3, 8); scene.add(rim);
+floor(scene, { y: 0, color: "#35363a", shadow: true, rep: 30 });
+const drift = motes(scene, 300, [24, 6, 14], [0, 5, 0], 0.06);
+// the ropes behind throw their bars of shadow down the canvas
+post(scene, -11.5, -7.5, 0, 5.2, 0.3);
+[1.3, 2.5, 3.7, 4.9].forEach((y, i) => rope(scene, [V(-11.5, y, -7.5), V(34, y, -7.5)], { r: 0.11, color: i % 2 ? P.crimson : P.paper, segs: 4, shadow: true }));
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+$("who").children[0].textContent = spec.who; $("who").children[1].textContent = spec.when;
+
+// the wrap's path: four runs, right-to-left first, joined by half-turns
+const XR = 7.4, ZS = [-2.6, -1.1, 0.4, 1.9], RAD = 0.75, ROW = 2 * XR, ARC = Math.PI * RAD, HW = 0.56;
+const SMAX = 3 * (ROW + ARC) + ROW + 3.4;
+function pathAt(s) {
+  for (let i = 0; i < 4; i++) {
+    const d = i % 2 === 0 ? -1 : 1;
+    if (s <= ROW || i === 3) return [-d * XR + d * s, ZS[i], d, 0];
+    s -= ROW;
+    if (s <= ARC) { const a = s / RAD; return [d * XR + d * RAD * Math.sin(a), ZS[i] + RAD - RAD * Math.cos(a), d * Math.cos(a), Math.sin(a)]; }
+    s -= ARC;
+  }
+}
+const X0 = -8.4, XW = 19.4, Z0 = -3.3, ZW = 5.9, S = 108, DS = 0.12, NS = Math.ceil(SMAX / DS);
+const geo = new THREE.BufferGeometry();
+{
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= NS; i++) {
+    const [x, z, tx, tz] = pathAt(i * DS), y = 0.03 + 0.012 * Math.sin(i * 0.37);
+    for (const sgn of [-1, 1]) { const px = x - tz * HW * sgn, pz = z + tx * HW * sgn; pos.push(px, y, pz); uv.push((px - X0) / XW, 1 - (pz - Z0) / ZW); }
+    if (i < NS) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+}
+let wrap, built = false;
+function build() {
+  const t = tex(Math.round(XW * S), Math.round(ZW * S), (g, cw, ch) => {
+    g.fillStyle = "#e7e3d9"; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = "rgba(0,0,0,.055)"; g.lineWidth = 2;                                   // herringbone weave
+    for (let x = -ch; x < cw + ch; x += 9) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + ch * 0.5, ch); g.stroke(); }
+    g.textBaseline = "middle";
+    let px = 400; for (const l of lines) px = Math.min(px, fit(g, "“" + l.join(" ") + "”", (p) => `${p}px TBPTwelve`, 12.6 * S, 0.94 * S));
+    g.font = `${px}px TBPTwelve`;
+    lines.forEach((l, i) => {
+      const y = (ZS[i] - Z0) * S + 6; let x = (-6.4 - X0) * S;
+      g.fillStyle = P.crimson; g.fillRect(0, (ZS[i] - Z0 - HW) * S + 5, cw, 4); g.fillRect(0, (ZS[i] - Z0 + HW) * S - 9, cw, 4);   // selvedge
+      if (i === 0) { g.fillStyle = "#e07a00"; g.fillText("“", x - g.measureText("“").width - 6, y); }
+      l.forEach((wd, j) => {
+        const ww = g.measureText(wd).width;
+        if (hot.has(wd)) { g.fillStyle = P.orange; g.fillRect(x - 9, y - px * 0.44, ww + 18, px * 0.86); }
+        g.fillStyle = "#0b0b0c"; g.fillText(wd, x, y);
+        x += ww + g.measureText(" ").width;
+        if (i === 3 && j === l.length - 1) { g.fillStyle = "#e07a00"; g.fillText("”", x - g.measureText(" ").width + 12, y); }
+      });
+    });
+  });
+  wrap = new THREE.Mesh(geo, printMat(t, { em: 0.22, rough: 0.95, side: THREE.DoubleSide }));
+  wrap.receiveShadow = true; scene.add(wrap);
+}
+// the roll
+const capT = tex(256, 256, (g, cw, ch) => {
+  g.fillStyle = "#d9d5ca"; g.fillRect(0, 0, cw, ch); g.strokeStyle = "#8f8a7e"; g.lineWidth = 3; g.beginPath();
+  for (let a = 0; a < 60; a += 0.1) { const r = 6 + a * 2; g.lineTo(cw / 2 + r * Math.cos(a), ch / 2 + r * Math.sin(a)); }
+  g.stroke(); g.fillStyle = P.crimson; g.beginPath(); g.arc(cw / 2, ch / 2, 9, 0, 7); g.fill();
+});
+const capM = new THREE.MeshStandardMaterial({ map: capT, roughness: 0.9 });
+const roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2 * HW, 40), [mat("#e7e3d9", { roughness: 0.95 }), capM, capM]);
+roll.castShadow = true; scene.add(roll);
+const _n = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
+
+const S1 = 3 * (ROW + ARC) + 12.4;
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const k = t / 8.5;
+  const p = clamp((t - 0.25) / 2.15);
+  const s = S1 * (0.35 * p + 0.65 * ease(p)) + 0.2 * Math.max(0, t - 2.4);
+  geo.setDrawRange(0, Math.min(NS, Math.floor(s / DS)) * 6);
+  const [x, z, tx, tz] = pathAt(s);
+  const r = Math.sqrt(0.36 * 0.36 + (1.05 * 1.05 - 0.36 * 0.36) * (1 - s / SMAX));
+  roll.position.set(x, r + 0.03, z);
+  roll.scale.set(r, 1, r);
+  _n.set(-tz, 0, tx); _q.setFromUnitVectors(_up, _n);
+  roll.quaternion.copy(_q); roll.rotateY(-s / 0.7);
+  // camera: low beside the roll, then up and over
+  const up = ease((t - 0.2) / 2.5);
+  camera.position.set(6.5 * (1 - up) + 0.5 - 1.3 * k * up, 2.4 + 16.6 * up - 1.0 * k, 12.5 - 2.0 * up - 0.5 * k);
+  camera.lookAt(3.5 * (1 - up) - 0.3 * k * up, 0.4 * (1 - up), -1.6 * (1 - up) + 0.85 * up);
+  drift(t);
+  composer.render();
+  show($("kicker"), ease(t / 0.5), 0);
+  $("who").style.opacity = ease((t - 2.4) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

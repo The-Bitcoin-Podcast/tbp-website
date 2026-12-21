@@ -1,0 +1,883 @@
+# Production data for Episode 12, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker draws, and what each [BROLL] cue shows.
+
+title: "Mining: From Garages to Gigawatts"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 12
+broll_dir: podcast/build/broll/ep12
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP123": tbp/143-tbp123-asicboost-catch-22
+  "TBP138": tbp/181-tbp138-the-21st-century-49ers
+  "TBP317": tbp/809-the-bitcoin-podcast-317-russell-cann-core
+
+# One entry per [CHART] marker, in the order they appear in the script.
+# Numbers marked live: true are [DATA] values: refresh them on recording day.
+charts:
+  - type: compare
+    title: "Line 1 · Meter reading"
+    asof: "mempool.space · July 2017 average vs 30 days to Nov 29, 2026"
+    live: true
+    left: { name: "JULY 2017", value: "6 EH/s", note: "about 430,000 Antminer S9s' worth" }
+    right: { name: "NOV 2026", value: "998 EH/s", note: "first passed 1,000 EH/s on April 5, 2025" }
+    callout: "~166×"
+
+  - type: tiles
+    title: "Line 2 · The tariff, three ways"
+    asof: "TBP138 · Cambridge Digital Mining Industry Report, April 2025 · EIA, September 2026"
+    tiles:
+      - { value: "2.5¢", label: "per kWh · Columbia River hydropower, 2017", note: "Dave Carlson's figure, on the show" }
+      - { value: "4.5¢", label: "per kWh · the median miner, mid-2024", note: "$45 per megawatt-hour, Cambridge survey" }
+      - { value: "18.17¢", label: "per kWh · the average U.S. home", note: "September 2026 · industrial: 9.52¢" }
+
+  - type: steps
+    title: "Line 3 · Joules per terahash"
+    steps:
+      - "Antminer S9 (2016): 98"
+      - "Antminer S19 Pro (announced Feb 27, 2020): 29.5"
+      - "Antminer S21 Pro (chip rating): 15"
+      - "Antminer S23 Hydro (released Jan 2026, retail listings): 9.5"
+    footnote: "Carlson, 2017: “30% is the target.” The record: about tenfold in ten years."
+
+  - type: compare
+    title: "Line 4 · The three largest pools"
+    asof: "mempool.space · blocks of July 10–16, 2017 vs 30 days to Nov 29, 2026"
+    live: true
+    left: { name: "JULY 2017", value: "44%", note: "AntPool 22 · BTC.TOP 13 · F2Pool 9" }
+    right: { name: "NOV 2026", value: "62%", note: "Foundry USA 25 · AntPool 21 · F2Pool 17" }
+    callout: "+18 points"
+
+# Section names as the audience sees them (cards and YouTube chapters).
+sections:
+  "Statement of Account": { title: "Statement of Account", card: title }
+
+# One entry per [BROLL] marker id in script.md.
+# Kinds: page (screenshot of a real page), code, video (film), three (graphic scene).
+# Graphic cues are written as stock-scene specs (quote | headline | stat | thennow):
+# they are the copy brief for the bespoke scenes that will replace them.
+broll:
+  # ---- Statement of Account
+  meter-film:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/8/8c/Digital_Electricity_Meter_for_TSSPDCL.webm"
+    start: 4
+    hold: 12
+    url: "Digital Electricity Meter for TSSPDCL · Bssasidhar · Wikimedia Commons"
+    tag: "CC0"
+  account-header:
+    kind: three
+    scene: e12/account-header
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Statement of account"
+    # date: "Billing period: July 16, 2017 – November 29, 2026"
+    # headline: "Account name: Bitcoin mining"
+    # sub: "8 lines · amount due at the bottom"
+  tbp138-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/181-tbp138-the-21st-century-49ers"
+    url: "thebitcoinpodcast.com · TBP138 · The 21st Century 49ers"
+    tag: "From the archive · July 16, 2017"
+    leap: ["49ers", "Carlson", "MegaBigPower"]
+  carlson-intro:
+    kind: three
+    scene: e12/carlson-intro
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Account opened by"
+    # date: "The Bitcoin Podcast #138 · July 16, 2017"
+    # headline: "Dave Carlson, Giga Watt"
+    # sub: "Mining since 2012 · Wenatchee, Washington State"
+  crossover:
+    kind: three
+    scene: e12/crossover
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The rule behind every line · Dave Carlson, TBP138"
+    # text: "“…at that crossover point, that's when it makes sense to just sort of turn them off”"
+    # hot: ["crossover", "turn them off"]
+    # mark: true
+  brand-line:
+    kind: three
+    scene: e12/brand-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "From The Bitcoin Podcast archive"
+    # date: "Episode 12"
+    # headline: "TBP's: Then to Now"
+    # sub: "The bill they expected, and the bill that arrived."
+
+  # ---- Line 1: Meter Reading
+  meter-counts:
+    kind: three
+    scene: e12/meter-counts
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Line 1 · Meter reading"
+    # text: "A mining meter counts guesses. The total across the network is the hashrate."
+    # hot: ["guesses.", "hashrate."]
+    # mark: false
+  reading-2017:
+    kind: three
+    scene: e12/reading-2017
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Previous reading · July 2017 average"
+    # value: 6
+    # prefix: "~"
+    # suffix: " EH/s"
+    # decimals: 0
+    # label: "exahashes per second, whole network"
+    # note: "mempool.space estimate · 1 exahash = a million trillion guesses"
+  s9-page:
+    kind: page
+    capture: "https://web.archive.org/web/20170814070414if_/https://shop.bitmain.com/antminer_s9_asic_bitcoin_miner.htm"
+    url: "shop.bitmain.com · Antminer S9 · “World's Most Efficient Miner”"
+    tag: "Bitmain · archived August 14, 2017"
+    hold: 9
+    leap: ["S9", "BM1387", "0.098"]
+  room-to-shelf:
+    kind: three
+    scene: e12/room-to-shelf
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 8
+    # kicker: "100 terahashes per second"
+    # then: { value: 2000, suffix: " sq ft", label: "2013: Carlson's 100 terahash project, and the whole network" }
+    # now: { value: 7, suffix: " machines", label: "2017: 7 or 8 Antminer S9s" }
+    # scale: log
+    # note: "Network first passed 100 TH/s on May 28, 2013 (mempool.space estimate)"
+  power-draw:
+    kind: three
+    scene: e12/power-draw
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Line 1, second reading · Cambridge Bitcoin Electricity Consumption Index"
+    # value: 1.5
+    # prefix: "~"
+    # suffix: " GW"
+    # decimals: 1
+    # label: "continuous draw, best guess for July 16, 2017"
+    # note: "Annualised: about 13 terawatt-hours"
+  seventeen-gw:
+    kind: three
+    scene: e12/seventeen-gw
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Power draw, best guess · Cambridge CBECI"   # [DATA] ccaf.io download, 2026-11-30
+    # then: { value: 1.5, suffix: " GW", label: "July 16, 2017" }
+    # now: { value: 17, suffix: " GW", label: "November 29, 2026 (range 9–29)" }
+    # scale: log
+    # note: "Usage up ~166× · power up ~11×"
+  slower-meter:
+    kind: three
+    scene: e12/slower-meter
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Same 30 days, one year apart · mempool.space"   # [DATA] 2026-11-30
+    # then: { value: 1084, suffix: " EH/s", label: "Oct 31 – Nov 29, 2025" }
+    # now: { value: 998, suffix: " EH/s", label: "Oct 31 – Nov 29, 2026" }
+    # scale: linear
+    # note: "About 8 percent lower. See line 8."
+
+  # ---- Line 2: The Tariff
+  columbia-film:
+    kind: video
+    download: "https://upload.wikimedia.org/wikipedia/commons/b/b9/The_Columbia.ogv"
+    start: 600   # not yet viewed: pick a stretch showing a dam or the river in flood
+    hold: 13
+    url: "The Columbia · Bonneville Power Administration, 1949 · Wikimedia Commons"
+    tag: "Public domain"
+  seven-and-27:
+    kind: three
+    scene: e12/seven-and-27
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "The household version · Power Ledger on TBP144, August 6, 2017 (Australian cents)"
+    # text: "“…you sell it to your retailer for 7 cents. But then your neighbour buys it back for 27 cents.”"
+    # hot: ["7 cents.", "27 cents."]
+    # mark: true
+  cann-intro:
+    kind: three
+    scene: e12/cann-intro
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Customer reference"
+    # date: "The Bitcoin Podcast #317 · August 17, 2020"
+    # headline: "Russell Cann, Core Scientific"
+    # sub: "Data centres in North Carolina, Georgia and Kentucky"
+  eia-table:
+    kind: page
+    capture: "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_03"
+    url: "eia.gov · Electric Power Monthly · Table 5.3 · Average Price of Electricity to Ultimate Customers"
+    tag: "As we record · data for September 2026"   # [DATA] re-capture on recording day
+    hold: 9
+    leap: ["Residential", "Industrial", "18.17"]
+  median-miner:
+    kind: three
+    scene: e12/median-miner
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Cambridge Digital Mining Industry Report · April 2025 · 49 firms"
+    # value: 4.5
+    # prefix: ""
+    # suffix: "¢"
+    # decimals: 1
+    # label: "per kilowatt-hour: the median miner's electricity"
+    # note: "$45 per megawatt-hour · about a quarter of the U.S. home rate"
+  three-megawatts:
+    kind: three
+    scene: e12/three-megawatts
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Chelan County PUD · Wenatchee, Washington"
+    # value: 3
+    # prefix: ""
+    # suffix: " MW"
+    # decimals: 0
+    # label: "the most any one mining connection may draw (approved August 21, 2023)"
+    # note: "Moratorium on new mining connections: March 19, 2018"
+  credit-vs-coins:
+    kind: three
+    scene: e12/credit-vs-coins
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Riot Platforms, August 2023 · company figures"
+    # then: { value: 333, suffix: " BTC", label: "mined that month" }
+    # now: { value: 1136, suffix: " BTC", label: "value of $31.7M in power and demand response credits" }
+    # scale: linear
+    # note: "A credit for switching off"
+
+  # ---- Line 3: Equipment Charge
+  chip-bill:
+    kind: three
+    scene: e12/chip-bill
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Line 3 · Equipment · Dave Carlson, TBP138"
+    # text: "“if the chip is 20% less power efficient, it's the equivalent to paying 20% more in your power bill.”"
+    # hot: ["20%", "power bill."]
+    # mark: true
+  joules:
+    kind: three
+    scene: e12/joules
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Joules per terahash · Bitmain ratings"
+    # then: { value: 98, suffix: " J/TH", label: "Antminer S9 · 2016" }
+    # now: { value: 9.5, suffix: " J/TH", label: "Antminer S23 Hydro · January 2026 (retail listings)" }
+    # scale: log
+    # note: "S19 Pro, 2020: 29.5 · S21 Pro: 15"
+  maxwell-post:
+    kind: page
+    capture: "https://web.archive.org/web/20171228015543if_/https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2017-April/013996.html"
+    url: "lists.linuxfoundation.org · bitcoin-dev · “BIP proposal: Inhibiting a covert attack on the Bitcoin POW function”"
+    tag: "Gregory Maxwell · April 5, 2017"
+    hold: 12
+    scroll: 420
+  hundred-million:
+    kind: three
+    scene: e12/hundred-million
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Maxwell's estimate, April 5, 2017"
+    # value: 100
+    # prefix: "$"
+    # suffix: "M"
+    # decimals: 0
+    # label: "a year: the most the shortcut could be worth"
+    # note: "“up-to 30% of their energy costs (though closer to 20% is more likely)”"
+  zero-proof:
+    kind: three
+    scene: e12/zero-proof
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "TBP123 · “AsicBoost Catch 22” · April 9, 2017"
+    # text: "“…he provided absolutely zero proof”"
+    # hot: ["zero proof"]
+    # mark: true
+  bitmain-reply:
+    kind: page
+    capture: "https://web.archive.org/web/20171228015544if_/https://blog.bitmain.com/en/regarding-recent-allegations-smear-campaigns/"
+    url: "blog.bitmain.com · Regarding Recent Allegations and Smear Campaigns"
+    tag: "Bitmain · April 7, 2017 · archived"
+    hold: 12
+    scroll: 420
+  never-settled:
+    kind: three
+    scene: e12/never-settled
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Never settled in public"
+    # date: "August 24, 2017 · block 481,824"
+    # headline: "SegWit activates"
+    # sub: "The covert method loses its cover."
+  bitmain-overt:
+    kind: page
+    capture: "https://web.archive.org/web/20190101041322if_/https://blog.bitmain.com/en/new-firmware-activate-overt-asicboost-bm1387-antminer-models/"
+    url: "blog.bitmain.com · Firmware to Activate “Overt AsicBoost” in BM1387-based Antminer Models"
+    tag: "Bitmain · October 22, 2018 · archived"
+    hold: 11
+    scroll: 380
+  bip320-code:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/bitcoin/bips/master/bip-0320.mediawiki"
+    lines: [12, 32]
+    notes: { 14: "① 16 bits of the version field, set aside", 28: "② “Version-rolling AsicBoost requires two bits”", 32: "③ bits 13 to 28 · mask 0x1fffe000" }
+    url: "github.com/bitcoin/bips · BIP 320 · nVersion bits for general purpose use"
+    tag: "BtcDrak · assigned March 1, 2018"
+  bits-set:
+    kind: three
+    scene: e12/bits-set
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 9
+    # kicker: "Blocks 977,848 – 978,147 · mempool.space"   # [DATA] 2026-11-30
+    # value: 294
+    # prefix: ""
+    # suffix: " of 300"
+    # decimals: 0
+    # label: "recent blocks with the BIP 320 bits set"
+    # note: "The better pickaxe is now the standard pickaxe."
+
+  # ---- Line 4: Your Supplier
+  supplier-line:
+    kind: three
+    scene: e12/supplier-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Line 4 · Your supplier"
+    # text: "Machines point at a pool. The pool assembles the blocks. The pool shares out the pay."
+    # hot: ["pool."]
+    # mark: false
+  pools-2017:
+    kind: three
+    scene: e12/pools-2017
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Blocks found, July 10–16, 2017 · 1,133 blocks · mempool.space"
+    # date: "13 pools above 2 percent"
+    # headline: "AntPool 22% · BTC.TOP 13% · F2Pool 9%"
+    # sub: "Top three: 44 percent"
+  b10c-post:
+    kind: page
+    capture: "https://b10c.me/blog/015-bitcoin-mining-centralization/"
+    url: "b10c.me · Bitcoin Mining Centralization in 2025"
+    tag: "b10c · April 15, 2025"
+    hold: 12
+    scroll: 500
+  forty-percent:
+    kind: three
+    scene: e12/forty-percent
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "b10c's estimate · “AntPool & friends”, 2024"
+    # value: 40
+    # prefix: "~"
+    # suffix: "%"
+    # decimals: 0
+    # label: "of the hashrate, counted as one group"
+    # note: "Inferred from matching block templates; not confirmed by the pools"
+  broken-up:
+    kind: three
+    scene: e12/broken-up
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Dave Carlson, TBP138 · July 2017"
+    # text: "“…networks of large pools that have been broken up into small pools…”"
+    # hot: ["broken up", "small pools"]
+    # mark: true
+
+  # ---- Line 5: Location Surcharge
+  china-share:
+    kind: three
+    scene: e12/china-share
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Line 5 · Location · Cambridge Bitcoin mining map"
+    # value: 75.5
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 1
+    # label: "China's share of Bitcoin mining at its high, September 2019"
+    # note: "Cambridge Centre for Alternative Finance"
+  dee-asks:
+    kind: three
+    scene: e12/dee-asks
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Dee, The Bitcoin Podcast #317 · August 2020"
+    # text: "“Can other countries compete with China?”"
+    # hot: ["compete"]
+    # mark: true
+  govcn-notice:
+    kind: page
+    capture: "https://www.gov.cn/xinwen/2021-05/21/content_5610192.htm"
+    url: "gov.cn · State Council Financial Stability and Development Committee · 51st meeting"
+    tag: "May 21, 2021"
+    hold: 12
+    scroll: 300
+  unplugged:
+    kind: three
+    scene: e12/unplugged
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Network hashrate, 7-day averages · mempool.space"
+    # then: { value: 179, suffix: " EH/s", label: "week to May 13, 2021" }
+    # now: { value: 84, suffix: " EH/s", label: "week to July 3, 2021" }
+    # scale: linear
+    # note: "More than half the usage, unplugged"
+  difficulty-drop:
+    kind: three
+    scene: e12/difficulty-drop
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Difficulty adjustment · July 3, 2021 · block 689,472"
+    # value: -27.94
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 2
+    # label: "the largest single drop on record"
+    # note: "mempool.space"
+  cambridge-shift:
+    kind: page
+    capture: "https://www.jbs.cam.ac.uk/2021/geographic-shift/"
+    url: "jbs.cam.ac.uk · Cambridge Judge Business School · Geographic shift"
+    tag: "October 13, 2021"
+    hold: 10
+    scroll: 500
+  new-address:
+    kind: three
+    scene: e12/new-address
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Share of hashrate, end of August 2021 · Cambridge"
+    # date: "China: effectively zero"
+    # headline: "United States 35.4% · Kazakhstan 18.1%"
+    # sub: "U.S. share at the end of April: 16.8%"
+  underground:
+    kind: three
+    scene: e12/underground
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Cambridge Judge Business School · May 17, 2022"
+    # text: "“This strongly suggests that significant underground mining activity has formed in the country.”"
+    # hot: ["underground"]
+    # mark: true
+  seventy-five:
+    kind: three
+    scene: e12/seventy-five
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "The largest share of Bitcoin mining · Cambridge"
+    # then: { value: 75.5, suffix: "%", label: "China · September 2019 (mining map)" }
+    # now: { value: 75.4, suffix: "%", label: "United States · 2025 survey of reported activity" }
+    # scale: linear
+    # note: "Different methods: the 2025 survey covered 49 firms, about half the network"
+
+  # ---- Line 6: Halving Adjustment
+  printed-in-advance:
+    kind: three
+    scene: e12/printed-in-advance
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Line 6 · Adjustment"
+    # text: "Every 210,000 blocks, the new bitcoin paid per block is cut in half."
+    # hot: ["210,000", "half."]
+    # mark: false
+  three-rates:
+    kind: three
+    scene: e12/three-rates
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "New bitcoin per block"
+    # date: "July 2017: 12.5"
+    # headline: "6.25 from May 11, 2020 · 3.125 from April 20, 2024"
+    # sub: "Blocks 630,000 and 840,000 · about 1,800 a day, then 900, now 450"
+  fee-share:
+    kind: three
+    scene: e12/fee-share
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Fees as a share of what a block pays · mempool.space"   # [DATA] 2026-11-30
+    # then: { value: 9.7, suffix: "%", label: "July 2017" }
+    # now: { value: 0.7, suffix: "%", label: "30 days to November 29, 2026" }
+    # scale: log
+    # note: "Average fees per block: 1.34 BTC then, 0.02 BTC now"
+  hashprice:
+    kind: three
+    scene: e12/hashprice
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Hashprice: what 1 petahash per second earns in a day (our arithmetic, mempool.space data)"   # [DATA]
+    # then: { value: 750, prefix: "~$", label: "July 2017" }
+    # now: { value: 27, prefix: "~$", label: "November 29, 2026" }
+    # scale: log
+    # note: "Bitcoin price: about $2,250 then, about $60,300 now"
+
+  # ---- Line 7: Arrears
+  last-man:
+    kind: three
+    scene: e12/last-man
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Line 7 · Arrears · Dave Carlson, TBP138, July 2017"
+    # text: "“…you have better economics than China or any of these other operators, which lets you be sort of the last man standing.”"
+    # hot: ["last man standing."]
+    # mark: true
+  gigawatt-filing:
+    kind: three
+    scene: e12/gigawatt-filing
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "U.S. Bankruptcy Court, Eastern District of Washington · case 18-03197"
+    # date: "November 19, 2018"
+    # headline: "Giga Watt files for Chapter 11"
+    # sub: "16 months after the episode"
+  core-petition:
+    kind: three
+    scene: e12/core-petition
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "U.S. Bankruptcy Court, Southern District of Texas · case 22-90341"
+    # date: "December 21, 2022"
+    # headline: "Core Scientific files for Chapter 11"
+    # sub: "Listed on Nasdaq January 20, 2022 · bitcoin near $16,800"
+  meter-kept-turning:
+    kind: three
+    scene: e12/meter-kept-turning
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "Network hashrate while Core Scientific was in Chapter 11 · mempool.space"
+    # then: { value: 248, suffix: " EH/s", label: "December 2022" }
+    # now: { value: 524, suffix: " EH/s", label: "January 2024" }
+    # scale: linear
+    # note: "The meter did not notice."
+  plan-confirmed:
+    kind: page
+    capture: "https://investors.corescientific.com/news-events/press-releases/detail/39/core-scientific-inc-plan-of-reorganization-confirmed-by-bankruptcy-court"
+    url: "investors.corescientific.com · Core Scientific, Inc. Plan of Reorganization Confirmed by Bankruptcy Court"
+    tag: "January 16, 2024"
+    hold: 12
+    scroll: 300
+
+  # ---- Line 8: New Service Added
+  donut:
+    kind: three
+    scene: e12/donut
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Line 8 · New service · Russell Cann, The Bitcoin Podcast #317, August 2020"
+    # text: "“…there's a 6-megawatt Tier 3 center in the middle of the donut, And then the outside of a donut is another 50 megawatts of ASIC machines.”"
+    # hot: ["middle of the donut,", "50 megawatts"]
+    # mark: true
+  scaffolding:
+    kind: three
+    scene: e12/scaffolding
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Three years earlier"
+    # date: "The Bitcoin Podcast #138 · July 16, 2017"
+    # headline: "Mining as scaffolding"
+    # sub: "Dave Carlson on what the buildings were really for"
+  building-stays:
+    kind: three
+    scene: e12/building-stays
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "A TBP host, TBP138 · July 2017"
+    # text: "“if the algorithm changes, you still, I guess, have all of the foundational infrastructure, like the building, the electricity, and so forth.”"
+    # hot: ["the building,", "the electricity,"]
+    # mark: true
+  two-hundred-mw:
+    kind: three
+    scene: e12/two-hundred-mw
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Core Scientific press release"
+    # date: "June 3, 2024"
+    # headline: "About 200 megawatts, 12-year contracts"
+    # sub: "High-performance computing hosted for CoreWeave · not mining machines"
+  merger-terminated:
+    kind: page
+    capture: "https://investors.corescientific.com/news-events/press-releases/detail/124/core-scientific-announces-termination-of-merger-agreement-with-coreweave"
+    url: "investors.corescientific.com · Core Scientific Announces Termination of Merger Agreement with CoreWeave"
+    tag: "October 30, 2025"
+    hold: 9
+    leap: ["Termination", "Merger", "CoreWeave"]
+  second-tenant:
+    kind: three
+    scene: e12/second-tenant
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Core Scientific and AMD press release"
+    # date: "July 28, 2026"
+    # headline: "A second tenant: more than 500 megawatts"
+    # sub: "From 2027 · room to grow to 2.5 gigawatts"
+  q3-release:
+    kind: page
+    capture: "https://investors.corescientific.com/news-events/press-releases/detail/146/core-scientific-announces-third-quarter-2026-results"
+    url: "investors.corescientific.com · Core Scientific Announces Third Quarter 2026 Results"
+    tag: "November 5, 2026"
+    hold: 10
+    scroll: 320
+  donut-inverted:
+    kind: three
+    scene: e12/donut-inverted
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Core Scientific · mining for itself as a share of revenue"
+    # then: { value: 71, suffix: "%", label: "third quarter 2025 · $57.4M of $81.1M" }
+    # now: { value: 5, suffix: "%", label: "third quarter 2026 · $12.3M of $232.9M" }
+    # scale: linear
+    # note: "The donut has turned inside out."
+  another-tenant:
+    kind: three
+    scene: e12/another-tenant
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Back to the note on line 1"
+    # text: "The meter alone cannot say why it has slowed. Some of the buildings behind it now have another tenant."
+    # hot: ["another tenant."]
+    # mark: false
+
+  # ---- Amount Due
+  home-outlet:
+    kind: three
+    scene: e12/home-outlet
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "Russell Cann, The Bitcoin Podcast #317 · August 2020"
+    # text: "“15 years from now, we might be plugging in something the size of a phone into a regular 110 outlet. And all of a sudden, it's our Bitcoin miner.”"
+    # hot: ["15 years", "size of a phone"]
+    # mark: true
+  bitaxe-repo:
+    kind: page
+    capture: "https://github.com/bitaxeorg/bitaxeGamma"
+    url: "github.com/bitaxeorg/bitaxeGamma · “You can run this at home.”"
+    tag: "Open hardware · first Bitaxe repository: May 16, 2022"
+    hold: 10
+    scroll: 520
+  bill-summary:
+    kind: three
+    scene: e12/bill-summary
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 10
+    # kicker: "Summary of charges · July 16, 2017 – November 29, 2026"
+    # date: "Usage ×166 · Power ×11 · Pay per block ÷4"
+    # headline: "Three suppliers find 62% of the blocks"
+    # sub: "Address changed once"
+  amount-due:
+    kind: three
+    scene: e12/amount-due
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 10
+    # kicker: "Amount due · our arithmetic: 149 TWh a year × 4.5¢"   # [DATA] CBECI 2026-11-29
+    # value: 6.7
+    # prefix: "~$"
+    # suffix: "B"
+    # decimals: 1
+    # label: "a year for electricity"
+    # note: "Cambridge best-guess consumption at the Cambridge median rate. An estimate, not a filing."
+  income-line:
+    kind: three
+    scene: e12/income-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 10
+    # kicker: "One year at today's rates (our arithmetic)"   # [DATA] mempool.space, CoinGecko 2026-11-30
+    # then: { value: 10, prefix: "~$", suffix: "B", label: "paid to miners: 453 BTC a day at about $60,000" }
+    # now: { value: 6.7, prefix: "~$", suffix: "B", label: "paid for electricity" }
+    # scale: linear
+    # note: "About two thirds goes back out on line 2"
+  crossover-again:
+    kind: three
+    scene: e12/crossover-again
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 10
+    # kicker: "2017: a warehouse on the Columbia · 2026: a line in a quarterly report"
+    # text: "When the power costs more than the bitcoin, you turn the machine off."
+    # hot: ["turn the machine off."]
+    # mark: false
+  payment-terms:
+    kind: three
+    scene: e12/payment-terms
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Payment terms"
+    # text: "Taken automatically, about every 10 minutes. No grace period. Not investment advice."
+    # hot: ["10 minutes."]
+    # mark: false
+  next-statement:
+    kind: three
+    scene: e12/next-statement
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Next statement"
+    # date: "Episode 13"
+    # headline: "Taproot: The Upgrade That Took Four Years"
+    # sub: "Thank you for calling."

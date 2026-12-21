@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>December 2023: the glass fills to 46.4%</title>
+<!-- A tall glass on the table fills with orange sponge balls up to 46.4% of its height; the figure rides the rising level. A rose ring higher up marks the single day at 65%. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #blk { position: absolute; left: 0; top: 0; text-align: right; color: #f5f3ee; text-shadow: 0 3px 20px rgba(0,0,0,.8); white-space: nowrap; }
+  #blk .k { color: #f7931a; }
+  #fig { font: 196px/.92 TBPTwelve; margin-top: 14px; border-bottom: 4px solid #f7931a; padding-bottom: 6px; }
+  #fig .pc { font-size: 120px; }
+  #lab { font: 800 44px/1.1 InterTight; letter-spacing: -.012em; margin-top: 16px; }
+  .ptag .s { font: 600 27px/1.26 Inter; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="blk"><div class="mono k">The peak month · December 2023</div><div id="fig"><span id="num">0.0</span><span class="pc">%</span></div><div id="lab">of all new outputs were Taproot</div></div>
+<div class="ptag" id="tag"><div class="in"><div class="s">December 31, 2023:<br>65% in a single day.</div></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, table, motes, steel, glow, sh, scr, V, strings, tie, hang, put, swing, ROSE, ORANGE } from "./_B-kit.js";
+
+const { scene, camera, composer } = table({ glowX: 0.65, key: [-2, 15, 9] });
+const dustAt = motes(scene);
+const JX = 3.2, JR = 1.75, JH = 5.4, LV = 0.464 * JH, DAY = 0.65 * JH, BR = 0.215;
+
+const jar = new THREE.Group(); jar.position.x = JX;
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(JR, JR, JH, 72, 1, true), new THREE.MeshStandardMaterial({ color: "#f5f3ee", transparent: true, opacity: 0.11, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 4 }));
+glass.position.y = JH / 2; glass.renderOrder = 3;
+const rimTop = new THREE.Mesh(new THREE.TorusGeometry(JR, 0.05, 12, 96), steel("#e6e8ec", 0.15)); rimTop.rotation.x = Math.PI / 2; rimTop.position.y = JH;
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(JR + 0.04, JR + 0.1, 0.12, 72), steel("#b9bcc3", 0.3)); foot.position.y = 0.06;
+const dayRing = new THREE.Mesh(new THREE.TorusGeometry(JR + 0.015, 0.028, 10, 96), glow(ROSE, 1.3)); dayRing.rotation.x = Math.PI / 2; dayRing.position.y = DAY;
+const lvRing = new THREE.Mesh(new THREE.TorusGeometry(JR + 0.015, 0.03, 10, 96), glow(ORANGE, 1.2)); lvRing.rotation.x = Math.PI / 2;
+jar.add(glass, rimTop, foot, dayRing, lvRing); scene.add(jar); foot.receiveShadow = true;
+
+// the balls, packed in layers; each drops in from above in its turn
+const rest = [];
+for (let k = 0, y = 0.12 + BR; y <= LV - BR + 0.02; k++, y += 0.36) {
+  const off = (k % 2) * 0.22, layer = [];
+  for (let ix = -4; ix <= 4; ix++) for (let iz = -5; iz <= 5; iz++) {
+    const x = ix * 0.44 + (iz % 2 ? 0.22 : 0) + off, z = iz * 0.385 + off * 0.6;
+    if (Math.hypot(x, z) < JR - BR - 0.04) layer.push([x + (rnd(rest.length + layer.length, 3) - 0.5) * 0.05, y, z]);
+  }
+  layer.sort((p, q) => rnd(p[0] * 31 + p[2] * 17, k) - rnd(q[0] * 31 + q[2] * 17, k));
+  rest.push(...layer);
+}
+const NB = rest.length;
+const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(BR, 18, 12), new THREE.MeshStandardMaterial({ color: ORANGE, emissive: ORANGE, emissiveIntensity: 0.32, roughness: 0.6 }), NB);
+balls.castShadow = true; balls.frustumCulled = false;
+const spin = new THREE.Group(); spin.position.x = JX; spin.add(balls); scene.add(spin);
+const m4 = new THREE.Matrix4(), T0 = 0.3, FILL = 1.75, FALL = 0.42;
+
+const blk = document.getElementById("blk"), num = document.getElementById("num"), tag = document.getElementById("tag"), fig = document.getElementById("fig"), S = strings(2);
+S[0].style.stroke = "#f7931a"; S[0].style.strokeWidth = 3;
+const pv = V(0, 0, 0);
+
+function renderAt(t) {
+  dustAt(t);
+  const q = ease(t / 2.6);
+  camera.position.set(0.9 + 0.08 * t, 2.0 + 1.9 * q + 0.06 * t, 14.5); camera.lookAt(1.2, 1.9 + 1.0 * q + 0.03 * t, 0);
+  for (let i = 0; i < NB; i++) {
+    const k = (t - T0 - FILL * i / NB) / FALL, [x, y, z] = rest[i];
+    if (k <= 0) { m4.makeScale(0.001, 0.001, 0.001).setPosition(x, 9, z); }
+    else {
+      const f = clamp(k), te = (k - 1) * FALL;
+      const yy = y + 6.5 * (1 - f * f) + (k > 1 ? 0.16 * Math.exp(-7 * te) * Math.abs(Math.sin(15 * te)) : 0);
+      m4.makeScale(1, 1, 1).setPosition(x, yy, z);
+    }
+    balls.setMatrixAt(i, m4);
+  }
+  balls.instanceMatrix.needsUpdate = true;
+  spin.rotation.y = 0.1 * t;
+  const f = clamp((t - T0 - FALL) / FILL), lv = LV * f;
+  lvRing.position.y = Math.max(0.1, lv); lvRing.material.emissiveIntensity = 0.9 + 0.4 * Math.sin(2.4 * t);
+  dayRing.material.emissiveIntensity = 1.0 + 0.4 * Math.sin(1.8 * t + 1);
+  composer.render();
+
+  num.textContent = (46.4 * f).toFixed(1);
+  const [lx, ly] = scr(camera, pv.set(JX - JR, Math.max(0.1, lv), 0));
+  const oy = (fig.offsetTop + fig.offsetHeight) / blk.offsetHeight, a = clamp((748 - ly) / 30) * ease((t - 0.5) / 0.3);
+  put(blk, lx - 64, ly, { ox: 1, oy, a });
+  tie(S[0], lx - 58, ly - 2, lx - 4, ly - 2, 0, a);
+  const [dx, dy] = scr(camera, pv.set(JX + JR, DAY, 0)), k = t - 2.0;
+  hang(tag, dx + 52, dy + 4, swing(k, 8, 5, 1.2) + 1.2 * Math.sin(0.9 * t), ease(k / 0.35));
+  tie(S[1], dx, dy, dx + 52, dy + 4, 10, ease(k / 0.35));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>last-man</title>
+<!-- An arrears notice is dealt onto the desk with the words already on it; then the rubber stamp comes down on it, once. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, easeIn, seg, lerp, ring, rnd, ready, fonts, office, aim, sheet, leaf, overlay, std, solid, INK, OR, RED, PRINT } from "./_B-kit.js";
+
+const spec = { kicker: "Line 7 · Arrears · Dave Carlson, TBP138, July 2017",
+  text: "“…you have better economics than China or any of these other operators, which lets you be sort of the last man standing.”", hot: ["last man standing."] };
+await fonts();
+const { scene, camera, composer, spot, key } = office({ lightAt: [-6, 10, 24] });
+
+const SW = 14.8, SH = 7.5, M = 0.46;
+const P = sheet(SW, SH);
+P.bars(M, 0, SW - 2 * M, 1.05, 3).band(spec.kicker, M + 0.35, 0.34, { size: 0.27, h: 0.52 });
+P.line(M + 0.35, 1.08, SW - M - 0.35, 1.08, PRINT, 0.02);
+P.text("“", M + 0.2, 3.3, { weight: 800, size: 2.5, color: OR });
+const q = P.para(spec.text, 2.15, 2.0, SW - M - 2.55, { size: 0.68, lh: 1.2, hot: spec.hot });
+P.line(M + 0.35, q.bottom + 0.55, 8.2, q.bottom + 0.55, "rgba(26,25,23,.5)", 0.012);
+P.bars(M, q.bottom + 0.75, 8.0, 1.5, 4).greek(M + 0.35, q.bottom + 0.89, 7.4, 4, 0.375, 6);
+P.feedV(0).feedV(SW - M, 0, SH, { inner: "left" });
+const G = new THREE.Group(); scene.add(G);
+const noteM = leaf(P, { cut: true }); G.add(noteM);
+
+// the impression: red, double-ruled, a little starved of ink
+const IW = 4.7, IH = 1.55, SR = "#f24a3a", IX = SW / 2 - M - 0.5 - IW / 2, IY = SH / 2 - (q.bottom + 1.22);
+const imp = overlay(IW + 0.4, IH + 0.4);
+{ const g = imp.P.g, s = imp.P.s;
+  imp.P.box(0.2, 0.2, IW, IH, SR, 0.09).box(0.36, 0.36, IW - 0.32, IH - 0.32, SR, 0.03);
+  imp.P.text("OVERDUE", 0.2 + IW / 2, 0.2 + IH / 2 + 0.34, { font: "TBPTwelveCut", weight: 400, size: 0.98, color: SR, align: "center", ls: 0.04, maxW: IW - 0.7 });
+  g.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${0.25 + 0.6 * rnd(i, 3)})`; g.fillRect(rnd(i, 1) * imp.P.c.width, rnd(i, 2) * imp.P.c.height, 1 + rnd(i, 4) * 5, 1 + rnd(i, 5) * 2.5); }
+  g.globalCompositeOperation = "source-over"; imp.refresh(); }
+imp.mesh.position.set(IX, IY, 0.006); imp.mesh.rotation.z = -0.11; G.add(imp.mesh);
+
+// the stamp itself: mount, die and a turned handle, seen from above
+const stamp = new THREE.Group(); scene.add(stamp);
+solid(new THREE.BoxGeometry(IW + 0.5, IH + 0.5, 0.5), std("#26221d", { roughness: 0.5 }), 0, 0, 0.45, stamp);
+solid(new THREE.BoxGeometry(IW + 0.2, IH + 0.2, 0.22), std("#7a2a22", { roughness: 0.8 }), 0, 0, 0.11, stamp);
+const neck = new THREE.CylinderGeometry(0.42, 0.62, 1.5, 28); neck.rotateX(Math.PI / 2);
+solid(neck, std("#3a2f26", { roughness: 0.4 }), 0, 0, 1.45, stamp);
+const band = new THREE.CylinderGeometry(0.66, 0.66, 0.16, 28); band.rotateX(Math.PI / 2);
+solid(band, std("#7fd1ae", { roughness: 0.3, metalness: 0.6 }), 0, 0, 0.78, stamp);
+solid(new THREE.SphereGeometry(0.82, 28, 18), std("#3a2f26", { roughness: 0.35 }), 0, 0, 2.6, stamp);
+stamp.rotation.z = -0.11;
+
+const HIT = 2.95;
+function renderAt(t) {
+  const deal = easeOut(seg(t, 0, 1.15)), d = Math.max(t - 1.15, 0);
+  G.position.set(11 * (1 - deal), 1.3 + 8 * (1 - deal) - ring(t, HIT, 0.03, 30, 9), 0.02);
+  G.rotation.z = 0.55 * (1 - deal) - 0.016 - 0.001 * d + ring(t, HIT, 0.004, 24, 7);
+  // over, down, up and away
+  const over = ease(seg(t, 2.0, 2.75)), down = easeIn(seg(t, 2.75, HIT)), up = ease(seg(t, HIT + 0.14, 3.6)), away = easeIn(seg(t, 3.4, 4.4));
+  const tx = G.position.x + IX * Math.cos(G.rotation.z) - IY * Math.sin(G.rotation.z), ty = G.position.y + IX * Math.sin(G.rotation.z) + IY * Math.cos(G.rotation.z);
+  stamp.position.set(lerp(tx + 9, tx, over) + 12 * away, lerp(ty - 5, ty, over) - 4 * away, lerp(6.5, 0.03, down) + 6.5 * up);
+  stamp.visible = t > 1.9 && t < 4.45;
+  imp.mesh.visible = t >= HIT;
+  imp.mesh.material.opacity = 1 - 0.12 * seg(t, HIT + 0.2, 6.5);          // the ink dries back a little
+  const p = ease(seg(t, 0, 1.6)), qq = t / 8.5, shake = ring(t, HIT, 0.06, 38, 7);
+  aim(camera, lerp(1.2, 0, p) + 0.25 * qq + shake, lerp(0.8, 0, p) - shake * 0.6, lerp(17.2, 19.4, p) + 1.3 * qq, lerp(1.2, 0, p) + 0.2 * qq, lerp(0.8, 0.05, p), 0, lerp(0.05, 0.016, p) - 0.03 * qq);
+  spot.intensity = key * (0.6 + 0.4 * easeOut(seg(t, 0, 1.0)));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

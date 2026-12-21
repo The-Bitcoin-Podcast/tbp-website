@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>forecast-three</title>
+<!-- The big site signboard at the front of the lot: three slats flip over to list the forecast, then the finding
+     on part one swings down beneath them on its hinges. A work light roams the boards; camera cranes up. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, V, CY, OR, PAPER, MUTED, TW, MONO, IT, clamp, ease, easeOut, rnd, back, start, site, stake, tufts, pebbles, plate, fit, std, flat, box, look, $ } from "./_B-kit.js";
+
+const spec = { kicker: "The forecast, in three parts",
+  date: "1 · The winning layer two   2 · Bitcoin fees hold near $500K a day   3 · Second-layer fees go planetary",
+  headline: "Part one: never switched on. The record cannot say." };
+const PARTS = spec.date.split(/\s{2,}/);                                   // the three numbered parts, as written
+const HL = ["Part one: never switched on.", "The record cannot say."];
+
+start(() => {
+  const { scene, camera, composer } = site({ fov: 36, key: [-5, 8, 10], keyI: 1.3, hemi: 0.55, bloom: [0.4, 0.5, 0.82], span: 12 });
+  tufts(scene, 600, 24, 71, (x, z) => z > 0.4 || z < -0.6); pebbles(scene, 240, 16);
+  const BW = 11.3, PPU = 150, G = 0.06;
+  const opt = { lit: true, glow: 0.42, double: true };
+  // frame and posts
+  [-1, 1].forEach((s) => { const p = box(0.24, 6.0, 0.24, std("#cdb88f")); p.position.set(s * 4.6, 3.0, -0.22); scene.add(p); });
+  [5.42, 1.12].forEach((y) => { const r = box(BW + 0.3, 0.12, 0.14, std("#cdb88f")); r.position.set(0, y, -0.1); scene.add(r); });
+  const paint = (g, w, h, c = "#132228") => { g.fillStyle = c; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(94,231,255,.45)"; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14); };
+  // title strip
+  const title = plate(BW, 0.44, PPU, (g, w, h) => { g.fillStyle = "#0c1215"; g.fillRect(0, 0, w, h); g.font = MONO(0.2 * PPU, 600); g.fillStyle = OR; g.textBaseline = "middle";
+    g.letterSpacing = "3px"; g.fillText(spec.kicker.toUpperCase(), 0.3 * PPU, h / 2 + 2); }, opt);
+  title.position.set(0, 5.12, 0); scene.add(title);
+  // three slats
+  const SH = 0.62, slats = PARTS.map((txt, i) => {
+    const [num, rest] = [txt.slice(0, 1), txt.slice(1)];
+    const m = plate(BW, SH, PPU, (g, w, h) => {
+      paint(g, w, h, i === 0 ? "#1a2a30" : "#10191d");
+      if (i === 0) { g.fillStyle = OR; g.fillRect(0, 0, 0.12 * PPU, h); }
+      g.textBaseline = "middle"; g.font = TW(0.36 * PPU); g.fillStyle = i === 0 ? OR : "#77736b"; g.fillText(num, 0.34 * PPU, h / 2 + 3);
+      const x = 0.34 * PPU + g.measureText(num).width;
+      g.font = IT(0.31 * PPU, 700); g.fillStyle = i === 0 ? PAPER : "#8f8b82"; g.fillText(rest, x, h / 2 + 2);
+    }, opt);
+    m.position.set(0, 4.86 - SH / 2 - i * (SH + G), 0); scene.add(m); return m;
+  });
+  // the finding, hinged under slat three
+  const HY = 4.86 - 3 * (SH + G), HH = 1.62;
+  const hinge = new THREE.Group(); hinge.position.set(0, HY, 0); scene.add(hinge);
+  const find = plate(BW, HH, PPU, (g, w, h) => {
+    paint(g, w, h, "#0c1215");
+    const size = fit(g, HL, TW, 0.62 * PPU, w - 0.7 * PPU);
+    g.font = TW(size); g.textBaseline = "alphabetic"; g.fillStyle = PAPER;
+    const y = h / 2 - size * 0.12; g.fillText(HL[0], 0.34 * PPU, y); g.fillText(HL[1], 0.34 * PPU, y + size * 1.08);
+  }, { lit: true, glow: 0.5, double: true });
+  find.position.y = -HH / 2; hinge.add(find);
+  const lamp = new THREE.PointLight("#ffb866", 0, 9, 1.4); scene.add(lamp);
+
+  return (t) => {
+    slats.forEach((m, i) => { const p = back((t - 0.15 - i * 0.22) / 0.55); m.rotation.x = (1 - p) * -Math.PI / 2 * 1.0; });
+    const hp = clamp((t - 0.95) / 0.75), sw = 1 - easeOut(hp);
+    hinge.rotation.x = -1.5 * sw + (hp >= 1 ? 0 : 0) + 0.05 * Math.exp(-Math.max(t - 1.7, 0) * 3) * Math.sin(Math.max(t - 1.7, 0) * 9) + 0.006 * Math.sin(t * 1.1);
+    lamp.intensity = 22 * ease(t / 1.2);
+    lamp.position.set(4.6 * Math.sin(t * 0.42 - 1.2), 3.4 + 1.1 * Math.sin(t * 0.31), 2.2);
+    const cx = -0.55 + 0.11 * t;
+    look(camera, [cx, 1.5 + 0.13 * t, 13.0 - 0.11 * t], [cx * 0.45, 2.72 + 0.01 * t, 0]);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

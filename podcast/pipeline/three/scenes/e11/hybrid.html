@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hybrid</title>
+<!-- Ep 11 / E: two wagons, lettered with the two halves of the design, are shunted together and coupled,
+     then roll off as one. Side elevation; the words ride in on the wagon sides. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .c { position: absolute; left: 0; width: 1920px; text-align: center; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+  #kicker { top: 104px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+  #date { top: 152px; font: 50px/1.1 TBPTwelve; color: #ffe9b0; }
+  #sub { top: 664px; font: 600 35px/1.2 InterTight; color: #f5f3ee; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="c" id="kicker"></div>
+<div class="c" id="date"></div>
+<div class="c" id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import { night, ground, makeTrack, run, textTex, planks, makeWagon, glow, IVORY, ORANGE, PAPER } from "./_e-kit.js";
+
+const spec = params({ kicker: "Casper FFG · how it was meant to run", date: "A hybrid: proof of work plus a vote",
+  headline: "Miners build. Validators finalize.", sub: "A checkpoint every 50 blocks, made final with two-thirds of the stake." });
+const { scene, camera, composer } = night({ fov: 30, shift: 0, horizon: 0.5, glowX: 0.5, glowA: 0.13, fog: [45, 150], amb: 1.6, bloom: [0.32, 0.5, 0.8] });
+ground(scene);
+makeTrack(scene, run((u) => [-90 + 180 * u, 0], 40), { headOp: 0.7 });
+makeTrack(scene, run((u) => [-90 + 180 * u, -7], 40), { headOp: 0.25 });
+// far yard lamps and lineside posts, so the roll-off reads against something
+for (let i = 0; i < 16; i++) {
+  const l = glow(IVORY, 1.6 + rnd(i, 3), 0.55); l.position.set(-90 + i * 12 + rnd(i, 4) * 5, 5.5 + rnd(i, 5) * 2, -46 - rnd(i, 6) * 30); scene.add(l);
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.4, 0.14), new THREE.MeshLambertMaterial({ color: "#12110f" }));
+  p.position.set(-60 + i * 8.5, 1.7, -3.6); scene.add(p);
+  const pl = glow(IVORY, 0.5, 0.8); pl.position.set(-60 + i * 8.5, 3.5, -3.5); scene.add(pl);
+}
+
+// the two halves of the headline, one per wagon
+const halves = spec.headline.match(/[^.]+\.?/g).map((s) => s.trim()).filter(Boolean);
+const LEN = 7.8, HH = 2.7, TW = 1024, TH = Math.round(1024 * HH / LEN);
+let wagons;
+function build() {
+  let px = 150;
+  const m = document.createElement("canvas").getContext("2d");
+  const all = halves.flatMap((s) => s.split(/\s+/));
+  for (;;) { m.font = `${px}px TBPTwelve`; if (Math.max(...all.map((w) => m.measureText(w).width)) < TW - 130 && px * 2.25 < TH) break; px--; }
+  wagons = halves.map((s, i) => {
+    const tex = textTex(TW, TH, (g, w, h) => {
+      planks(g, w, h, { base: i ? "#24190d" : "#211e1a", seed: 7 + i });
+      g.strokeStyle = i ? "rgba(247,147,26,.5)" : "rgba(245,243,238,.35)"; g.lineWidth = 4; g.strokeRect(26, 22, w - 52, h - 44);
+      g.font = `${px}px TBPTwelve`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = i ? ORANGE : PAPER;
+      const ws = s.split(/\s+/); ws.forEach((wd, k) => g.fillText(wd, w / 2, h * (ws.length === 1 ? 0.52 : 0.29 + 0.45 * k) + 6));
+    });
+    const wg = makeWagon({ len: LEN, h: HH, side: tex, col: i ? "#24190d" : "#211e1a" }); scene.add(wg); return wg;
+  });
+}
+const link = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.1, 0.12), new THREE.MeshLambertMaterial({ color: "#6b655a" }));
+link.geometry.translate(0.51, 0, 0); scene.add(link);
+const spark = glow(IVORY, 2, 0); scene.add(spark);
+const hand = new THREE.PointLight(IVORY, 0, 30, 1.3); scene.add(hand);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const REST = LEN / 2 + 0.5, TB = 2.0;
+
+function renderAt(t) {
+  if (!wagons) build();
+  const u = Math.max(0, t - 2.7), dx = 0.5 * (u - 0.9 * (1 - Math.exp(-u / 0.9)));           // coupled, they roll off
+  const bump = t > TB ? 0.1 * Math.exp(-(t - TB) * 5) * Math.sin((t - TB) * 16) : 0;
+  const xl = -REST - 13 * (1 - easeOut(t / 1.5)) + dx + bump * 0.4;
+  const xr = REST + 15 * Math.pow(1 - clamp((t - 0.2) / (TB - 0.2)), 2.2) + dx + bump;
+  wagons[0].position.set(xl, 0.3, 0); wagons[1].position.set(xr, 0.3, 0);
+  // the coupling link drops from the left wagon onto the right one's hook
+  const drop = easeOut((t - TB - 0.05) / 0.3);
+  link.position.set(xl + LEN / 2, 0.3 + 0.95, 0.0); link.rotation.z = 1.25 * (1 - drop);
+  const flash = t > TB ? Math.exp(-(t - TB) * 3.2) : 0;
+  spark.position.set((xl + xr) / 2, 1.3, 1.45);
+  spark.material.opacity = clamp(flash + (t > TB ? 0.3 + 0.08 * Math.sin(t * 9) * Math.sin(t * 2.3) : 0));
+  spark.scale.setScalar(1.3 + 4 * flash);
+  hand.position.set((xl + xr) / 2, 2, 3); hand.intensity = 6 + 30 * flash + (t > TB ? 8 : 0);
+  camera.position.set(dx * 0.94, 1.23 + 0.03 * Math.sin(t * 0.6), 22.4 - 0.05 * t);
+  camera.lookAt(dx * 0.94, 1.23, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("date"), ease((t - 0.4) / 0.6), -16);
+  show($("sub"), ease((t - 2.15) / 0.5), 16);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

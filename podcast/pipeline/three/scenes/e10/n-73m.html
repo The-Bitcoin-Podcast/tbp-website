@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-73m</title>
+<!-- A wall of small proof slips, one per sale, each pinned by its top edge. Seen close they are just slips; from across the room, turned pale side out, they add up to the figure. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, cv, tex, paper, fit, type, label, salt, woodTex, slab, fadeIn } from "./_C-kit.js";
+
+const spec = { kicker: "Namecheap on BTCPay · May 2020 – October 2024", figure: "$73M+", label: "across 1.1 million transactions", note: "Source: BTCPay case study, November 2024" };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.5, key: 2.4, keyPos: [-6, 7, 12], rim: 0.2 });
+const board = slab(woodTex(3, [20, 18, 17], 8), 80, 40, { wall: true, z: -0.06, color: "#cfcac4" }); scene.add(board);
+const COLS = 128, ROWS = 31, P = 0.13, X0 = -COLS * P / 2, Y0 = 3.98;
+let inst, on, strips = [];
+const dummy = new THREE.Object3D(), cPale = new THREE.Color("#efe9dc"), cDark = new THREE.Color("#3b352d"), cTeal = new THREE.Color("#1d8377"), cOr = new THREE.Color(K.orange), tmp = new THREE.Color();
+
+function strip(wpx, hpx, tone, draw, x, y, T) {
+  const [c, g] = paper(wpx, hpx, { tone, seed: wpx }); draw(g); salt(g, wpx, hpx, tone, 3, 600);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wpx / 100, hpx / 100), new THREE.MeshLambertMaterial({ map: tex(c) }));
+  m.userData = { x, y, T }; scene.add(m); strips.push(m);
+}
+function build() {
+  // the figure, sampled into the grid
+  const S = 8, mc = cv(COLS * S, ROWS * S), g = mc.getContext("2d");
+  const s = fit(g, [spec.figure], "TBPTwelve", (COLS - 6) * S, 60 * S); g.font = `${s}px TBPTwelve`;
+  const mt = g.measureText(spec.figure), asc = mt.actualBoundingBoxAscent, dsc = mt.actualBoundingBoxDescent;
+  g.fillStyle = "#fff"; g.fillText(spec.figure, (COLS * S - mt.width) / 2, (ROWS * S + asc - dsc) / 2);
+  const data = g.getImageData(0, 0, COLS * S, ROWS * S).data;
+  on = new Uint8Array(COLS * ROWS);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) on[r * COLS + c] = data[((r * S + S / 2) * COLS * S + c * S + S / 2) * 4 + 3] > 110 ? 1 : 0;
+  inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(P * 0.88, P * 0.9), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), COLS * ROWS);
+  inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(inst);
+  strip(900, 62, "#1b1a18", (g2) => label(g2, spec.kicker, 22, 42, { size: 28, color: K.orange }), X0 + 4.5, 4.6, 0.25);
+  strip(1400, 92, K.cream, (g2) => { const s2 = fit(g2, [spec.label], "TBPTwelve", 1320, 74); type(g2, [spec.label], { x: 700, y: 46 + s2 * 0.35, size: s2, align: "center" }); }, 0, -0.84, 1.75);
+  strip(760, 46, "#1b1a18", (g2) => label(g2, spec.note, 20, 33, { size: 26, color: K.muted }), -X0 - 3.8, -1.6, 2.05);
+}
+
+function renderAt(t) {
+  if (!inst) build();
+  fadeIn(t, 0.3);
+  const hh = P * 0.45;
+  for (let r = 0, n = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, n++) {
+    const lit = on[n], T = 0.55 + (c / COLS) * 1.25 + rnd(n, 1) * 0.3, u = lit ? clamp((t - T) / 0.34) : 0;
+    const breeze = 0.5 + 0.5 * Math.sin(0.9 * t - c * 0.045 + r * 0.08);
+    const rx = 0.07 + 0.3 * breeze * (0.5 + 0.5 * Math.sin(3.1 * t + rnd(n, 2) * 6.28 - c * 0.2)) + 0.5 * Math.sin(Math.PI * u);
+    dummy.position.set(X0 + (c + 0.5) * P, Y0 - r * P - hh * Math.cos(rx), hh * Math.sin(rx) + 0.01);
+    dummy.rotation.set(-rx, Math.PI * ease(u), (rnd(n, 5) - 0.5) * 0.16); dummy.updateMatrix(); inst.setMatrixAt(n, dummy.matrix);
+    const k = rnd(n, 3);
+    if (u > 0.5) tmp.copy(cPale).multiplyScalar(0.9 + 0.1 * k); else tmp.copy(k > 0.965 ? cTeal : cDark).multiplyScalar(0.7 + 0.5 * rnd(n, 4));
+    inst.setColorAt(n, tmp);
+  }
+  inst.instanceMatrix.needsUpdate = true; inst.instanceColor.needsUpdate = true;
+  strips.forEach((m, i) => {
+    const { x, y, T } = m.userData, u = clamp((t - T) / 0.3), k = u * u, hit = t - T - 0.3;
+    m.visible = u > 0; m.position.set(x, y + (1 - k) * 0.8, 0.03 + (1 - k) * 4);
+    m.rotation.set(-(1 - k) * 0.6, 0, (1 - k) * (i - 1) * 0.3 + [0.004, -0.006, 0.008][i]);
+    m.scale.setScalar(hit > 0 ? 1 + 0.03 * Math.exp(-9 * hit) * Math.cos(26 * hit) : 1.15 - 0.15 * k);
+  });
+  const f = ease((t - 0.15) / 2.1), a = Math.max(0, t - 2.2);
+  camera.position.set(-5.6 * (1 - f) + 0.7 * Math.sin(0.33 * a), 2.7 * (1 - f) + 0.05 * Math.sin(0.5 * a), 3.4 + 17.4 * f - 0.05 * a);
+  camera.lookAt(-5.2 * (1 - f) + 0.15 * Math.sin(0.33 * a), 2.5 * (1 - f), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

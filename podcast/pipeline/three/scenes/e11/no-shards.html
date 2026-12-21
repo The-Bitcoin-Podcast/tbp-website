@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · no-shards</title>
+<!-- A platform closed off: a notice drops on its chains and jolts to a stop in front of a barrier chain, while
+     behind it the two long rows of canopy lamps go dark from the far end. The camera cranes down to read it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, MONO, fonts, night, tex, platformTex, sign, enamel, fit, mono, words, glow, pool, metal, box, cyl, motes, flick } from "./_B-kit.js";
+
+const S = { kicker: "64 shard chains · status: cancelled", l1: "Shard chains are no longer", l2: "part of the roadmap.", hot: ["no", "longer"],
+  who: "ethereum.org · Danksharding", when: "read November 29, 2026" };
+await fonts();
+const { scene, camera, composer } = night({ fov: 34, fog: ["#09090a", 30, 150], top: "#070809", bottom: "#100f0e" });
+scene.add(new THREE.HemisphereLight("#3a3e4a", "#0c0c0c", 0.6));
+const m = metal();
+
+// island platform running away from us, an edge line down each side
+const half = (sx) => {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(8, 240), new THREE.MeshStandardMaterial({ map: platformTex({ lineAt: 0.88 }), roughness: 0.85 }));
+  f.material.map.wrapT = THREE.RepeatWrapping; f.material.map.repeat.set(1, 30);
+  f.rotation.x = -Math.PI / 2; f.position.set(sx * 4, 0, -100); f.scale.x = sx; f.material.side = THREE.DoubleSide; scene.add(f);
+};
+half(1); half(-1);
+const bed = new THREE.Mesh(new THREE.PlaneGeometry(80, 240), new THREE.MeshStandardMaterial({ color: "#131312", roughness: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.set(0, -1.2, -100); scene.add(bed);
+
+// 64 canopy lamps in two rows of 32
+const lamps = [];
+for (let i = 0; i < 64; i++) {
+  const k = i >> 1, sx = i % 2 ? 1 : -1, z = -3 - k * 4.4;
+  const rod = cyl(0.02, 0.02, 1.6, m, 5); rod.position.set(sx * 4.3, 7.0, z); scene.add(rod);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.2, 12, 1, true), new THREE.MeshStandardMaterial({ color: "#1b1b1d", side: THREE.DoubleSide })); shade.position.set(sx * 4.3, 6.2, z); scene.add(shade);
+  const h = glow(P.ivory, 2.4, 1); h.position.set(sx * 4.3, 6.05, z); scene.add(h);
+  const pp = pool(P.ivory, 3.6, 0.2); pp.position.set(sx * 4.3, 0.02, z); scene.add(pp);
+  lamps.push({ h, pp, off: 0.35 + 1.75 * (1 - k / 31) + rnd(i, 4) * 0.08, k: i });
+}
+
+// the notice on its two chains
+const PW = 10.4, PH = 3.9, PY = 3.3;
+const drop = new THREE.Group(); scene.add(drop);
+const plate = sign(PW, PH, 150, (g, u, W, H) => {
+  enamel(g, W, H, u);
+  g.font = `800 ${1.75 * u}px ${IT}`; g.fillStyle = P.orange; g.fillText("“", 0.42 * u, 1.72 * u);
+  mono(g, S.kicker, 1.6 * u, 0.78 * u, 0.2 * u, P.orange, { weight: 700 });
+  const s = Math.min(fit(g, S.l1, TW, 0.74 * u, (PW - 1.1) * u), fit(g, S.l2, TW, 0.74 * u, (PW - 1.1) * u));
+  g.font = `${s}px ${TW}`; words(g, S.l1, 0.55 * u, 2.0 * u, S.hot); words(g, S.l2, 0.55 * u, 2.76 * u, S.hot);
+  g.font = `500 ${0.185 * u}px ${MONO}`; g.letterSpacing = `${0.012 * u}px`; g.fillStyle = P.muted; g.fillText(`${S.who} · ${S.when}`, 0.55 * u, 3.4 * u); g.letterSpacing = "0px";
+});
+plate.position.set(0, PY, 0.05); drop.add(plate);
+const body = box(PW + 0.1, PH + 0.1, 0.09, m); body.position.set(0, PY, 0); drop.add(body);
+for (const sx of [-1, 1]) for (let i = 0; i < 22; i++) {
+  const l = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 5, 10), m); l.scale.y = 1.5; l.position.set(sx * 4.6, PY + PH / 2 + 0.1 + i * 0.22, 0); l.rotation.y = (i % 2) * Math.PI / 2; drop.add(l);
+}
+const over = glow(P.ivory, 2.3, 1); over.position.set(0, 6.35, 1.4); scene.add(over);
+const overL = new THREE.PointLight(P.ivory, 120, 22, 2); overL.position.set(0, 6.0, 2.2); scene.add(overL);
+
+// the barrier chain across the platform, between two posts
+const posts = [-6.3, 6.3].map((x) => { const p = cyl(0.09, 0.12, 1.35, m, 12); p.position.set(x, 0.675, 1.7); scene.add(p); const k = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), m); k.position.set(x, 1.4, 1.7); scene.add(k); return p; });
+const NL = 54, links = [];
+const linkM = new THREE.MeshStandardMaterial({ color: "#6f6a60", roughness: 0.4, metalness: 0.7 });
+for (let i = 0; i < NL; i++) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.028, 6, 12), linkM); l.scale.x = 1.45; scene.add(l); links.push(l); }
+
+const mo = motes(30, [0, 5.9, 1.5], [2.4, 1.0, 1.2], P.ivory, 0.045); scene.add(mo);
+
+function renderAt(t) {
+  for (const { h, pp, off, k } of lamps) {
+    const a = t < off ? flick(t, k, 0.05) : 0.07 * Math.exp(-(t - off) * 1.2) + 0.012 * (1 + Math.sin(t * 1.3 + k));
+    h.material.opacity = a; pp.material.opacity = 0.2 * a;
+  }
+  const s = t - 0.9;
+  drop.position.y = t < 0.25 ? 9 : t < 0.9 ? 9 * (1 - Math.pow((t - 0.25) / 0.65, 2)) : 0.5 * Math.exp(-3.4 * s) * Math.abs(Math.sin(8.5 * s));
+  drop.rotation.z = (s > 0 ? 0.045 * Math.exp(-2.4 * s) * Math.sin(7.3 * s) : 0) + 0.005 * Math.sin(t * 0.9);
+  plate.position.z = 0.05; drop.rotation.x = 0.012 * Math.sin(t * 1.15 + 1);
+  const sag = 0.5 + 0.03 * Math.sin(t * 1.4), sw = 0.1 * Math.sin(t * 1.1) + (s > 0 ? 0.18 * Math.exp(-1.2 * s) * Math.sin(5 * s) : 0);
+  links.forEach((l, i) => {
+    const u = i / (NL - 1) * 2 - 1, d = 1 - u * u;
+    l.position.set(u * 6.3, 1.38 - sag * d, 1.7 + sw * d);
+    l.rotation.set((i % 2) * Math.PI / 2, 0, -Math.atan(2 * sag * u / 6.3) * 0 + (i % 2 ? 0 : 0));
+    l.rotation.z = Math.atan(2 * sag * u / 6.3);
+  });
+  const f = flick(t, 5, 0.04); over.material.opacity = f; overL.intensity = 120 * f;
+  mo.update(t);
+  const c = easeOut(t / 2.3);
+  camera.position.set(0.5 * Math.sin(t * 0.35) + 0.3, 6.8 - 4.3 * c - 0.03 * t, 15.6 - 0.14 * t);
+  camera.lookAt(0.08 * Math.sin(t * 0.35), 3.2 - 0.6 * c, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

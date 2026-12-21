@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>may-2023</title>
+<!-- The stage seen in plan from the grid, straight down. A wash of light floods across the boards from stage left
+     and stops when it covers 39.7% of them; the figure is painted on the lit boards. The view turns slowly. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, lerp, clamp, rnd, ready, theatre, boardsTex, motes, flat, centre, panel, line, fade, ORANGE, ROSE, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "May 2023 · mainnet.observer", value: 39.7, suffix: "%", label: "of all new outputs were Taproot",
+  note: ["58% of transactions spent a Taproot coin.", "Six months earlier: 0.68% of outputs."] };
+
+const { scene, camera, composer } = theatre({ lift: 150, bg: "#060506" });
+const SW = 22, SD = 9.3, X0 = -SW / 2;
+
+// the boards, with the wash drawn in the shader: everything left of uEdge is lit
+const bt = boardsTex(21);
+const fg = new THREE.PlaneGeometry(SW, SD); fg.rotateX(-Math.PI / 2);
+{ const uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 1.1); }
+const floorM = new THREE.ShaderMaterial({
+  uniforms: { uMap: { value: bt }, uEdge: { value: X0 }, uT: { value: 0 } },
+  vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform sampler2D uMap; uniform float uEdge, uT; varying vec2 vUv; varying vec3 vW;
+    void main(){ vec3 b = texture2D(uMap, vUv).rgb;
+      float e = uEdge + .05 * sin(vW.z * 3. + uT * 1.6);
+      float lit = 1. - smoothstep(e - .22, e + .04, vW.x);
+      float rim = smoothstep(e - .5, e - .02, vW.x) * lit;                       // the bright lip of the wash
+      float fall = .78 + .22 * smoothstep(-11., -3., vW.x) + .05 * sin(uT * 1.3 + vW.x);
+      vec3 c = b * vec3(.85, .8, .82) * .55;                                     // the dark boards
+      c = mix(c, b * vec3(1., .56, .2) * 3.4 * fall + vec3(1., .58, .1) * rim * .5, lit);
+      gl_FragColor = vec4(c, 1.); }`,
+});
+const floor = new THREE.Mesh(fg, floorM); scene.add(floor);
+
+// what the plan shows around the boards: back wall, the curtain legs as wavy lines, the footlights, an apron
+const lineM = new THREE.LineBasicMaterial({ color: ROSE, transparent: true, opacity: 0.85 });
+const poly = (pts, mat = lineM) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([x, z]) => new THREE.Vector3(x, 0.03, z))), mat); scene.add(l); return l; };
+poly([[X0, SD / 2], [X0, -SD / 2], [-X0, -SD / 2], [-X0, SD / 2]]);
+const wave = (x0, x1, z, n) => [...Array(n + 1)].map((_, i) => [lerp(x0, x1, i / n), z + 0.16 * Math.sin(i * 1.9)]);
+for (const z of [-3.2, -0.6, 2.0]) { poly(wave(X0 - 2.6, X0 - 0.1, z, 26)); poly(wave(-X0 + 0.1, -X0 + 2.6, z, 26)); }      // legs in the wings
+poly(wave(X0 - 2.6, X0 + 1.3, SD / 2 + 0.25, 44)); poly(wave(-X0 - 1.3, -X0 + 2.6, SD / 2 + 0.25, 44));                    // the house curtain, drawn back
+const apr = [...Array(41)].map((_, i) => { const a = i / 40; return [lerp(X0, -X0, a), SD / 2 + 0.25 + 1.0 * Math.sin(a * Math.PI)]; });
+poly(apr, new THREE.LineBasicMaterial({ color: "#6b655c" }));
+for (let i = 0; i < 11; i++) { const a = (i + 0.5) / 11; const d = new THREE.Mesh(new THREE.CircleGeometry(0.11, 14), flat(ROSE, 1.8)); d.rotation.x = -Math.PI / 2; d.position.set(lerp(X0, -X0, a), 0.03, SD / 2 + 0.05 + 0.92 * Math.sin(a * Math.PI)); scene.add(d); }
+// the chair from the last scene, still on its mark, seen from above
+const cg = new THREE.Group(); cg.position.set(6.4, 0.04, -2.4); cg.rotation.y = 0.5; scene.add(cg);
+{ const sq = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), flat("#3a2c20")); sq.rotation.x = -Math.PI / 2; cg.add(sq);
+  const bk = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.1), flat("#8a6a48")); bk.rotation.x = -Math.PI / 2; bk.position.z = -0.3; cg.add(bk); }
+for (const [x, z] of [[6.4, -2.4], [-8.6, 3.4], [0.6, -3.2], [9.2, 0.4]]) for (const r of [0.7, -0.7]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.07), flat(ROSE, 0.9)); m.rotation.x = -Math.PI / 2; m.rotation.z = r; m.position.set(x + 0.6, 0.035, z + 0.55); scene.add(m);
+}
+const dustA = motes(200, [22, 6, 9], [0, 6, 0], { opacity: 0.3, size: 0.12 }); scene.add(dustA);
+
+const kick = line(S.kicker, "sm k c", 960, 30);
+
+let fig = null, lastShown = -1;
+const CW = 2048, CH = Math.round(2048 * SD / SW);
+function paint(val) {
+  return (g) => {
+    const litW = CW * 0.397, cx = litW / 2 + 6;
+    g.shadowColor = "rgba(40,14,0,.75)"; g.shadowBlur = 22;
+    let px = 268; g.font = `${px}px TBPTwelve`; const w = g.measureText("39.7%").width; if (w > litW - 90) px = Math.floor(px * (litW - 90) / w);
+    centre(g, val.toFixed(1) + S.suffix, cx, 440, `${px}px TBPTwelve`, PAPER);
+    centre(g, S.label, cx, 540, "700 45px InterTight", "#fff4e2");
+    g.shadowBlur = 0;
+    g.font = "500 37px JetBrainsMono"; g.letterSpacing = "2px"; g.fillStyle = "#c9c4b8";
+    S.note.forEach((n, i) => g.fillText(n.toUpperCase(), 912, 640 + i * 60));
+    g.letterSpacing = "0px";
+  };
+}
+function build() {
+  fig = panel(CW, CH, SW, paint(0));
+  fig.rotation.x = -Math.PI / 2; fig.position.y = 0.02; scene.add(fig);
+}
+
+function renderAt(t) {
+  if (!fig) build();
+  const p = easeOut((t - 0.35) / 1.85), val = S.value * p;
+  const shown = Math.round(val * 10);
+  if (shown !== lastShown) { fig.userData.redraw(paint(shown / 10)); lastShown = shown; }
+  fig.material.opacity = ease((t - 0.2) / 0.5);
+  floorM.uniforms.uEdge.value = X0 + SW * val / 100; floorM.uniforms.uT.value = t;
+  const roll = -0.045 + 0.0095 * t;
+  camera.position.set(0.3 * Math.sin(t * 0.3), 31.5 - 0.3 * t, 0.2);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.lookAt(0.3 * Math.sin(t * 0.3), 0, 0.2);
+  dustA.material.uniforms.uT.value = t;
+  composer.render();
+  fade(kick, ease((t - 0.3) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

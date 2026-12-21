@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Smoke column</title>
+<!-- allegation: a slow column of smoke-like particles curls up from a faint ember bed and never
+     resolves into a shape. Camera cranes upward with it. Lines resolve from a blur. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.74) 42%, rgba(15,15,15,0) 64%); }
+  #l1 { position: absolute; left: 120px; top: 238px; font: 700 64px/1.14 InterTight; letter-spacing: -.015em; color: #f5f3ee; max-width: 980px; opacity: 0; }
+  #l2 { position: absolute; left: 120px; top: 420px; font: 96px/1.05 TBPTwelve; color: #f5f3ee; opacity: 0; white-space: nowrap; }
+  #l2 b { font: 96px/1.05 TBPTwelveCut; font-weight: normal; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Where it stands</div>
+<div id="l1">No charges have ever been reported.</div>
+<div id="l2">It remains an <b>allegation.</b></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+const FOV = 40;
+const { scene, camera, composer } = makeStage({ fov: FOV, shift: 0.3, bloom: [0.45, 0.6, 0.3] });
+dust(scene, 1000, 24, 70);
+const uScale = 1080 / (2 * Math.tan(FOV * Math.PI / 360));
+const FS = `varying vec3 vC; varying float vA;
+  void main(){ vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vC * exp(-d * 2.2) * vA, 1.0); }`;
+
+// smoke: (phase, angle seed, radius seed)
+const N = 18000, p = new Float32Array(N * 3);
+for (let i = 0; i < N; i++) p.set([rnd(i, 1), rnd(i, 2), rnd(i, 3)], i * 3);
+const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+const smoke = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uScale: { value: uScale }, uO: { value: C.orange }, uM: { value: C.muted }, uP: { value: C.paper } },
+  vertexShader: `uniform float uT, uScale; uniform vec3 uO, uM, uP; varying vec3 vC; varying float vA;
+    void main(){
+      float age = fract(position.x + uT * 0.07);
+      float y = -5.0 + age * 17.0;
+      // a curling, leaning column: layered swirls that grow with height
+      float rad = (0.25 + age * 5.0) * sqrt(position.z);
+      float ang = position.y * 6.2832 + y * 0.35 + uT * 0.25;
+      vec3 c = vec3(sin(y * 0.32 + uT * 0.3) * (0.4 + age * 1.6) + age * 1.5, y, cos(y * 0.27 - uT * 0.2) * (0.3 + age * 1.2));
+      vec3 pp = c + vec3(cos(ang) * rad, 0.0, sin(ang) * rad);
+      pp += vec3(sin(pp.y * 1.3 + uT * 0.6 + position.y * 4.0), sin(pp.x * 1.1 - uT * 0.5) * 0.5, cos(pp.y * 1.2 + uT * 0.4 + position.z * 5.0)) * 0.9 * age;
+      vC = mix(uO * 0.5, mix(uM, uP, 0.3) * 0.035, smoothstep(0.0, 0.18, age));
+      vA = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.6, 1.0, age));
+      vec4 mv = modelViewMatrix * vec4(pp, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = (0.08 + age * 0.45) * uScale / -mv.z;
+    }`,
+  fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Points(g, smoke));
+
+// ember bed at the base
+const M = 2500, ep = new Float32Array(M * 3);
+for (let i = 0; i < M; i++) { const r = Math.pow(rnd(i, 4), 0.6) * 3.2, a = rnd(i, 5) * 6.2832; ep.set([r * Math.cos(a), rnd(i, 6), r * Math.sin(a)], i * 3); }
+const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.BufferAttribute(ep, 3));
+const embers = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uScale: { value: uScale }, uO: { value: C.orange } },
+  vertexShader: `uniform float uT, uScale; uniform vec3 uO; varying vec3 vC; varying float vA;
+    void main(){
+      float fl = 0.5 + 0.5 * sin(uT * (2.0 + position.y * 3.0) + position.y * 40.0);
+      vC = uO * (0.25 + 0.5 * fl) * (1.0 - length(position.xz) / 3.4); vA = 1.0;
+      vec4 mv = modelViewMatrix * vec4(position.x, -5.1, position.z, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = 0.06 * uScale / -mv.z;
+    }`,
+  fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Points(eg, embers));
+
+const $ = (id) => document.getElementById(id);
+scene.traverse((o) => { o.frustumCulled = false; });
+function renderAt(t) {
+  smoke.uniforms.uT.value = t; embers.uniforms.uT.value = t;
+  const k = ease(t / 8.5);
+  camera.position.set(1.5 + 0.8 * k, -2.5 + 6.0 * k, 17 - 0.8 * k);
+  camera.lookAt(0.8, 0.5 + 4.0 * k, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  [["l1", 0.3], ["l2", 1.2]].forEach(([id, t0]) => {
+    const a = easeOut((t - t0) / 1.1);
+    $(id).style.opacity = clamp(a * 1.3);
+    $(id).style.filter = `blur(${(1 - a) * 22}px)`;
+    $(id).style.letterSpacing = `${(1 - a) * 0.12}em`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

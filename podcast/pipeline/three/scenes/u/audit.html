@@ -1,0 +1,129 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>audit</title>
+<!--
+  A 3D coordinate box: three axes (reviewer, version, date) with gridded walls, and one point
+  in the whole space, dropped onto each wall by projection lines as its clause arrives. The
+  camera orbits the box. Clauses come into focus out of a blur.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #q { position: absolute; left: 120px; top: 222px; width: 860px; font: 700 70px/1.12 InterTight; letter-spacing: -.02em; color: #f5f3ee; }
+  #q span { opacity: 0; }
+  #q .hot { color: #f7931a; font: 400 82px/1 TBPTwelve; letter-spacing: 0; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.78) 40%, rgba(15,15,15,0) 60%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="q"></div>
+<div class="tag muted" id="ax0">reviewer</div>
+<div class="tag muted" id="ax1">version</div>
+<div class="tag muted" id="ax2">date</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, pin, ready } from "../stage.js";
+
+const spec = params({ kicker: "Check two", text: "Audit: what one reviewer found, in one version, on one date.", hot: ["audit:"] });
+const { scene, camera, composer } = makeStage({ fov: 36, shift: 0.24, bloom: [0.7, 0.5, 0.45] });
+dust(scene, 1300, 22, 70);
+
+const L = 8, O = new THREE.Vector3(-L / 2, -L / 2, -L / 2);
+const box = new THREE.Group(); scene.add(box);
+const lm = (c, o = 1) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o });
+function wall(axisA, axisB) {
+  const pts = [];
+  for (let i = 0; i <= 8; i++) {
+    const s = (i / 8) * L;
+    pts.push(O.clone().addScaledVector(axisA, s), O.clone().addScaledVector(axisA, s).addScaledVector(axisB, L));
+    pts.push(O.clone().addScaledVector(axisB, s), O.clone().addScaledVector(axisB, s).addScaledVector(axisA, L));
+  }
+  return new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lm("#3b3934", 0.9));
+}
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+box.add(wall(X, Y), wall(Y, Z), wall(X, Z));
+const axes = [X, Y, Z].map((d) => {
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([O, O.clone().addScaledVector(d, L + 1.6)]), lm(C.paper));
+  box.add(line);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 12), new THREE.MeshBasicMaterial({ color: C.paper }));
+  cone.position.copy(O.clone().addScaledVector(d, L + 1.6));
+  cone.quaternion.setFromUnitVectors(Y, d); box.add(cone);
+  return line;
+});
+
+// background scatter: many possible points, all dim
+const SP = 320, sp = new Float32Array(SP * 3);
+for (let i = 0; i < SP; i++) sp.set([O.x + rnd(i, 1) * L, O.y + rnd(i, 2) * L, O.z + rnd(i, 3) * L], i * 3);
+const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+const scatter = new THREE.Points(sg, new THREE.PointsMaterial({ color: "#4f4c45", size: 0.09 }));
+box.add(scatter);
+
+// the one point
+const P = new THREE.Vector3(1.2, 1.0, 0.6);
+const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+const gg = gc.getContext("2d"), rg = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+rg.addColorStop(0, "rgba(255,240,220,1)"); rg.addColorStop(0.22, "rgba(247,147,26,.9)"); rg.addColorStop(1, "rgba(247,147,26,0)");
+gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
+const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+dot.position.copy(P); box.add(dot);
+// projection lines: to the y-z wall (x = O.x), the x-z floor (y = O.y), the x-y wall (z = O.z)
+const feet = [new THREE.Vector3(P.x, O.y, O.z), new THREE.Vector3(O.x, P.y, O.z), new THREE.Vector3(O.x, O.y, P.z)];
+const proj = feet.map((foot) => {
+  const g = new THREE.BufferGeometry().setFromPoints([P, P.clone()]);
+  const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: C.orange, dashSize: 0.22, gapSize: 0.14, transparent: true }));
+  box.add(l);
+  const tick = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: C.orange, transparent: true }));
+  tick.position.copy(foot); box.add(tick);
+  return { g, l, foot, tick };
+});
+// a path from the point down to each axis foot along the walls
+const tagEnds = [X, Y, Z].map((d) => O.clone().addScaledVector(d, L + 2.3));
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const clauses = ["Audit:", "what one reviewer found,", "in one version,", "on one date."];
+$("q").innerHTML = clauses.map((c, i) => `<span class="${i === 0 ? "hot" : ""}">${c}</span>`).join(" ");
+const spans = [...$("q").children];
+const tags = [$("ax0"), $("ax1"), $("ax2")];
+
+function renderAt(t) {
+  const a = -0.95 + 0.62 * ease(t / 8.5) + 0.04 * t;
+  const r = 36;
+  camera.position.set(r * Math.sin(a), 8.5 + 1.2 * Math.sin(t * 0.3), r * Math.cos(a));
+  camera.lookAt(0, -3.4, 0);
+  dot.scale.setScalar(0.95 + 0.25 * Math.sin(t * 3.4) + 1.5 * (1 - ease((t - 0.3) / 0.5)) * (t > 0.3 ? 1 : 0));
+  dot.material.opacity = ease((t - 0.2) / 0.4);
+  proj.forEach((p, k) => {
+    const s = easeOut((t - 0.85 - k * 0.5) / 0.6);
+    const end = P.clone().lerp(p.foot, s);
+    p.g.setFromPoints([P, end]); p.l.computeLineDistances();
+    p.l.material.opacity = s > 0 ? 1 : 0;
+    p.tick.material.opacity = clamp((t - 1.3 - k * 0.5) / 0.3);
+    p.tick.scale.setScalar(1 + 0.3 * Math.sin(t * 4 + k));
+  });
+  scatter.material.opacity = 1;
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  spans.forEach((s, i) => {
+    const p = ease((t - 0.3 - i * 0.5) / 0.7);
+    s.style.opacity = p; s.style.filter = `blur(${(1 - p) * 22}px)`;
+  });
+  tags.forEach((el, k) => {
+    pin(el, camera, tagEnds[k], k === 2 ? 30 : 0, k === 2 ? -44 : -14);
+    el.style.opacity = clamp((t - 0.9 - k * 0.5) / 0.5);
+    el.style.color = t > 0.9 + k * 0.5 ? "#f7931a" : "#9b978d";
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

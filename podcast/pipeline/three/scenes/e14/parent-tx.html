@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>parent-tx</title>
+<!-- An open album spread, then and now on facing pages. Corner mounts are set, then each print drops into
+     its mounts: the prints share a baseline and their heights are the two daily counts, which count up
+     in white ink beneath them. The camera starts close on the gutter and pulls back to the whole spread. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, printMesh, mounts,
+  wrap, drawLines, put, V, lerp, fmt, ORANGE, COBALT, INKW, MUTED } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "Bitcoin transactions a day", then: { value: 203000, label: "May 1–14, 2018" },
+  now: { value: 580000, label: "October 30 – November 26, 2026" }, note: "Ver said ten years. Eight and a half have passed." };
+
+const st = study({ fov: 30, key: [-7, 24, 8], keyI: 2.3, pool: [0.5, 0.45] });
+const { scene, camera, composer, lamp } = st;
+lamp.target.position.set(0, 0.5, -0.5);
+const drift = motes(scene, { centre: [0, 4, 0], box: [22, 7, 14] });
+
+// the open album: boards, page blocks, one drawn spread with its gutter shadow
+const PW = 17.2, PH = 10.5;
+const board = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.9, 0.2, PH + 0.7), new THREE.MeshStandardMaterial({ color: "#161925", roughness: 0.9 }));
+board.position.y = 0.1; board.receiveShadow = true; scene.add(board);
+const blk = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.28, PH), new THREE.MeshStandardMaterial({ color: "#1b1a18", roughness: 0.95 }));
+blk.position.y = 0.34; scene.add(blk);
+const pg = sheet(PW, PH, 130);
+{ const gg = pg.base.getContext("2d"), cx = pg.pw / 2, gw = pg.U(1.1);
+  const lg = gg.createLinearGradient(cx - gw, 0, cx + gw, 0);
+  lg.addColorStop(0, "rgba(0,0,0,0)"); lg.addColorStop(0.5, "rgba(0,0,0,0.75)"); lg.addColorStop(1, "rgba(0,0,0,0)");
+  gg.fillStyle = lg; gg.fillRect(cx - gw, 0, 2 * gw, pg.ph); pg.clear(); }
+const page = flat(PW, PH, pageMat(pg.tex, { glow: 0.3 })); page.position.y = 0.5; scene.add(page);
+
+// then and now: same width, same baseline, heights in proportion to the counts
+const BASE = 0.2, HMAX = 4.5, WP = 3.6;
+const sides = [
+  { s: S.then, x: -4.3, n: 3, seed: 2, tone: 1, t0: 0.5 },
+  { s: S.now, x: 4.3, n: 8, seed: 9, tone: 0, t0: 0.85 },
+].map((o) => {
+  const h = HMAX * o.s.value / S.now.value, z = BASE - h / 2;
+  const pr = printMesh(portrait(Math.round(WP * 150), Math.round(h * 150), { n: o.n, seed: o.seed, tone: o.tone, border: 0.06 }), WP, h);
+  pr.position.set(o.x, 4, z); scene.add(pr);
+  const mt = mounts(WP, h, 0.42, 0.04); mt.position.set(o.x, 0.5, z); scene.add(mt);
+  return { ...o, h, z, pr, mt };
+});
+
+const g = pg.g;
+const K = { fam: "JetBrainsMono", w: "500", px: 40, ls: 4 }, NT = { fam: "InterTight", w: "600", px: 42 };
+const VAL = { fam: "TBPTwelve", px: 120, ls: 2 }, LB = { fam: "JetBrainsMono", w: "500", px: 38, ls: 2 };
+const note = wrap(g, S.note, NT, pg.U(7.85));
+let last = -1;
+function drawPage(t) {
+  const key = Math.min(t, 2.6); if (key === last) return; last = key;
+  pg.clear();
+  put(g, S.kicker.toUpperCase(), pg.X(-7.9), pg.Z(-4.3), { ...K, color: ORANGE, a: ease((t - 0.1) / 0.5) });
+  g.globalAlpha = ease((t - 0.2) / 0.5); g.fillStyle = COBALT; g.fillRect(pg.X(-7.9), pg.Z(-4.3) + 24, pg.U(1.5), 4); g.globalAlpha = 1;
+  drawLines(g, note, pg.X(-7.9), pg.Z(-3.6), 60, NT, { color: MUTED, reveal: () => ease((t - 2.0) / 0.5) });
+  for (const o of sides) {
+    const p = easeOut((t - o.t0 - 0.45) / 1.2);
+    const v = p >= 1 ? o.s.value : Math.round(o.s.value * p / 1000) * 1000;
+    const a = ease((t - o.t0 - 0.35) / 0.3);
+    put(g, fmt(v), pg.X(o.x), pg.Z(1.12), { ...VAL, align: "center", a });
+    put(g, o.s.label.toUpperCase(), pg.X(o.x), pg.Z(1.65), { ...LB, align: "center", color: COBALT, a: ease((t - o.t0 - 0.6) / 0.4) });
+  }
+  pg.up();
+}
+
+function renderAt(t) {
+  drawPage(t); drift(t);
+  for (const o of sides) {
+    const m = easeOut((t - o.t0 + 0.3) / 0.35);
+    o.mt.scale.setScalar(Math.max(m, 0.0001)); o.mt.visible = m > 0.001;
+    const f = clamp((t - o.t0) / 0.42), land = Math.exp(-7 * Math.max(0, t - o.t0 - 0.42)) * Math.abs(Math.sin(14 * Math.max(0, t - o.t0 - 0.42)));
+    o.pr.position.y = 0.53 + (f < 1 ? 4.2 * (1 - easeIn(f)) : 0.18 * land);
+    o.pr.rotation.y = 0.12 * (1 - easeOut(f)) * (o.x < 0 ? 1 : -1);
+  }
+  const k = 0.85 * easeOut(t / 3.0) + 0.15 * (t / 8.5);
+  camera.position.set(lerp(0.4, -0.15, k) + 0.12 * Math.sin(t * 0.5), lerp(8.0, 19.0, k), lerp(2.6, 7.1, k));
+  camera.lookAt(lerp(0.2, 0, k), 0.5, lerp(-0.4, 0.3, k));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

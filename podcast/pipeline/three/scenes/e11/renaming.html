@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · renaming</title>
+<!-- A ticket is turned face up on the counter and clipped by the inspector's nippers; below it a two-part ticket tears along its perforation into two halves. The camera sinks from straight overhead to a reading angle. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { clamp, ease, easeOut, easeIn, rnd, params, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { THREE, K } = D;
+const S = params({ kicker: "Lateness log", date: "December 9, 2021 · fifth postponement · January 24, 2022", headline: "“Eth2” is retired.",
+  hot: ["Eth2"], sub: "Now: the execution layer and the consensus layer" });
+await D.fonts();
+
+const st = D.stageD({ fov: 30, glow: [0.5, 0.0, 0.09] });
+const { scene, camera, composer } = st;
+const L = D.lamp(scene, { pos: [-3, 12, 5], at: [0, 0, 0], key: 3.0, angle: 0.62, hemi: 0.45 });
+D.counter(scene, { seed: 8 });
+const dust = D.motes(scene, { at: [0, 3.5, 1], box: [14, 5, 8], n: 150 });
+
+// the retired ticket
+const AW = 8.6, AH = 2.1, CW = 2064, CH = 504;
+const [c, g] = D.cv(CW, CH);
+D.paperTex(g, CW, CH, { seed: 6 });
+D.T(g, S.kicker.toUpperCase(), 60, 74, { px: 42, font: "JetBrainsMono", weight: "700", color: K.print, ls: 0.06 });
+D.T(g, S.date.toUpperCase(), CW - 190, 74, { px: 40, font: "JetBrainsMono", weight: "600", color: K.print, ls: 0.02, align: "right", maxW: 1440 });
+D.rule(g, 60, 104, CW - 60, 104, K.print, 3);
+D.para(g, [S.headline], 78, 414, { px: 262, font: "TBPTwelve", weight: "", color: K.print, hot: S.hot, hotBg: K.orange, maxW: CW - 330 });
+D.rule(g, CW - 170, 104, CW - 170, CH, K.print, 2, [4, 10]);
+const [bk, bkg] = D.cv(860, 210); D.paperTex(bkg, 860, 210, { base: "#d9cba0", seed: 14 });
+const NOTCH = { y: -0.42, w: 0.4, d: 0.32 };
+const whole = D.card(AW, AH, c, { thick: 0.06, back: bk, emis: 0.26 }), clipped = D.card(AW, AH, c, { thick: 0.06, back: bk, emis: 0.26, notchR: NOTCH });
+scene.add(whole, clipped);
+const AZ = -1.05;
+
+// the nippers
+const nip = new THREE.Group(); scene.add(nip);
+const ir = D.iron("#2c2f31");
+nip.add(D.box(0.95, 0.34, 0.62, ir, 0.2, 0, 0), D.cyl(0.13, 0.4, D.brass(), 0.85, 0.02, 0));
+const hd = [1, -1].map((sg) => { const p = new THREE.Group(); p.position.set(0.85, 0, 0); p.add(D.box(4.2, 0.2, 0.26, ir, 2.1, 0, sg * 0.16)); nip.add(p); return p; });
+const chad = D.box(0.2, 0.05, 0.2, D.flat("#d9cba0")); chad.rotation.y = 0.78; scene.add(chad);
+
+// the two halves
+const BW = 4.2, BH = 1.75, HW = 1008, HH = 420;
+const cut = S.sub.indexOf(" and "), parts = cut > 0 ? [S.sub.slice(0, cut), S.sub.slice(cut + 1)] : [S.sub, ""];
+const halves = parts.map((txt, i) => {
+  const [hc, hg] = D.cv(HW, HH);
+  D.paperTex(hg, HW, HH, { base: K.dark, dark: true, seed: 8 + i, edge: 0.3 });
+  hg.strokeStyle = "rgba(255,233,176,.5)"; hg.lineWidth = 3; hg.strokeRect(24, 24, HW - 48, HH - 48);
+  const ws = txt.split(" "), small = ws.slice(0, -2).join(" "), big = ws.slice(-2).join(" ");
+  D.T(hg, small, 60, 150, { px: 66, font: "InterTight", weight: "700", color: K.paper });
+  D.T(hg, big, 58, 310, { px: 118, color: K.orange, maxW: HW - 120 });
+  D.rule(hg, i ? 8 : HW - 8, 0, i ? 8 : HW - 8, HH, K.ivory, 4, [6, 12]);
+  const m = D.card(BW, BH, hc, { thick: 0.06, edge: "#2a251e", emis: 0.4 }); scene.add(m); return m;
+});
+
+function renderAt(t) {
+  const u = easeOut((t - 0.2) / 0.85), done = t >= 1.52;
+  for (const m of [whole, clipped]) { m.rotation.set(-Math.PI / 2 - Math.PI * (1 - u), 0, 0.02 * (1 - u)); m.position.set(D.lerp(-3.4, 0, u), 0.065 + 1.3 * Math.sin(Math.PI * u), AZ); }
+  whole.visible = !done; clipped.visible = done;
+  nip.position.set(D.keys(t, [[1.0, 10], [1.45, AW / 2 - 0.28], [1.62, AW / 2 - 0.28], [2.2, 11]]), 0.2, AZ - NOTCH.y);
+  const al = D.keys(t, [[1.4, 8], [1.5, 1.5], [1.58, 1.5], [1.72, 8]]) * D.RAD;
+  hd[0].rotation.y = -al; hd[1].rotation.y = al;
+  const s = t - 1.52; chad.visible = s > 0;
+  chad.position.set(AW / 2 + 0.1 + 1.3 * Math.min(s, 0.55), Math.max(0.03, 0.1 + 1.6 * s - 5.5 * s * s), AZ - NOTCH.y + 0.9 * Math.min(s, 0.55));
+  chad.rotation.x = 9 * Math.min(s, 0.55);
+  const zi = D.lerp(5.2, 1.225, easeOut((t - 0.8) / 0.65)), tr = ease((t - 1.75) / 0.5), k = Math.max(0, t - 2.25);
+  halves.forEach((m, i) => { const sg = i ? 1 : -1; D.lay(m, sg * (BW / 2 + 0.2 * tr + 0.012 * k), 0.065, zi + 0.05 * tr * sg, -sg * (0.035 * tr + 0.002 * k)); });
+  const k2 = Math.max(0, t - 2.4);
+  D.orbit(camera, [0, 0, 0.05], 13.4 - 0.4 * ease(t / 2.4) - 0.03 * k2, D.lerp(87, 62, ease((t - 0.1) / 2.3)) - 0.6 * k2, 0.4 * k2);
+  L.flick(t); dust(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

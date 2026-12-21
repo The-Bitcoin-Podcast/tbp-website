@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>one-time</title>
+<!--
+  Designer G. A single flash: a point ignites once, throwing out a geodesic shell, a flat shock ring and
+  a burst of rays, then settles into a slow-breathing ember while the shell keeps drifting outward. The
+  camera pushes in with a slow roll. Text: lands with the flash, scaling down from oversize out of a bright burn.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #q { position: absolute; left: 120px; top: 250px; width: 900px; font: 700 72px/1.1 InterTight; letter-spacing: -.015em; color: #f5f3ee; opacity: 0; transform-origin: 0 50%; }
+  #q .hot { font: 92px/1 TBPTwelveCut; color: #f7931a; letter-spacing: 0; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 72% 48%, rgba(255,236,205,1), rgba(247,147,26,.35) 40%, rgba(15,15,15,0) 75%); opacity: 0; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="q"></div>
+<div id="flash"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "The DAO fork", text: "A one-time exception, made when the stakes were existential.", hot: ["one-time"], who: "", when: "" });
+const { scene, camera, composer, bloom } = makeStage({ fov: 40, shift: 0.22, bloom: [0.9, 0.55, 0.1] });
+dust(scene, 1500, 22, 75);
+const T0 = 0.85;   // the flash
+
+const gc = document.createElement("canvas"); gc.width = gc.height = 128; const gg = gc.getContext("2d");
+const rg = gg.createRadialGradient(64, 64, 0, 64, 64, 64); rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.15, "rgba(255,255,255,.6)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
+const GLOW = new THREE.CanvasTexture(gc);
+const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+
+const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: new THREE.Color("#ffe6c4"), ...add })); scene.add(core);
+const corona = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: C.orange.clone(), ...add })); scene.add(corona);
+const spark = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color("#fff3e0").multiplyScalar(2) })); scene.add(spark);
+
+const shellGeo = new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1, 3));
+const shell = new THREE.LineSegments(shellGeo, new THREE.LineBasicMaterial({ color: C.orange.clone().multiplyScalar(1.4), ...add })); scene.add(shell);
+const shell2 = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1, 2)), new THREE.LineBasicMaterial({ color: C.paper.clone().multiplyScalar(0.8), ...add })); scene.add(shell2);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 200), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd8a8").multiplyScalar(1.5), ...add }));
+ring.rotation.x = Math.PI / 2 - 0.25; scene.add(ring);
+const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1, 0.006, 6, 200), new THREE.MeshBasicMaterial({ color: C.orange.clone(), ...add }));
+ring2.rotation.x = Math.PI / 2 - 0.25; scene.add(ring2);
+
+// rays: unit directions, scaled per frame
+const NR = 90, rayPos = new Float32Array(NR * 6), dirs = [];
+for (let i = 0; i < NR; i++) { const th = rnd(i, 1) * Math.PI * 2, ph = Math.acos(2 * rnd(i, 2) - 1);
+  dirs.push(new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th))); }
+const rayGeo = new THREE.BufferGeometry(); rayGeo.setAttribute("position", new THREE.BufferAttribute(rayPos, 3));
+const rays = new THREE.LineSegments(rayGeo, new THREE.LineBasicMaterial({ color: new THREE.Color("#ffd2a0"), ...add })); scene.add(rays);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set((spec.hot || []).map(norm));
+$("q").innerHTML = spec.text.split(/\s+/).map((w) => hot.has(norm(w)) ? `<span class="hot">${w}</span>` : w).join(" ");
+
+function renderAt(t) {
+  const s = t - T0;
+  // push in with a slow roll
+  const d = 32 - 8 * ease(t / 8.5);
+  camera.position.set(2.5 * Math.sin(0.05 * t), 2.0 - 0.1 * t, d);
+  camera.lookAt(0, 0, 0);
+  camera.rotateZ(-0.05 + 0.022 * t);
+
+  const flash = s < 0 ? 0 : Math.exp(-s * 3.2);
+  const pre = s < 0 ? ease(t / T0) : 1;
+  core.scale.setScalar(s < 0 ? 0.6 + 1.2 * pre * pre : 2.4 + 16 * flash + 0.35 * Math.sin(t * 2.3));
+  corona.scale.setScalar(s < 0 ? 2 * pre : 7 + 22 * flash + 0.8 * Math.sin(t * 1.4));
+  corona.material.opacity = s < 0 ? 0.6 * pre : 0.55 + 0.45 * flash;
+  spark.scale.setScalar(s < 0 ? 0.4 + 0.3 * pre : 1 + 0.08 * Math.sin(t * 6));
+  spark.rotation.set(t * 0.7, t * 0.5, 0);
+
+  const r1 = s < 0 ? 0.001 : 0.5 + 4.6 * easeOut(s / 2.6) + 0.14 * s;
+  shell.scale.setScalar(r1); shell.rotation.set(0.1 * t, 0.07 * t, 0);
+  shell.material.opacity = s < 0 ? 0 : 0.14 + 0.86 * Math.exp(-s * 1.1);
+  const r2 = s < 0 ? 0.001 : 0.5 + 3.0 * easeOut((s - 0.25) / 3.0) + 0.12 * s;
+  shell2.scale.setScalar(Math.max(r2, 0.001)); shell2.rotation.set(-0.05 * t, -0.09 * t, 0.03 * t);
+  shell2.material.opacity = s < 0.25 ? 0 : 0.15 + 0.5 * Math.exp(-(s - 0.25) * 0.9);
+  const rr = s < 0 ? 0.001 : 0.5 + 9 * easeOut(s / 1.8) + 0.25 * s;
+  ring.scale.setScalar(rr); ring.material.opacity = s < 0 ? 0 : 0.08 + 0.92 * Math.exp(-s * 1.6);
+  const rr2 = s < 0.4 ? 0.001 : 0.5 + 6.5 * easeOut((s - 0.4) / 2.4) + 0.2 * s;
+  ring2.scale.setScalar(rr2); ring2.material.opacity = s < 0.4 ? 0 : 0.25 + 0.35 * Math.exp(-(s - 0.4) * 0.8);
+  for (let i = 0; i < NR; i++) {
+    const a = s < 0 ? 0 : 0.6 + (3 + 6 * rnd(i, 3)) * easeOut(s / 0.9), L = s < 0 ? 0 : (1.5 + 3 * rnd(i, 4)) * Math.exp(-s * 1.6);
+    const v = dirs[i];
+    rayPos.set([v.x * a, v.y * a, v.z * a, v.x * (a + L), v.y * (a + L), v.z * (a + L)], i * 6);
+  }
+  rayGeo.attributes.position.needsUpdate = true;
+  rays.material.opacity = s < 0 ? 0 : Math.exp(-s * 1.2);
+  bloom.strength = 0.85 + 1.6 * flash;
+  composer.render();
+
+  $("flash").style.opacity = 0.75 * flash * flash;
+  show($("kicker"), ease(t / 0.5), 0);
+  const q = $("q"), p = easeOut((t - T0 + 0.05) / 1.1);
+  q.style.opacity = ease((t - T0 + 0.05) / 0.35);
+  q.style.transform = `scale(${1 + 0.22 * (1 - p)})`;
+  q.style.filter = `brightness(${1 + 2.5 * (1 - p)})`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mantle</title>
+<!-- Bill-posting: a new sheet is rolled on over an older bill, top to bottom, with a paste roller.
+     The old bill still shows round its edges. Camera drops with the roller, then backs off. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, SANS, stageB, paper, distress, typeset, fitSize, label, tornPath, bill, rig, std, box, rod, brickWall } from "./_B-kit.js";
+
+const spec = { kicker: "The biggest ZK rollup · about $950 million", date: "September 16, 2025",
+  headline: "Mantle switches to\nvalidity proofs.", sub: "Built on optimistic-rollup software. Remember that." };
+
+const { scene, camera, composer } = stageB();
+const { spot } = rig(scene, { amb: 0.2, pos: [5, 7, 8], at: [0, 0, 0], power: 3.8, angle: 0.62, pen: 0.8 });
+const NW = 8.5, NH = 4.15, NY = 0.08, TOP = NY + NH / 2, BOT = NY - NH / 2;
+const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let roller, wet, built = false;
+
+function build() {
+  brickWall(scene, { seed: 9 });
+  // the bill underneath: bigger, askew, dark stock in bands. It carries no words.
+  const old = bill(9.5, 4.75, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.save(); tornPath(g, w, h, { m: 10, amp: 9, step: 24, seed: 3 }); g.clip();
+    paper(g, w, h, { base: "#2a1519", dark: true, age: 0.5, seed: 17, folds: 2 });
+    g.save(); g.translate(w / 2, h / 2); g.rotate(-0.5);
+    for (let i = -30; i < 30; i++) { g.fillStyle = i % 2 ? "rgba(255,59,92,0.26)" : "rgba(245,243,238,0.06)"; g.fillRect(i * 70, -1400, 34, 2800); }
+    g.restore(); g.restore();
+  }, { alpha: true });
+  old.position.set(0.06, 0.0, 0.02); old.rotation.z = -0.022; scene.add(old);
+
+  const sheet = bill(NW, NH, (g, w, h) => {
+    paper(g, w, h, { age: 0.3, seed: 19, folds: 0 });
+    g.fillStyle = P.ink; g.fillRect(48, 46, w - 96, 12);
+    label(g, spec.kicker, 52, 132, { size: 40, color: P.ink, weight: "700" });
+    label(g, spec.date, w - 52, 132, { size: 40, color: "#b85e00", weight: "700", align: "right" });
+    g.fillStyle = P.ink; g.fillRect(48, 158, w - 96, 4);
+    const size = fitSize(g, spec.headline.split("\n"), { maxW: w - 104, max: 215 });
+    const r = typeset(g, spec.headline, { x: 52, y: 196, size, lh: 1.1, color: P.ink });
+    g.fillStyle = P.orange; g.fillRect(52, r.bottom + 26, w - 104, 14);
+    const sub = spec.sub.split(". ");
+    const s1 = typeset(g, sub[0] + ".", { x: 52, y: r.bottom + 74, size: 54, font: SANS, weight: "700", color: "#2b2823" });
+    const lastB = s1.boxes[s1.boxes.length - 1];
+    typeset(g, sub[1], { x: lastB.x + lastB.w + 22, y: r.bottom + 74, size: 54, font: SANS, weight: "800", color: P.crimson });
+    distress(g, w, h, P.paper, 1500, 6);
+  });
+  sheet.material.clippingPlanes = [clip];
+  sheet.position.set(0, NY, 0.045); scene.add(sheet);
+  // paste still wet where the roller has just been
+  wet = new THREE.Mesh(new THREE.PlaneGeometry(NW, 1), new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.2, depthWrite: false }));
+  wet.material.clippingPlanes = [clip]; scene.add(wet);
+
+  roller = new THREE.Group(); scene.add(roller);
+  const nap = rod(0.21, NW + 0.5, std("#b9b3a6", 0.95), 24); nap.rotation.z = Math.PI / 2; roller.add(nap); roller.userData.nap = nap;
+  const steel = std("#3b3a37", 0.4, 0.7);
+  for (const sx of [-1, 1]) { const a = box(0.06, 0.06, 1.0, steel); a.position.set(sx * (NW / 2 + 0.32), 0, 0.45); roller.add(a); }
+  const yoke = box(NW + 0.7, 0.06, 0.06, steel); yoke.position.set(0, 0, 0.95); roller.add(yoke);
+  const pole = rod(0.05, 9, std("#5a4630", 0.8)); pole.rotation.x = 0.95; pole.position.set(0, -2.6, 4.6); roller.add(pole);
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const p = clamp((t - 0.35) / 1.7), e = ease(p);
+  const y = TOP + 0.3 - (NH + 0.55) * e;                 // roller line
+  clip.constant = -y;                                    // keep what is above the roller
+  const off = easeIn((t - 2.05) / 0.9);                  // the roller comes away from the wall and drops out
+  roller.position.set(0.05 * Math.sin(t * 5) * (1 - e), y - 5.5 * off, 0.26 + 5 * off);
+  roller.rotation.z = 0.012 * Math.sin(t * 6.3) * (1 - off);
+  roller.userData.nap.rotation.x = -e * 14;
+  roller.visible = off < 1;
+  // the wet band trails the roller and dries off
+  const dry = clamp((t - 2.0) / 3.5);
+  wet.scale.y = 1.2 + (NH - 1.2) * clamp((t - 2.0) / 0.2);
+  wet.position.set(0, t < 2.0 ? Math.min(TOP - 0.6, y + 0.6) : NY, 0.055);
+  wet.material.opacity = 0.2 * (1 - dry) * clamp(t / 0.4);
+
+  spot.target.position.set(0.5 * Math.sin(t * 0.45), 0.2 * Math.sin(t * 0.6), 0);
+  const back = ease((t - 1.1) / 1.5);
+  camera.position.set(0.5 - 0.11 * t, (y * 0.55 + 0.3) * (1 - back) + 0.15 * back, 7.6 + 2.55 * back + 0.05 * t);
+  camera.lookAt(0.1 - 0.02 * t, y * 0.55 * (1 - back) + 0.02, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

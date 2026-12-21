@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tn-tvl</title>
+<!--
+  Land plots on a survey grid, area to linear scale: one plot for the whole DAO, then the Lido
+  holding fills in as a block of the same plots (16B / 150M of them) that settle down out of
+  the air row by row. The camera cranes up from beside the single plot to a high overview.
+  Text arrives with its tracking collapsing from wide to tight.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .trk { position: absolute; left: 120px; white-space: nowrap; opacity: 0; }
+  #thenv { top: 214px; font: 400 96px/1 TBPTwelve; color: #b9b5ab; }
+  #thenl { top: 318px; font: 600 30px Inter; color: #9b978d; }
+  #nowv { top: 384px; font: 400 214px/1 TBPTwelve; color: #f7931a; }
+  #nowl { top: 604px; font: 600 40px Inter; color: #f5f3ee; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.75) 36%, rgba(15,15,15,0) 58%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="trk" id="thenv"></div>
+<div class="trk" id="thenl"></div>
+<div class="trk" id="nowv"></div>
+<div class="trk" id="nowl"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "The bridges got bigger",
+  then: { value: 150, size: 150000000.0, prefix: "$", suffix: "M", label: "the whole DAO, 2016" },
+  now: { value: 16, size: 16000000000.0, prefix: "$", suffix: "B", label: "Lido alone, today" } });
+const { scene, camera, composer } = makeStage({ fov: 40, shift: 0.24, bloom: [0.6, 0.5, 0.5] });
+dust(scene, 900, 30, 80);
+
+const ratio = spec.now.size / spec.then.size;      // ~106.7 plots
+const full = Math.floor(ratio), frac = ratio - full;
+const S = 1, GAP = 0.16, P = S + GAP;
+const COLS = 11;
+
+// survey ground
+const grid = new THREE.GridHelper(80, 80 / P | 0, "#2e2c28", "#1f1e1b"); scene.add(grid);
+const plotGeo = new THREE.BoxGeometry(S, 0.14, S); plotGeo.translate(0, 0.07, 0);
+const plotEdges = new THREE.EdgesGeometry(plotGeo);
+
+// the DAO plot, alone
+const dao = new THREE.Mesh(plotGeo, new THREE.MeshBasicMaterial({ color: "#6d6960" }));
+dao.position.set(-6, 0, 3); scene.add(dao);
+dao.add(new THREE.LineSegments(plotEdges, new THREE.LineBasicMaterial({ color: C.paper })));
+const halo = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 4, 1), new THREE.MeshBasicMaterial({ color: C.paper, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+halo.rotation.set(-Math.PI / 2, 0, Math.PI / 4); halo.position.set(-6, 0.03, 3); scene.add(halo);
+
+// the Lido block
+const plots = [];
+const n = full + (frac > 0.01 ? 1 : 0);
+const rows = Math.ceil(n / COLS);
+for (let i = 0; i < n; i++) {
+  const r = Math.floor(i / COLS), c = i % COLS;
+  const part = i === full ? frac : 1;
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(plotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color("#7a4308").lerp(C.orange, rnd(i, 3) * 0.45) }));
+  const e = new THREE.LineSegments(plotEdges, new THREE.LineBasicMaterial({ color: C.orange }));
+  g.add(m, e); g.scale.set(part, 1, 1);
+  g.position.set(-1 + c * P - (1 - part) * S / 2, 0, -3 - (rows - 1 - r) * P + 3 + 0);
+  g.userData = { base: g.position.clone(), delay: 0.9 + r * 0.22 + c * 0.03 };
+  scene.add(g); plots.push(g);
+}
+const centre = new THREE.Vector3(-1 + (COLS - 1) * P / 2, 0, -(rows - 1) * P / 2);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+$("thenv").textContent = `${spec.then.prefix}${spec.then.value}${spec.then.suffix}`;
+$("thenl").textContent = spec.then.label;
+$("nowv").textContent = `${spec.now.prefix}${spec.now.value}${spec.now.suffix}`;
+$("nowl").textContent = spec.now.label;
+const trk = [[$("thenv"), 0.3, 0.9], [$("thenl"), 0.6, 0.5], [$("nowv"), 1.0, 1.0], [$("nowl"), 1.4, 0.5]];
+
+function renderAt(t) {
+  plots.forEach((g) => {
+    const u = g.userData, p = easeOut((t - u.delay) / 0.55);
+    g.position.set(u.base.x, (1 - p) * 6, u.base.z);
+    g.visible = p > 0;
+    g.children[0].material.opacity = 1;
+  });
+  const hr = (t * 0.45) % 1; halo.scale.setScalar(1 + 1.2 * hr); halo.material.opacity = 1 - hr;
+  // crane: from low beside the DAO plot, up and back to a high overview
+  const c = ease(t / 5.2), f = t / 8.5;
+  const from = new THREE.Vector3(-9.5, 1.3, 7.5), to = new THREE.Vector3(-14, 17, 17);
+  camera.position.copy(from.lerp(to, c)).add(new THREE.Vector3(1.6 * f, 0.6 * f, -0.4 * f));
+  const look = new THREE.Vector3(-6, 0, 3).lerp(centre.clone().add(new THREE.Vector3(-1.5, 0, 1)), ease((t - 0.3) / 4));
+  camera.lookAt(look);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  for (const [el, t0, wide] of trk) {
+    const p = easeOut((t - t0) / 0.9);
+    el.style.opacity = clamp(p * 1.4);
+    el.style.letterSpacing = `${(1 - p) * wide - 0.01}em`;
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

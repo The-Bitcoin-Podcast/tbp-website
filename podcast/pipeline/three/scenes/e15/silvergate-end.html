@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>silvergate-end</title>
+<!-- The copy spike from above: three slips are pushed down onto it one after another and fan out from the
+     point, the write-off, the wind-down, and the wallet that had already closed. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, deskTop, sheet, flow, type, label, fit, edges, aimDown } from "./_B-kit.js";
+
+const spec = { kicker: "The buyer", date: "January 2023 → March 8, 2023", a: "Silvergate writes off $196 million.", b: "Then winds down its bank.",
+  sub: "Novi, the wallet, had closed on September 1, 2022." };
+await fonts();
+const SP = [2.2, 0, -0.9];
+const { scene, camera, composer } = room({ key: [7, 14, 5], target: [0.5, 0, 0], keyI: 3.0, keyAngle: 0.7, glow: [0.08, 0.9], warm: [0.9, 0.05], rim: [-9, 6, 6], rimI: 1.3 });
+deskTop(scene);
+const drift = motes(scene, 130, [22, 6, 12], [0, 6, 0]);
+
+// the spike
+const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.34, 48), mat.iron("#2b2d2c")); base.position.set(SP[0], 0.17, SP[2]); base.castShadow = true; edges(base, K.green, 0.75, 40); scene.add(base);
+const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.075, 5.4, 12), mat.steel("#c9ccca")); pin.position.set(SP[0], 0.34 + 2.7, SP[2]); pin.castShadow = true; scene.add(pin);
+const tipG = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mat.glow(K.orange, 1.6)); tipG.position.set(SP[0], 5.76, SP[2]); scene.add(tipG);
+
+// the slips: [w, h, hole x, hole y, rest height, fan angle, t0]
+const HF = "%px TBPTwelve";
+function slip(w, h, hx, hy, y, ang, t0, draw) {
+  const s = sheet(w, h, { s: 1.5, hole: [hx, hy] }), grp = new THREE.Group();
+  s.mesh.rotation.x = -Math.PI / 2; s.mesh.position.set((w / 2 - hx) * U, 0, (h / 2 - hy) * U); grp.add(s.mesh);
+  grp.position.set(SP[0], y, SP[2]); scene.add(grp); s.paint((g) => draw(g, s.g));
+  return { grp, y, ang, t0 };
+}
+const A = slip(1040, 350, 992, 318, 0.5, -0.03, 0.3, (g) => {
+  label(g, spec.kicker, 64, 62, { size: 27 }); label(g, spec.date, 930, 62, { size: 27, color: K.green, align: "right" });
+  g.fillStyle = "rgba(245,243,238,0.22)"; g.fillRect(64, 84, 868, 2);
+  const S = fit(g, "Silvergate writes off", HF, 96, 850);
+  type(g, flow(g, spec.a, { font: HF, size: S, x: 64, y: 178, maxW: 900, lh: 1.12, breaks: [3, 2], hot: ["$196", "million."] }));
+});
+const B = slip(900, 262, 852, 34, 0.82, 0.075, 0.95, (g) => {
+  const S = fit(g, "Then winds down", HF, 96, 740);
+  type(g, flow(g, spec.b, { font: HF, size: S, x: 60, y: 120, maxW: 800, lh: 1.12, breaks: [3, 2] }));
+});
+const Cs = slip(650, 156, 36, 78, 1.12, -0.03, 1.55, (g) => {
+  type(g, flow(g, spec.sub, { font: "600 %px InterTight", size: 36, x: 84, y: 66, maxW: 560, lh: 1.26, breaks: [5, 4] }), { color: "#d8d5cc" });
+});
+const slips = [A, B, Cs];
+
+function renderAt(t) {
+  slips.forEach((s, i) => {
+    const p = seg(t, s.t0, s.t0 + 0.55), d = Math.max(0, t - s.t0 - 0.55), land = Math.exp(-d * 3.2);
+    s.grp.position.y = mix(15.5, s.y, easeIn(p)) + (p >= 1 ? 0.1 * land * Math.abs(Math.sin(d * 11)) : 0);
+    s.grp.rotation.y = s.ang + (1 - easeOut(p)) * (i % 2 ? -0.7 : 0.6) + 0.006 * Math.sin(t * 0.9 + i * 2);
+    s.grp.rotation.z = (1 - p) * 0.22 * Math.sin(t * 9 + i) + 0.05 * land * Math.sin(d * 13) * (p >= 1) + 0.007 * Math.sin(t * 1.3 + i);
+    s.grp.rotation.x = (1 - p) * 0.15 * Math.cos(t * 7 + i) + 0.006 * Math.sin(t * 1.1 + i * 3);
+    s.grp.visible = t >= s.t0;
+  });
+  tipG.material.emissiveIntensity = 1.3 + 0.5 * Math.sin(t * 2.4);
+  const e = ease(seg(t, 0, 2.4)), q = t / 8.5;
+  aimDown(camera, [0.3 + 0.5 * q, mix(24, 19.2, e) - 0.5 * q, mix(4.2, 6.2, e)], [0.3 + 0.25 * q, 0, -0.25], mix(0.13, 0.015, e) - 0.02 * q);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>eleven-years</title>
+<!-- Eleven survey stakes are driven in along one string, receding across the lot; the figure counts each one. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #blk { position: absolute; right: 120px; top: 96px; text-align: right; }
+  #blk > * { position: static; }
+  #fig { font-size: 250px; line-height: .98; margin-top: 4px; }
+  #fig small { font-size: 120px; color: #f7931a; }
+  #lab { font-size: 46px; margin-top: 10px; }
+  #note { margin-top: 20px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="blk">
+  <div class="k" id="kicker"></div>
+  <div class="tw" id="fig"><span id="num"></span><small id="suf"></small></div>
+  <div class="tw" id="lab"></div>
+  <div class="m c" id="note"></div>
+</div>
+<script type="module">
+import { THREE, V, CY, OR, clamp, ease, easeOut, easeIn, rnd, show, start, site, stake, strand, span, tufts, pebbles, flag, wave, look, $ } from "./_B-kit.js";
+
+const spec = { kicker: "On the agenda since November 2015", value: 11, prefix: "", suffix: " years",
+  label: "Never approved. Never formally refused.", note: "BIP 300 status, November 2026: Draft" };
+
+start(() => {
+  const { scene, camera, composer } = site({ fov: 34, key: [-7, 8, 9], span: 18 });
+  tufts(scene, 700, 30, 3, (x, z) => Math.abs(z) > 0.5);
+  pebbles(scene, 260, 22);
+  $("kicker").textContent = spec.kicker; $("suf").textContent = spec.suffix;
+  $("lab").textContent = spec.label; $("note").textContent = spec.note;
+
+  const N = spec.value, X0 = -6.2, DX = 1.8, HT = 1.4;
+  const land = (i) => 0.3 + i * 0.165;
+  const stakes = [];
+  for (let i = 0; i < N; i++) {
+    const s = stake({ h: HT, w: 0.1 }); s.position.set(X0 + i * DX, 0, (rnd(i, 9) - 0.5) * 0.08); s.rotation.y = rnd(i, 5) * 0.6;
+    scene.add(s); stakes.push(s);
+  }
+  const line = strand(CY, 0.017); scene.add(line);
+  const tape = flag(0.75, 0.13, OR); tape.position.set(X0 + (N - 1) * DX, HT - 0.3, 0.06); scene.add(tape);
+  // chalk tick on the ground at every stake, like a measured-off baseline
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(N * DX + 6, 0.05), new THREE.MeshBasicMaterial({ color: "#f5f3ee", transparent: true, opacity: 0.35 }));
+  base.rotation.x = -Math.PI / 2; base.position.set(X0 + (N - 1) * DX / 2, 0.01, 0.35); scene.add(base);
+
+  const a = V(X0, HT - 0.11, 0), b = V(X0 + (N - 1) * DX, HT - 0.11, 0);
+  return (t) => {
+    let n = 0, shake = 0;
+    stakes.forEach((s, i) => {
+      const d = t - land(i), p = clamp(d / 0.2 + 1);         // falls during the 0.2 s before landing
+      s.visible = p > 0;
+      s.position.y = 3.2 * (1 - easeIn(p)) - 0.0;
+      s.rotation.z = d > 0 ? 0.05 * Math.exp(-d * 9) * Math.sin(d * 40) : 0;
+      if (d >= 0) { n++; shake += Math.exp(-d * 11) * Math.sin(d * 55); }
+      s.userData.band.material.emissiveIntensity = 0.35 + (d > 0 ? 1.6 * Math.exp(-d * 3) : 0);
+    });
+    span(line, a, b, clamp((t - land(0)) / (land(N - 1) - land(0))));
+    tape.visible = t > land(N - 1); wave(tape, t, 0, 0.12);
+    look(camera, [-10.4 + 0.08 * t, 2.0 + 0.04 * t + 0.02 * shake, 6.4 - 0.1 * t], [1.2, 1.8, -1.4]);
+    composer.render();
+
+    $("num").textContent = spec.prefix + n;
+    show($("kicker"), ease(t / 0.5), 0);
+    show($("fig"), ease((t - 0.25) / 0.3), 0);
+    $("fig").style.transform = `scale(${1 + 0.03 * Math.max(0, Math.exp(-(t - land(Math.max(n - 1, 0))) * 14))})`;
+    $("fig").style.transformOrigin = "100% 60%";
+    show($("lab"), ease((t - 1.9) / 0.5), 16);
+    show($("note"), ease((t - 2.2) / 0.5), 10);
+  };
+});
+</script>
+</body>
+</html>

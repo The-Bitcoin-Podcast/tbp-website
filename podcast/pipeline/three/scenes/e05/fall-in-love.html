@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>fall-in-love</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// A canvas tool roll is unrolled across the bench; the line is printed on the cloth above the pockets and comes into
+// view as the roll travels. The camera follows the roll, then glides on.
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, DIST, stage, workLamp, plate, canvasTex, font, fit, drawLines, mats, shadowAll } from "./_E-kit.js";
+
+const spec = { kicker: "On regulators · 2019", text: "I think they're going to fall in love with it.", hot: ["fall", "in", "love"],
+  who: "Nik Kunkel", when: "Hashing It Out #48 · 2019" };
+
+const st = stage({ bloom: [0.22, 0.6, 0.85] });
+const { scene, camera, composer, renderer } = st;
+renderer.localClippingEnabled = true;
+const lamp = workLamp(scene, { pos: [9, 4, 13], target: [0, 1.5, 0], intensity: 3.9, angle: 0.85, fill: 0.55 });
+const M = mats();
+const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+let built = false, roll; const tools = [];
+const CW = 16.8, CH = 7.4, TOP = 5.6, CY = TOP - CH / 2;
+
+function weave(g, w, h, base, seed) {
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  g.lineWidth = 1;
+  for (let y = 0; y < h; y += 5) { g.strokeStyle = `rgba(255,235,200,${0.025 + rnd(y, seed) * 0.03})`; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  for (let x = 0; x < w; x += 5) { g.strokeStyle = `rgba(0,0,0,${0.06 + rnd(x, seed + 1) * 0.08})`; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+}
+function stitch(g, x0, y0, x1, y1) { g.strokeStyle = "rgba(242,200,75,.8)"; g.lineWidth = 3; g.setLineDash([13, 9]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); }
+
+function build() {
+  const wood = M.wood(14, "#1e150e", "#412d1c"); wood.map.repeat.set(2, 2);
+  const bench = new THREE.Mesh(new THREE.PlaneGeometry(70, 40), wood); bench.position.z = -0.06; bench.receiveShadow = true; scene.add(bench);
+
+  const cloth = plate(CW, CH, (g, w, h) => {
+    weave(g, w, h, "#25221b", 3);
+    stitch(g, 22, 22, w - 22, 22); stitch(g, 22, h - 22, w - 22, h - 22); stitch(g, 22, 22, 22, h - 22); stitch(g, w - 22, 22, w - 22, h - 22);
+    g.textBaseline = "alphabetic";
+    font(g, 27, "JetBrainsMono", "600"); g.letterSpacing = "2px"; g.fillStyle = P.orange; g.fillText(spec.kicker.toUpperCase(), 72, 98);
+    g.letterSpacing = "0px"; font(g, 180); g.fillStyle = P.brass; g.fillText("“", 62, 262);
+    const f = fit(g, spec.text, w - 150, 2, 92, 64, "TBPTwelve", spec.hot);
+    drawLines(g, f.lines, 72, 290, f.size * 1.1);
+    font(g, 26, "JetBrainsMono", "500"); g.letterSpacing = "1.5px"; g.fillStyle = "#bdb9ad"; g.fillText(`${spec.who} · ${spec.when}`.toUpperCase(), 74, 290 + f.size * 1.1 + 54);
+  }, { ppu: 130, glow: 0.42 });
+  cloth.position.set(0, CY, 0); cloth.receiveShadow = true; cloth.material.clippingPlanes = [clip]; scene.add(cloth);
+
+  // tools in the pockets, and the pocket strip that covers their lower ends
+  const PY = TOP - 6.42, n = 10, pw = (CW - 1.2) / n;
+  const handleM = [M.wood(21, "#5a3d22", "#8a6238"), M.orange, M.iron, M.wood(22, "#3d2a18", "#6a4a2a")];
+  for (let i = 0; i < n; i++) {
+    const g = new THREE.Group(), x = -CW / 2 + 0.6 + (i + 0.5) * pw, r = 0.17 + rnd(i, 4) * 0.07, len = 0.6 + rnd(i, 5) * 0.28;
+    const hm = (i === 6 ? M.orange : handleM[[0, 2, 3, 0, 3, 2, 1, 0, 2, 3][i]]).clone(); hm.clippingPlanes = [clip]; hm.clipShadows = true;
+    const h = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 16), hm); h.position.y = len / 2 + r + 0.12; g.add(h);
+    const bm = M.brass.clone(); bm.clippingPlanes = [clip]; const fer = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r * 0.75, 0.22, 14), bm); fer.position.y = 0.05; g.add(fer);
+    g.position.set(x, PY + 0.1, r + 0.02); g.rotation.z = (rnd(i, 6) - 0.5) * 0.12;
+    scene.add(shadowAll(g)); tools.push(g);
+  }
+  const strip = plate(CW, 1.06, (g, w, h) => { weave(g, w, h, "#2b2720", 9); stitch(g, 22, 14, w - 22, 14);
+    for (let i = 0; i <= n; i++) stitch(g, 60 + i * pw * 100, 14, 60 + i * pw * 100, h); }, { ppu: 110, glow: 0.3 });
+  strip.position.set(0, TOP - CH + 0.53, 0.44); strip.material.clippingPlanes = [clip]; strip.material.clipShadows = true; strip.castShadow = true; strip.receiveShadow = true; scene.add(strip);
+
+  // the rolled part
+  const rt = canvasTex(512, 512, (g, w, h) => { weave(g, w, h, "#1d1a15", 5); g.fillStyle = "#6b4a2a"; g.fillRect(0, 150, w, 34); g.fillRect(0, 340, w, 34);
+    g.strokeStyle = "rgba(242,200,75,.7)"; g.lineWidth = 4; g.setLineDash([14, 10]); for (const x of [10, 500]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } });
+  rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(2, 1); rt.center.set(0.5, 0.5); rt.rotation = Math.PI / 2;
+  roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, CH + 0.1, 40), new THREE.MeshStandardMaterial({ map: rt, roughness: 0.9 }));
+  roll.position.y = CY; scene.add(shadowAll(roll));
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const u = ease((t - 0.25) / 1.95), xr = -8.7 + 17.3 * u, r = 1.15 - 0.85 * u;
+  roll.position.x = xr + 0.012 * Math.sin(t * 1.1); roll.position.z = r; roll.scale.set(r, 1, r); roll.rotation.y = -(xr + 8.7) / 0.7 + 0.03 * Math.sin(t * 0.8);
+  clip.constant = xr;
+  for (const g of tools) g.visible = g.position.x < xr - r * 0.6;
+  // follow the roll, then glide on
+  const k = t / 8.5, fx = -3.6 * (1 - ease((t - 0.2) / 2.2));
+  camera.position.set(fx * 1.25 - 0.9 + 1.8 * k, -6.2 + 0.9 * k, DIST - 0.4 - 0.9 * k);
+  camera.lookAt(fx + 0.0 + 0.25 * k, 1.75, 0);
+  lamp.spot.target.position.set(fx + Math.sin(t * 0.45) * 1.4, 1.6, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

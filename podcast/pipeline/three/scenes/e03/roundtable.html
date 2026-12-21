@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>roundtable</title>
+<!-- A treaty sheet on the table, pieces gathered in a ring around it; the terms ink themselves in line by line,
+     then marks are scrawled along the bottom one after another while the camera circles. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="k">Cyberport, Hong Kong</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, fonts, warRoom, army, canvasTex, fit, sheet, PIECE, HEX, mix, show } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 30, lamp: [0, 8.5, -1], angle: 0.8, penumbra: 0.7, power: 0.8, ambient: 0.3, mapSeed: 8 });
+const { scene, camera, composer } = R;
+R.lamp.shade.visible = false;
+
+const PW = 11.4, PD = 6.6, CW = 2280, CH = 1320;
+const ink = canvasTex(CW, CH), page = canvasTex(CW, CH);
+// everything that will be written, drawn once in ink on a clear canvas
+{
+  const g = ink.g; g.fillStyle = "#16130f"; g.textBaseline = "alphabetic";
+  g.font = "500 58px JetBrainsMono"; g.fillStyle = "#6a5d48";
+  g.fillText("FEBRUARY 21, 2016 · THE BITCOIN ROUNDTABLE", 120, 170);
+  g.fillStyle = "#16130f";
+  fit(g, "SegWit first.", "TBPTwelve", 400, 1900, 270); g.fillText("SegWit first.", 112, 470);
+  fit(g, "SegWit first.", "TBPTwelve", 400, 1900, 270); g.fillText("Then ~2 MB.", 112, 760);
+  fit(g, "Pools, exchanges and some Bitcoin Core contributors sign on.", "InterTight", 700, CW - 240, 78);
+  g.fillText("Pools, exchanges and some Bitcoin Core contributors sign on.", 120, 930);
+}
+const rows = [[90, 200, 0.2, 0.8], [220, 520, 0.7, 1.4], [520, 800, 1.2, 1.9], [840, 960, 1.8, 2.4]];  // y0, y1, t0, t1
+const sheetM = sheet(scene, PW, PD, page.tex, { y: 0.04, emissive: 0.05 });
+sheetM.castShadow = true;
+const ring = army(scene, 16, PIECE.paper);
+const cols = [PIECE.orange, PIECE.paper, PIECE.green, PIECE.muted];
+for (let i = 0; i < 16; i++) ring.tint(i, cols[i % 4]);
+
+function drawPage(t) {
+  const g = page.g;
+  g.fillStyle = "#e4dcc8"; g.fillRect(0, 0, CW, CH);
+  g.strokeStyle = "rgba(60,48,30,.35)"; g.lineWidth = 5; g.strokeRect(50, 50, CW - 100, CH - 100);
+  g.lineWidth = 2; g.strokeRect(66, 66, CW - 132, CH - 132);
+  for (const [y0, y1, t0, t1] of rows) {
+    const w = ease((t - t0) / (t1 - t0)) * CW;
+    if (w > 0) g.drawImage(ink.c, 0, y0, w, y1 - y0, 0, y0, w, y1 - y0);
+  }
+  // signing marks along the bottom, one after another
+  g.strokeStyle = "#1c2a4a"; g.lineWidth = 7; g.lineCap = "round"; g.lineJoin = "round";
+  for (let s = 0; s < 8; s++) {
+    const p = clamp((t - 2.6 - s * 0.68) / 0.6); if (p <= 0) continue;
+    const x0 = 130 + (s % 4) * 520, y0 = 1050 + Math.floor(s / 4) * 130, n = Math.floor(p * 60);
+    g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const u = i / 60, x = x0 + u * 380 + 26 * Math.sin(u * (16 + 9 * rnd(s, 1)) + s),
+        y = y0 - 44 * Math.sin(u * (21 + 12 * rnd(s, 2)) + rnd(s, 3) * 6) * (1 - u * 0.6) - 18 * Math.sin(u * 5);
+      g[i ? "lineTo" : "moveTo"](x, y);
+    }
+    g.stroke();
+    g.fillStyle = "rgba(60,48,30,.5)"; g.fillRect(x0, y0 + 34, 400, 3);
+  }
+  page.tex.needsUpdate = true;
+}
+
+function renderAt(t) {
+  const az = -0.3 + 0.07 * t, rad = 9.3 - 0.06 * t;
+  camera.position.set(rad * Math.sin(az), 12.6, 1.6 + rad * Math.cos(az));
+  camera.up.set(0, 1, 0); camera.lookAt(0, 0, 1.75);
+  R.lamp.set(0.4 * Math.sin(t * 0.7), -1, 0.5 * Math.sin(t * 0.7), 0.2, ease(t / 0.6));
+  drawPage(t);
+  for (let i = 0; i < 16; i++) {
+    const a = easeOut((t - 0.1 - i * 0.07) / 1.1), th = i / 16 * Math.PI * 2 + 0.2;
+    const rx = (PW / 2 + 1.0) * (1 + (1 - a) * 1.4), rz = (PD / 2 + 1.0) * (1 + (1 - a) * 1.4);
+    // lean in a little as each mark is made
+    const lean = 0.12 * Math.sin(clamp((t - 2.6 - (i % 8) * 0.68) / 0.6) * Math.PI);
+    ring.put(i, Math.cos(th) * (rx - lean), Math.sin(th) * (rz - lean), { ry: -th });
+  }
+  ring.done();
+  R.update(t); composer.render();
+  show(document.getElementById("k"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

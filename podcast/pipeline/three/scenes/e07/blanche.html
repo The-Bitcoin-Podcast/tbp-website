@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>blanche</title>
+<!-- A fogged window over the night city. A hand wipes the condensation away in five passes; the memo's words are on the clear glass. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { stageA, cv, wrap, fsQuad, cityPair, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer } = stageA({ bloom: [0.25, 0.6, 0.85] });
+let U = null;
+
+const FRAG = `
+uniform sampler2D bg, soft, txt; uniform float t;
+void main(){
+  vec2 p = vec2(vUv.x * 1920.0, (1.0 - vUv.y) * 1080.0);
+  float d = 1e5;
+  for (int k = 0; k < 5; k++) {
+    float fk = float(k), pr = clamp((t - 0.25 - fk * 0.42) / 0.52, 0.0, 1.0); pr = pr * pr * (3.0 - 2.0 * pr);
+    if (pr > 0.0) {
+      float y = 122.0 + fk * 138.0, dir = mod(fk, 2.0) < 0.5 ? 1.0 : -1.0;
+      vec2 a = vec2(dir > 0.0 ? 150.0 : 1770.0, y - 16.0), b = vec2(dir > 0.0 ? 1770.0 : 150.0, y + 16.0);
+      vec2 h = mix(a, b, pr); h.y += 22.0 * sin(pr * 3.14159);
+      d = min(d, seg(p, a, h) - 92.0);
+    }
+  }
+  float n = fbm(p * 0.012) * 42.0 + noise(p * 0.11) * 8.0;
+  float creep = min(max(t - 2.6, 0.0) * 1.6, 9.0) + 3.0 * sin(t * 0.7 + p.x * 0.004);
+  float e = d + n - 58.0 + creep;
+  float m = smoothstep(7.0, -7.0, e);
+  // drops running down the pane, leaving thin clear tracks in the fog
+  float bead = 0.0;
+  for (int j = 0; j < 12; j++) {
+    float fj = float(j), x = 60.0 + hash(vec2(fj, 1.0)) * 1800.0 + 6.0 * sin(t * 0.8 + fj);
+    float sp = 26.0 + hash(vec2(fj, 2.0)) * 60.0, y = mod(hash(vec2(fj, 3.0)) * 1100.0 + t * sp, 1150.0) - 40.0;
+    float tr = smoothstep(4.0, 1.5, abs(p.x - x)) * step(p.y, y) * smoothstep(y - 260.0, y, p.y);
+    m = max(m, tr * 0.85);
+    bead += smoothstep(7.0, 2.0, length((p - vec2(x, y)) * vec2(1.0, 0.7)));
+  }
+  vec2 uv = vUv * 0.94 + 0.03 + vec2(t * 0.0022, 0.0);
+  vec3 clear = texture2D(bg, uv).rgb * 0.8;
+  vec3 fog = texture2D(soft, uv).rgb * 0.75 + vec3(0.036, 0.034, 0.05) + 0.02 * noise(p * 0.5) + 0.012 * fbm(p * 0.006 + t * 0.05);
+  vec3 col = mix(fog, clear, m);
+  // water pushed to the rim of each pass
+  float rim = smoothstep(16.0, 0.0, abs(e - 4.0)) * (0.5 + 0.5 * noise(p * 0.2));
+  col += rim * vec3(0.07, 0.065, 0.09) + bead * vec3(0.5, 0.45, 0.4);
+  vec4 tx = texture2D(txt, vUv);
+  col = mix(col, tx.rgb, tx.a * smoothstep(0.35, 0.9, m));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function build() {
+  const [bg, soft] = cityPair(4, 34, 70);
+  const txt = cv(1920, 1080, (g) => {
+    g.fillStyle = UVC; g.font = "500 26px JetBrainsMono"; g.letterSpacing = "1.5px";
+    g.fillText("JUSTICE DEPARTMENT MEMO · APRIL 7, 2025 · “ENDING REGULATION BY PROSECUTION”", 150, 124);
+    g.letterSpacing = "0px"; g.fillStyle = OR; g.font = "800 190px InterTight"; g.fillText("“", 138, 306);
+    const q = wrap(g, "The Department will no longer target virtual currency exchanges, mixing and tumbling services, and offline wallets for the acts of their end users…",
+      { x: 150, y: 306, maxW: 1600, size: 64, lh: 1.17, font: "InterTight", weight: "700", hot: ["no", "longer", "target"], ls: "-1px" });
+    g.fillStyle = PAPER; g.font = "40px TBPTwelve"; g.letterSpacing = "0px"; g.fillText("Deputy Attorney General Todd Blanche", 150, q.bottom + 78);
+    wrap(g, "April 7, 2025 · and, on August 21, 2025, Acting AAG Matthew Galeotti: “merely writing code, without ill-intent, is not a crime.”",
+      { x: 150, y: q.bottom + 126, maxW: 1620, size: 27, lh: 1.4, font: "JetBrainsMono", weight: "500", color: MUTED });
+  });
+  U = { bg: { value: bg }, soft: { value: soft }, txt: { value: txt }, t: { value: 0 } };
+  fsQuad(scene, FRAG, U);
+}
+function renderAt(t) {
+  if (!U) build();
+  U.t.value = t;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

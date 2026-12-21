@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sky-token</title>
+<!-- Ep 5 / C: one heavy pendulum beside a rack of twenty-four small ones swinging in a travelling wave; the camera pulls back from the one to the many. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  #row { left: 120px; top: 92px; display: flex; gap: 40px; opacity: 0; }
+  .pc { font-size: 104px; line-height: 1; white-space: nowrap; transform-origin: 50% 50%; opacity: 0; }
+  #eq { color: #f2c84b; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="abs" id="row"><span class="mono" id="kick"></span><span class="mono or" id="date"></span></div>
+<div class="abs t12 sh pc" id="a">1 MKR</div>
+<div class="abs t12 sh pc" id="eq">=</div>
+<div class="abs t12 sh pc" id="b"><span id="num">24,000</span> SKY.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, bench, brass, steel, mesh, plate, $, clamp, ease, snap } from "./_C-kit.js";
+
+// The spec's sub line carries a [DATA] marker, so it is left off the screen.
+const spec = { kicker: "A new nameplate on the backstop", date: "Since September 2024", headline: "1 MKR = 24,000 SKY." };
+const { scene, camera, composer, tick } = bench({ glow: [0.3, -0.1], lamp: [-6, 16, 10], aim: [1, 2, 0], floorY: 0, power: 0.95, spotAngle: 0.75, fog: [27, 62] });
+
+const BY = 7.6, N = 24, X0 = -1.3, PITCH = 0.52, BX = -7.3;
+scene.add(mesh(new THREE.BoxGeometry(22.5, 0.3, 0.5), brass({ color: "#9a7a28", roughness: 0.4 }), 1.3, BY, 0));
+for (const x of [-9.8, 12.4]) { scene.add(mesh(new THREE.BoxGeometry(0.35, BY, 0.5), steel({ color: "#2f2d2a" }), x, BY / 2, 0)); scene.add(mesh(new THREE.BoxGeometry(1.4, 0.25, 2.6), steel({ color: "#2f2d2a" }), x, 0.12, 0)); }
+// the one
+const big = new THREE.Group(); big.position.set(BX, BY, 0); scene.add(big);
+big.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.6, 8), steel({ color: "#8f8a7c" }), 0, -2.3, 0));
+big.add(mesh(new THREE.SphereGeometry(1.05, 48, 32), brass({ color: "#e0b440", roughness: 0.22 }), 0, -4.9, 0));
+big.add(mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.3, 12), brass(), 0, -3.8, 0));
+// the many
+const sm = brass({ color: "#f2c84b", roughness: 0.25 }), rm = steel({ color: "#77736a" });
+const rgeo = new THREE.CylinderGeometry(0.018, 0.018, 1, 5); rgeo.translate(0, -0.5, 0);
+const rods = new THREE.InstancedMesh(rgeo, rm, N), bobs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.21, 20, 14), sm, N);
+for (const im of [rods, bobs]) { im.castShadow = true; im.frustumCulled = false; scene.add(im); }
+const freq = (i) => 0.42 + 0.02 * i, lenOf = (i) => 4.9 / ((freq(i) / 0.42) ** 2) + 0.6;
+const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+
+$("kick").textContent = spec.kicker; $("date").textContent = spec.date;
+const PX = 76, TY2 = BY + 1.5;
+function hang(el, p3, s, wpx) {
+  const p = snap(s / 0.55), sw = s > 0 ? 9 * Math.exp(-2.4 * s) * Math.sin(7 * s) : 0;
+  el.style.opacity = clamp(s / 0.15);
+  el.style.transformOrigin = "50% -160px";
+  plate(el, camera, p3, wpx / PX, wpx, `translateY(${(p - 1) * 150}px) rotate(${sw}deg)`);
+}
+const lerp = (a, b, k) => a + (b - a) * k;
+let wa = 0, wb = 0, we = 0;
+
+function renderAt(t) {
+  if (!wa) { const nw = $("num").offsetWidth; Object.assign($("num").style, { display: "inline-block", width: nw + "px", textAlign: "right" }); wa = $("a").offsetWidth; wb = $("b").offsetWidth; we = $("eq").offsetWidth; }
+  big.rotation.z = 0.2 * Math.sin(Math.PI * 2 * t / 3.4 + 0.6);
+  for (let i = 0; i < N; i++) {
+    const a = 0.42 * Math.cos(Math.PI * 2 * freq(i) * (t + 6)), L = lenOf(i), x = X0 + i * PITCH;
+    q4.setFromAxisAngle(X, a);
+    m4.compose(p3.set(x, BY, 0), q4, s3.set(1, L, 1)); rods.setMatrixAt(i, m4);
+    m4.compose(p3.set(x, BY - L * Math.cos(a), -L * Math.sin(a)), q4, one); bobs.setMatrixAt(i, m4);
+  }
+  rods.instanceMatrix.needsUpdate = true; bobs.instanceMatrix.needsUpdate = true;
+  const k = ease((t - 0.35) / 1.9), d = Math.max(t - 2.2, 0);
+  camera.position.set(lerp(-6.2, 0.9, k) + 0.1 * d, lerp(7.2, 12.6, k) + 0.05 * d, lerp(11.5, 21.5, k) + 0.12 * d);
+  camera.lookAt(lerp(-6.6, 1.1, k), lerp(4.4, 5.0, k), 0);
+  tick(t);
+  composer.render();
+
+  $("row").style.opacity = ease((t - 1.6) / 0.6);
+  hang($("a"), [BX - 0.2, TY2, 0], t - 0.45, wa);
+  hang($("eq"), [-3.6, TY2, 0], t - 1.05, we);
+  hang($("b"), [4.7, TY2, 0], t - 1.4, wb);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

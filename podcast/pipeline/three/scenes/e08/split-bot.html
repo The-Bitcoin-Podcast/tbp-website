@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The split</title>
+<!-- One pot comes out from under the grille and is dealt into three trays in proportion: 4, 61 and 28 chips.
+     Low orbit across the counter. Each name and amount rides up over its tray as the tray fills. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(8,9,8,.8) 0%, rgba(8,9,8,.45) 40%, rgba(8,9,8,0) 60%); }
+  #kicker { left: 120px; top: 92px; color: #c6f432; }
+  .lab { position: absolute; opacity: 0; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; text-shadow: 0 2px 16px rgba(0,0,0,.95); }
+  .lab .n { font: 500 30px JetBrainsMono; letter-spacing: .1em; text-transform: uppercase; color: #9b978d; }
+  .lab .v { font: 96px/1.05 TBPTwelve; color: #f5f3ee; }
+  .lab.hot .v { color: #f7931a; }
+  .lab .tick { width: 2px; height: 34px; background: #c6f432; margin: 8px auto 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Division of $714,000 · EigenPhi's accounting</div>
+<div class="lab hot" id="a"><div class="n">Bot</div><div class="v">~$29,000</div><div class="tick"></div></div>
+<div class="lab hot" id="b"><div class="n">Builder</div><div class="v">~$427,000</div><div class="tick"></div></div>
+<div class="lab" id="c"><div class="n">Validators</div><div class="v">~$194,000</div><div class="tick"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, pin, ready } from "../stage.js";
+import { setup, chips, grille, tray, box, glowMat, HEX } from "./_D-kit.js";
+
+const S = setup({ fov: 34, lamp: [0, 12, 4], aim: [0, 0, 0.5], power: 1700, cone: 0.72, glow: [0.5, 0.1, 0.1] });
+const { scene, camera, composer } = S;
+const g = grille(S.brass(), { w: 26, h: 6.5, n: 49, y0: 0.8 }); g.position.z = -4; scene.add(g);
+const inside = new THREE.PointLight("#ffb463", 30, 14, 2); inside.position.set(0, 2.2, -6); scene.add(inside);
+scene.add(box(S.lacquer("#0d0c0a", 0.9), 30, 8, 0.3, 0, 4, -8));
+
+const TX = [-6.3, 0, 6.3], COUNT = [4, 61, 28];        // one chip ≈ $7,000
+const START = [0.5, 0.75, 0.6], STEP = [0.16, 0.036, 0.07];
+for (const x of TX) { const tr = tray(S.lacquer("#1a1511"), 4.4, 3.1, { hh: 0.2 }); tr.position.x = x; scene.add(tr);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.02, 0.02), glowMat(HEX.lime)); l.position.set(x, 0.01, 1.95); scene.add(l); }
+const ch = chips(93); scene.add(ch.mesh);
+const plan = [];
+TX.forEach((x, T) => { for (let j = 0; j < COUNT[T]; j++) {
+  let slot, lvl;
+  if (T === 1) { slot = j < 11 ? 0 : 1 + Math.floor((j - 11) / 10); lvl = j < 11 ? j : (j - 11) % 10; }
+  else { slot = Math.floor(j / 10); lvl = j % 10; }
+  if (T === 0) slot = 1;                                // the bot's four chips sit mid-tray, front row
+  const col = slot % 3, row = Math.floor(slot / 3);
+  plan.push({ T, x: x + (col - 1) * 1.32, y: 0.105 + lvl * 0.11, z: 0.72 - row * 1.42, t0: START[T] + j * STEP[T] });
+} });
+const P0 = new THREE.Vector3(0, 0.3, -4.6);
+const labs = ["a", "b", "c"].map((id) => document.getElementById(id));
+const v = new THREE.Vector3();
+
+function renderAt(t) {
+  plan.forEach((c, i) => {
+    const p = ease((t - c.t0) / 0.75);
+    const x = P0.x + (c.x - P0.x) * p, z = P0.z + (c.z - P0.z) * p;
+    const y = P0.y + (c.y - P0.y) * p + 2.1 * Math.sin(Math.PI * p) * (0.6 + 0.4 * rnd(i, 3));
+    const colr = c.T === 0 ? HEX.orange : (i % 7 === 3 ? HEX.grey : HEX.bone);
+    ch.put(i, x + (rnd(i, 5) - 0.5) * 0.04, y, z + (rnd(i, 6) - 0.5) * 0.04, rnd(i, 1) * 6.28 + (1 - p) * 5, colr, (1 - p) * p * 3, 0, t > c.t0 ? 1 : 0);
+  });
+  ch.flush();
+  inside.intensity = 30 + 4 * Math.sin(t * 1.9);
+  const d = t / 8.5, a = -0.2 + 0.4 * (0.5 * d + 0.5 * ease(d));
+  camera.position.set(18.5 * Math.sin(a), 6.6 - 1.2 * d, 18.5 * Math.cos(a) - 0.8 * d);
+  camera.lookAt(0, 1.75, 0);
+  composer.render();
+
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+  labs.forEach((el, T) => {
+    const fill = clamp((t - START[T]) / (COUNT[T] * STEP[T] + 0.75));
+    const a2 = easeOut((t - 0.5 - T * 0.35) / 0.5);
+    const top = T === 1 ? 1.25 : T === 2 ? 1.15 : 0.5;
+    v.set(TX[T], 0.3 + (top + 0.9) * (0.35 + 0.65 * ease(fill)), 0.2);
+    pin(el, camera, v, 0, 0);
+    el.style.opacity = a2;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

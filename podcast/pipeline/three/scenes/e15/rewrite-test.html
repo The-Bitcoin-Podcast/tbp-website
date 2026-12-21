@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e15 rewrite-test</title>
+<!-- The book of condolence, open on the table, seen from over the writer's shoulder. The pen on its green cord writes the guest's line into the page, one ruled line at a time, then is laid down; the cord swings, the candle gutters, and the page turns slowly under the camera. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import * as Wk from "./_C-kit.js";
+const { THREE, K, rnd, clamp, ease, easeOut, V, mix } = Wk;
+await Wk.fonts();
+await document.fonts.load("italic 700 80px InterTight");
+const spec = { kicker: "The forecast, tested · Hashing It Out, December 2019", text: "The US would probably have to rewrite a lot of its banking regulations to be able to stop Libra.", hot: ["rewrite", "stop"] };
+const st = Wk.hall({ fov: 30, lift: 150, amb: 0.62, key: 1.1, keyPos: [-3, 9, 2], rim: 0.25, fog: null });
+const { scene, camera, composer } = st;
+Wk.floor(scene, { w: 40, d: 30, rep: [5, 4], color: "#8a8a8a", base: [30, 23, 18], rough: 0.7 });
+// the book
+const S = 500, PW = 3.4, PH = 3.0, Z0 = -1.3, LX = 0.3, LW = 2.9, LH = 0.34, ZL = [-0.45, -0.15, 0.15, 0.45], PY = 0.13;
+scene.add(Wk.box(PW * 2 + 0.3, 0.05, PH + 0.24, Wk.std("#12261c", 0.6), 0, 0.025, Z0 + PH / 2));
+for (const sx of [-1, 1]) scene.add(Wk.box(PW, 0.075, PH, Wk.std("#cfc8b6", 0.9), sx * (PW / 2 + 0.01), 0.088, Z0 + PH / 2));
+const sh = Wk.blob(9, 5, 0.6); sh.position.set(0, 0.004, Z0 + PH / 2); scene.add(sh);
+function pageTex(right) {
+  const [c, g] = Wk.paper(PW * S, PH * S, { tone: "#ece6d7", seed: right ? 2 : 5 });
+  const gr = g.createLinearGradient(right ? 0 : c.width, 0, right ? 260 : c.width - 260, 0); gr.addColorStop(0, "rgba(0,0,0,.42)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "rgba(60,110,85,.35)"; for (let z = -0.75; z < 1.6; z += 0.3) g.fillRect(right ? 110 : 60, (z + 0.3 - Z0) * S + 14, c.width - 170, 3);
+  return [c, g];
+}
+const [rc, rg] = pageTex(true);
+Wk.label(rg, spec.kicker, LX * S, (-1.02 - Z0) * S, { size: 37, color: "#26251f", weight: 600 });
+rg.fillStyle = K.green; rg.fillRect(LX * S, (-0.96 - Z0) * S, 380, 6);
+rg.font = "800 250px InterTight"; rg.fillStyle = K.orange; rg.fillText("“", LX * S - 14, (-0.5 - Z0) * S);
+const [lc, lg] = pageTex(false);
+lg.strokeStyle = "rgba(20,24,40,.6)"; lg.lineWidth = 5; lg.lineCap = "round";
+for (let r = 0; r < 8; r++) { const y = (-0.75 + 0.3 * r + 0.3 - Z0) * S - 14, x0 = 900 + rnd(r, 3) * 240, len = 380 + rnd(r, 4) * 320; lg.beginPath();
+  for (let x = 0; x <= len; x += 6) { const yy = y - 26 * Math.abs(Math.sin(x * 0.045 + r)) * (0.5 + 0.5 * Math.sin(x * 0.013 + r * 2)) - 6; x ? lg.lineTo(x0 + x, yy) : lg.moveTo(x0 + x, yy); } lg.stroke(); }
+[[rc, 1], [lc, -1]].forEach(([c, sx]) => { const m = Wk.face(PW, PH, c, { glow: 0.3 }); m.rotation.x = -Math.PI / 2; m.position.set(sx * (PW / 2 + 0.01), PY, Z0 + PH / 2); scene.add(m); });
+scene.add(Wk.box(0.09, 0.012, PH + 0.9, Wk.std("#0a0a0a", 0.5), 0.0, PY + 0.004, Z0 + PH / 2 + 0.45));
+// the written lines: each its own strip, uncovered from the left as the pen goes
+const mg = Wk.cv(8, 8).getContext("2d");
+const fw = Wk.fitWrap(mg, spec.text, "InterTight", LW * S - 30, 4, 104, "italic 700");
+const lines = fw.lines.map((ln, i) => {
+  const c = Wk.cv(LW * S, LH * S), g = c.getContext("2d");
+  Wk.type(g, [ln], { x: 8, y: LH * S * 0.72, size: fw.size, family: "InterTight", weight: "italic 700", color: "#14182a", hot: spec.hot, hotBar: "#14182a" });
+  g.font = `italic 700 ${fw.size}px InterTight`; const frac = Math.min(1, (g.measureText(ln).width + 40) / (LW * S));
+  const geo = new THREE.PlaneGeometry(1, 1), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: Wk.tex(c), transparent: true, depthWrite: false }));
+  m.scale.set(LW, LH, 1); m.rotation.x = -Math.PI / 2; m.position.set(LX + LW / 2, PY + 0.004, ZL[i] - 0.074); m.renderOrder = 3; scene.add(m);
+  return { geo, frac, z: ZL[i], t0: 0.3 + i * 0.42 };
+});
+const DUR = 0.4;
+function reveal(l, p) { const a = l.geo.attributes; a.position.setX(1, -0.5 + p); a.position.setX(3, -0.5 + p); a.uv.setX(1, p); a.uv.setX(3, p); a.position.needsUpdate = true; a.uv.needsUpdate = true; }
+// the pen and its cord
+const pen = new THREE.Group();
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 1.15, 12), Wk.std("#14261d", 0.3, 0.3)); barrel.position.y = 0.2 + 0.575; pen.add(barrel);
+const nib = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.2, 10), Wk.brass()); nib.rotation.x = Math.PI; nib.position.y = 0.1; pen.add(nib);
+const band = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.05, 12), Wk.brass()); band.position.y = 0.42; pen.add(band);
+scene.add(pen);
+const cordMat = Wk.std("#1d4a31", 0.5, 0, { emissive: K.green, emissiveIntensity: 0.75 });
+let cord = new THREE.Mesh(new THREE.BufferGeometry(), cordMat); scene.add(cord);
+const anchor = V(PW + 0.2, 0.08, Z0 + 0.05); scene.add(Wk.box(0.1, 0.06, 0.1, Wk.brass(), anchor.x, 0.05, anchor.z));
+const cd = Wk.candle({ h: 0.5, r: 0.09, light: 2.6, dist: 8, flame: 1.5, glowSize: 0.55 }); cd.position.set(3.95, 0, -0.55); scene.add(cd);
+const mote = Wk.motes(scene, 110, [8, 2, 6], "#8f8a7c", 0.02, [1.6, 1.4, 0]);
+const UP = V(0, 1, 0), dW = V(0.42, 0.78, 0.46).normalize(), dR = V(0.04, 0.02, -1).normalize(), dir = V(0, 1, 0), tip = V(0, 0, 0), top = V(0, 0, 0), rest = V(3.66, 0.05, 0.62);
+
+function renderAt(t) {
+  const v = t / 8.5;
+  Wk.orbit(camera, [1.72, 0.1, -0.33], 5.2 - 0.25 * v, 70 - 4 * v, -7 + 13 * v);
+  let cur = null;
+  lines.forEach((l) => { const q = clamp((t - l.t0) / DUR); reveal(l, l.frac * q); if (t >= l.t0 - 0.04) cur = l; });
+  const tEnd = lines[lines.length - 1].t0 + DUR, put = ease((t - tEnd - 0.02) / 0.5);
+  if (!cur) tip.set(LX, PY + 0.35, ZL[0] - 0.05);
+  else { const q = clamp((t - cur.t0) / DUR); tip.set(LX + cur.frac * LW * q, PY + 0.012 + 0.02 * Math.abs(Math.sin(t * 38)) * (q < 1 ? 1 : 0), cur.z - 0.06 + 0.03 * Math.sin(t * 31) * (q < 1 ? 1 : 0)); }
+  const lift = Math.sin(Math.PI * put) * 0.5;
+  tip.lerp(rest, put); tip.y += lift;
+  dir.copy(dW).lerp(dR, put).normalize(); dir.applyAxisAngle(UP, 0.02 * Math.sin(t * 0.9) * put);
+  pen.position.copy(tip); pen.quaternion.setFromUnitVectors(UP, dir);
+  top.copy(tip).addScaledVector(dir, 1.35);
+  const sway = 0.12 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 3.1 + 1);
+  const mid = top.clone().lerp(anchor, 0.5); mid.y = Math.max(0.16, Math.min(top.y, 0.6) - 0.25); mid.x += 0.25 + sway * 0.4; mid.z += sway;
+  cord.geometry.dispose(); cord.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([top.clone(), top.clone().lerp(mid, 0.55).setY((top.y + mid.y) / 2), mid, mid.clone().lerp(anchor, 0.6).setY(Math.max(0.15, mid.y * 0.8)), anchor]), 40, 0.014, 5);
+  Wk.flicker(cd, t, 2.2); mote(t);
+  composer.render();
+  Wk.fadeIn(t, 0.3);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

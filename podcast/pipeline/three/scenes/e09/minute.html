@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 9 · minute · the empty footprint</title>
+<!-- From high up: a block of neighbours' models with the middle plot left empty, a whole day's shadows sweeping
+     across it; off to one side, on a small board of its own, a single building. The three findings come into
+     focus one after another, each tied down to the empty plot by a drawn line. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 120px; top: 84px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #5ee7ff; opacity: 0; white-space: nowrap; }
+  #k b { font-weight: 500; color: #f5f3ee; border: 2px solid #5ee7ff; padding: 5px 14px; margin-left: 22px; }
+  #h { position: absolute; left: 120px; top: 148px; width: 1680px; font: 70px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 3px 20px rgba(0,0,0,.9); }
+  #h span { display: inline-block; margin-right: .42em; }
+  #h span.w:last-child { margin-right: 0; }
+  #sub { position: absolute; transform: translate(-50%, -100%); text-align: center; font: 700 38px/1.14 InterTight; color: #f7931a; white-space: nowrap; text-shadow: 0 2px 16px rgba(0,0,0,.95); opacity: 0; }
+  .tie { position: absolute; height: 2px; background: #5ee7ff; transform-origin: left center; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div><div id="h"></div><div id="sub"></div>
+<div class="tie" id="tie0"></div><div class="tie" id="tie1"></div><div class="tie" id="tie2"></div><div class="tie" id="tie3"></div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, clamp, ease, easeOut, rnd, lerp, seg, fonts, studio, mat, box, baseboard, tree, figure, footprint, toPx, wire2d, CYAN, ORANGE } from "./_C-kit.js";
+await fonts();
+const $ = (id) => document.getElementById(id);
+
+const spec = { kicker: "Minute of the hearing", date: "Application 300", headline: "Not approved. Not refused. Not withdrawn.", sub: "The applicant has built on land of his own." };
+$("k").innerHTML = `${spec.kicker}<b>${spec.date}</b>`;
+const phrases = spec.headline.match(/[^.]+\./g).map((s) => s.trim());
+$("h").innerHTML = phrases.map((s) => `<span class="w">${s}</span>`).join("");
+const ph = [...$("h").children];
+{ let fs = 70; const wide = () => ph[2].getBoundingClientRect().right - ph[0].getBoundingClientRect().left; while (wide() > 1670 && fs > 40) { fs -= 1; $("h").style.fontSize = fs + "px"; } }
+$("sub").innerHTML = "The applicant has built<br>on land of his own.";
+
+const { scene, camera, composer, setSun } = studio({ fov: 30, look: [0, 10], glow: [0.4, 0.55], range: 15 });
+const MX = -2.6, S = 2.7, OWN = [8.4, 1.6];
+baseboard(scene, 9.2, 9.2, { x: MX, grid: 0.9, plots: [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ x: i * S, z: j * S, w: 2.2, d: 2.2, dash: i === 0 && j === 0, color: i === 0 && j === 0 ? "rgba(94,231,255,0)" : "rgba(94,231,255,.35)", lw: 1.5 }))) });
+for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+  if (!i && !j) continue;
+  const id = (i + 1) * 3 + j + 1, h = (j === 1 ? 0.7 : j === 0 ? 1.5 : 1.25) + rnd(id, 1) * 0.6, w = 1.5 + rnd(id, 2) * 0.5, d = 1.5 + rnd(id, 3) * 0.5;
+  box(scene, w, h, d, MX + i * S, j * S);
+  if (rnd(id, 4) > 0.45) box(scene, w * 0.5, 0.35, d * 0.5, MX + i * S + 0.2, j * S - 0.2, h);
+}
+for (let i = 0; i < 10; i++) tree(scene, MX - 4.1 + i * 0.9, 4.2, 0.75);
+for (let i = 0; i < 6; i++) figure(scene, MX - 1.5 + rnd(i, 5) * 3, 1.25 + rnd(i, 6) * 0.25, 1.1);
+const lot = footprint(scene, 2.2, 2.2, MX, 0, 0.06);
+// land of his own
+baseboard(scene, 3.6, 3.6, { x: OWN[0], z: OWN[1], grid: 0.9, plots: [{ x: 0, z: 0, w: 2.0, d: 2.0 }] });
+const own = new THREE.Group(); own.position.set(OWN[0], 0, OWN[1]); scene.add(own);
+box(own, 1.5, 1.7, 1.5, 0, 0); box(own, 1.0, 0.5, 1.0, 0, 0, 1.7); box(own, 0.5, 0.22, 0.5, 0, 0, 2.2, mat.orange);
+tree(scene, OWN[0] - 1.3, OWN[1] + 1.2, 0.8); const him = figure(scene, OWN[0] + 1.25, OWN[1] + 1.2, 1.3);
+
+function renderAt(t) {
+  const p = t / 8.5, a = lerp(-0.16, 0.12, p), el = 0.8, D = lerp(28.5, 26.8, p);
+  camera.position.set(1.6 + D * Math.cos(el) * Math.sin(a), D * Math.sin(el), D * Math.cos(el) * Math.cos(a)); camera.lookAt(1.6, 0, 0);
+  setSun(lerp(3.0, 1.15, p), 0.42 + 0.2 * Math.sin(Math.PI * p), 3.1);        // a whole day goes by
+  lot.scale.setScalar(1 + 0.025 * Math.sin(t * 2.4));
+  him.rotation.y = t * 0.5; him.position.y = 0.03 * Math.abs(Math.sin(t * 2.3));
+  own.scale.y = Math.max(0.01, easeOut(seg(t, 1.9, 2.7)));
+  composer.render();
+
+  $("k").style.opacity = ease(seg(t, 0.2, 0.7));
+  const lp = toPx(camera, MX, 0, 0);
+  ph.forEach((s, i) => {
+    const u = ease(seg(t, 0.45 + i * 0.5, 1.15 + i * 0.5));
+    s.style.opacity = u; s.style.filter = `blur(${(1 - u) * 16}px)`; s.style.transform = `scale(${lerp(1.12, 1, u)})`;
+    const r = s.getBoundingClientRect(), x0 = (r.left + r.right) / 2, y0 = r.bottom + 12, d = ease(seg(t, 0.9 + i * 0.5, 1.6 + i * 0.5));
+    const tie = $("tie" + i); wire2d(tie, x0, y0, lerp(x0, lp[0], d), lerp(y0, lp[1], d)); tie.style.opacity = d > 0 ? 0.55 : 0;
+  });
+  const sp = toPx(camera, OWN[0], 2.5, OWN[1]), su = ease(seg(t, 2.0, 2.6));
+  $("sub").style.left = Math.min(sp[0], 1590) + "px"; $("sub").style.top = (sp[1] - 46) + "px"; $("sub").style.opacity = su; $("sub").style.filter = `blur(${(1 - su) * 12}px)`;
+  wire2d($("tie3"), sp[0], sp[1] - 38, sp[0], sp[1] - 6); $("tie3").style.opacity = su * 0.7;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

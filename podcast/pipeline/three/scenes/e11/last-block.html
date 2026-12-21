@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>last-block</title>
+<!-- The seconds ring of the station clock counts off seventeen lamps; the last flap on the board turns over. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, tex, rig, face, box, steel, lights, bokeh, motes, plate, at, line, Flaps, lerp, IVORY, ORANGE, PAPER, MUTED, MONO, SANS } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.2, 0.3, 0.1], vault: [0.62, 0.48], bloom: [0.26, 0.55, 0.82] });
+const bk = bokeh(scene, { seed: 61 }), mt = motes(scene, { n: 120 });
+lights(scene, { key: [2, 6, 9], keyI: 1.6 });
+
+// the seconds ring: sixty lamps, one per second, seventeen of them counted off
+const CX = 400, CY = 395, R = 2.3, N = 60;
+const lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 12, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" }), N);
+const m4 = new THREE.Matrix4(), col = new THREE.Color(), cI = new THREE.Color(IVORY), cO = new THREE.Color(ORANGE);
+for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2; m4.makeTranslation((CX - 960) / 100 + R * Math.sin(a), (540 - CY) / 100 + R * Math.cos(a), 0.05); lamps.setMatrixAt(i, m4); }
+scene.add(lamps);
+const ringAt = (m) => { m.position.set((CX - 960) / 100, (540 - CY) / 100, m.position.z); return m; };
+const bez = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.09, 12, 90), steel("#2a2a27", 0.4, 0.5)); scene.add(ringAt(bez));
+const dial = new THREE.Mesh(new THREE.CircleGeometry(2.62, 90), steel("#121211", 0.8, 0)); dial.position.z = -0.08; scene.add(ringAt(dial));
+scene.add(box(CX - 14, -700, 28, 700 + CY - 262, 0.2, steel("#222220"), -0.2));
+const cen = tex(800, 800); const cenM = face(cen, 400, 400, { x: CX - 200, y: CY - 200, z: 0.02, transparent: true, bright: 1.25 }); scene.add(cenM);
+let shown = -1;
+function centre(n) {
+  if (n === shown) return; shown = n; const g = cen.g; g.clearRect(0, 0, 800, 800);
+  line(g, String(n), 0, 400, 800, 330, { color: ORANGE, align: "center" });
+  line(g, "seconds", 0, 520, 800, 92, { color: IVORY, align: "center" });
+  line(g, "later:", 0, 620, 800, 92, { color: IVORY, align: "center" });
+  cen.needsUpdate = true;
+}
+const TL = (i) => 0.5 + i * 0.085;                       // lamp i lights (i = 0..16)
+
+// the board to its right
+const RX = 720;
+const date = plate([{ t: "Block 15,537,393 · the last one mined", s: 42, color: IVORY }], { bg: null, border: null, padX: 0, padY: 8 });
+scene.add(at(date, RX, 162, date.userData.w, date.userData.h, 0));
+const fl = new Flaps({ cw: 150, ch: 210, gap: 12, abc: "0123456789" });
+fl.row("BLOCK", 6, 6, { T: 0.7, stagger: 0.05, n: 4, color: PAPER }).forEach((c) => c.stages[0] && (c.stages[0].n = 4));
+const num = fl.row("15,537,393", 6, 232, { T: 0.95, stagger: 0.035, n: 4, color: PAPER });
+num[9].stages.push({ ch: "4", color: ORANGE, T: 2.3, n: 1, fd: 0.32 });
+const FW = 10 * 162, FH = 448, board = tex(FW, FH);
+scene.add(face(board, FW / 1.5, FH / 1.5, { x: RX, y: 250, bright: 1.1 }));
+scene.add(box(RX - 16, 234, FW / 1.5 + 32, FH / 1.5 + 32, 0.4, steel("#161615"), -0.22));
+const sub = plate([{ t: "Proposed by a validator. The chain did not stop.", s: 42, font: SANS, weight: 700, color: PAPER }], { bg: null, border: null, padX: 0, padY: 8 });
+scene.add(at(sub, RX, 592, sub.userData.w, sub.userData.h, 0));
+const kick = plate([{ t: "SEPTEMBER 15, 2022 · 06:42:42 UTC", s: 26, font: MONO, weight: 500, color: ORANGE, ls: 1.5 }], { bg: null, border: null, padX: 0, padY: 6 });
+scene.add(at(kick, RX, 104, kick.userData.w, kick.userData.h, 0));
+
+function renderAt(t) {
+  let n = 0;
+  const chase = 17 + (t - 2.1) * 3.5;                    // after the count, the hand of light keeps going round
+  for (let i = 0; i < N; i++) {
+    const on = i < 17 ? clamp((t - TL(i)) / 0.07) : 0; if (i < 17 && t >= TL(i)) n = i + 1;
+    let d = 1e9; if (t > 2.1) { d = Math.abs(((i - chase) % N + N + N / 2) % N - N / 2); }
+    const ch = Math.max(0, 1 - d / 1.6);
+    col.copy(cI).multiplyScalar(0.16 + 1.5 * ch).lerp(col.clone().copy(cO).multiplyScalar(1.9 + 1.2 * ch + 0.9 * Math.max(0, 1 - (t - TL(i)) / 0.25)), on);
+    lamps.setColorAt(i, col);
+  }
+  lamps.instanceColor.needsUpdate = true; centre(n);
+  cenM.material.opacity = ease((t - 0.3) / 0.4);
+  const g = board.g; g.fillStyle = "#0c0c0b"; g.fillRect(0, 0, FW, FH); fl.draw(g, t); board.needsUpdate = true;
+  date.material.opacity = ease((t - 0.5) / 0.5); kick.material.opacity = ease(t / 0.5); sub.material.opacity = ease((t - 2.0) / 0.5);
+  bk.update(t); mt.update(t);
+  const s = ease((t - 0.7) / 1.3), d = Math.max(0, t - 2.0) / 6.5;
+  rig(camera, { x: lerp(560, 960, s), y: 395, cx: 960, cy: lerp(430, 395, s), yaw: -4 * d, pitch: 0, k: lerp(168, 100, s) + 3.5 * d });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Notes: every figure, with a link</title>
+<!-- A roller chain runs a loop around two sprockets with the maker's plate inside it. One orange master link races along the top run and back along the bottom, and the two lines appear under it as it passes; the camera drifts on a diagonal while the lens slowly tightens. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "Sources", date: "In the show notes", lines: ["Every figure,", "with a link."], hot: ["link."], sub: "Next time: Ethereum's rollups." };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [3, 12, 19], aim: [0, 2.5, 0], cone: 0.68 });
+  const drift = motes(scene);
+  const NS = 26, RS = 2.5, PT = TAU * RS / NS, L = 24 * PT, NL = 74, PER = NL * PT, YC = 2.95, XC = L / 2;
+  const at = (s, out) => {
+    s = ((s % PER) + PER) % PER;
+    if (s < L) return out.set(-XC + s, YC + RS, 0);
+    s -= L; if (s < Math.PI * RS) { const a = Math.PI / 2 - s / RS; return out.set(XC + RS * Math.cos(a), YC + RS * Math.sin(a), 0); }
+    s -= Math.PI * RS; if (s < L) return out.set(XC - s, YC - RS, 0);
+    s -= L; const a = -Math.PI / 2 - s / RS; return out.set(-XC + RS * Math.cos(a), YC + RS * Math.sin(a), 0);
+  };
+  const sprockets = [-XC, XC].map((x) => {
+    const g = gear({ n: NS, r: RS + 0.12, th: 0.36, hole: 0.3, spokes: 5, rim: 0.5, hub: 0.6, sw: 0.4, depth: 0.2 }, oldBrass({ color: "#9c7c38" })); g.position.set(x, YC, 0.1); scene.add(g);
+    const a = arbor(0.3, 0.7); a.position.x = x; a.position.y = YC; scene.add(a); return g;
+  });
+  const ls = new THREE.Shape(); ls.absarc(-PT / 2, 0, 0.21, Math.PI / 2, Math.PI * 1.5, false); ls.absarc(PT / 2, 0, 0.21, -Math.PI / 2, Math.PI / 2, false); ls.closePath();
+  const lgeo = extrude(ls, 0.08, 0.015, 8);
+  const links = new THREE.InstancedMesh(lgeo, brass({ envMapIntensity: 0.45, roughness: 0.62 }), NL); links.castShadow = true; scene.add(links);
+  const pins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.095, 0.095, 0.26, 12), steel(), NL); pins.castShadow = true; scene.add(pins);
+  const master = shadowed(new THREE.Mesh(lgeo, hotMetal(1.3))); master.scale.set(1.12, 1.25, 1.6); scene.add(master);
+  const mlight = new THREE.PointLight(K.orange, 9, 6, 1.3); scene.add(mlight);
+  const d = new THREE.Object3D(), pa = new THREE.Vector3(), pb = new THREE.Vector3();
+
+  const PW = 800, PH = 424, hs = fit(spec.lines, { size: 102 }, PW - 110);
+  const P = plate(PW, PH, null, { depth: 0.16 }); P.position.set(0, YC, 0); scene.add(P);
+  const toPx = (xw) => (xw + PW * U / 2) / U;
+  const draw = (r1, r2, a) => (g, w, h) => {
+    mono(g, spec.kicker, { x: 54, y: 32, size: 27 });
+    mono(g, spec.date, { x: w - 54, y: 32, size: 27, align: "right", color: K.muted, alpha: a });
+    g.save(); g.beginPath(); g.rect(0, 0, r1, h); g.clip(); type(g, spec.lines[0], { x: w / 2, y: 86, size: hs, align: "center" }); g.restore();
+    g.save(); g.beginPath(); g.rect(r2, 0, w - r2, h); g.clip(); type(g, spec.lines[1], { x: w / 2, y: 86 + hs * 1.1, size: hs, align: "center", hot: spec.hot }); g.restore();
+    g.strokeStyle = K.brass; g.globalAlpha = 0.5 * a; g.lineWidth = 2; g.beginPath(); g.moveTo(90, 96 + hs * 2.2); g.lineTo(w - 90, 96 + hs * 2.2); g.stroke(); g.globalAlpha = 1;
+    type(g, spec.sub, { x: w / 2, y: 114 + hs * 2.2, size: 40, align: "center", color: K.brass, alpha: () => a });
+  };
+
+  return (t) => {
+    const s = 0.2 + 36.9 * ease((t - 0.3) / 2.2) + 0.9 * t;
+    for (let i = 0; i < NL; i++) {
+      at(s + i * PT, pa); at(s + (i + 1) * PT, pb);
+      d.position.set((pa.x + pb.x) / 2, (pa.y + pb.y) / 2, i % 2 ? 0.34 : 0.26); d.rotation.set(0, 0, Math.atan2(pb.y - pa.y, pb.x - pa.x)); d.scale.setScalar(i === 0 ? 0.001 : 1); d.updateMatrix(); links.setMatrixAt(i, d.matrix);
+      if (i === 0) { master.position.set(d.position.x, d.position.y, 0.3); master.rotation.z = d.rotation.z; mlight.position.set(d.position.x, d.position.y, 1.2); }
+      d.position.set(pa.x, pa.y, 0.3); d.rotation.set(Math.PI / 2, 0, 0); d.scale.setScalar(1); d.updateMatrix(); pins.setMatrixAt(i, d.matrix);
+    }
+    links.instanceMatrix.needsUpdate = true; pins.instanceMatrix.needsUpdate = true;
+    sprockets.forEach((g) => { g.rotation.z = -s / RS + 0.1; });
+    const sm = s % PER, lapped = s >= PER;
+    const r1 = lapped || sm >= L ? PW : toPx(-XC + sm);
+    const b0 = L + Math.PI * RS, r2 = lapped || sm >= b0 + L ? 0 : sm < b0 ? PW : toPx(XC - (sm - b0));
+    const a = ease((t - 2.0) / 0.45);
+    P.userData.redraw(draw(r1, r2, a), `${r1.toFixed(1)}|${r2.toFixed(1)}|${a.toFixed(3)}`);
+    drift(t);
+    const u = t / 8.5;
+    camera.fov = 33 - 3.2 * ease(u); camera.updateProjectionMatrix();
+    camera.position.set(-0.9 + 1.8 * u, -2.6 + 1.2 * u, 20.8);
+    camera.lookAt(0, 1.75, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

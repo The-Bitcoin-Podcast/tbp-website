@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-150m</title>
+<!--
+  Designer G (light / space / geometry). A dial of light: 160 radial bars sweep out into a full ring,
+  the first 15% of it lit orange. Camera tilts from a low oblique angle toward face-on while the ring turns.
+  Text: the figure's digits roll in like an odometer.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #num { top: 200px; font: 230px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; display: flex; align-items: flex-start; }
+  #num .col { display: inline-block; height: 1.08em; overflow: hidden; }
+  #num .strip { display: block; }
+  #num .strip span { display: block; height: 1.08em; line-height: 1.08em; }
+  #num .fix { display: inline-block; height: 1.08em; line-height: 1.08em; }
+  #num .suf { color: #f7931a; }
+  #label { top: 470px; font: 600 40px/1.18 Inter; max-width: 700px; }
+  #note { top: 0; font: 500 24px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; max-width: 720px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div class="ov" id="label"></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "Number one · the raise", value: 150, prefix: "$", suffix: "M", decimals: 0,
+  label: "what the SEC said the DAO's ether was worth at the time", note: "Roughly 15% of all the ether that existed" });
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0.24, bloom: [0.95, 0.55, 0.12] });
+dust(scene, 1100, 26, 70);
+
+const ring = new THREE.Group(); scene.add(ring);
+const N = 160, HOT = Math.round(N * 0.15), R0 = 4.6;
+const barGeo = new THREE.BoxGeometry(0.07, 1, 0.07); barGeo.translate(0, 0.5, 0);
+const bars = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), N);
+bars.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
+ring.add(bars);
+// inner hairline circle and the lit arc
+const circPts = []; for (let i = 0; i <= 256; i++) { const a = i / 256 * Math.PI * 2; circPts.push(new THREE.Vector3(Math.cos(a) * (R0 - 0.35), Math.sin(a) * (R0 - 0.35), 0)); }
+const circle = new THREE.Line(new THREE.BufferGeometry().setFromPoints(circPts), new THREE.LineBasicMaterial({ color: C.muted, transparent: true, opacity: 0 }));
+ring.add(circle);
+const arcLen = Math.PI * 2 * 0.15;
+const arc = new THREE.Mesh(new THREE.TorusGeometry(R0 - 0.35, 0.035, 8, 80, arcLen),
+  new THREE.MeshBasicMaterial({ color: C.orange.clone().multiplyScalar(1.6), transparent: true, opacity: 0 }));
+arc.rotation.z = Math.PI / 2 - arcLen; ring.add(arc);
+// an outer dashed ring turning the other way
+const dash = []; for (let i = 0; i < 120; i++) { const a0 = i / 120 * Math.PI * 2, a1 = a0 + Math.PI * 2 / 240;
+  dash.push(new THREE.Vector3(Math.cos(a0) * 7.0, Math.sin(a0) * 7.0, 0), new THREE.Vector3(Math.cos(a1) * 7.0, Math.sin(a1) * 7.0, 0)); }
+const outer = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(dash), new THREE.LineBasicMaterial({ color: "#5d5a53", transparent: true, opacity: 0 }));
+scene.add(outer);
+const dummy = new THREE.Object3D(), col = new THREE.Color();
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+// odometer: one rolling column per digit
+const digits = String(Math.round(spec.value)).split("");
+$("num").innerHTML = `<span class="fix">${spec.prefix}</span>` +
+  digits.map((d) => `<span class="col"><span class="strip">${Array.from({ length: 11 + Number(d) }, (_, k) => `<span>${k % 10}</span>`).join("")}</span></span>`).join("") +
+  `<span class="fix suf">${spec.suffix}</span>`;
+const strips = [...document.querySelectorAll("#num .strip")];
+
+function renderAt(t) {
+  // camera: low oblique -> nearly face-on
+  const el = 1.05 - 0.8 * ease(t / 8.5), d = 23 - 1.2 * t / 8.5;
+  camera.position.set(1.2 * Math.sin(0.12 * t), -d * Math.sin(el), d * Math.cos(el));
+  camera.lookAt(0, 0, 0);
+  ring.rotation.z = -0.045 * t;
+  outer.rotation.z = 0.03 * t;
+  outer.material.opacity = 0.7 * ease((t - 1.2) / 1.2);
+  outer.rotation.x = 0; outer.position.z = -0.6;
+
+  const sweep = easeOut((t - 0.25) / 2.1) * (N + 6);
+  for (let i = 0; i < N; i++) {
+    const a = Math.PI / 2 - (i / N) * Math.PI * 2, hot = i < HOT;
+    const k = clamp((sweep - i) / 6);
+    const len = (hot ? 1.5 + 0.18 * Math.sin(t * 2.2 + i * 0.5) : 0.55 + 0.25 * rnd(i, 3) + 0.08 * Math.sin(t * 1.3 + i * 0.21)) * ease(k);
+    dummy.position.set(Math.cos(a) * R0, Math.sin(a) * R0, 0);
+    dummy.rotation.set(0, 0, a - Math.PI / 2);
+    dummy.scale.set(1, Math.max(len, 0.0001), 1);
+    dummy.updateMatrix(); bars.setMatrixAt(i, dummy.matrix);
+    if (hot) col.copy(C.orange).multiplyScalar(1.5 + 0.35 * Math.sin(t * 3 - i * 0.4));
+    else col.copy(C.muted).multiplyScalar(0.32 + 0.12 * Math.sin(t * 0.9 + i * 0.13));
+    bars.setColorAt(i, col);
+  }
+  bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true;
+  circle.material.opacity = 0.55 * ease((t - 0.6) / 1.0);
+  arc.material.opacity = ease((t - 0.7) / 0.8);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("num"), ease((t - 0.25) / 0.4), 0);
+  strips.forEach((s, j) => {
+    const target = 10 + Number(digits[j]), p = easeOut((t - 0.35 - j * 0.28) / 1.5);
+    s.style.transform = `translateY(${-p * target * 1.08}em)`;
+  });
+  show($("label"), ease((t - 1.7) / 0.6));
+  const lb = $("label").getBoundingClientRect();
+  $("note").style.top = `${lb.bottom + 28}px`;
+  show($("note"), ease((t - 2.2) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

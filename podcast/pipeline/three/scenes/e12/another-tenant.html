@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>another-tenant</title>
+<!-- The whole continuous statement is run back, sheet after sheet, to the note printed against line 1; there the last words are blocked out in ink. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, seg, lerp, ring, ready, fonts, office, aim, sheet, leaf, strip, INK, OR, PRINT, VG } from "./_B-kit.js";
+
+const spec = { kicker: "Back to the note on line 1",
+  text: "The meter alone cannot say why it has slowed. Some of the buildings behind it now have another tenant.", hot: ["another tenant."] };
+await fonts();
+const { scene, camera, composer, spot, key } = office({ lightAt: [-6, 9, 24], angle: 0.4, fill: 0.6, key: 4.7 });
+
+const SW = 15.2, M = 0.46, NH = 8.0, TOPY = 4.95;
+// the sheet with the note on it
+const N = sheet(SW, NH);
+N.bars(M, 0, SW - 2 * M, 1.3, 4).rect(M + 0.4, 0.3, 3.4, 0.4, "rgba(26,25,23,.8)").rect(M + 4.0, 0.3, 1.1, 0.4, "rgba(127,209,174,.95)");
+N.greek(SW - M - 5.4, 0.34, 5, 3, 0.24, 5, { amount: false });
+N.rect(M + 0.2, 1.55, SW - 2 * M - 0.4, 4.25, "rgba(127,209,174,.2)").box(M + 0.2, 1.55, SW - 2 * M - 0.4, 4.25, "rgba(26,25,23,.7)", 0.02);
+N.band(spec.kicker, M + 0.5, 1.85, { size: 0.29, h: 0.54 });
+const X = M + 0.52, Y = 3.42, PWID = SW - 2 * M - 1.0, SZ = 0.7, LH = 1.2;
+const q = N.para(spec.text, X, Y, PWID, { size: SZ, lh: LH });
+N.bars(M, 6.05, SW - 2 * M, 1.95, 5).greek(M + 0.4, 6.2, SW - 2 * M - 0.8, 5, 0.39, 7);
+N.perf(0, NH - 0.02, SW, NH - 0.02);
+N.feedV(0).feedV(SW - M, 0, NH, { inner: "left" });
+const noteM = leaf(N, { cut: true }); noteM.position.set(0, TOPY - NH / 2, 0.02); scene.add(noteM);
+
+// the hot words, blocked out in ink with orange knocked through: one strip per run, wiped on
+const runs = sheet(1, 1).para(spec.text, X, Y, PWID, { size: SZ, lh: LH, hot: spec.hot, draw: false }).runs;
+const marks = runs.map((r) => {
+  const pad = SZ * 0.16, w = r.w + pad * 2, h = SZ * 1.12;
+  const st = strip(w, h);
+  st.P.rect(0, 0, w, h, INK);
+  const words = [];
+  q.words.forEach((wd, i) => { if (q.place[i].line === r.line && q.place[i].x >= r.x - 0.01 && q.place[i].x <= r.x + r.w) words.push(i); });
+  words.forEach((i) => st.P.text(q.words[i], q.place[i].x - r.x + pad, SZ * 0.86, { size: SZ, color: OR }));
+  st.refresh();
+  st.group.position.set(-SW / 2 + r.x - pad + w / 2, TOPY - (r.y - SZ * 0.86) - h / 2, 0.022); scene.add(st.group);
+  return st;
+});
+
+// every later sheet of the run, below it: nothing on them can be read
+const TH = 6.6, REP = 9;
+const T = sheet(SW, TH, { s: 100 });
+T.bars(M, 0, SW - 2 * M, TH, 16, "rgba(127,209,174,.22)").greek(M + 0.4, 0.3, SW - 2 * M - 0.8, 15, TH / 16, 9, { th: 0.12 });
+T.rect(M + 0.4, 2.2, 4.6, 0.5, "rgba(26,25,23,.75)").rect(M + 0.4, 4.7, 3.1, 0.5, "rgba(26,25,23,.75)");
+T.perf(0, TH - 0.03, SW, TH - 0.03);
+for (const x of [M / 2, SW - M / 2]) for (let y = 0.3; y < TH; y += 0.6) T.hole(x, y, 0.095);
+const tailM = leaf(T, { cut: true, h: TH * REP }); tailM.userData.map.wrapT = THREE.RepeatWrapping; tailM.userData.map.repeat.y = REP;
+tailM.position.set(0, TOPY - NH - (TH * REP) / 2, 0.02); scene.add(tailM);
+
+function renderAt(t) {
+  const land = easeOut(seg(t, 0, 1.9)), d = Math.max(t - 1.9, 0);
+  const cy = -46 * Math.pow(1 - land, 1.35) + 0.028 * d;
+  aim(camera, lerp(-2.6, 0, land) + 0.03 * d, cy - lerp(2.4, 0.2, land), lerp(12.5, 20.3, land) - 0.06 * d, lerp(-1.6, 0, land), cy, 0, lerp(0.3, 0.012, land) - 0.0035 * d);
+  spot.position.set(-6, cy + 9, 24); spot.target.position.set(0, cy + 0.8, 0);
+  marks.forEach((m, i) => m.wipe(ease(seg(t, 2.05 + i * 0.3, 2.55 + i * 0.3))));
+  spot.intensity = key * (0.6 + 0.4 * easeOut(seg(t, 0, 1.0)));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

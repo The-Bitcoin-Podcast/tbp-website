@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>coincheck-2018</title>
+<!-- Three bright counter windows; a fabric shade is pulled down over each, the headline printed on the cloth. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { color: #a78bfa; top: 78px; left: 142px; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">The counter closes</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, show, ready } from "../stage.js";
+import { stageA, haloTex, cv, night, pxPlane, bar, wrap, UVC, OR, PAPER, MUTED } from "./_A-kit.js";
+
+const { scene, camera, composer, renderer, dist } = stageA({ fov: 30, bloom: [0.34, 0.8, 0.7] });
+renderer.localClippingEnabled = true;
+night(scene, [[960, 1100, 1100, "167,139,250", 0.09], [960, 380, 1200, "247,147,26", 0.03]]);
+const WY = 214, WH = 392, WW = 520, XS = [140, 700, 1260];
+const PH = [["Coincheck", "drops"], ["Monero, Zcash", "and Dash."], ["Bittrex", "follows."]];
+const T0 = [0.25, 0.8, 1.45];
+let P = null;
+
+function build() {
+  P = { sh: [], halo: [], hem: [], fig: [] };
+  const glassT = cv(WW, WH, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "#ffe2b0"); l.addColorStop(1, "#f7a94a"); g.fillStyle = l; g.fillRect(0, 0, w, h);
+    g.filter = "blur(26px)"; g.fillStyle = "rgba(120,60,10,.35)"; g.fillRect(40, h * 0.62, w - 80, h); g.fillRect(w * 0.12, h * 0.3, 70, h); g.fillRect(w * 0.7, h * 0.4, 110, h); g.filter = "none";
+  });
+  const haloT = haloTex("247,150,40", 0.4);
+  const figT = cv(256, 400, (g) => { g.filter = "blur(14px)"; g.fillStyle = "rgba(8,6,4,.62)";
+    g.beginPath(); g.arc(128, 110, 52, 0, 7); g.fill(); g.beginPath(); g.ellipse(128, 330, 108, 170, 0, 0, 7); g.fill(); });
+  XS.forEach((x, k) => {
+    scene.add(pxPlane(glassT, x, WY, WW, WH, -0.1));
+    const halo = pxPlane(haloT, x - 300, WY - 300, WW + 600, WH + 600, -0.5, { blending: THREE.AdditiveBlending, depthWrite: false });
+    scene.add(halo); P.halo.push(halo);
+    const tex = cv(WW, WH, (g, w, h) => {
+      const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "#2b1e10"); l.addColorStop(1, "#4a3115"); g.fillStyle = l; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < h; i += 3) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd(i, k) * 0.1})`; g.fillRect(0, i, w, 1); }
+      for (let i = 0; i < w; i += 4) { g.fillStyle = `rgba(255,200,130,${rnd(i, k + 9) * 0.035})`; g.fillRect(i, 0, 1, h); }
+      const r = g.createRadialGradient(w / 2, h * 0.55, 0, w / 2, h * 0.55, 330); r.addColorStop(0, "rgba(247,147,26,.2)"); r.addColorStop(1, "rgba(247,147,26,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h);
+      g.fillStyle = PAPER; g.textAlign = "center"; g.font = "66px TBPTwelve";
+      g.fillText(PH[k][0], w / 2, 178); g.fillText(PH[k][1], w / 2, 256);
+      g.fillStyle = "#1a120a"; g.fillRect(0, h - 20, w, 20); g.fillStyle = "rgba(247,147,26,.8)"; g.fillRect(0, h - 22, w, 2);
+    });
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    const m = pxPlane(tex, x, WY, WW, WH, 0, { transparent: false }); scene.add(m); P.sh.push(m);
+    // pull ring under the hem
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.1, 20), new THREE.MeshBasicMaterial({ color: "#8a8578" }));
+    ring.position.set((x + WW / 2 - 960) / 100, 0, 0.02); scene.add(ring); P.hem.push(ring);
+    // frame
+    const fc = "#17171a";
+    [[x - 18, WY - 18, WW + 36, 18], [x - 18, WY, 18, WH], [x + WW, WY, 18, WH]].forEach((b) => scene.add(bar(...b, fc, 0.1)));
+    scene.add(bar(x - 18, WY - 46, WW + 36, 30, "#111113", 0.12));          // shade roller box
+    // someone behind the cloth
+    const clip = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(x - 960) / 100), new THREE.Plane(new THREE.Vector3(-1, 0, 0), (x + WW - 960) / 100),
+      new THREE.Plane(new THREE.Vector3(0, -1, 0), (540 - WY) / 100), new THREE.Plane(new THREE.Vector3(0, 1, 0), -(540 - WY - WH) / 100)];
+    const f = pxPlane(figT, x, WY + 20, 250, 390, 0.03, { clippingPlanes: clip, depthWrite: false }); scene.add(f); P.fig.push(f);
+  });
+  // the counter ledge the windows sit on, with the sub line set into it
+  scene.add(bar(100, WY + WH, 1720, 12, "#2a2a2e", 0.14));
+  scene.add(bar(100, WY + WH + 12, 1720, 3, UVC, 0.14, 0.55));
+  const subT = cv(1640, 80, (g) => { g.fillStyle = PAPER; g.font = "600 40px InterTight"; g.fillText("Japan, after a regulator’s order. Then the United States.", 0, 52); });
+  P.sub = pxPlane(subT, 140, WY + WH + 40, 1640, 80, 0.1); scene.add(P.sub);
+  const dateT = cv(1100, 80, (g) => { g.fillStyle = PAPER; g.font = "46px TBPTwelve"; g.fillText("June 2018 · January 2021", 0, 56); });
+  P.date = pxPlane(dateT, 140, 104, 1100, 80, 0.1); scene.add(P.date);
+}
+
+function renderAt(t) {
+  if (!P) build();
+  XS.forEach((x, k) => {
+    const u = clamp((t - T0[k]) / 0.85);
+    const p = clamp(1 - Math.exp(-5.2 * u) * Math.abs(Math.cos(7.5 * u)) - (1 - u) * 0.02, 0.001, 1);
+    const m = P.sh[k]; m.material.map.repeat.set(1, p); m.scale.y = p; m.position.y = (540 - WY) / 100 - p * WH / 200;
+    m.rotation.x = 0.012 * Math.sin(t * 1.4 + k * 2);
+    P.hem[k].position.y = (540 - WY - p * WH - 16) / 100; P.hem[k].rotation.z = 0.15 * Math.sin(t * 2.2 + k);
+    P.halo[k].material.opacity = 0.4 * (1 - 0.8 * p) * (0.9 + 0.1 * Math.sin(t * 2.6 + k * 1.7));
+    // a figure crosses behind each window in turn
+    const c = ((t * 0.14 + 0.2 + k * 0.37) % 1) * 2 - 0.5;
+    P.fig[k].position.x = (x + c * WW - 960) / 100; P.fig[k].position.y = (540 - WY - 215 + 6 * Math.sin(t * 5 + k)) / 100;
+    P.fig[k].material.opacity = 0.75;
+  });
+  const s = ease((t - 1.9) / 0.6); P.sub.material.map.repeat.set(Math.max(s, 0.001), 1); P.sub.scale.x = Math.max(s, 0.001); P.sub.position.x = (140 - 960) / 100 + s * 8.2;
+  const d = ease((t - 0.1) / 0.5); P.date.material.opacity = d;
+  camera.position.set(-1.1 + 0.26 * t, 0.35 - 0.06 * t, dist + 0.7 - 0.12 * t);
+  camera.lookAt(0, 0.1, 0);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

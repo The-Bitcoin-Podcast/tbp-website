@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Twin beams</title>
+<!-- n-72m: one emitter, two particle beams twisting in the identical helix; one sinks into a red
+     pit, the other curls into an orange safe ring. Camera trucks sideways. Headline wipes in. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(15,15,15,.9) 0%, rgba(15,15,15,.72) 40%, rgba(15,15,15,0) 56%); }
+  #date { top: 196px; font: 700 32px JetBrainsMono; letter-spacing: .08em; color: #f7931a; text-transform: uppercase; }
+  #hl { position: absolute; left: 120px; top: 250px; font: 92px/1.04 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #hl div { clip-path: inset(0 100% 0 0); }
+  #hl b { font-weight: normal; color: #f7931a; }
+  .edge { position: absolute; top: 0; width: 6px; height: 92px; background: #f7931a; box-shadow: 0 0 24px #f7931a; opacity: 0; }
+  #sub { top: 490px; font: 600 32px/1.3 Inter; max-width: 920px; color: #d8d4ca; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">The white-hat rescue</div>
+<div class="ov" id="date">June 21, 2016</div>
+<div id="hl"><div id="l0">Same technique.</div><div id="l1"><b>Different destination.</b></div><span class="edge" id="e0"></span><span class="edge" id="e1"></span></div>
+<div class="ov" id="sub">The "Robin Hood" group used the attacker's own exploit to move the ether somewhere safe.</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+const FOV = 38;
+const { scene, camera, composer } = makeStage({ fov: FOV, shift: 0, bloom: [0.6, 0.5, 0.3] });
+dust(scene, 1000, 24, 70);
+const uScale = 1080 / (2 * Math.tan(FOV * Math.PI / 360));
+const FS = `varying vec3 vC; varying float vA;
+  void main(){ vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vC * exp(-d * 3.0) * vA, 1.0); }`;
+const mk = (n, fill, attrs, vs, u = {}) => {
+  const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) p.set(fill(i), i * 3);
+  g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+  const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uT: { value: 0 }, uScale: { value: uScale } }, u),
+    vertexShader: vs, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pts = new THREE.Points(g, m); scene.add(pts); return m;
+};
+
+// beams: position = (s seed, beam 0/1, jitter)
+const EM = [-8.5, -9.0, 0];
+const beam = mk(24000, (i) => [rnd(i, 1), i % 2, rnd(i, 3)], null, `
+  uniform float uT, uScale; uniform vec3 uO, uR, uP; varying vec3 vC; varying float vA;
+  vec3 bez(vec3 a, vec3 b, vec3 c, vec3 d, float s){ float u = 1.0 - s; return u*u*u*a + 3.0*u*u*s*b + 3.0*u*s*s*c + s*s*s*d; }
+  void main(){
+    float s = fract(position.x + uT * 0.11);
+    float b = position.y;
+    vec3 a0 = vec3(${EM.join(",")});
+    vec3 d = b < 0.5 ? vec3(10.0, -11.0, -3.0) : vec3(8.6, -3.4, -2.0);
+    vec3 c1 = vec3(-1.0, -7.8, 0.5), c2 = b < 0.5 ? vec3(5.0, -8.5, -1.0) : vec3(4.5, -5.5, -1.0);
+    vec3 p = bez(a0, c1, c2, d, s);
+    // identical helix around both paths
+    float ang = s * 38.0 - uT * 2.2 + position.z * 0.6;
+    float rad = 0.16 + 0.42 * sin(3.14159 * s) + 0.08 * position.z;
+    p += vec3(0.0, cos(ang), sin(ang)) * rad;
+    float grow = smoothstep(0.0, 1.2, uT * 0.9 - s * 1.0 + 0.4);
+    vC = (b < 0.5 ? uR : uO) * (0.6 + 0.3 * smoothstep(0.2, 0.9, s)) * mix(0.32, 0.55, step(0.5, b));
+    vC = mix(uP * 0.6, vC, smoothstep(0.05, 0.3, s));
+    vA = grow * smoothstep(0.0, 0.04, s) * (1.0 - smoothstep(0.92, 1.0, s));
+    vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+    gl_PointSize = (0.05 + 0.03 * position.z) * uScale / -mv.z;
+  }`, { uO: { value: C.orange }, uR: { value: C.red }, uP: { value: C.paper } });
+
+// safe ring at the orange destination, sink swirl at the red one
+const ring = mk(5000, (i) => [rnd(i, 4) * 6.2832, rnd(i, 5), rnd(i, 6)], null, `
+  uniform float uT, uScale; uniform vec3 uO; varying vec3 vC; varying float vA;
+  void main(){
+    float th = position.x + uT * 0.5;
+    float r = 1.55 + 0.18 * (position.y - 0.5);
+    vec3 p = vec3(8.6, -3.4, -2.0) + vec3(0.25 * (position.z - 0.5), r * cos(th), r * sin(th));
+    p = vec3(p.x + 0.6 * sin(th), p.y, p.z);
+    vC = uO * 0.3; vA = smoothstep(0.6, 2.2, uT);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+    gl_PointSize = 0.06 * uScale / -mv.z;
+  }`, { uO: { value: C.orange } });
+const sink = mk(3000, (i) => [rnd(i, 7) * 6.2832, rnd(i, 8), rnd(i, 9)], null, `
+  uniform float uT, uScale; uniform vec3 uR; varying vec3 vC; varying float vA;
+  void main(){
+    float k = fract(position.y + uT * 0.25);
+    float r = 1.3 * (1.0 - k);
+    float th = position.x + k * 9.0;
+    vec3 p = vec3(10.0, -11.0, -3.0) + vec3(r * cos(th), -k * 2.2, r * sin(th));
+    vC = uR * 0.4; vA = smoothstep(0.6, 2.2, uT) * (1.0 - k);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+    gl_PointSize = 0.05 * uScale / -mv.z;
+  }`, { uR: { value: C.red } });
+// emitter core
+const core = mk(1200, (i) => [rnd(i, 10) * 6.2832, Math.acos(2 * rnd(i, 11) - 1), rnd(i, 12)], null, `
+  uniform float uT, uScale; uniform vec3 uP; varying vec3 vC; varying float vA;
+  void main(){
+    float r = 0.45 * pow(position.z, 0.5) * (1.0 + 0.08 * sin(uT * 4.0));
+    vec3 p = vec3(${EM.join(",")}) + r * vec3(sin(position.y) * cos(position.x + uT), cos(position.y), sin(position.y) * sin(position.x + uT));
+    vC = uP * 0.5; vA = 0.8;
+    vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+    gl_PointSize = 0.05 * uScale / -mv.z;
+  }`, { uP: { value: C.paper } });
+const mats = [beam, ring, sink, core];
+
+const $ = (id) => document.getElementById(id);
+const lines = [$("l0"), $("l1")], edges = [$("e0"), $("e1")];
+
+scene.traverse((o) => { o.frustumCulled = false; });
+function renderAt(t) {
+  for (const m of mats) m.uniforms.uT.value = t;
+  const x = -1.2 + 0.42 * t;
+  camera.position.set(x, -2.4, 17);
+  camera.lookAt(x + 0.6, -5.4, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("date"), ease((t - 0.15) / 0.5), 0);
+  lines.forEach((el, i) => {
+    const p = easeOut((t - 0.4 - i * 0.65) / 0.9), w = el.offsetWidth;
+    el.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`;
+    const e = edges[i];
+    e.style.top = `${el.offsetTop + 8}px`;
+    e.style.left = `${p * w}px`;
+    e.style.opacity = p > 0 && p < 1 ? 1 - p * p : 0;
+  });
+  show($("sub"), ease((t - 1.8) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

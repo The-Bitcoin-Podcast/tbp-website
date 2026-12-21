@@ -1,0 +1,7 @@
+/* Ep 4, family D: shared overlay type for the cash scenes. */
+.d { position: absolute; color: #f5f3ee; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.7); will-change: transform, opacity; }
+.dk { font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #ff6fb5; text-transform: uppercase; white-space: nowrap; }
+.dn { font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #9b978d; text-transform: uppercase; white-space: nowrap; }
+.tw { font-family: TBPTwelve; font-weight: 400; }
+.hot { color: #f7931a; }
+.scrim { position: absolute; inset: 0; pointer-events: none; }

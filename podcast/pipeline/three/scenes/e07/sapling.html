@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sapling</title>
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #col { position: absolute; left: 132px; top: 104px; color: #f5f3ee; white-space: nowrap; }
+  #kick { font: 500 26px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase; color: #a78bfa; }
+  #date { margin-top: 12px; font: 500 26px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase; color: #9b978d; }
+  #hl { margin-top: 30px; }
+  .ln { font: 98px/1.1 TBPTwelve; }
+  .ln b { font-weight: normal; color: #f7931a; }
+  #sub { margin-top: 30px; font: 600 35px/1.3 InterTight; color: #d8d4cb; text-shadow: 0 2px 14px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="col"><div id="kick"></div><div id="date"></div><div id="hl"></div><div id="sub"></div></div>
+<script type="module">
+// sapling: one large mask hanging on a thread, drawn in contour slices and packed with dust: heavy. It turns, and
+// most of it lets go: four slices in five drift off, the dust falls away, and a light orange outline is left.
+import { THREE, P, clamp, ease, easeOut, easeIn, seg, lerp, rnd, fonts, stage, maskPoint, bokeh, mergeGeometries, ready, $ } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Zcash · the workshop goes after the cost", date: "October 28, 2018 · May 31, 2022",
+  headline: "Sapling: 80% less time, 98% less memory.", sub: "Developers' rough estimate. Then, in 2022: no more trusted setup." };
+const LINES = ["Sapling:", "80% less time,", "98% less memory."];
+console.assert(LINES.join(" ") === S.headline);
+
+const { scene, camera, composer } = stage({ fov: 30, bloom: [0.6, 0.6, 0.5], glows: [[0.72, 0.42, 820, "167,139,250", 0.14], [0.05, 1.0, 800, "247,147,26", 0.06]] });
+const bk = bokeh(scene, { n: 30, box: [46, 16], z: -30, size: 3.6, seed: 12, opacity: 0.16, speed: 0.3 });
+const head = new THREE.Group(); head.scale.setScalar(3.05); scene.add(head);
+
+const NS = 50, NG = 5, keepG = [], shedG = [...Array(NG)].map(() => []);
+for (let k = 0, n = 0; k < NS; k++) {
+  const py = -0.965 + 1.93 * k / (NS - 1), xm = Math.sqrt(1 - py * py), pts = [];
+  for (let j = 0; j <= 40; j++) { const px = -xm + 2 * xm * j / 40; pts.push(new THREE.Vector3(...maskPoint(px, py))); }
+  const keep = k % 5 === 2;
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 56, keep ? 0.0075 : 0.0055, 5, false);
+  if (keep) keepG.push(g); else shedG[(n++ * 3) % NG].push(g);
+}
+// ten slices stay (one mesh); the forty that go leave in five loose sheaves
+const kept = new THREE.Mesh(mergeGeometries(keepG), new THREE.MeshBasicMaterial({ color: P.paper, transparent: true, opacity: 0.88 })); head.add(kept);
+const sheaves = shedG.map((gs, k) => { const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ color: "#b9b4c4", transparent: true })); head.add(m); return { m, k }; });
+// the dust packed inside: 5000 grains, of which 100 stay
+const grains = (n, seed, color, size) => {
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = Math.sqrt(rnd(i, seed)) * 0.97, a = rnd(i, seed + 1) * Math.PI * 2;
+    const [x, y, z] = maskPoint(r * Math.cos(a), r * Math.sin(a));
+    pos.set([x, y, z - 0.012 - rnd(i, seed + 2) * 0.1], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size, transparent: true, depthWrite: false })); head.add(p); return p;
+};
+const heavy = grains(4900, 21, "#8f8a9c", 0.035), light = grains(100, 41, P.uv, 0.085);
+const thread = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 3, 6), new THREE.MeshBasicMaterial({ color: "#6b6780" })); thread.position.set(0, 0.74 + 1.5, 0.05); head.add(thread);
+
+$("kick").textContent = S.kicker; $("date").textContent = S.date;
+const lns = LINES.map((s) => { const d = document.createElement("div"); d.className = "ln"; d.innerHTML = s.replace(/(\d+%)/g, "<b>$1</b>"); $("hl").appendChild(d); return d; });
+$("sub").innerHTML = S.sub.replace(/(?<=\.)\s+/, "<br>");
+const cPa = new THREE.Color(P.paper), cOr = new THREE.Color(P.orange), cGr = new THREE.Color("#b9b4c4");
+
+function renderAt(t) {
+  const d = t / 8.5;
+  camera.position.set(0.4 * d, 0.1, 13.4 + 0.7 * d); camera.lookAt(0.4 * d, 0, 0);
+  bk(t);
+  head.position.set(3.75, 0.5 + 0.05 * Math.sin(t * 0.8), 0);
+  head.rotation.y = lerp(-1.05, 0.3, ease(seg(t, 0, 5.5))) + 0.14 * Math.sin((t - 5.5) * 0.45) * seg(t, 5.5, 6.5) + 0.2 * seg(t, 5.5, 8.5);
+  head.rotation.z = 0.03 * Math.sin(t * 0.6);
+  const settle = ease(seg(t, 1.1, 2.8));
+  kept.material.color.copy(cGr).lerp(cOr, settle);
+  for (const { m, k } of sheaves) {
+    const a = 1.05 + 0.24 * k, p = easeIn(seg(t, a, a + 1.5)), dir = k % 2 ? -1 : 1, away = p >= 1 ? 1 : 0;
+    m.position.set(dir * (0.5 + 0.12 * k) * p, 0.06 * (k - 2) * p, -1.3 * p - 0.05 * Math.sin(t * 0.5 + k) * away);
+    m.rotation.z = dir * 0.22 * p; m.rotation.y = dir * 0.3 * p;
+    m.material.opacity = 0.8 * (1 - p) * (1 - p) + 0.035;
+  }
+  const fall = easeIn(seg(t, 1.2, 2.9));
+  heavy.position.y = -0.9 * fall; heavy.material.opacity = 0.75 * (1 - fall); heavy.scale.set(1 + 0.25 * fall, 1, 1 + 0.6 * fall);
+  light.material.opacity = 0.55 + 0.35 * Math.sin(t * 2.2); light.material.color.set("#8f8a9c").lerp(new THREE.Color(P.uv), settle);
+  composer.render();
+
+  $("kick").style.opacity = ease(seg(t, 0.1, 0.6)); $("date").style.opacity = ease(seg(t, 0.25, 0.75));
+  lns.forEach((el, i) => {
+    const a = 0.45 + 0.5 * i, s = 1 - ease(seg(t, a + 0.1, a + 0.8));
+    el.style.opacity = ease(seg(t, a, a + 0.3));
+    el.style.textShadow = [1, 2, 3, 4, 5, 6].map((k) => `${k * 9 * s}px ${k * 6 * s}px 0 rgba(245,243,238,${0.34 * s * (1 - k / 8)})`).join(",") + ",0 2px 20px rgba(0,0,0,.8)";
+    el.style.transform = `translate(${-26 * s}px, ${-18 * s}px)`;
+  });
+  const sa = ease(seg(t, 2.0, 2.6)); $("sub").style.opacity = sa;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

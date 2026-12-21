@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>promise-two</title>
+<!-- A painted cloth flies in from above on its pipe: a tree with many branches. A lamp finds the one branch in use
+     and the rest go dim. Seen from the pit, the camera tilting down with the cloth. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, lerp, clamp, rnd, ready, theatre, wrap, drawLines, litMat, setPool, boardsTex, brickTex, floorMesh, wallMesh, motes, flat,
+  panel, ORANGE, ROSE, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Promise 2 · in the box", date: "MAST", headline: "Show only the branch you use",
+  sub: "A Merkelized abstract syntax tree: the other branches stay folded away." };
+
+const { scene, camera, composer } = theatre({ lift: 150 });
+const wallM = litMat({ map: brickTex(7), amb: "#050405" });
+const wall = wallMesh(44, 22, wallM, [5.5, 2.75]); wall.position.set(0, 3, -5); scene.add(wall);
+const boards = litMat({ map: boardsTex(8), amb: "#080707" });
+const floor = floorMesh(44, 16, boards, [5.5, 3.5]); floor.position.set(0, -4.5, 2); scene.add(floor);
+const apron = new THREE.Mesh(new THREE.PlaneGeometry(44, 8), flat("#070607")); apron.position.set(0, -8.5, 10); scene.add(apron);
+const lip = new THREE.Mesh(new THREE.PlaneGeometry(44, 0.05), flat(ROSE, 0.8)); lip.position.set(0, -4.54, 10.02); scene.add(lip);
+for (const sx of [-1, 1]) {                      // black legs in the wings
+  const leg = new THREE.Mesh(new THREE.PlaneGeometry(5, 24), flat("#050405")); leg.position.set(sx * 12.6, 2, 1.2); scene.add(leg);
+  const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 24), flat(ROSE, 0.5)); edge.position.set(sx * 10.12, 2, 1.22); scene.add(edge);
+}
+const dustA = motes(220, [18, 10, 4], [0, 0.5, 2], { opacity: 0.35 }); scene.add(dustA);
+
+// the tree: a root, three forks, eight leaves. `used` is the one path painted in orange.
+const CW = 2048, CH = 1280, WU = 17.6, HU = WU * CH / CW;
+const leaves = [...Array(8)].map((_, i) => [1175 + i * 108, 235 + 26 * Math.sin(i * 2.1)]);
+const l2 = [...Array(4)].map((_, i) => [1229 + i * 216, 430 + 14 * Math.cos(i * 1.7)]);
+const l1 = [[1337, 640], [1769, 640]], root = [1553, 850], foot = [1553, 1120];
+const segs = [];                                  // [from, to, used, level]
+segs.push([foot, root, true, 0]);
+l1.forEach((p, i) => segs.push([root, p, i === 1, 1]));
+l2.forEach((p, i) => segs.push([l1[i >> 1], p, i === 2, 2]));
+leaves.forEach((p, i) => segs.push([l2[i >> 1], p, i === 5, 3]));
+function branch(g, a, b, w) {
+  g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(a[0], a[1]);
+  g.bezierCurveTo(a[0], a[1] - (a[1] - b[1]) * 0.55, b[0], b[1] + (a[1] - b[1]) * 0.6, b[0], b[1]); g.stroke();
+}
+
+const cloth = new THREE.Group(); scene.add(cloth);
+const clothM = litMat({ amb: "#1c1a1d" });
+let base = null, others = null, used = null;
+function build() {
+  base = panel(CW, CH, WU, (g) => {
+    g.fillStyle = "#34293c"; g.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 900; i++) {                // brushwork
+      g.fillStyle = `rgba(${rnd(i, 1) > 0.5 ? "110,84,120" : "18,14,24"},${0.06 + rnd(i, 2) * 0.13})`;
+      g.fillRect(rnd(i, 3) * CW - 80, rnd(i, 4) * CH, 80 + rnd(i, 5) * 260, 5 + rnd(i, 6) * 16);
+    }
+    g.strokeStyle = "rgba(255,122,168,.75)"; g.lineWidth = 4; g.strokeRect(46, 46, CW - 92, CH - 92);
+    g.lineWidth = 1.5; g.strokeRect(62, 62, CW - 124, CH - 124);
+    g.font = "500 40px JetBrainsMono"; g.letterSpacing = "3px"; g.fillStyle = ORANGE; g.fillText(S.kicker.toUpperCase(), 140, 196);
+    g.letterSpacing = "0px";
+    g.font = "330px TBPTwelveCut"; g.fillStyle = ORANGE; g.fillText(S.date, 128, 492);
+    const font = "108px TBPTwelve", lines = wrap(g, S.headline, 1010, font);
+    drawLines(g, lines, 140, 634, 116, font);
+    const sf = "600 42px InterTight", sl = wrap(g, S.sub, 940, sf, { gap: 0.25 });
+    drawLines(g, sl, 140, 634 + lines.length * 116 - 6, 56, sf, { color: "#d8d3c8" });
+  }, clothM);
+  // repeat the wall's dark so the cloth is opaque
+  base.material.transparent = false;
+  others = panel(CW, CH, WU, (g) => {
+    g.strokeStyle = "#a8a296";
+    for (const [a, b, u, lv] of segs) if (!u) branch(g, a, b, 13 - lv * 3);
+    leaves.forEach((p, i) => { if (i === 5) return; g.fillStyle = "#a8a296"; g.beginPath(); g.ellipse(p[0], p[1] - 22, 26, 36, 0, 0, 7); g.fill(); });
+    g.strokeStyle = ROSE; g.lineWidth = 4;        // fold marks where a branch is tucked away
+    for (const [a, b, u, lv] of segs) if (!u && lv > 0) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      for (const d of [-9, 9]) { g.beginPath(); g.moveTo(mx - 22, my + d - 8); g.lineTo(mx + 22, my + d + 8); g.stroke(); } }
+  });
+  used = panel(CW, CH, WU, (g) => {
+    g.strokeStyle = ORANGE;
+    for (const [a, b, u, lv] of segs) if (u) branch(g, a, b, 18 - lv * 3);
+    const p = leaves[5]; g.fillStyle = ORANGE; g.beginPath(); g.ellipse(p[0], p[1] - 26, 34, 46, 0, 0, 7); g.fill();
+    g.fillStyle = "#fff3dc"; g.beginPath(); g.ellipse(p[0], p[1] - 26, 12, 18, 0, 0, 7); g.fill();
+  });
+  for (const [m, z] of [[base, 0], [others, 0.02], [used, 0.04]]) { m.position.set(0, -HU / 2, z); cloth.add(m); }
+  used.material.color.setScalar(1.25);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, WU + 1.6, 10), flat("#4a4042")); pipe.rotation.z = Math.PI / 2; pipe.position.set(0, 0.05, 0.05); cloth.add(pipe);
+  for (const x of [-7.6, -2.6, 2.6, 7.6]) { const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 30, 5), flat("#7a6a5a")); rope.position.set(x, 15, 0.05); cloth.add(rope); }
+}
+
+const TOP = 4.45;                                   // where the pipe stops
+function renderAt(t) {
+  if (!base) build();
+  const p = (t - 0.15) / 1.45, land = t - 1.6;
+  const bob = land > 0 ? 0.22 * Math.sin(land * 8.5) * Math.exp(-land * 2.6) : 0;
+  cloth.position.set(0, TOP + 13.5 * (1 - easeOut(p)) + bob, 0);
+  cloth.rotation.x = (land > 0 ? 0.03 * Math.sin(land * 5) * Math.exp(-land * 1.4) : 0.02 * Math.sin(t * 9)) + 0.006 * Math.sin(t * 0.9);
+  cloth.rotation.z = 0.004 * Math.sin(t * 0.6);
+  camera.position.set(1.1 + 0.5 * Math.sin(t * 0.33), -2.6 + 0.16 * t, 24.6 - 0.2 * t);
+  camera.lookAt(0.2 * Math.sin(t * 0.33), lerp(3.4, 0.15, ease(t / 1.8)), 0);
+  const find = ease((t - 1.9) / 0.9);               // the lamp finds the branch in use
+  const lx = (leaves[5][0] + 60 - CW / 2) / CW * WU, flick = 1 + 0.04 * Math.sin(t * 3.1);
+  setPool([clothM, wallM, boards], 0, 0, 0, 7, 19, "#ffe4c8", 1.25 * flick, 0.2);
+  setPool([clothM, wallM, boards], 1, lerp(-6, lx, find) + 0.2 * Math.sin(t * 0.8), 0.3 + 0.15 * Math.sin(t * 1.1), 1.2, 4.2, "#ffc27a", 0.75 * find * flick, 0.35);
+  setPool([wallM, boards], 2, 0, -6, 2, 9, ROSE, 0.5, 0.1);
+  others.material.opacity = lerp(0.85, 0.3, find);
+  used.material.opacity = 1; used.material.color.setScalar(lerp(0.75, 1.3, find));
+  dustA.material.uniforms.uT.value = t;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

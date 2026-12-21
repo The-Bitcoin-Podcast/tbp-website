@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>dsr-launch</title>
+<!-- Ep 5 / C: a tape perforator. The punch stamps a pair of holes on every beat, then stops; the tape keeps feeding with nothing in it. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<style>
+  #row { left: 120px; top: 104px; display: flex; gap: 40px; opacity: 0; }
+  .ln { left: 120px; line-height: 1; white-space: nowrap; transform-origin: 0 60%; opacity: 0; }
+  #l1 { top: 166px; font-size: 112px; } #l2 { top: 302px; font-size: 84px; }
+  #z { font-family: TBPTwelveCut; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="abs" id="row"><span class="mono" id="kick"></span><span class="mono or" id="date"></span></div>
+<div class="abs t12 sh ln" id="l1">Launched at 2%.</div>
+<div class="abs t12 sh ln" id="l2">Cut to <span id="z">zero</span> in the crisis.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, bench, brass, steel, glowMat, mesh, tex, $, clamp, ease, BRASS } from "./_C-kit.js";
+
+const spec = { kicker: "Dai Savings Rate", date: "November 2019 → March 2020", headline: "Launched at 2%. Cut to zero in the crisis." };
+const { scene, camera, composer, tick } = bench({ glow: [0.7, -0.1], lamp: [8, 12, 8], aim: [1, 1, 0], floorY: 0, power: 0.14, spotAngle: 0.6, env: 0.45, bloom: [0.45, 0.5, 0.8] });
+
+const B = 0.4, T1 = 0.3, ADV = 1.25, XPU = 3.2, TY = 1.3, LAST = 3;      // beat, first punch, feed per beat, punch x, tape height, last punch index
+scene.add(mesh(new THREE.BoxGeometry(60, 0.3, 3.2), steel({ color: "#2b2926", roughness: 0.5 }), -18, TY - 0.17, 0));
+scene.add(mesh(new THREE.BoxGeometry(60, TY - 0.3, 2.2), steel({ color: "#1c1b19" }), -18, (TY - 0.3) / 2, 0));
+const tmap = tex(256, 256, (g) => {
+  g.fillStyle = "#b9b09a"; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "rgba(70,50,25,.25)"; g.fillRect(0, 0, 256, 5); g.fillRect(0, 251, 256, 5);
+  g.fillStyle = "#15120f"; for (let k = 0; k < 2; k++) { g.beginPath(); g.arc(64 + k * 128, 128, 9, 0, 7); g.fill(); }
+});
+tmap.wrapS = THREE.RepeatWrapping; tmap.repeat.set(60 / ADV, 1);
+const tape = mesh(new THREE.PlaneGeometry(60, 2.3), new THREE.MeshStandardMaterial({ map: tmap, roughness: 0.9 }), -18, TY, 0, false);
+tape.rotation.x = -Math.PI / 2; scene.add(tape);
+// punched holes: lit from under the bed
+const J0 = -22, holes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.2, 20), glowMat(BRASS, 2.6), (LAST - J0 + 1) * 2);
+holes.rotation.x = -Math.PI / 2; holes.position.y = TY + 0.012; holes.frustumCulled = false; scene.add(holes);
+// the perforator
+const head = new THREE.Group(); head.position.set(XPU, 0, 0); scene.add(head);
+head.add(mesh(new THREE.BoxGeometry(1.7, 1.5, 2.9), steel({ color: "#6a665f", roughness: 0.4 }), 0, TY + 2.3, 0));
+head.add(mesh(new THREE.BoxGeometry(1.1, 4.6, 0.9), steel({ color: "#4a4742" }), 0, 2.3, -2.2));
+head.add(mesh(new THREE.BoxGeometry(1.3, 0.5, 2.6), steel({ color: "#4a4742" }), 0, TY + 3.2, -1.1));
+head.add(mesh(new THREE.BoxGeometry(1.9, 0.14, 3.0), brass({ color: "#b8922f" }), 0, TY + 1.55, 0));
+const plunger = new THREE.Group(); head.add(plunger);
+for (const z of [-0.55, 0.55]) plunger.add(mesh(new THREE.CylinderGeometry(0.19, 0.19, 2.6, 16), brass({ color: "#f2c84b", roughness: 0.22 }), 0, TY + 1.5, z));
+const cam2 = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 24), brass(), 0, TY + 3.2, 1.2); cam2.rotation.x = Math.PI / 2; head.add(cam2);
+cam2.add(mesh(new THREE.BoxGeometry(0.16, 0.5, 0.9), steel(), 0.3, 0, 0));
+
+$("kick").textContent = spec.kicker; $("date").textContent = spec.date;
+const feed = (t) => { const u = (t - T1) / B, f = Math.floor(u); return ADV * (f + ease(clamp((u - f) / 0.55))); };
+const m4 = new THREE.Matrix4();
+function stamp(el, s) {
+  const a = clamp(s / 0.09), k = s > 0 ? Math.exp(-11 * s) : 0;
+  el.style.opacity = a;
+  el.style.transform = `translateY(${-60 * (1 - a) + 7 * k * Math.sin(60 * s)}px) scale(${1 + 0.35 * (1 - a)})`;
+}
+
+function renderAt(t) {
+  const P = feed(t);
+  tmap.offset.x = P / ADV;
+  let n = 0, strike = 0;
+  for (let j = J0; j <= LAST; j++) {
+    const tj = T1 + j * B, x = XPU - (P - ADV * j), on = t >= tj ? 1 : 0;
+    for (const z of [-0.55, 0.55]) { m4.makeTranslation(on ? x : 0, on ? -z : 0, on ? 0 : -50); holes.setMatrixAt(n++, m4); }
+    if (j >= 0) strike = Math.max(strike, Math.exp(-(((t - tj) / 0.045) ** 2)));
+  }
+  holes.instanceMatrix.needsUpdate = true;
+  const done = clamp((t - (T1 + LAST * B) - 0.2) / 0.4);
+  plunger.position.y = -0.72 * strike + 0.28 * ease(done) + 0.012 * Math.sin(t * 6.3);
+  cam2.rotation.y = Math.min(t, T1 + LAST * B + 0.2) * (Math.PI * 2 / B);
+  camera.position.set(XPU + 4.6 - 0.13 * t, 3.9 + 0.09 * t, 8.6 - 0.05 * t);
+  camera.lookAt(XPU - 4.6 - 0.05 * t, 2.55, 0);
+  tick(t);
+  composer.render();
+
+  $("row").style.opacity = ease(t / 0.4);
+  stamp($("l1"), t - T1);
+  stamp($("l2"), t - 1.9);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

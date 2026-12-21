@@ -1,0 +1,7 @@
+/* Ep 7, family B (fog and searchlights): shared small type. */
+.k { position: absolute; left: 120px; top: 92px; font: 500 26px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase;
+  color: #a78bfa; opacity: 0; white-space: nowrap; text-shadow: 0 2px 14px #000; }
+.sm { position: absolute; font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #9b978d;
+  opacity: 0; white-space: nowrap; text-shadow: 0 2px 14px #000; }
+.hot { color: #f7931a; }
+.uv { color: #a78bfa; }

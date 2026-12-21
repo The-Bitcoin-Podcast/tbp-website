@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Inbound: two columns</title>
+<!-- Two standing glass columns on one manifold. One is poured full; the other is capped and dry, and every drop
+     sent to it glances off the lid. The camera orbits the pair. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, lerp, stageB, copper, iron, glassMat, waterMat, tick, cyl, V, flange, wheel, el, at, fit, chars, proj, ready } from "./_b-kit.js";
+
+const spec = { kicker: "The café's problem", a: "A new channel can pay.", b: "It can't be paid.", hot: ["can't"] };
+const { scene, camera, composer } = stageB({ fov: 32, bloom: [0.5, 0.5, 0.5], cool: [0.85, 0.35], coolA: 0.1, warm: [0.12, 0.45], warmA: 0.13 });
+const cu = copper(), fe = iron();
+const CX = 5.3, B = -1.7, TOP = 3.15, CR = 0.82, HH = TOP - B;
+for (const s of [-1, 1]) {
+  scene.add(cyl(V(s * CX, B, 0), V(s * CX, TOP, 0), CR, glassMat({ rim: s < 0 ? 0.42 : 0.3 }), 44, true));
+  for (const y of [B, TOP]) { const f = flange(CR * 0.9, cu, 0.2, 8); f.position.set(s * CX, y, 0); scene.add(f); }
+  scene.add(cyl(V(s * CX, B - 0.1, 0), V(s * CX, B - 1.0, 0), 0.3, cu, 20));
+  // the feed over each column
+  scene.add(cyl(V(s * CX, 6.5, -0.0), V(s * CX, 4.25, 0), 0.2, cu, 16));
+  scene.add(cyl(V(s * CX, 4.25, 0), V(s * CX, 4.0, 0), 0.2, cu, 16, false, 0.1));
+}
+scene.add(cyl(V(-CX - 1, B - 1.0, 0), V(CX + 1, B - 1.0, 0), 0.3, cu, 20));
+// the dry side is shut with a domed lid
+const lid = new THREE.Mesh(new THREE.SphereGeometry(CR * 1.05, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), cu); lid.scale.y = 0.35; lid.position.set(CX, TOP + 0.1, 0); scene.add(lid);
+const gold = waterMat({ color: "#f7931a", deep: "#5a2a02", gain: 0.95, freq: 2.6 });
+const full = new THREE.Mesh(new THREE.CylinderGeometry(CR * 0.93, CR * 0.93, 1, 40), gold); scene.add(full);
+const pour = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1, 12), waterMat({ color: "#f7931a", deep: "#8a4a05", gain: 1.2, flow: 9 })); scene.add(pour);
+const NB = 24, bub = [];
+for (let i = 0; i < NB; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.03 + 0.04 * rnd(i, 1), 8, 6), new THREE.MeshBasicMaterial({ color: "#ffd9a0", transparent: true, opacity: 0.55 })); scene.add(b); bub.push(b); }
+const dm = waterMat({ color: "#6fb7ff", deep: "#12407f", gain: 1.3 });
+const ND = 5, drops = [];
+for (let i = 0; i < ND; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), dm); scene.add(d); drops.push(d); }
+const warm = new THREE.PointLight("#f7931a", 12, 9, 2); scene.add(warm);
+
+const kicker = el("mono hot", spec.kicker, "transform:translateX(-50%)");
+const la = el("disp", "", "font-size:104px"), lb = el("disp", "", "font-size:124px;transform:translateX(-100%)");
+const ca = chars(la, spec.a); chars(lb, spec.b, spec.hot);
+let laid = false;
+
+function renderAt(t) {
+  if (!laid) { fit(la, 1020); fit(lb, 1020); laid = true; }
+  const p = ease((t - 0.25) / 1.6);
+  const lvl = lerp(0.05, HH - 0.5, p) + 0.03 * Math.sin(t * 2.1) * (p > 0.99 ? 1 : 3);
+  full.scale.y = lvl; full.position.set(-CX, B + lvl / 2, 0);
+  const pouring = clamp((t - 0.1) / 0.2) * (1 - clamp((t - 1.75) / 0.25));
+  pour.visible = pouring > 0.01; pour.scale.set(pouring, 4.0 - (B + lvl), pouring); pour.position.set(-CX, (4.0 + B + lvl) / 2, 0);
+  bub.forEach((b, i) => {
+    const u = (rnd(i, 2) + t * (0.12 + 0.12 * rnd(i, 3))) % 1;
+    b.position.set(-CX + (rnd(i, 4) - 0.5) * CR * 1.3 + 0.05 * Math.sin(t * 2 + i), B + u * lvl, (rnd(i, 5) - 0.5) * CR * 1.1);
+    b.visible = u * lvl < lvl - 0.1 && p > 0.2;
+  });
+  // drops for the dry column: each one falls, hits the lid and skips away
+  drops.forEach((d, i) => {
+    const per = 1.25, u = ((t - 1.5 - i * (per / ND) * 2.3) % (per * 2.3) + per * 2.3) % (per * 2.3), s = i % 2 ? 1 : -1;
+    const fall = 0.3, hop = 0.7, y0 = 3.95, yl = TOP + 0.48;
+    d.visible = t > 1.5 + i * 0.57 && u < fall + hop;
+    if (u < fall) d.position.set(CX, lerp(y0, yl, (u / fall) ** 2), 0);
+    else { const h = (u - fall) / hop; d.position.set(CX + s * (0.3 + 1.25 * h), yl + 1.3 * h - 3.0 * h * h, 0.4 * h); d.scale.setScalar(1 - 0.85 * h); }
+    if (u < fall) d.scale.setScalar(1);
+  });
+  warm.position.set(-CX + 1.2, B + lvl * 0.6, 1.5); warm.intensity = 12 * p;
+  tick(t);
+  const yaw = lerp(-0.17, 0.15, t / 8.5), D = 15.2 - 0.05 * t;
+  camera.position.set(Math.sin(yaw) * D, 1.0 + 0.2 * Math.sin(t * 0.33), Math.cos(yaw) * D);
+  camera.lookAt(0, 0.55, 0);
+  composer.render();
+
+  at(kicker, 960, 96, ease(t / 0.5));
+  const a = proj(camera, V(-CX + CR + 0.55, 2.25, 0));
+  at(la, a.x, a.y - 50, 1);
+  ca.forEach((c, i) => { const k = easeOut((t - 0.45 - i * 0.04) / 0.32), bo = Math.sin(clamp((t - 0.45 - i * 0.04) / 0.5) * Math.PI) * 10;
+    c.style.opacity = clamp(k * 1.6); c.style.transform = `translateY(${(1 - k) * -120 + bo}px) scaleY(${1 + (1 - k) * 0.5})`; });
+  const b = proj(camera, V(CX - CR - 0.55, 0.15, 0));
+  const g = ease((t - 1.65) / 0.6), fl = g >= 1 ? 0.94 + 0.06 * Math.sin(t * 7) * Math.sin(t * 2.3) : (rnd(Math.floor(t * 30), 7) < g ? 1 : 0.12) * clamp((t - 1.65) * 8);
+  at(lb, b.x, b.y - 60, fl);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

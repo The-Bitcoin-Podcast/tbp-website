@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e04 n-12b: the wheelbarrow going back</title>
+<!-- A wheelbarrow heaped with bundles is wheeled back the way it came (right to left) in a tracking shot; loose
+     notes peel off behind it. The figure counts up on the right and the caption trails in from the right edge. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<style>
+  .scrim { background: linear-gradient(270deg, rgba(12,11,11,.9) 0%, rgba(12,11,11,.66) 32%, rgba(12,11,11,0) 56%); }
+  .r { right: 120px; text-align: right; }
+  #kicker { top: 138px; }
+  #num { top: 184px; font-size: 250px; line-height: 1; white-space: nowrap; right: 112px; }
+  #num b { font-weight: 400; color: #f7931a; }
+  #label { top: 470px; font: 800 62px/1.1 InterTight; letter-spacing: -.01em; white-space: nowrap; }
+  #strap { position: absolute; right: 120px; top: 446px; height: 5px; width: 0; background: #ff6fb5; }
+  #note { top: 566px; color: #f5f3ee; font-size: 28px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="scrim"></div>
+<div class="d dk r" id="kicker">Telegram settles · June 26, 2020</div>
+<div class="d tw r" id="num"></div>
+<div id="strap"></div>
+<div class="d r" id="label">returned to investors</div>
+<div class="d dn r" id="note">Plus an $18.5M penalty</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, start, cashStage, blob, noteTex, noteMesh, bundleGeo, bandGeo, bundleMats, bandMat, coinGeo, coinMats, metal, box, P, put, $, fmt, W } from "./_D-kit.js";
+
+const spec = { value: 1.2, prefix: "$", suffix: "B", decimals: 1 };
+
+start(() => {
+  const { scene, camera, composer } = cashStage({ fov: 30, side: W * 0.2, up: -20, bloom: [0.3, 0.5, 0.85],
+    glows: [[0.1, 0.5, 560, "255,111,181", 0.14], [0.6, 0.15, 420, "247,147,26", 0.08]] });
+
+  // the floor: scuffed boards that scroll under the wheel
+  const fc = document.createElement("canvas"); fc.width = 1024; fc.height = 512; const g = fc.getContext("2d");
+  g.fillStyle = "#2a2623"; g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#302b27" : "#262220"; g.fillRect(0, i * 64, 1024, 62); }
+  for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(245,243,238,${0.02 + rnd(i, 1) * 0.06})`; g.fillRect(rnd(i, 2) * 1024, rnd(i, 3) * 512, 4 + rnd(i, 4) * 30, 1.5); }
+  for (let i = 0; i < 12; i++) { g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(rnd(i, 6) * 1024, Math.floor(rnd(i, 7) * 8) * 64, 3, 62); }
+  const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(4, 4); ft.anisotropy = 8;
+  const ac = document.createElement("canvas"); ac.width = ac.height = 256; const ga = ac.getContext("2d");
+  const q = ga.createRadialGradient(128, 128, 20, 128, 128, 128); q.addColorStop(0, "#fff"); q.addColorStop(0.7, "#555"); q.addColorStop(1, "#000");
+  ga.fillStyle = q; ga.fillRect(0, 0, 256, 256);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ map: ft, alphaMap: new THREE.CanvasTexture(ac), transparent: true, depthWrite: false }));
+  floor.rotation.x = -Math.PI / 2; floor.renderOrder = -2; scene.add(floor);
+
+  // the barrow (nose to -x)
+  const bar = new THREE.Group(); scene.add(bar);
+  const paint = metal("#b5640f", 0.55, 0.35), frame = metal("#3a3734", 0.5, 0.7), tyre = metal("#121212", 0.95, 0);
+  const tg = new THREE.BoxGeometry(3.6, 1.0, 2.2); const tp = tg.attributes.position;
+  for (let i = 0; i < tp.count; i++) if (tp.getY(i) < 0) { tp.setX(i, tp.getX(i) * 0.62 + 0.15); tp.setZ(i, tp.getZ(i) * 0.7); }
+  tg.computeVertexNormals();
+  const trayM = new THREE.Mesh(tg, paint); trayM.position.set(0.25, 1.45, 0); bar.add(trayM);
+  bar.add(box(3.7, 0.07, 2.3, metal(P.orange, 0.5, 0.3), 0.25, 1.96, 0));
+  const wheel = new THREE.Group(); wheel.position.set(-2.0, 0.6, 0); bar.add(wheel);
+  const ty = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.14, 10, 28), tyre); wheel.add(ty);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 20), metal(P.paper, 0.6, 0.2)); hub.rotation.x = Math.PI / 2; wheel.add(hub);
+  for (let k = 0; k < 4; k++) { const sp = box(0.66, 0.07, 0.14, metal(P.mag, 0.6, 0.1)); sp.rotation.z = k * Math.PI / 4; wheel.add(sp); }
+  for (const z of [-0.72, 0.72]) {
+    const h = box(6.4, 0.09, 0.09, frame, 0.95, 1.18, z * (1 + 0.0)); h.rotation.z = 0.19; bar.add(h);          // shaft: axle to handle
+    const leg = box(0.09, 1.0, 0.09, frame, 1.75, 0.5, z); leg.rotation.z = -0.12; bar.add(leg);
+    bar.add(box(0.5, 0.13, 0.13, metal("#151414", 0.9, 0), 3.95, 1.78, z));
+  }
+  const shadow = blob(scene, 0.3, 0, 3.6, 1.9, 0.75);
+
+  // the load
+  const bg = bundleGeo(0.3), mats = [bundleMats(P.orange, 1), bundleMats(P.mag, 3)], bnd = bandGeo(0.3), bm = [bandMat(P.paper), bandMat(P.mag)];
+  const load = new THREE.Group(); bar.add(load);
+  for (let i = 0; i < 30; i++) {
+    const layer = i < 12 ? 0 : i < 22 ? 1 : i < 28 ? 2 : 3, k = i - [0, 12, 22, 28][layer], n = [12, 10, 6, 2][layer];
+    const cols = [4, 4, 3, 2][layer], rows = Math.ceil(n / cols);
+    const gx = (k % cols) - (cols - 1) / 2, gz = Math.floor(k / cols) - (rows - 1) / 2;
+    const b = new THREE.Group(); b.add(new THREE.Mesh(bg, mats[i % 2])); b.add(new THREE.Mesh(bnd, bm[(i >> 1) % 2]));
+    b.scale.setScalar(0.62);
+    b.position.set(0.25 + gx * 0.82 * (1 - layer * 0.08) + (rnd(i, 1) - 0.5) * 0.2, 1.95 + layer * 0.21 + rnd(i, 5) * 0.05, gz * 0.74 + (rnd(i, 2) - 0.5) * 0.15);
+    b.rotation.set((rnd(i, 3) - 0.5) * 0.25, Math.PI / 2 * Math.round(rnd(i, 6)) + (rnd(i, 4) - 0.5) * 0.5, (rnd(i, 7) - 0.5) * 0.25);
+    load.add(b);
+  }
+  // loose notes that lift off and trail behind
+  const nm = [noteTex(P.orange, 1), noteTex(P.mag, 4)];
+  const loose = Array.from({ length: 7 }, (_, i) => { const m = noteMesh(nm[i % 2]); m.scale.setScalar(0.62); scene.add(m); return m; });
+
+  // things on the floor that pass by: short coin stacks
+  const cm = coinMats(), cg = coinGeo(24, 0.5, 0.085), passing = [];
+  for (let i = 0; i < 12; i++) {
+    const n = 2 + Math.floor(rnd(i, 11) * 7), grp = new THREE.Group();
+    for (let k = 0; k < n; k++) { const c = new THREE.Mesh(cg, cm); c.position.set((rnd(i * 9 + k, 1) - 0.5) * 0.08, 0.0425 + k * 0.085, (rnd(i * 9 + k, 2) - 0.5) * 0.08); grp.add(c); }
+    grp.userData = { x0: rnd(i, 12) * 60, z: i % 3 === 0 ? 3.2 + rnd(i, 13) * 2 : -3 - rnd(i, 13) * 9 };
+    scene.add(grp); passing.push(grp);
+  }
+
+  const V = 3.2;
+  return function renderAt(t) {
+    const dist = V * t;
+    ft.offset.x = -dist / 20;
+    wheel.rotation.z = dist / 0.6;
+    bar.position.y = 0.025 * Math.sin(t * 11) + 0.015 * Math.sin(t * 17.3);
+    bar.rotation.z = 0.012 * Math.sin(t * 5.5);
+    load.rotation.z = 0.01 * Math.sin(t * 11 + 1);
+    for (const p of passing) { const u = p.userData; p.position.set(((u.x0 + dist) % 60) - 30, 0, u.z); }
+    loose.forEach((m, i) => {
+      const u = ((t / 2.6 + i / 7) % 1), s = ease(u);
+      m.visible = t > 0.5 + i * 0.2 || u < t / 2.6;
+      m.position.set(0.5 + u * 4.5 + Math.sin(u * 7 + i) * 0.25, Math.max(0.06, 2.45 + Math.sin(u * Math.PI) * 0.55 - u * u * 2.9), (rnd(i, 21) - 0.5) * 1.6 + Math.sin(u * 5 + i * 2) * 0.7);
+      m.rotation.set(u * 5 + i, u * 3 + i * 2, Math.sin(u * 8 + i) * 0.8);
+      m.scale.setScalar(0.62 * clamp(s * 8) * clamp((1 - u) * 7));
+    });
+
+    const a = -0.5 + 0.035 * t;
+    camera.position.set(0.3 + 13.5 * Math.sin(a), 2.7 + 0.07 * t, (13.5 - 0.22 * t) * Math.cos(a));
+    camera.lookAt(0.5, 1.45, 0);
+    composer.render();
+
+    const p = easeOut((t - 0.4) / 1.8);
+    $("num").innerHTML = `${spec.prefix}${fmt(spec.value * p, 1)}<b>${spec.suffix}</b>`;
+    put($("kicker"), ease(t / 0.5));
+    const f = easeOut((t - 0.3) / 0.8); put($("num"), f * 2, `translateX(${(1 - f) * 260}px)`);
+    $("strap").style.width = `${Math.round(650 * easeOut((t - 1.4) / 0.7))}px`;
+    const l = easeOut((t - 1.5) / 0.7); put($("label"), l * 2, `translateX(${(1 - l) * 320}px)`);
+    const n = easeOut((t - 2.0) / 0.6); put($("note"), n * 2, `translateX(${(1 - n) * 240}px)`);
+  };
+});
+</script>
+</body>
+</html>

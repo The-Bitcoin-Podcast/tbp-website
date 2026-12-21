@@ -1,0 +1,9 @@
+/* Ep 15 family C (the wake): small overlay labels pinned to objects in the hall. */
+.c { position: absolute; opacity: 0; white-space: nowrap; color: #f5f3ee; text-shadow: 0 2px 14px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.8); }
+.c.mono { font: 500 27px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; }
+.c.orange { color: #f7931a; }
+.c.green { color: #57d98a; }
+.c.muted { color: #b9b4a8; }
+.c.sub { font: 600 36px/1.2 InterTight; letter-spacing: -.005em; white-space: normal; }
+.c.fig { font: 150px/1 TBPTwelve; }
+.c.mid { transform: translate(-50%, 0); }

@@ -1,0 +1,171 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>event-arbitrage</title>
+<!-- The overhead feed itself: two tables seen straight down, their price marks apart; a tracked lime runner shuttles
+     between them, the marks close, and an orange chip is left at its post each trip. Text types on like camera OSD. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 85% at 50% 52%, rgba(0,0,0,0) 55%, rgba(0,0,0,.78) 100%); }
+  #scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 2px, rgba(0,0,0,0) 2px 5px); opacity: .55; }
+  #roll { position: absolute; left: 0; width: 1920px; height: 150px; background: linear-gradient(180deg, rgba(198,244,50,0), rgba(198,244,50,.05), rgba(198,244,50,0)); }
+  #k { position: absolute; left: 120px; top: 66px; font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #f7931a; text-transform: uppercase; }
+  #dot { position: absolute; left: 1778px; top: 72px; width: 20px; height: 20px; border-radius: 50%; background: #ff5a4a; }
+  .ln { position: absolute; left: 110px; width: 1700px; text-align: center; color: #f5f3ee; white-space: nowrap; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+  #l1 { top: 112px; font: 132px/1 TBPTwelve; color: #f7931a; }
+  #l2 { top: 262px; font: 800 66px/1 InterTight; letter-spacing: -.01em; }
+  #l3 { top: 346px; font: 800 66px/1 InterTight; letter-spacing: -.01em; }
+  .ln span { opacity: 0; } .ln .hot { color: #f7931a; }
+  .cur { position: absolute; width: 26px; background: #c6f432; }
+  .br { position: absolute; width: 46px; height: 46px; border: 3px solid rgba(198,244,50,.7); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="roll"></div><div id="scan"></div>
+<div class="br" style="left:56px;top:40px;border-right:0;border-bottom:0"></div>
+<div class="br" style="left:1818px;top:40px;border-left:0;border-bottom:0"></div>
+<div id="k"></div><div id="dot"></div>
+<div class="ln" id="l1"></div><div class="ln" id="l2"></div><div class="ln" id="l3"></div>
+<div class="cur" id="cur"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+await K.fonts();
+
+const spec = { kicker: "Taxable event 1", lines: ["Arbitrage.", "Two markets disagree on a price.", "A bot closes the gap and keeps the difference."], hot: ["difference."] };
+const { scene, camera, composer } = makeStage({ fov: 38, shift: 0, bloom: [0.35, 0.5, 0.8] });
+scene.background = new THREE.Color("#070807");
+
+// carpet with a faint diamond repeat
+const carpet = K.canvasTex(256, 256, (g) => {
+  g.fillStyle = "#0c0d0c"; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = "rgba(198,244,50,0.05)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(128, 0); g.lineTo(256, 128); g.lineTo(128, 256); g.lineTo(0, 128); g.closePath(); g.stroke();
+  for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(255,255,255,${0.02 + 0.03 * rnd(i, 3)})`; g.fillRect(rnd(i, 1) * 256, rnd(i, 2) * 256, 2, 2); }
+});
+carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping; carpet.repeat.set(14, 14);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: carpet }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+scene.add(new THREE.AmbientLight("#ffffff", 0.55));
+const TZ = 0.75, TX = 5.3;
+const felt = K.feltTex([22, 52, 34]);
+const flat = (mesh, y) => { mesh.rotation.x = -Math.PI / 2; mesh.position.y = y; return mesh; };
+const tables = [-1, 1].map((s) => {
+  const g = new THREE.Group(); g.position.set(s * TX, 0, TZ); scene.add(g);
+  const rail = flat(new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: "#2c261a" })), 0.3); rail.scale.set(3.5, 2.0, 1);
+  const edge = flat(new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 64), new THREE.MeshBasicMaterial({ color: "#6a5a3a" })), 0.31); edge.scale.set(3.5, 2.0, 1);
+  const top = flat(new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ map: felt })), 0.32); top.scale.set(3.15, 1.65, 1);
+  const lamp = K.pool(g, 3.4, "255,205,140", 0.17); lamp.position.y = 0.33;
+  g.add(rail, edge, top);
+  // seated players: shoulders and head from above
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * 2 * (i + 1.5) / 8 + (rnd(i, s + 2) - 0.5) * 0.2, px = Math.cos(a) * 3.95 * (1), pz = Math.sin(a) * 2.45;
+    const sh = flat(new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: "#2b2a27" })), 0.5); sh.scale.set(1.25, 0.7, 1);
+    sh.position.set(px, 0.5, pz); sh.rotation.z = -a + Math.PI / 2;
+    const hd = flat(new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), new THREE.MeshBasicMaterial({ color: "#5d5a52" })), 0.6); hd.position.set(px * 0.985, 0.6, pz * 0.985);
+    g.add(sh, hd);
+  }
+  // the price scale on the felt and the mark on it
+  const scale = flat(new THREE.Mesh(new THREE.PlaneGeometry(0.035, 2.5), new THREE.MeshBasicMaterial({ color: K.LIME })), 0.34); g.add(scale);
+  for (let i = -4; i <= 4; i++) { const tk = flat(new THREE.Mesh(new THREE.PlaneGeometry(i % 2 ? 0.16 : 0.3, 0.025), new THREE.MeshBasicMaterial({ color: K.LIME })), 0.34); tk.position.z = i * 0.3; g.add(tk); }
+  const mark = flat(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.11), new THREE.MeshBasicMaterial({ color: K.PAPER })), 0.36); g.add(mark);
+  const knob = flat(new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), new THREE.MeshBasicMaterial({ color: K.PAPER })), 0.37); g.add(knob);
+  return { g, mark, knob, lamp, s };
+});
+// the runner: a tracked lime tile with corner brackets
+const bot = new THREE.Group(); scene.add(bot);
+bot.add(flat(new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ color: K.LIME })), 0.8));
+const bp = []; const B = 0.55, Lc = 0.22;
+for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bp.push(sx * B, 0.8, sz * B, sx * (B - Lc), 0.8, sz * B, sx * B, 0.8, sz * B, sx * B, 0.8, sz * (B - Lc));
+const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3));
+const brk = new THREE.LineSegments(bg, new THREE.LineBasicMaterial({ color: K.LIME })); bot.add(brk);
+const carry = flat(new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: K.ORANGE })), 0.82); carry.position.x = 0.42; bot.add(carry);
+// its route, drawn faintly, and the post where the takings are left
+const HOME = new THREE.Vector3(0, 0, TZ + 0.1), PL = new THREE.Vector3(-TX + 1.3, 0, TZ), PR = new THREE.Vector3(TX - 1.3, 0, TZ);
+const routeG = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(PL.x, 0.4, TZ), new THREE.Vector3(PR.x, 0.4, TZ)]);
+const route = new THREE.Line(routeG, new THREE.LineDashedMaterial({ color: K.LIME, dashSize: 0.14, gapSize: 0.14, transparent: true, opacity: 0.45 }));
+route.computeLineDistances(); scene.add(route);
+const chips = [];
+for (let i = 0; i < 10; i++) {
+  const c = flat(new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: K.ORANGE })), 0.45 + i * 0.002);
+  const rim = flat(new THREE.Mesh(new THREE.RingGeometry(0.2, 0.235, 24), new THREE.MeshBasicMaterial({ color: "#7a4508" })), 0); rim.rotation.x = 0; rim.position.z = 0.001; c.add(rim);
+  c.position.set((i % 5 - 2) * 0.3 + (rnd(i, 4) - 0.5) * 0.08, c.position.y, TZ + 0.95 + Math.floor(i / 5) * 0.34 + (rnd(i, 5) - 0.5) * 0.06);
+  scene.add(c); chips.push(c);
+}
+
+// OSD text, typed
+const $ = (id) => document.getElementById(id);
+$("k").textContent = spec.kicker;
+const hotSet = new Set(spec.hot);
+const spans = [];
+spec.lines.forEach((ln, i) => {
+  const el = $("l" + (i + 1)); const arr = [];
+  ln.split(" ").forEach((w, wi, all) => {
+    const hot = hotSet.has(w);
+    [...(w + (wi < all.length - 1 ? " " : ""))].forEach((ch) => { const s = document.createElement("span"); s.textContent = ch; if (hot) s.className = "hot"; el.appendChild(s); arr.push(s); });
+  });
+  spans.push(arr);
+});
+const windows = [[0.3, 0.75], [0.9, 1.55], [1.6, 2.4]];
+const CYC = 1.55, T0 = 0.7;
+const seg = (a, b, p) => new THREE.Vector3().lerpVectors(a, b, ease(p));
+
+function renderAt(t) {
+  // camera: straight down, slow roll and creep in
+  const roll = -0.035 + 0.011 * t, h = 20.6 - 0.14 * t;
+  camera.position.set(0.15 * Math.sin(t * 0.3), h, 0.0);
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.lookAt(camera.position.x, 0, 0);
+
+  // the runner's trips
+  const tt = Math.max(0, t - T0), k = Math.floor(tt / CYC), u = (tt % CYC) / CYC;
+  let p, closed;
+  if (t < T0) { p = HOME.clone(); closed = 0; }
+  else if (u < 0.28) { p = seg(HOME, PL, u / 0.28); closed = 0; }
+  else if (u < 0.38) { p = PL.clone(); closed = 0.5 * ease((u - 0.28) / 0.1); }
+  else if (u < 0.72) { p = seg(PL, PR, (u - 0.38) / 0.34); closed = 0.5; }
+  else if (u < 0.82) { p = PR.clone(); closed = 0.5 + 0.5 * ease((u - 0.72) / 0.1); }
+  else { p = seg(PR, HOME, (u - 0.82) / 0.18); closed = 1; }
+  bot.position.copy(p);
+  brk.rotation.y = t * 0.6; const pulse = 1 + 0.12 * Math.sin(t * 6); brk.scale.set(pulse, 1, pulse);
+  carry.visible = t >= T0 && u >= 0.38;
+  // the two marks: apart, then closed by the trip, then drifting apart again
+  const open = (k === 0 || t < T0) ? 0.82 : 0.6;
+  const reopen = (t < T0 || k === 0) ? 1 : ease(u / 0.26);
+  const gL = u < 0.28 ? (k === 0 || t < T0 ? open : 0.1 + (open - 0.1) * reopen) : open - (open - 0.1) * clamp(closed * 2);
+  const gR = u < 0.28 ? (k === 0 || t < T0 ? open : 0.1 + (open - 0.1) * reopen) : open - (open - 0.1) * clamp(closed * 2 - 1);
+  const wob = 0.03 * Math.sin(t * 2.3);
+  tables[0].mark.position.z = tables[0].knob.position.z = gL + wob;
+  tables[1].mark.position.z = tables[1].knob.position.z = -gR - wob;
+  tables.forEach((T, i) => { T.lamp.material.opacity = 0.9 + 0.1 * Math.sin(t * 1.3 + i * 2); });
+  const done = t < T0 ? 0 : k + (u > 0.97 ? 1 : 0);
+  chips.forEach((c, i) => { const born = T0 + (Math.floor(i / 2) + 1) * CYC - 0.05 + (i % 2) * 0.12; const a = easeOut((t - born) / 0.25); c.visible = a > 0; c.scale.setScalar(0.4 + 0.6 * a); });
+  composer.render();
+
+  // overlay
+  $("dot").style.opacity = (Math.floor(t * 1.6) % 2) ? 0.25 : 1;
+  $("roll").style.top = `${((t * 150) % 1300) - 160}px`;
+  let last = null;
+  spans.forEach((arr, i) => {
+    const [a, b] = windows[i]; const n = Math.floor(clamp((t - a) / (b - a)) * arr.length + 0.0001);
+    arr.forEach((s, j) => { s.style.opacity = j < n ? 1 : 0; });
+    if (t >= a) last = n > 0 ? [arr[Math.min(n, arr.length) - 1], true] : [arr[0], false];
+  });
+  const cur = $("cur");
+  if (last) {
+    const r = last[0].getBoundingClientRect(); const lr = last[0].parentElement.getBoundingClientRect();
+    cur.style.left = `${last[1] ? r.right + 8 : r.left}px`; cur.style.top = `${lr.top + lr.height * 0.12}px`; cur.style.height = `${lr.height * 0.8}px`;
+    cur.style.opacity = t < 2.4 ? 1 : (Math.floor(t * 2.2) % 2 ? 0 : 1);
+  } else cur.style.opacity = 0;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

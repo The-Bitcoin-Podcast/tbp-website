@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>three-quarrels</title>
+<!-- An open album, three leaves turned in turn. On the front of each leaf the whole family is together in
+     one portrait; on its back the same group stands in two clusters with a gap between them. The third
+     leaf falls open on the entry written underneath. The camera holds above and slowly zooms. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, group, leaf,
+  wrap, drawLines, put, V, lerp, ORANGE, COBALT, INKW, MUTED } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "2017 · 2018 · 2020", date: "Three splits", headline: "The name went where most miners and exchanges went.",
+  sub: "Each time, the other side took a new one." };
+
+const st = study({ fov: 33, key: [-6, 24, 7], keyI: 2.3, pool: [0.55, 0.45] });
+const { scene, camera, composer, lamp } = st;
+lamp.target.position.set(1, 0.5, -0.5);
+const drift = motes(scene, { centre: [1, 5, 0], box: [22, 8, 14] });
+
+const LW = 8.4, LH = 10.6;
+const board = new THREE.Mesh(new THREE.BoxGeometry(2 * LW + 0.9, 0.2, LH + 0.7), new THREE.MeshStandardMaterial({ color: "#161925", roughness: 0.9 }));
+board.position.y = 0.1; board.receiveShadow = true; scene.add(board);
+const blk = new THREE.Mesh(new THREE.BoxGeometry(2 * LW, 0.28, LH), new THREE.MeshStandardMaterial({ color: "#1b1a18", roughness: 0.95 }));
+blk.position.y = 0.34; scene.add(blk);
+
+function gutter(s, side) {   // shade toward the spine
+  const g = s.base.getContext("2d"), w = s.U(0.9), x = side > 0 ? 0 : s.pw - w;
+  const lg = g.createLinearGradient(side > 0 ? 0 : s.pw, 0, side > 0 ? w : s.pw - w, 0);
+  lg.addColorStop(0, "rgba(0,0,0,0.7)"); lg.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = lg; g.fillRect(x, 0, w, s.ph); s.clear();
+}
+function mounted(s, c, w, h, cx, cz, rot = 0) {   // a print drawn on a leaf, with its four mounts
+  const g = s.g, W2 = s.U(w), H2 = s.U(h), m = s.U(0.42);
+  g.save(); g.translate(s.X(cx), s.Z(cz)); g.rotate(rot);
+  g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 18; g.shadowOffsetY = 6;
+  g.drawImage(c, -W2 / 2, -H2 / 2, W2, H2); g.shadowColor = "transparent";
+  g.fillStyle = "#3f3c37";
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const x = sx * (W2 / 2 + 6), y = sy * (H2 / 2 + 6);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - sx * m, y); g.lineTo(x, y - sy * m); g.closePath(); g.fill();
+  }
+  g.restore(); s.up();
+}
+
+// the base spread: a portrait on the left, the entry on the right
+const left = sheet(LW, LH, 100); gutter(left, -1);
+mounted(left, portrait(600, 450, { n: 5, seed: 40, tone: 2 }), 6.0, 4.5, 0, -1.5, -0.02);
+const lp = flat(LW, LH, pageMat(left.tex, { glow: 0.3 })); lp.position.set(-LW / 2, 0.5, 0); scene.add(lp);
+const right = sheet(LW, LH, 130); gutter(right, 1);
+{
+  const g = right.g, L = right.X(-LW / 2 + 0.6), MAXW = right.U(7.3);
+  put(g, S.kicker.toUpperCase(), L, right.Z(-4.4), { fam: "JetBrainsMono", w: "500", px: 40, ls: 5, color: ORANGE });
+  put(g, S.date, L, right.Z(-3.55), { fam: "TBPTwelve", px: 96, ls: 2, color: COBALT });
+  const HD = { fam: "InterTight", w: "800", px: 98, ls: -1 }, hd = wrap(g, S.headline, HD, MAXW);
+  drawLines(g, hd, L, right.Z(-2.45), 104, HD);
+  const SB = { fam: "InterTight", w: "600", px: 48 }, sb = wrap(g, S.sub, SB, MAXW);
+  drawLines(g, sb, L, right.Z(-2.45) + (hd.length - 1) * 104 + 104, 60, SB, { color: "#d9d4c8" });
+  right.up();
+}
+const rp = flat(LW, LH, pageMat(right.tex, { glow: 0.3 })); rp.position.set(LW / 2, 0.5, 0); scene.add(rp);
+
+// three leaves: the family together on the front, the same family in two clusters on the back
+const leaves = [0, 1, 2].map((k) => {
+  const f = sheet(LW, LH, 100), b = sheet(LW, LH, 100);
+  gutter(f, 1); gutter(b, -1);
+  const n = 6 + k, seed = 50 + 7 * k;
+  mounted(f, portrait(640, 470, { n, seed, tone: k }), 6.2, 4.55, 0.1, -1.3 + 0.4 * k, 0.015 * (k - 1));
+  mounted(b, portrait(640, 470, { n, seed, tone: k, figs: group(n, seed, { gap: 0.38, splitAt: 0.6 + 0.04 * (k - 1) }) }), 6.2, 4.55, -0.1, -1.0 - 0.3 * k, -0.02 * (k - 1));
+  const lf = leaf(LW, LH, pageMat(f.tex, { glow: 0.3 }), pageMat(b.tex, { glow: 0.3 }), 40);
+  scene.add(lf.group);
+  return { lf, k, t0: 0.2 + 0.52 * k };
+});
+
+function renderAt(t) {
+  drift(t);
+  for (const { lf, k, t0 } of leaves) {
+    const p = ease((t - t0) / 0.78), th = p * Math.PI;
+    lf.set(th, 1.0, 0.6);
+    lf.group.position.set(0, lerp(0.52 + 0.008 * (2 - k), 0.52 + 0.008 * k, p), 0);
+  }
+  const k = 0.55 * easeOut(t / 4) + 0.45 * (t / 8.5);
+  camera.fov = lerp(33, 28.2, k); camera.updateProjectionMatrix();
+  camera.up.set(0, 0, -1);
+  camera.position.set(0.7 + 0.25 * Math.sin(t * 0.33), 20, 6.6);
+  camera.lookAt(lerp(1.2, 1.85, k), 0.5, lerp(-0.4, -0.6, k));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

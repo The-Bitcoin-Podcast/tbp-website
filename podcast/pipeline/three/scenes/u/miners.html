@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Over the edge</title>
+<!-- miners: a conveyor of transaction packets runs through a processing gate (they flash orange as
+     they are run) and pours over the ledge into the dark. Camera tilts down with the fall.
+     Lines slide in from the right. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.76) 42%, rgba(15,15,15,0) 66%); }
+  #q { position: absolute; left: 120px; top: 228px; font: 700 66px/1.16 InterTight; letter-spacing: -.015em; color: #f5f3ee; }
+  #q div { opacity: 0; white-space: nowrap; }
+  #q .hot { color: #f7931a; }
+  #q .tail { margin-top: 26px; font: 104px/1 TBPTwelve; letter-spacing: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Why the soft fork failed</div>
+<div id="q">
+  <div>Miners would run the attacker's</div>
+  <div>transactions just to throw them</div>
+  <div><span class="hot">away.</span></div>
+  <div class="tail">For no <span class="hot">fees.</span></div>
+</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, show, ready } from "../stage.js";
+const FOV = 40;
+const { scene, camera, composer } = makeStage({ fov: FOV, shift: 0.22, bloom: [0.5, 0.45, 0.35] });
+dust(scene, 1000, 24, 70);
+const uScale = 1080 / (2 * Math.tan(FOV * Math.PI / 360));
+// square packets with soft edges
+const FS = `varying vec3 vC; varying float vA;
+  void main(){ vec2 q = abs(gl_PointCoord - 0.5) * 2.0; float m = max(q.x, q.y); if (m > 1.0) discard; gl_FragColor = vec4(vC * (1.0 - smoothstep(0.55, 1.0, m)) * vA, 1.0); }`;
+
+// packets: (lane z, phase, spin seed)
+const N = 3200, p = new Float32Array(N * 3);
+for (let i = 0; i < N; i++) p.set([(Math.floor(rnd(i, 1) * 7) - 3) * 0.75 + (rnd(i, 4) - 0.5) * 0.12, rnd(i, 2), rnd(i, 3)], i * 3);
+const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+const pk = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uScale: { value: uScale }, uO: { value: C.orange }, uP: { value: C.paper }, uM: { value: C.muted } },
+  vertexShader: `uniform float uT, uScale; uniform vec3 uO, uP, uM; varying vec3 vC; varying float vA;
+    void main(){
+      const float L = 9.0, V = 2.4, EDGE = 3.0, GATE = -4.0;
+      float tau = mod(uT + position.y * L, L);
+      float x = -15.0 + V * tau;
+      float y = 0.0, z = position.x;
+      float fallT = max(0.0, (x - EDGE) / V);
+      vec3 col;
+      if (fallT > 0.0) {
+        x = EDGE + V * 0.7 * fallT;
+        y = -4.9 * fallT * fallT;
+        z += (position.z - 0.5) * 2.4 * fallT;
+        col = mix(uP * 0.3, uM * 0.12, smoothstep(0.0, 1.6, fallT));
+      } else {
+        float gate = exp(-pow((x - GATE) / 0.9, 2.0));
+        float ran = smoothstep(GATE - 0.3, GATE + 0.6, x);
+        col = mix(uM * 0.16, uP * 0.32, ran) + uO * 1.1 * gate;
+      }
+      vA = smoothstep(-13.0, -7.5, x) * (1.0 - smoothstep(1.6, 2.6, fallT));
+      vC = col;
+      vec3 pp = vec3(x, y + 0.12, z);
+      vec4 mv = modelViewMatrix * vec4(pp, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = 0.13 * uScale / -mv.z;
+    }`,
+  fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+scene.add(new THREE.Points(g, pk));
+
+// the ledge and the gate, drawn as fine lines
+const lineMat = new THREE.LineBasicMaterial({ color: C.paper.clone().multiplyScalar(0.35) });
+const ledge = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(-15, 0, -2.8), new THREE.Vector3(3, 0, -2.8), new THREE.Vector3(3, 0, 2.8), new THREE.Vector3(-15, 0, 2.8),
+  new THREE.Vector3(3, 0, 2.8), new THREE.Vector3(3, -0.6, 2.8), new THREE.Vector3(3, -0.6, -2.8), new THREE.Vector3(3, 0, -2.8)]);
+scene.add(new THREE.Line(ledge, lineMat));
+const gateMat = new THREE.LineBasicMaterial({ color: C.orange });
+const gate = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(-4, 0, -2.9), new THREE.Vector3(-4, 1.6, -2.9), new THREE.Vector3(-4, 1.6, 2.9), new THREE.Vector3(-4, 0, 2.9)]);
+scene.add(new THREE.Line(gate, gateMat));
+
+const $ = (id) => document.getElementById(id);
+const rows = [...$("q").children];
+
+scene.traverse((o) => { o.frustumCulled = false; });
+function renderAt(t) {
+  pk.uniforms.uT.value = t;
+  const k = ease(t / 8.5);
+  camera.position.set(6.0 - 1.0 * k, 9.0 - 1.5 * k, 17.0);
+  camera.lookAt(-0.5 + 1.2 * k, 0.4 - 2.6 * k, 0);
+  gateMat.color.copy(C.orange).multiplyScalar(0.6 + 0.4 * Math.sin(t * 5));
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  rows.forEach((el, i) => {
+    const a = easeOut((t - 0.3 - i * 0.42) / 0.75);
+    el.style.opacity = clamp(a * 1.4);
+    el.style.transform = `translateX(${(1 - a) * 260}px)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

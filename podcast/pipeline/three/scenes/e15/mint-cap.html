@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mint-cap</title>
+<!-- The green-shaded lamp is pulled low across a dark sheet: the line can only be read where its pool of light
+     falls, then the lamp is swung up and the whole comment stands lit. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, deskTop, sheet, flow, type, label, fit, aimDown, canvas } from "./_B-kit.js";
+
+const spec = { kicker: "libra_coin.mvir, line 8 · June 18, 2019", a: "A resource that grants access to LibraCoin.mint.", b: "Only the Association account has one.", hot: ["Only", "Association"] };
+await fonts();
+const { scene, camera, composer, spot } = room({ key: [0, 3, 0], target: [0, 0, 0], keyI: 3.2, keyAngle: 0.6, glow: [0.5, 0.0], warm: [0.9, 1.05], hemi: 0.22, rim: [-9, 6, 4], rimI: 0.7 });
+deskTop(scene);
+const drift = motes(scene, 130, [22, 6, 12], [0, 5, 0]);
+
+const SW = 1500, SH = 470, CX = 0, CZ = -1.25;
+const sh = sheet(SW, SH, { s: 1.4 });
+sh.mesh.rotation.x = -Math.PI / 2; sh.mesh.position.set(CX, 0.03, CZ); scene.add(sh.mesh);
+const g = sh.g, QF = "700 %px InterTight";
+const fa = flow(g, spec.a, { font: QF, size: 66, x: 84, y: 176, maxW: 1330, lh: 1.16 });
+const SBz = fit(g, spec.b, QF, 82, 1330);
+const fb = flow(g, spec.b, { font: QF, size: SBz, x: 84, y: fa.bottom + 118, maxW: 1400, hot: spec.hot });
+// the words on their own layer, shown through the lamp's pool
+const s = sh.s, words = canvas(sh.c.width, sh.c.height), wq = words.getContext("2d"), tmp = canvas(sh.c.width, sh.c.height), tq = tmp.getContext("2d");
+wq.scale(s, s); label(wq, spec.kicker, 84, 74, { size: 28, color: K.green, upper: false, track: 0.03 });
+wq.fillStyle = "rgba(245,243,238,0.25)"; wq.fillRect(84, 98, SW - 168, 2);
+type(wq, fa); type(wq, fb);
+
+// the lamp: shade, cap, arm back to the far edge of the desk, pull chain
+const head = new THREE.Group(); scene.add(head);
+const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.55, 1.25, 48, 1, true), new THREE.MeshStandardMaterial({ color: "#0d3320", emissive: K.green, emissiveIntensity: 0.4, roughness: 0.3, metalness: 0.2, side: THREE.DoubleSide }));
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.3, 24), mat.steel("#9fa4a2")); cap.position.y = 0.76;
+const rimR = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.035, 8, 64), mat.steel("#c9ccca")); rimR.rotation.x = Math.PI / 2; rimR.position.y = -0.625;
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshBasicMaterial({ color: "#fff3d6" })); bulb.position.y = -0.2;
+head.add(shade, cap, rimR, bulb);
+const armM = mat.iron("#2b2d2c"), ANCH = new THREE.Vector3(-1.5, 9.5, -13);
+const arms = [0.16, -0.16].map((o) => { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 8), armM); a.userData.o = o; scene.add(a); return a; });
+const beads = Array.from({ length: 7 }, () => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), mat.steel("#d5d8d6")); scene.add(b); return b; });
+const up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), aimV = new THREE.Vector3();
+
+function renderAt(t) {
+  const sw = ease(seg(t, 0.25, 1.9)), lift = ease(seg(t, 1.85, 2.9));
+  // where the pool falls, and where the head hangs to throw it there
+  const px = mix(mix(-6.6, 6.2, sw), 0.6, lift), pz = mix(CZ + 0.5 * Math.sin(sw * Math.PI * 1.5), CZ + 0.2, lift);
+  const hx = mix(px - 0.5, 5.0, lift) + 0.05 * Math.sin(t * 0.8), hy = mix(2.5, 3.4, lift) + 0.05 * Math.sin(t * 1.1), hz = mix(pz - 2.4, -3.2, lift);
+  head.position.set(hx, hy, hz);
+  aimV.set(px - hx, -hy, pz - hz).normalize(); head.quaternion.setFromUnitVectors(up, v.copy(aimV).negate());
+  spot.position.set(hx, hy, hz); spot.target.position.set(px, 0, pz); spot.angle = mix(0.62, 0.95, lift); spot.intensity = mix(3.4, 2.6, lift);
+  arms.forEach((a) => { v.set(hx + a.userData.o, hy + 0.8, hz).sub(ANCH); const L = v.length();
+    a.position.copy(ANCH).addScaledVector(v, 0.5); a.scale.set(1, L, 1); a.quaternion.setFromUnitVectors(up, v.normalize()); });
+  const swing = 0.22 * Math.sin(t * 2.3) * (0.4 + 0.6 * Math.exp(-Math.max(0, t - 2.9) * 0.25));
+  beads.forEach((b, i) => { const l = 0.5 + i * 0.17; b.position.set(hx + 1.3 + Math.sin(swing) * l, hy - 0.5 - Math.cos(swing) * l, hz + 0.6); });
+  // light the words
+  const r = mix(390, 2200, easeIn(lift)), lx = (px - CX) / U + SW / 2, ly = (pz - CZ) / U + SH / 2;
+  sh.paint((g) => {
+    tq.setTransform(1, 0, 0, 1, 0, 0); tq.globalCompositeOperation = "source-over"; tq.clearRect(0, 0, tmp.width, tmp.height);
+    const gr = tq.createRadialGradient(lx * s, ly * s, 0, lx * s, ly * s, r * s);
+    gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(0.55, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0.05)");
+    tq.fillStyle = gr; tq.fillRect(0, 0, tmp.width, tmp.height);
+    tq.globalCompositeOperation = "source-in"; tq.drawImage(words, 0, 0);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    const pool = g.createRadialGradient(lx * s, ly * s, 0, lx * s, ly * s, r * s * 0.9);
+    pool.addColorStop(0, "rgba(255,240,216,0.10)"); pool.addColorStop(1, "rgba(255,240,216,0)");
+    g.fillStyle = pool; g.fillRect(0, 0, tmp.width, tmp.height);
+    g.drawImage(tmp, 0, 0); g.restore();
+  }, t < 3.0 ? t : 9);
+  const q = t / 8.5, e = ease(q);
+  aimDown(camera, [mix(-0.5, 0.5, e), mix(20.2, 19.0, e), mix(6.9, 6.3, e)], [mix(-0.2, 0.2, e), 0, 0.15], mix(0.02, -0.015, e));
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

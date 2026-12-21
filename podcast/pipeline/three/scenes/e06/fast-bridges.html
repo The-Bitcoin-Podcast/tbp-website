@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>fast-bridges</title>
+<!-- Ep 6 · D the corners. The corner's sponge comes out of the bucket and wipes three passes across the dusty
+     canvas; the words are in the wet it leaves behind. The camera pans with the sponge, then creeps in. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { left: 150px; top: 70px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { P, tex, fit, mat, motes, floor, rope, V, RoundedBoxGeometry } from "./_D-kit.js";
+
+const spec = { kicker: "The business that got built",
+  text: "Paid out in a minute or two. The bridge waits out the window and keeps a fee.", hot: ["minute", "fee."],
+  when: "Example: Across, by its own account" };
+const w = spec.text.split(" ");
+const lines = [w.slice(0, 7).join(" "), w.slice(7, 13).join(" "), w.slice(13).join(" ")];   // line breaks only
+const hot = new Set(spec.hot);
+
+const { scene, camera, composer, renderer } = makeStage({ fov: 30, shift: 0, bloom: [0.3, 0.5, 0.8] });
+scene.background = new THREE.Color("#070708");
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight("#9aa0ad", "#22141a", 0.3));
+const key = new THREE.SpotLight("#fff8ea", 3.0, 0, 0.5, 0.6, 0);
+key.position.set(-3, 26, 6); key.target.position.set(0, 0, -1); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.001; key.shadow.radius = 4; key.shadow.camera.near = 5; key.shadow.camera.far = 50;
+scene.add(key, key.target);
+const sweep = new THREE.PointLight("#ffffff", 1.6, 0, 0); scene.add(sweep);
+const rim = new THREE.PointLight(P.crimson, 2.2, 0, 0); rim.position.set(14, 3, -10); scene.add(rim);
+floor(scene, { y: 0, color: "#33322f", shadow: true, rep: 26 });
+const drift = motes(scene, 300, [24, 6, 14], [0, 5, 0], 0.06);
+document.getElementById("kicker").textContent = spec.kicker;
+
+// far edge of the ring: ropes and the bucket the sponge lives in
+[1.3, 2.5, 3.7].forEach((y, i) => rope(scene, [V(-30, y, -8.2), V(30, y, -8.2)], { r: 0.1, color: i === 1 ? P.crimson : P.paper, segs: 4, shadow: true }));
+const BK = V(8.4, 0, -5.6);
+const bucket = new THREE.Group();
+bucket.add(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.05, 2.0, 40, 1, true), mat("#a3a8b0", { roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide })));
+const water = new THREE.Mesh(new THREE.CircleGeometry(1.2, 40), mat("#39434c", { roughness: 0.06, metalness: 0.5 })); water.rotation.x = -Math.PI / 2; water.position.y = 0.6; bucket.add(water);
+bucket.position.set(BK.x, 1.0, BK.z); bucket.traverse((o) => { o.castShadow = true; }); scene.add(bucket);
+
+const SW = 12.2, SH = 1.55, X0 = -SW / 2, ZR = [-3.1, -1.25, 0.6], S = 150;
+const strips = [];
+let built = false;
+function build() {
+  lines.forEach((line, i) => {
+    const t = tex(SW * S, Math.round(SH * S), (g, cw, ch) => {
+      // the wet band: dark, with a ragged edge
+      g.fillStyle = "#0a0a0c"; g.beginPath(); g.moveTo(0, 14);
+      for (let x = 0; x <= cw; x += 30) g.lineTo(x, 10 + 9 * rnd(x, i + 1));
+      for (let x = cw; x >= 0; x -= 30) g.lineTo(x, ch - 10 - 9 * rnd(x, i + 7));
+      g.closePath(); g.fill();
+      g.textBaseline = "middle";
+      fit(g, lines[1], (p) => `${p}px TBPTwelve`, cw - 60, 150);
+      let x = 34;
+      for (const wd of line.split(" ")) { g.fillStyle = hot.has(wd) ? P.orange : "#f5f3ee"; g.fillText(wd, x, ch / 2 + 8); x += g.measureText(wd + " ").width; }
+      if (i === 2) { g.fillStyle = "#b5b0a4"; g.font = "500 38px JetBrainsMono"; g.textAlign = "right"; g.fillText(spec.when.toUpperCase(), cw - 40, ch / 2 + 12); }
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.16,
+      metalness: 0.1, emissive: "#ffffff", emissiveMap: t, emissiveIntensity: 0.55 }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 0.012 + i * 0.002, ZR[i]); m.receiveShadow = true;
+    scene.add(m); strips.push([m, t]);
+  });
+}
+const sponge = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.6, 1.75, 4, 0.22), mat("#dba53c", { roughness: 1 }));
+sponge.castShadow = true; scene.add(sponge);
+
+// wipes: [start, end] per line; between them the sponge lifts back to the left
+const PASS = [[0.45, 1.0], [1.2, 1.75], [1.95, 2.45]];
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function spongeAt(t) {
+  const L = (i) => _a.set(X0 - 0.3, 0.3, ZR[i]).clone(), R = (i) => _b.set(X0 + SW + 0.3, 0.3, ZR[i]).clone();
+  const hop = (a, b, p, h) => { const q = ease(p); const v = a.lerp(b, q); v.y += h * Math.sin(Math.PI * q); return v; };
+  if (t < PASS[0][0]) return hop(V(BK.x, 2.4, BK.z), L(0), t / PASS[0][0], 2.2);
+  for (let i = 0; i < 3; i++) {
+    if (t <= PASS[i][1]) return L(i).lerp(R(i), ease((t - PASS[i][0]) / (PASS[i][1] - PASS[i][0])));
+    if (i < 2 && t < PASS[i + 1][0]) return hop(R(i), L(i + 1), (t - PASS[i][1]) / (PASS[i + 1][0] - PASS[i][1]), 1.6);
+  }
+  return R(2).lerp(V(X0 + SW + 0.75, 0.3, ZR[2] - 0.5), easeOut((t - PASS[2][1]) / 0.6));
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const k = t / 8.5;
+  const sp = spongeAt(t);
+  sponge.position.copy(sp);
+  const wiping = PASS.some(([a, b]) => t > a && t < b);
+  sponge.rotation.set(0, 0.08 * Math.sin(t * 23) * (wiping ? 1 : 0) + (t > PASS[2][1] ? 0.25 * easeOut((t - PASS[2][1]) / 0.6) : 0), wiping ? -0.12 : 0);
+  sponge.scale.y = wiping ? 0.78 : 1 - 0.04 * Math.sin(t * 1.4);
+  strips.forEach(([m, tx], i) => {
+    const p = clamp(ease((t - PASS[i][0]) / (PASS[i][1] - PASS[i][0])) * (SW + 0.6) / SW - 0.3 / SW, 0.0001, 1);
+    m.visible = t > PASS[i][0];
+    m.scale.x = p; m.position.x = X0 + SW * p / 2; tx.repeat.x = p;
+  });
+  // camera pans with the sponge, then eases back and creeps in
+  const follow = 0.11 * sp.x * (1 - ease((t - 2.4) / 1.6));
+  const yaw = follow + 0.7 * clamp((t - 2.4) / 6.1) - 0.3;
+  camera.position.set(-1.3 + 2.6 * k, 16.4 - 1.3 * k, 10.4 - 0.9 * k);
+  camera.lookAt(yaw, 0, -0.55 + 0.1 * k);
+  sweep.position.set(-9 + 18 * ((t * 0.16) % 1), 5, 2 + 2 * Math.sin(t * 0.7));
+  water.position.y = 0.6 + 0.02 * Math.sin(t * 2.2); water.rotation.z = 0.2 * t;
+  drift(t);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

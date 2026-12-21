@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>roundtable</title>
+<!-- Ep 11 / E: a coach standing at night with its doors locked. Its windows come on one after another and the
+     question is in the lit glass. The camera tracks slowly along the side. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kicker { top: 92px; }
+  #date { top: 138px; font: 36px/1.1 TBPTwelve; color: #ffe9b0; }
+  #sub { position: absolute; opacity: 0; transform: translateX(-50%); white-space: nowrap; font: 600 37px/1.2 InterTight; color: #f5f3ee; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="date"></div>
+<div id="sub"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, pin, ready } from "../stage.js";
+import { night, ground, makeTrack, run, textTex, glow, IVORY, ORANGE, RED, V } from "./_e-kit.js";
+
+const spec = params({ kicker: "From the archive · The Bitcoin Podcast #399", date: "August 15, 2022 · one month before the Merge",
+  headline: "“Is that going to happen?”", sub: "A roundtable guest on getting staked ether back out" });
+const { scene, camera, composer } = night({ fov: 30, horizon: 0.5, glowX: 0.3, glowA: 0.08, fog: [40, 130], amb: 1.2, bloom: [0.3, 0.5, 0.82] });
+ground(scene);
+makeTrack(scene, run((u) => [-70 + 140 * u, 0], 30), { headOp: 0.6 });
+makeTrack(scene, run((u) => [-70 + 140 * u, 7], 30), { headOp: 0.5 });
+
+// the coach
+const L = 27, BH = 2.9, Y0 = 1.4;
+const coach = new THREE.Group(); scene.add(coach);
+const WW = 4.4, WH = 1.5, PIL = 0.6, WY = 3.2, xs = [-(WW + PIL), 0, WW + PIL];
+const DOOR = [-(1.5 * WW + PIL + 1.5), 1.5 * WW + PIL + 1.5];
+const sideTex = textTex(2700, 290, (g, w, h) => {
+  g.fillStyle = "#1d1b18"; g.fillRect(0, 0, w, h);
+  const X = (m) => w / 2 + m * 100, Yp = (y) => (Y0 + BH - y) * 100;
+  g.fillStyle = "rgba(255,240,215,.035)"; for (let i = 0; i < 30; i++) g.fillRect(i * 90 + 4, 0, 84, h);
+  g.fillStyle = ORANGE; g.fillRect(0, Yp(2.2), w, 9);
+  g.fillStyle = "#0b0b0a"; xs.forEach((x) => g.fillRect(X(x - WW / 2) - 8, Yp(WY + WH / 2) - 8, WW * 100 + 16, WH * 100 + 16));
+  DOOR.forEach((x) => {                                                   // doors, shut
+    g.strokeStyle = "#3b3731"; g.lineWidth = 5; g.strokeRect(X(x - 0.6), Yp(4.15), 120, 262);
+    g.fillStyle = "#0e0e0d"; g.fillRect(X(x - 0.38), Yp(3.9), 76, 110);
+    g.fillStyle = "#57524a"; g.fillRect(X(x + 0.38), Yp(2.75), 10, 44);
+  });
+  g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(0, h - 14, w, 14);
+});
+const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+const body = new THREE.Mesh(new THREE.BoxGeometry(L, BH, 2.8), [lam("#171613"), lam("#171613"), lam("#12110f"), lam("#12110f"), new THREE.MeshLambertMaterial({ map: sideTex }), lam("#171613")]);
+body.position.y = Y0 + BH / 2; coach.add(body);
+const roof = new THREE.Mesh(new THREE.BoxGeometry(L, 0.22, 2.5), lam("#100f0e")); roof.position.y = Y0 + BH + 0.11; coach.add(roof);
+const roof2 = new THREE.Mesh(new THREE.BoxGeometry(L - 0.6, 0.2, 1.7), lam("#0d0c0b")); roof2.position.y = Y0 + BH + 0.32; coach.add(roof2);
+const under = new THREE.Mesh(new THREE.BoxGeometry(L - 6, 0.7, 2.2), lam("#0d0d0c")); under.position.y = 0.95; coach.add(under);
+const wgeo = new THREE.CylinderGeometry(0.47, 0.47, 0.14, 22); wgeo.rotateX(Math.PI / 2);
+for (const bx of [-9.2, 9.2]) {
+  const bogie = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.4, 2.4), lam("#151412")); bogie.position.set(bx, 0.85, 0); coach.add(bogie);
+  for (const dx of [-1.15, 1.15]) {
+    const w = new THREE.Mesh(wgeo, lam("#0c0c0b")); w.position.set(bx + dx, 0.77, 0.78); coach.add(w);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.025, 6, 26), new THREE.MeshBasicMaterial({ color: "#6a655a" })); rim.position.set(bx + dx, 0.77, 0.86); coach.add(rim);
+  }
+}
+// the windows: each a pane of lamp light with part of the question in it
+const words = spec.headline.split(/\s+/), total = spec.headline.length;
+const groups = [[], [], []]; { let gi = 0, acc = 0; words.forEach((w) => { if (gi < 2 && acc > 0 && acc + w.length / 2 > (total / 3) * (gi + 1)) gi++; groups[gi].push(w); acc += w.length + 1; }); }
+let panes;
+function build() {
+  const m = document.createElement("canvas").getContext("2d"); let px = 230;
+  for (;;) { m.font = `${px}px TBPTwelve`; if (Math.max(...groups.map((g) => m.measureText(g.join(" ")).width)) < 880 - 90) break; px--; }
+  panes = groups.map((gr, i) => {
+    const tex = textTex(880, 300, (g, w, h) => {
+      const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, "#fff0c4"); grd.addColorStop(1, "#f3d58e");
+      g.fillStyle = grd; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(15,15,15,.14)"; g.fillRect(0, 0, w, 16); g.fillRect(w / 2 - 3, 0, 6, h * 0.16);
+      g.font = `${px}px TBPTwelve`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#0f0f0f";
+      g.fillText(gr.join(" "), w / 2, h * 0.56);
+    });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: tex })); p.position.set(xs[i], WY, 1.41); coach.add(p);
+    const l = new THREE.PointLight(IVORY, 0, 22, 1.2); l.position.set(xs[i], 2.6, 4.2); coach.add(l);
+    return { p, l };
+  });
+}
+const locks = DOOR.map((x) => { const s = glow(RED, 0.8, 1); s.position.set(x, 4.25, 1.5); coach.add(s); return s; });
+const sweep = glow(IVORY, 9, 0.1); sweep.material.depthTest = false; scene.add(sweep);
+const far = Array.from({ length: 9 }, (_, i) => { const l = glow(IVORY, 1.5 + rnd(i, 2), 0.5); l.position.set(-60 + i * 15 + rnd(i, 3) * 6, 7 + rnd(i, 4) * 3, -50 - rnd(i, 5) * 30); scene.add(l); return l; });
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date; $("sub").textContent = spec.sub;
+const ON = [0.55, 1.05, 1.55];
+
+function renderAt(t) {
+  if (!panes) build();
+  panes.forEach(({ p, l }, i) => {
+    const u = t - ON[i];
+    let k = u < 0 ? 0.035 : u < 0.36 ? [0.9, 0.2, 0.7, 0.35, 1, 0.8][Math.floor(u / 0.06)] : 0.9 + 0.04 * Math.sin(t * 3.1 + i * 2) * Math.sin(t * 11.3 + i);
+    p.material.color.setScalar(k * 0.9); l.intensity = 34 * k;
+  });
+  locks.forEach((s, i) => { s.material.opacity = 0.35 + 0.65 * (Math.sin(t * 4.2 + i * 0.4) > 0 ? 1 : 0.15); });
+  const cx = 0.6 - 0.14 * t;
+  sweep.position.set(-16 + 3.9 * t, 2.3, 1.6); sweep.material.opacity = 0.09;
+  camera.position.set(cx, 1.27, 20.2 - 0.04 * t);
+  camera.lookAt(cx, 1.27, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  show($("date"), ease((t - 0.3) / 0.5), 0);
+  pin($("sub"), camera, V(0, 1.98, 1.4)); $("sub").style.opacity = ease((t - 2.0) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

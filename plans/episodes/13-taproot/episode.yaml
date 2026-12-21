@@ -1,0 +1,870 @@
+# Production data for Episode 13, read by podcast/pipeline/make.py.
+# The script (script.md) stays the single source for words; this file adds
+# what the pipeline can't infer from it: which archive episode each clip
+# source name means, what each [CHART] marker draws, and every [BROLL] cue.
+# [DATA] values were pulled 2026-11-30 ~03:40 UTC: refresh them on recording day.
+
+title: "Taproot: The Upgrade That Took Four Years"
+show: "TBP's: Then to Now"
+brand: "Then / Now"  # the on-screen wordmark
+number: 13
+broll_dir: podcast/build/broll/ep13
+
+# Clip source names as written in script.md -> episode slug in content/episodes.
+sources:
+  "TBP325": tbp/821-the-bitcoin-podcast-325-hocus-pocus-bitcoin
+  "HIO51": hio/051-blockstream-andrew-poelstra
+  "TBP351": tbp/851-the-bitcoin-podcast-351-jonny-huxtable
+  "TBP366": tbp/873-the-bitcoin-podcast-366-the-greatest-crimes-in
+  "TBPS2E2": tbp/1007-the-bitcoin-podcast-s02e02-the-gang-talks-ordinals
+
+# One entry per [CHART] marker, in the order they appear in the script.
+charts:
+  - type: tiles
+    title: "The poster, October 2020, checked against BIP 341"
+    asof: "BIP 340, BIP 341 and BIP 342 as deployed"
+    tiles:
+      - { value: "IN", label: "Many signers, one signature", note: "key aggregation: MuSig, later MuSig2 (BIP 327)" }
+      - { value: "IN", label: "Show only the branch you use", note: "the script tree, MAST" }
+      - { value: "OUT", label: "Many coins, one signature", note: "cross-input aggregation: set aside in BIP 341" }
+
+  - type: steps
+    title: "The turn: 3 years, 9 months and 22 days under the cloth"
+    steps:
+      - "Jan 23, 2018: Gregory Maxwell posts Taproot to the developers' list"
+      - "May 6, 2019: full proposal · Jan 19, 2020: BIPs 340, 341 and 342 numbered"
+      - "Oct 15, 2020: pull request 19953 merged into Bitcoin Core"
+      - "Mar 6, 2021: Speedy Trial proposed · May 1: counting starts at block 681,408"
+      - "Jun 12, 2021: 90% reached · 1,983 of 2,016 by the end of the period"
+      - "Nov 14, 2021: active at block 709,632"
+    footnote: "Activation needed 1,815 of 2,016 blocks in one period. The first two periods fell short."
+
+  - type: compare
+    title: "How Taproot coins were spent: the single key"
+    asof: "mainnet.observer · share of Taproot inputs using the key path"
+    left: { name: "ALL OF 2022", value: "~100%", note: "one key, one signature, as pledged" }
+    right: { name: "SEPTEMBER 2023", value: "11%", note: "89% opened a script, most of them inscriptions" }
+    callout: "9 in 10"
+
+# Section names as the audience sees them (cards and YouTube chapters).
+sections:
+  "Overture: Hocus Pocus": { title: "Overture: Hocus Pocus", card: title }
+
+# One entry per [BROLL] marker id in script.md, in script order.
+# Graphic cues are written as stock-scene specs (quote / headline / stat / thennow):
+# they are the copy brief for the bespoke scenes that will replace every one of them.
+broll:
+  # ---- Overture: Hocus Pocus ----
+  tbp325-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/tbp/821-the-bitcoin-podcast-325-hocus-pocus-bitcoin"
+    url: "thebitcoinpodcast.com · The Bitcoin Podcast #325 · Hocus Pocus Bitcoin Upgrade"
+    tag: "From the archive · October 19, 2020"
+    leap: ["Hocus", "Pocus", "Upgrade"]
+  chat-line:
+    kind: three
+    scene: e13/chat-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The show's chat · The Bitcoin Podcast #325 · October 19, 2020"
+    # text: "This sounds like hocus pocus. You cannot hocus pocus people's money."
+    # hot: ["hocus", "pocus.", "money."]
+    # who: "Alicia, in the chat"
+    # when: "read out on air by a host"
+    # mark: true
+  conjuror-film:
+    kind: video
+    hold: 9
+    download: "https://upload.wikimedia.org/wikipedia/commons/3/36/Escamotage_d%27une_dame_chez_Robert-Houdin_%28Georges_M%C3%A9li%C3%A8s%2C_1896%29.webm"
+    start: 0
+    url: "Escamotage d'une dame chez Robert-Houdin · Georges Méliès, 1896 · Wikimedia Commons"
+    tag: "Public domain"
+  three-parts:
+    kind: three
+    scene: e13/three-parts
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "A stage trick comes in three parts"
+    # date: "1 · 2 · 3"
+    # headline: "The Pledge. The Turn. The Prestige."
+    # sub: "Shown something ordinary. It disappears. It comes back."
+  brand-line:
+    kind: three
+    scene: e13/brand-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "TBP's: Then to Now"
+    # date: "From The Bitcoin Podcast archive"
+    # headline: "TAPROOT"
+    # sub: "An upgrade in three parts, watched from the wings."
+
+  # ---- The Pledge: One Ordinary Key ----
+  maxwell-post:
+    kind: page
+    capture: "https://web.archive.org/web/20200501222330if_/https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2018-January/015614.html"
+    url: "lists.linuxfoundation.org · bitcoin-dev · “Taproot: Privacy preserving switchable scripting”"
+    tag: "Gregory Maxwell · January 23, 2018, 00:30 UTC"
+    leap: ["Taproot", "Maxwell", "privacy"]
+  before-taproot:
+    kind: three
+    scene: e13/before-taproot
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "A shared wallet on the chain, 2018"
+    # date: "Before Taproot"
+    # headline: "3 keys and the rule, in plain sight"
+    # sub: "Anyone looking could tell what sort of arrangement held the coins."
+  boring-payments:
+    kind: three
+    scene: e13/boring-payments
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The pledge · bitcoin-dev · January 23, 2018"
+    # text: "Fancier contract use cases as indistinguishable as possible from the most common and boring payments."
+    # hot: ["indistinguishable", "boring"]
+    # who: "Gregory Maxwell"
+    # when: "“Taproot: Privacy preserving switchable scripting”"
+    # mark: true
+  how-tweak:
+    kind: three
+    scene: e13/how-tweak
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Here is how it's done"
+    # text: "P = C + H(C||S)G. One key on the chain, with the fine print folded inside it."
+    # hot: ["P", "fine", "print"]
+    # who: "The construction in Maxwell's note"
+    # when: "C: everyone's keys added together · S: the script"
+    # mark: false
+  one-key-shown:
+    kind: three
+    scene: e13/one-key-shown
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "What the chain is shown"
+    # date: "Everyone agrees: sign once, together"
+    # headline: "One key. One signature."
+    # sub: "If they fall out, one of them opens the fine print and proves it was inside the key all along."
+  zero-overhead:
+    kind: three
+    scene: e13/zero-overhead
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "bitcoin-dev · January 23, 2018"
+    # text: "In the all-sign case there is zero overhead; and no one can tell that the contract alternative exists."
+    # hot: ["zero", "no", "one", "can", "tell"]
+    # who: "Gregory Maxwell"
+    # when: "January 23, 2018"
+    # mark: true
+  hio51-page:
+    kind: page
+    capture: "https://thebitcoinpodcast.com/episodes/hio/051-blockstream-andrew-poelstra"
+    url: "thebitcoinpodcast.com · Hashing It Out #51 · Blockstream - Andrew Poelstra"
+    tag: "From the archive · July 4, 2019"
+    leap: ["Poelstra", "Blockstream", "Schnorr"]
+  nine-nine:
+    kind: three
+    scene: e13/nine-nine
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Andrew Poelstra · Hashing It Out · July 4, 2019"
+    # value: 99.9
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 1
+    # label: "of use cases covered by one key and one signature, in his estimate"
+    # note: "Keep this number. It is measured in the third part."
+  schnorr-patent:
+    kind: page
+    capture: "https://patents.google.com/patent/US4995082A/en"
+    url: "patents.google.com · US 4,995,082 · “Method for identifying subscribers and for generating and verifying electronic signatures”"
+    tag: "Claus P. Schnorr · granted February 19, 1991"
+    leap: ["Schnorr", "signatures", "1991"]
+  patent-dates:
+    kind: three
+    scene: e13/patent-dates
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "When did the Schnorr patent run out?"
+    # then: { value: 2008, label: "as told on our shows, 2019 and 2020" }
+    # now: { value: 2010, label: "the reference we checked (February 2010)" }
+    # note: "Either way Bitcoin shipped with a different signature: ECDSA."
+
+  # ---- The Pledge: What the Poster Said ----
+  promise-two:
+    kind: three
+    scene: e13/promise-two
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Promise 2 · in the box"
+    # date: "MAST"
+    # headline: "Show only the branch you use"
+    # sub: "A Merkelized abstract syntax tree: the other branches stay folded away."
+  promise-three:
+    kind: three
+    scene: e13/promise-three
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "Promise 3 · not in the box"
+    # date: "The Bitcoin Podcast #325 · October 19, 2020"
+    # headline: "30 coins, one signature"
+    # sub: "“It looks the exact same as a transaction and it's the exact same size.”"
+  bip341-aggregation:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/bitcoin/bips/9f3d3bc6a60db16efbdc71ac8f7ea30217fc0c39/bip-0341.mediawiki"
+    lines: [35, 37]
+    notes: { 35: "① the ideas on the table", 37: "② cross-input aggregation: left for later" }
+    url: "github.com/bitcoin/bips · BIP 341 · Taproot: SegWit version 1 spending rules · Motivation"
+    tag: "Wuille, Nick, Towns · 2020"
+  sixty-four:
+    kind: three
+    scene: e13/sixty-four
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Under Taproot, as activated"
+    # value: 64
+    # prefix: ""
+    # suffix: " bytes"
+    # decimals: 0
+    # label: "one Schnorr signature for every coin spent"
+    # note: "BIP 340. Spending 30 coins still takes 30 signatures."
+  privacy-small-print:
+    kind: three
+    scene: e13/privacy-small-print
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The small print on the privacy promise"
+    # text: "Hidden: what kind of arrangement holds a coin. Not hidden: the amount, or which coin moved."
+    # hot: ["Hidden:", "Not", "hidden:"]
+    # who: "A host in May 2021 called it “very anonymous transactions”"
+    # when: "It only works as cover if plenty of others use it"
+    # mark: false
+
+  # ---- The Turn: Into the Cabinet ----
+  vanishing-lady:
+    kind: video
+    hold: 9
+    download: "https://upload.wikimedia.org/wikipedia/commons/3/36/Escamotage_d%27une_dame_chez_Robert-Houdin_%28Georges_M%C3%A9li%C3%A8s%2C_1896%29.webm"
+    start: 18
+    url: "Escamotage d'une dame chez Robert-Houdin · Georges Méliès, 1896 · Wikimedia Commons"
+    tag: "Public domain"
+  bip-numbers:
+    kind: three
+    scene: e13/bip-numbers
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Numbers assigned · January 19, 2020"
+    # date: "Proposal sent May 6, 2019 · Wuille, Nick, Towns"
+    # headline: "BIP 340 · BIP 341 · BIP 342"
+    # sub: "Schnorr signatures · Taproot · Tapscript"
+  review-quote:
+    kind: three
+    scene: e13/review-quote
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "Why review could not be hurried"
+    # text: "Because there's money riding on it, we get review from attackers, which is very nice."
+    # hot: ["attackers,", "nice."]
+    # who: "Andrew Poelstra"
+    # when: "Hashing It Out · July 4, 2019"
+    # mark: true
+  pr-19953:
+    kind: page
+    capture: "https://github.com/bitcoin/bitcoin/pull/19953"
+    url: "github.com/bitcoin/bitcoin · pull request #19953 · “Implement BIP 340-342 validation (Schnorr/taproot/tapscript)”"
+    tag: "Pieter Wuille · opened Sept 14, merged Oct 15, 2020"
+    leap: ["340-342", "Merged", "taproot"]
+  thirty-three-months:
+    kind: three
+    scene: e13/thirty-three-months
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "January 23, 2018 → October 15, 2020"
+    # value: 33
+    # prefix: ""
+    # suffix: " months"
+    # decimals: 0
+    # label: "from Maxwell's note to merged code"
+    # note: "“I remember talking about these like two years ago.” He was right."
+  two-forecasts:
+    kind: three
+    scene: e13/two-forecasts
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Two forecasts · Corey Petty · October 19, 2020"
+    # text: "1. “It may be over a year” to switch on.  2. Then “a tremendous boom of development.”"
+    # hot: ["over", "a", "year”", "boom"]
+    # who: "The Bitcoin Podcast #325"
+    # when: "Both get checked"
+    # mark: false
+
+  # ---- The Turn: Who Pulls the Lever ----
+  lot-true-false:
+    kind: three
+    scene: e13/lot-true-false
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "The winter argument, 2020 to 2021"
+    # date: "One setting: lock in on timeout"
+    # headline: "TRUE or FALSE"
+    # sub: "If miners never signal: do nodes force the change, or let the attempt lapse?"
+  speedy-trial-post:
+    kind: page
+    capture: "https://web.archive.org/web/2021if_/https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2021-March/018583.html"
+    url: "lists.linuxfoundation.org · bitcoin-dev · “Taproot activation proposal ‘Speedy Trial’”"
+    tag: "David A. Harding · March 6, 2021"
+    leap: ["Speedy", "Trial", "Harding"]
+  speedy-rules:
+    kind: three
+    scene: e13/speedy-rules
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Speedy Trial · the rules"
+    # date: "April 24 to August 11, 2021"
+    # headline: "90% of one period, or try again"
+    # sub: "1,815 of 2,016 blocks. About three months to do it. No forced activation."
+  rival-client:
+    kind: three
+    scene: e13/rival-client
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "The other proposal · April 25, 2021"
+    # date: "Status today: Closed"
+    # headline: "BIP 343"
+    # sub: "“Mandatory activation of taproot deployment”: the switch set to true."
+  third-forecast:
+    kind: three
+    scene: e13/third-forecast
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "A third forecast · The Bitcoin Podcast #351 · May 10, 2021"
+    # text: "It's gonna be five to seven years before bitcoin has any bona fide contracts that are holding a lot of value."
+    # hot: ["five", "to", "seven", "years"]
+    # who: "A host of The Bitcoin Podcast"
+    # when: "May 10, 2021"
+    # mark: true
+  lock-in:
+    kind: three
+    scene: e13/lock-in
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Third counting period · blocks 685,440 to 687,455 · June 2021"
+    # value: 98
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "1,983 of 2,016 blocks signalled yes"
+    # note: "The 1,815 needed were reached on June 12, 2021."
+  block-709632:
+    kind: page
+    capture: "https://mempool.space/block/0000000000000000000687bca986194dc2c1f949318629b44bb54ec0a94d8244"
+    url: "mempool.space · block 709,632"
+    tag: "F2Pool · November 14, 2021, 05:15 UTC"
+    leap: ["709632", "F2Pool"]
+  forecast-one:
+    kind: three
+    scene: e13/forecast-one
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Forecast 1: “It may be over a year”"
+    # then: { value: 12, suffix: " months", label: "the forecast, October 2020: more than this" }
+    # now: { value: 13, suffix: " months", label: "merge to activation, Oct 15, 2020 to Nov 14, 2021" }
+    # note: "Held. From Maxwell's pledge: 3 years, 9 months, 22 days."
+  no-split:
+    kind: three
+    scene: e13/no-split
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Why it went quietly · Corey Petty · October 19, 2020"
+    # text: "The people who would have thought it was contentious are no longer in the Bitcoin ecosystem. They're on a different network like Bitcoin cash."
+    # hot: ["different", "network", "Bitcoin", "cash."]
+    # who: "Corey Petty"
+    # when: "The Bitcoin Podcast #325"
+    # mark: true
+
+  # ---- The Prestige: An Empty Stage ----
+  observer-outputs:
+    kind: page
+    capture: "https://mainnet.observer/charts/outputs-p2tr/"
+    url: "mainnet.observer · P2TR outputs per day"
+    tag: "Open data · every output in every block"
+    hold: 9
+  first-year:
+    kind: three
+    scene: e13/first-year
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Taproot's share of new outputs · mainnet.observer"
+    # then: { value: 0.14, suffix: "%", label: "December 2021, the first full month" }
+    # now: { value: 0.68, suffix: "%", label: "November 2022, a year after the switch" }
+    # note: "About 1 output in 150."
+  jan-2022:
+    kind: three
+    scene: e13/jan-2022
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The Bitcoin Podcast #380 · January 3, 2022"
+    # text: "It took like three years to get Schnorr signatures started. Taproot's just now going."
+    # hot: ["three", "years", "just", "now"]
+    # who: "A host of The Bitcoin Podcast"
+    # when: "January 3, 2022"
+    # mark: true
+  forecast-two:
+    kind: three
+    scene: e13/forecast-two
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "Forecast 2: “a tremendous boom of development”"
+    # text: "One year after the switch: 0.68 percent of new outputs. No boom yet."
+    # hot: ["0.68", "No", "boom"]
+    # who: "It was on its way"
+    # when: "And it was not the one on the poster"
+    # mark: false
+  nft-line:
+    kind: three
+    scene: e13/nft-line
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "The Bitcoin Podcast #366 · September 6, 2021"
+    # text: "Everybody right now is trying to make an NFT."
+    # hot: ["NFT."]
+    # who: "A host of The Bitcoin Podcast"
+    # when: "Two months before Taproot switched on"
+    # mark: true
+
+  # ---- The Prestige: The Wrong Rabbit ----
+  inscription-zero:
+    kind: page
+    capture: "https://ordinals.com/inscription/6fb976ab49dcec017f1e201e84395983204ae1a7c2abf7ced0a85d692e442799i0"
+    url: "ordinals.com · Inscription 0"
+    tag: "Block 767,430 · December 14, 2022"
+    leap: ["Inscription", "767430"]
+  inscribing-mainnet:
+    kind: page
+    capture: "https://rodarmor.com/blog/inscribing-mainnet/"
+    url: "rodarmor.com · “Inscribing Mainnet”"
+    tag: "Casey Rodarmor · January 20, 2023"
+    hold: 12
+    scroll: 520   # held through "Here is how it's done...": scrolls, no leap words
+  bip342-limits:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/bitcoin/bips/9f3d3bc6a60db16efbdc71ac8f7ea30217fc0c39/bip-0342.mediawiki"
+    lines: [125, 129]
+    notes: { 125: "① Resource limits", 128: "② the 10,000-byte cap does not apply", 129: "③ nor the 201-opcode cap" }
+    url: "github.com/bitcoin/bips · BIP 342 · Validation of Taproot Scripts · Resource limits"
+    tag: "Wuille, Nick, Towns · 2020"
+  ord-envelope:
+    kind: code
+    hold: 9
+    download: "https://raw.githubusercontent.com/ordinals/ord/75db9a12d05392577cb5a3c37234cb6d111a784f/docs/src/inscriptions.md"
+    lines: [33, 51]
+    notes: { 34: "① an “if” that is always false", 43: "② so this branch never runs", 49: "③ the content rides inside it" }
+    url: "github.com/ordinals/ord · docs · inscriptions.md"
+    tag: "The Ordinals handbook"
+  reveal:
+    kind: three
+    scene: e13/reveal
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "The trick, turned inside out"
+    # text: "To publish the picture, you have to open the fine print."
+    # hot: ["open", "fine", "print."]
+    # who: "The hidden branch is the one put on show"
+    # when: "An inscription is a script-path spend"
+    # mark: false
+  may-2023:
+    kind: three
+    scene: e13/may-2023
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "May 2023 · mainnet.observer"
+    # value: 39.7
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 1
+    # label: "of all new outputs were Taproot"
+    # note: "58% of transactions spent a Taproot coin. Six months earlier: 0.68% of outputs."
+  dec-2023:
+    kind: three
+    scene: e13/dec-2023
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "The peak month · December 2023"
+    # value: 46.4
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 1
+    # label: "of all new outputs were Taproot"
+    # note: "December 31, 2023: 65% in a single day."
+  brc20:
+    kind: three
+    scene: e13/brc20
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 8
+    # kicker: "March 2023 · a developer known as Domo"
+    # date: "Tokens written as inscriptions"
+    # headline: "BRC-20"
+    # sub: "A few lines of text per token move, each one a Taproot script."
+  binance-pause:
+    kind: three
+    scene: e13/binance-pause
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "May 7, 2023"
+    # date: "Block 788,695 · fees 6.70 BTC · subsidy 6.25 BTC"
+    # headline: "Binance pauses bitcoin withdrawals. Twice."
+    # sub: "It blamed congestion. That night a block's fees beat its new coins."
+  fees-then-now:
+    kind: three
+    scene: e13/fees-then-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Average fees per block · mempool.space"
+    # then: { value: 0.13, suffix: " BTC", label: "November 8, 2022" }
+    # now: { value: 4.64, suffix: " BTC", label: "May 8, 2023" }
+    # scale: log
+    # note: "About 35 times more, six months apart."
+  ord-count:
+    kind: three
+    scene: e13/ord-count
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Inscriptions counted by the Ordinals software, as we record"   # [DATA] ordinals.com/status, 2026-11-30, block 978,147
+    # value: 128.6
+    # prefix: ""
+    # suffix: " million"
+    # decimals: 1
+    # label: "inscriptions since December 14, 2022"
+    # note: "128,575,153 at block 978,147."
+
+  # ---- The Prestige: The Doves That Were Promised ----
+  musig2:
+    kind: three
+    scene: e13/musig2
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Many signers, one signature"
+    # date: "BIP 327 · status: Deployed"
+    # headline: "MuSig2"
+    # sub: "Bitcoin Core wallet support merged October 14, 2025. Almost 4 years after the switch."
+  default-address:
+    kind: three
+    scene: e13/default-address
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "bitcoin/bitcoin · src/wallet/wallet.h · as we record"   # [DATA] master, 2026-11-30, line 156
+    # text: "inline constexpr OutputType DEFAULT_ADDRESS_TYPE{OutputType::BECH32};"
+    # hot: ["DEFAULT_ADDRESS_TYPE", "BECH32"]
+    # who: "Bitcoin Core"
+    # when: "The older address kind. Taproot's is Bech32m."
+    # mark: false
+  lightning-taproot:
+    kind: three
+    scene: e13/lightning-taproot
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Lightning · October 2023"
+    # date: "LND 0.17, October 3 · Taproot Assets 0.3, October 18"
+    # headline: "Taproot channels, behind a flag"
+    # sub: "And a way to carry other tokens over Bitcoin reaches the main network."
+  babylon-doc:
+    kind: three
+    scene: e13/babylon-doc
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Babylon · bitcoin staking · from 2024"
+    # date: "One Taproot output, key path disabled"
+    # headline: "3 script branches"
+    # sub: "A time lock · an exit · a penalty"
+  babylon-tvl:
+    kind: three
+    scene: e13/babylon-tvl
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Bitcoin locked in Babylon's Taproot scripts · DefiLlama"   # [DATA] api.llama.fi, 2026-11-30
+    # then: { value: 7.1, prefix: "$", suffix: "B", label: "peak, October 6, 2025" }
+    # now: { value: 1.5, prefix: "$", suffix: "B", label: "as we record · 25,434 BTC" }
+    # note: "The forecast, May 2021: five to seven years. This took about three and a half."
+  observer-paths:
+    kind: page
+    capture: "https://mainnet.observer/charts/inputs-p2tr-paths/"
+    url: "mainnet.observer · Taproot inputs: key path against script path"
+    tag: "As we record · November 2026"   # [DATA] re-capture on recording day
+    hold: 9
+  keypath-now:
+    kind: three
+    scene: e13/keypath-now
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Taproot spends using the single key · last 30 days"   # [DATA] mainnet.observer, 2026-11-01 to 2026-11-30
+    # value: 89
+    # prefix: ""
+    # suffix: "%"
+    # decimals: 0
+    # label: "one key, one signature"
+    # note: "Taproot now: 7.1% of new outputs, 11.4% of coins spent."
+  since-activation:
+    kind: three
+    scene: e13/since-activation
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: thennow
+    # hold: 9
+    # kicker: "Five years added up · November 14, 2021 to November 2026"   # [DATA] mainnet.observer
+    # then: { value: 17, suffix: "%", label: "of all new outputs were Taproot" }
+    # now: { value: 39, suffix: "%", label: "of Taproot spends opened a script" }
+    # note: "375 million Taproot outputs created. 125 million script-path spends."
+  bip110-rules:
+    kind: three
+    scene: e13/bip110-rules
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "BIP 110 · “Reduced Data Temporary Softfork”"
+    # date: "Numbered December 3, 2025"
+    # headline: "Put the rabbit back"
+    # sub: "Rule 7: “Tapscripts executing the OP_IF or OP_NOTIF instruction (regardless of result) are invalid.”"
+  bip110-mag:
+    kind: page
+    capture: "https://bitcoinmagazine.com/news/bip110-stalls-bitcoin-miners-do-not-follow"
+    url: "bitcoinmagazine.com · BIP-110 stalls: bitcoin miners do not follow"
+    tag: "Bitcoin Magazine · August 10, 2026"
+    hold: 9
+
+  # ---- Up the Sleeve ----
+  nums:
+    kind: three
+    scene: e13/nums
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "BIP 341 · Constructing and spending Taproot outputs"
+    # text: "Pick as internal key a “Nothing Up My Sleeve” (NUMS) point, i.e., a point with unknown discrete logarithm."
+    # hot: ["“Nothing", "Up", "My", "Sleeve”"]
+    # who: "BIP 341"
+    # when: "A key that provably nobody holds"
+    # mark: false
+  no-fork-since:
+    kind: three
+    scene: e13/no-fork-since
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: stat
+    # hold: 8
+    # kicker: "Soft forks switched on since Taproot"   # [DATA] tip 978,147 on 2026-11-30
+    # value: 0
+    # prefix: ""
+    # suffix: ""
+    # decimals: 0
+    # label: "in 268,515 blocks, five years"
+    # note: "Block 709,632 to block 978,147."
+  ctv-cat:
+    kind: three
+    scene: e13/ctv-cat
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Up the sleeve · built on Taproot's script rules"
+    # date: "Not active"
+    # headline: "BIP 119: Draft · BIP 347: Complete"
+    # sub: "CHECKTEMPLATEVERIFY, numbered January 2020 · OP_CAT in Tapscript, numbered December 2023"
+  bip460-page:
+    kind: page
+    capture: "https://github.com/bitcoin/bips/blob/master/bip-0460.mediawiki"
+    url: "github.com/bitcoin/bips · BIP 460 · CISA for Taproot Key Path Spends in SegWit v2"
+    tag: "Fabian Jahr · assigned July 28, 2026 · Draft"
+    leap: ["CISA", "Draft", "aggregation"]
+  bip360-page:
+    kind: page
+    capture: "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki"
+    url: "github.com/bitcoin/bips · BIP 360 · Pay-to-Merkle-Root (P2MR)"
+    tag: "Hunter Beast, Ethan Heilman, Isabel Foxen Duke · Draft"
+    leap: ["Pay-to-Merkle-Root", "Draft", "removed"]
+  key-removed:
+    kind: three
+    scene: e13/key-removed
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 8
+    # kicker: "BIP 360 · abstract"
+    # text: "Nearly the same functionality as P2TR (Pay-to-Taproot) outputs, but with the key path spend removed."
+    # hot: ["key", "path", "removed."]
+    # who: "BIP 360, Pay-to-Merkle-Root"
+    # when: "Draft · November 2026"
+    # mark: true
+  scorecard-wings:
+    kind: three
+    scene: e13/scorecard-wings
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Three forecasts from the archive"
+    # date: "2020 and 2021, checked in 2026"
+    # headline: "Right. Late and in costume. Early."
+    # sub: "Over a year to switch on · a boom of development · contracts in five to seven years"
+  alicia-answer:
+    kind: three
+    scene: e13/alicia-answer
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: quote
+    # hold: 9
+    # kicker: "An answer for the chat"
+    # text: "Not hocus pocus. Every move was published, and anybody can check it."
+    # hot: ["Not", "published,", "check"]
+    # who: "The audience got a different trick from the one on the poster"
+    # when: "2018 to 2026"
+    # mark: false
+  next-act:
+    kind: three
+    scene: e13/next-act
+    hold: 8
+    # template spec this scene was drawn from, kept for reference:
+    # kind: three
+    # scene: headline
+    # hold: 9
+    # kicker: "Next on TBP's: Then to Now"
+    # date: "Episode 14"
+    # headline: "The Bitcoin Cash Split"
+    # sub: "The crowd that had already left the theatre. Sources are in the notes under this episode."

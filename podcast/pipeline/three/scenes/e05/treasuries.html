@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Treasuries: a mainspring wound in its barrel</title>
+<!-- The cutaway barrel's spring winds to 5/12 for $500 million, then all the way for $1.2 billion. Plates slide out of the barrel like steel rules; the camera cranes down from overhead. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "Real-world collateral", date: "October 2022 → June 2023", h1: ["$500 million into", "Treasuries and bonds."], h2: "Then $1.2 billion.", sub: ["Not a toy maker's invoice.", "The debt of the United States government."] };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [-9, 9, 18], aim: [-3, 2, 0] });
+  const drift = motes(scene);
+  const B = new THREE.Group(); B.position.set(-5.3, 2.0, 0); scene.add(B);
+  const floor = cyl(3.95, 0.12, gun()); floor.position.z = 0.06; B.add(floor);
+  const ring = gear({ n: 84, r: 4.2, th: 0.24, hole: 3.62, spokes: 0, depth: 0.3 }, brass()); B.add(ring);
+  const wall = arcWall(3.62, 3.84, 0.42, TAU - 0.42, 0.95, brass()); B.add(wall);
+  const arb = cyl(0.62, 1.1, steel({ color: "#6d7077", roughness: 0.62 })); arb.position.z = 0.55; B.add(arb);
+  const key = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.3), steel({ color: "#8a8d93", roughness: 0.6 })); key.position.z = 1.2; B.add(key);
+
+  // the spring: a strip with a top face and two walls, rebuilt every frame
+  const M = 900, pos = new Float32Array(M * 4 * 3), idx = [];
+  for (let i = 0; i < M - 1; i++) { const a = i * 4, b = a + 4; idx.push(a, a + 1, b + 1, a, b + 1, b, a + 1, a + 2, b + 2, a + 1, b + 2, b + 1, a + 3, a, b, a + 3, b, b + 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); sg.setIndex(idx);
+  const spring = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: "#e9c670", metalness: 0.7, roughness: 0.55, side: THREE.DoubleSide, flatShading: true, emissive: K.orange, emissiveIntensity: 0.0 }));
+  spring.castShadow = true; spring.receiveShadow = true; B.add(spring);
+  const RIN = 0.66, ROUT = 3.5, SW = 0.085, Z0 = 0.14, Z1 = 0.78;
+  const wind = (w) => {
+    const e = 0.42 + 1.35 * w, N = 5.5 + 7.5 * w, aOut = 0.2;
+    for (let i = 0; i < M; i++) {
+      const s = i / (M - 1), r = RIN + (ROUT - RIN) * Math.pow(s, e), a = aOut - TAU * N * (1 - s);
+      const c = Math.cos(a), sn = Math.sin(a), k = i * 12;
+      pos[k] = (r - SW) * c; pos[k + 1] = (r - SW) * sn; pos[k + 2] = Z1;
+      pos[k + 3] = r * c; pos[k + 4] = r * sn; pos[k + 5] = Z1;
+      pos[k + 6] = r * c; pos[k + 7] = r * sn; pos[k + 8] = Z0;
+      pos[k + 9] = (r - SW) * c; pos[k + 10] = (r - SW) * sn; pos[k + 11] = Z0;
+    }
+    sg.attributes.position.needsUpdate = true; sg.computeVertexNormals();
+    return TAU * N;
+  };
+
+  // plates that slide out from the barrel's open side
+  const X0 = -0.7, MAXW = 850;
+  const io = { font: "InterTight", weight: "600" };
+  const hs = fit(spec.h1, { size: 68 }, MAXW), h2s = fit(spec.h2, { size: 86 }, MAXW), ss = fit(spec.sub, { size: 36, ...io }, MAXW);
+  const w1 = Math.max(...spec.h1.map((l) => widthOf(l, { size: hs })), 600) + 96;
+  const P1 = plate(w1, 124 + hs * 1.12 * 2 + 24, (g, w, h) => {
+    mono(g, spec.kicker, { x: 48, y: 30, size: 27 });
+    mono(g, spec.date, { x: 48, y: 70, size: 27, color: K.brass });
+    spec.h1.forEach((l, i) => type(g, l, { x: 46, y: 122 + i * hs * 1.12, size: hs }));
+  });
+  const P2 = plate(widthOf(spec.h2, { size: h2s }) + 96, h2s + 62, (g, w, h) => type(g, spec.h2, { x: 48, y: 30, size: h2s, colorFn: (i) => i === 0 ? K.paper : K.orange }));
+  const P3 = plate(Math.max(...spec.sub.map((l) => widthOf(l, { size: ss, ...io }))) + 92, ss * 1.3 * 2 + 58, (g, w, h) => {
+    spec.sub.forEach((l, i) => type(g, l, { x: 46, y: 28 + i * ss * 1.3, size: ss, ...io, color: i ? K.brass : K.paper }));
+  }, { depth: 0.1 });
+  const rows = [[P1, 5.35], [P2, 2.74], [P3, 0.93]];
+  rows.forEach(([p, y]) => { p.position.y = y; scene.add(p); });
+  const slide = (p, s) => { s = Math.max(s, 0.002); p.scale.x = s; p.position.x = X0 + p.userData.w * s / 2; p.userData.tex.repeat.x = s; p.visible = s > 0.004; };
+
+  return (t) => {
+    const w = 0.417 * ease((t - 0.35) / 1.0) + 0.583 * ease((t - 1.55) / 1.15) + 0.03 * Math.sin(1.7 * t) * ease((t - 2.9) / 0.8);
+    const turn = wind(w);
+    arb.rotation.y = -turn; key.rotation.z = -turn;
+    spring.material.emissiveIntensity = 0.1 * ease((t - 1.55) / 1.2);
+    ring.rotation.z = 0.05 * t; B.rotation.z = -0.22 + 0.065 * t;
+    slide(P1, easeOut((t - 0.3) / 0.8)); slide(P2, easeOut((t - 1.5) / 0.6)); slide(P3, easeOut((t - 2.0) / 0.6));
+    drift(t);
+    camera.position.set(-2.0 + 0.5 * t, 1.2 - 0.95 * t, 22.6 - 0.3 * t);
+    camera.lookAt(-0.7 + 0.2 * t, 2.2 - 0.07 * t, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

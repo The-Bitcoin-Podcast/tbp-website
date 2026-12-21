@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>r2-setup</title>
+<!-- An old bill is ripped off the wall strip by strip; the warning is printed on the bill underneath.
+     Camera trucks along the wall at a raking angle. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { P, stageB, paper, distress, typeset, fitSize, label, tornPath, bill, rig, brickWall } from "./_B-kit.js";
+
+const spec = { kicker: "Adler's warning · 2019", text: "You can't do a\nfraud proof of EVM\ninside the EVM.",
+  hot: ["can't", "inside"], who: "John Adler", when: "Hashing It Out #67 · 2019" };
+
+const { scene, camera, composer } = stageB();
+const { spot } = rig(scene, { amb: 0.2, pos: [-7, 6, 8], at: [0, 0, 0], power: 3.8, angle: 0.6, pen: 0.8 });
+const BW = 8.7, BH = 4.4, N = 5, SH = BH / N;
+const strips = [], scraps = [];
+let built = false;
+
+function build() {
+  brickWall(scene, { seed: 2 });
+  const under = bill(BW, BH, (g, w, h) => {
+    paper(g, w, h, { age: 0.5, seed: 6, folds: 0 });
+    const row = h / N;
+    g.font = "190px TBPTwelve"; g.fillStyle = P.orange; g.fillText("“", 60, 212);
+    label(g, spec.kicker, 210, row * 0.62, { size: 42, color: P.ink });
+    g.fillStyle = P.crimson; g.fillRect(210, row * 0.62 + 18, 250, 7);
+    const lines = spec.text.split("\n");
+    const size = fitSize(g, lines, { maxW: w - 150, max: Math.floor(row * 0.92) });
+    lines.forEach((l, i) => typeset(g, l, { x: 72, y: row * (i + 1) + (row - size) / 2 + size * 0.06, size, hot: spec.hot, bar: true }));
+    label(g, `${spec.who} · ${spec.when}`, 72, row * 4 + row * 0.58, { size: 40, color: "#4a463f" });
+    distress(g, w, h, P.paper, 1600, 3);
+    g.strokeStyle = P.ink; g.lineWidth = 6; g.strokeRect(22, 22, w - 44, h - 44);
+  });
+  under.position.set(0, 0.04, 0.02); scene.add(under);
+
+  // the old bill on top: five torn strips of dark stock with a worn sunburst, no words
+  for (let i = 0; i < N; i++) {
+    const s = bill(BW + 0.25, SH + 0.16, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.save();
+      tornPath(g, w, h, { m: 9, amp: 8, step: 22, seed: 20 + i }); g.clip();
+      paper(g, w, h, { base: i % 2 ? "#2a1418" : "#241216", dark: true, age: 0.3, seed: 30 + i, folds: 0 });
+      g.translate(w / 2, (N / 2 - i) * h * 0.92 - h * 0.0);
+      for (let k = 0; k < 36; k++) { g.rotate(Math.PI / 18); g.fillStyle = k % 2 ? "rgba(255,59,92,0.20)" : "rgba(245,243,238,0.05)"; g.beginPath(); g.moveTo(0, 0); g.lineTo(1400, -60); g.lineTo(1400, 60); g.fill(); }
+      g.restore();
+      g.save(); tornPath(g, w, h, { m: 9, amp: 8, step: 22, seed: 20 + i }); g.strokeStyle = "rgba(245,243,238,0.5)"; g.lineWidth = 5; g.stroke(); g.restore();
+    }, { alpha: true });
+    const pivot = new THREE.Group(); pivot.position.set(-BW / 2 - 0.1, 0.04 + BH / 2 - SH * (i + 0.5), 0.05 + i * 0.004);
+    s.position.set(BW / 2 + 0.1, 0, 0); pivot.add(s); scene.add(pivot); strips.push(pivot);
+  }
+  // a few shreds left hanging at the edges, stirring
+  for (let i = 0; i < 5; i++) {
+    const s = bill(0.5 + 0.4 * rnd(i, 3), 0.35 + 0.3 * rnd(i, 4), (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.save(); tornPath(g, w, h, { m: 8, amp: 7, step: 14, seed: 50 + i }); g.clip();
+      paper(g, w, h, { base: "#26131a", dark: true, age: 0.2, folds: 0, seed: i }); g.restore();
+    }, { alpha: true });
+    const pv = new THREE.Group(); const right = i % 2;
+    pv.position.set((right ? 1 : -1) * (BW / 2 + 0.05), 1.9 - i * 0.95, 0.07);
+    s.position.set((right ? 0.2 : -0.2), -0.12, 0); pv.add(s); scene.add(pv); scraps.push(pv);
+  }
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  strips.forEach((pv, i) => {
+    const p = clamp((t - 0.35 - i * 0.3) / 1.1), q = easeIn(p);
+    const tug = Math.sin(clamp((t - 0.1 - i * 0.3) / 0.25) * Math.PI) * 0.02;       // a tug before it lets go
+    pv.visible = p < 1;
+    pv.rotation.set(-1.1 * q, 0.9 * q * (i % 2 ? 1 : 0.6), -0.8 * q - tug);
+    pv.position.x = -BW / 2 - 0.1 - 1.2 * q;
+    pv.position.y = 0.04 + BH / 2 - SH * (i + 0.5) - 8.5 * q * q;
+    pv.position.z = 0.05 + i * 0.004 + 2.6 * easeOut(p);
+  });
+  scraps.forEach((pv, i) => { pv.rotation.z = 0.12 * Math.sin(t * (1.1 + 0.2 * i) + i * 2); pv.rotation.y = 0.5 * Math.sin(t * 0.8 + i) * (i % 2 ? -1 : 1) - (i % 2 ? -0.3 : 0.3); });
+  spot.target.position.set(0.5 * Math.sin(t * 0.5), 0.2 * Math.cos(t * 0.4), 0);
+  const x = -4.6 + 0.66 * t;
+  camera.position.set(x, 0.35 + 0.02 * t, 9.5);
+  camera.lookAt(0.12 * x, 0.02, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

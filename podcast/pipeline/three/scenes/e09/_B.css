@@ -1,0 +1,9 @@
+/* Ep 9 family B: overlay type for the site scenes. */
+.k, .m, .tw, .it { position: absolute; opacity: 0; white-space: nowrap; margin: 0;
+  text-shadow: 0 2px 16px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.7); }
+.k { font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f7931a; }
+.m { font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #9b978d; }
+.c { color: #5ee7ff; }
+.tw { font-family: TBPTwelve; color: #f5f3ee; line-height: 1.04; }
+.it { font: 800 44px InterTight; color: #f5f3ee; letter-spacing: -.01em; }
+.hot { color: #f7931a; }

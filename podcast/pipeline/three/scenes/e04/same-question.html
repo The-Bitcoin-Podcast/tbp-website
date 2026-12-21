@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>same-question</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// same-question: close on one bough. A single orange hangs beside a picker's tag that spins on its string and comes to rest showing the question; the lights of the grove are soft far behind.
+import { THREE, P, clamp, ease, easeOut, rnd, ready, fonts, stage, canvasTex, rod, decal, layout, paint, cam, orange, leaf, lam, TW, MONO, lerp } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "2017 → 2026", text: "Whose efforts are you counting on?", hot: ["efforts"], breaks: ["Whose efforts", "are you", "counting on?"] };
+const { scene, camera, composer, dome } = stage({ sunU: 0.78, sun: [10, 8, -14], key: 3.0, fill: 1.5, hemi: 1.5, skyGlow: 0.7 });
+scene.fog = null; dome.position.y = -100;
+
+
+// far lights, out of focus
+const disc = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 62); r.addColorStop(0, "rgba(255,255,255,.85)"); r.addColorStop(0.72, "rgba(255,255,255,.7)"); r.addColorStop(0.86, "rgba(255,255,255,.95)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+const bokeh = (n, color, size, seed, op) => {
+  const pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size, map: disc, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); pts.frustumCulled = false; scene.add(pts);
+  return (t) => { for (let i = 0; i < n; i++) { pos[i * 3] = (rnd(i, seed) - 0.5) * 110 + Math.sin(t * 0.3 + i) * 0.8; pos[i * 3 + 1] = -6 + rnd(i, seed + 1) * 22 + Math.sin(t * 0.4 + i * 2) * 0.5; pos[i * 3 + 2] = -34 - rnd(i, seed + 2) * 40; } geo.attributes.position.needsUpdate = true; pts.material.opacity = op * (0.85 + 0.15 * Math.sin(t * 1.3 + seed)); };
+};
+const B1 = bokeh(46, "#f7931a", 7.5, 3, 0.2), B2 = bokeh(12, "#ff6fb5", 6, 9, 0.2), B3 = bokeh(26, "#ffb055", 4, 15, 0.16);
+
+// the bough, its leaves, and the one orange
+const bark = lam(P.bark);
+scene.add(rod([13, 10.2, -1.2], [-9, 7.05, 0], 0.24, bark), rod([4.0, 8.9, -0.5], [4.5, 7.3, 0], 0.08, bark), rod([-5, 7.6, -0.1], [-9.5, 9.4, -1.5], 0.13, bark));
+const leaves = [];
+for (let i = 0; i < 26; i++) {
+  const u = rnd(i, 1), h = new THREE.Group(); h.position.set(lerp(12, -8.5, u), lerp(10.1, 7.15, u) + (rnd(i, 2) - 0.3) * 0.5, lerp(-1.2, 0, u) + (rnd(i, 3) - 0.5) * 1.2);
+  const l = leaf(1.5 + rnd(i, 4) * 1.1, i % 3 ? P.leaf : "#4f6d33"); l.rotation.set(0.5 * (rnd(i, 5) - 0.5), rnd(i, 6) * 1.4 - 0.7, (rnd(i, 7) - 0.5) * 2.6 + (i % 2 ? 0.6 : -0.6) + (rnd(i, 8) > 0.75 ? Math.PI : 0)); h.add(l); scene.add(h); leaves.push(h);
+}
+const fruitG = new THREE.Group(); fruitG.position.set(4.5, 7.3, 0); scene.add(fruitG);
+const O = orange(1.75, { glow: 0.5, seg: 56 }); O.position.y = -1.85; fruitG.add(O);
+const ol = leaf(1.6, "#4f6d33"); ol.position.set(0, -0.1, 0.1); ol.rotation.set(0.5, 0, -1.9); fruitG.add(ol);
+
+// the tag on its string
+const TWD = 8.6, THT = 5.2, RES = 200, tag = new THREE.Group(); tag.position.set(-2.55, 7.72, 0.25); scene.add(tag);
+const shape = (g, w, h) => { const c = 150, r = 30; g.beginPath(); g.moveTo(c, 0); g.lineTo(w - c, 0); g.lineTo(w, c); g.lineTo(w, h - r); g.arcTo(w, h, w - r, h, r); g.lineTo(r, h); g.arcTo(0, h, 0, h - r, r); g.lineTo(0, c); g.closePath(); };
+const card = (front) => canvasTex(TWD * RES, THT * RES, (g, w, h) => {
+  shape(g, w, h); g.fillStyle = "#231b14"; g.fill(); g.save(); g.clip();
+  for (let i = 0; i < 1200; i++) { g.fillStyle = `rgba(255,236,200,${rnd(i, 11) * 0.045})`; g.fillRect(rnd(i, 12) * w, rnd(i, 13) * h, 50 * rnd(i, 14), 2); }
+  g.restore(); g.save(); g.translate(14, 14); g.scale((w - 28) / w, (h - 28) / h); shape(g, w, h); g.restore(); g.strokeStyle = "#6d6659"; g.lineWidth = 4; g.stroke();
+  g.strokeStyle = P.magenta; g.lineWidth = 14; g.beginPath(); g.arc(w / 2, 92, 36, 0, 7); g.stroke();
+  g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(w / 2, 92, 29, 0, 7); g.fill(); g.globalCompositeOperation = "source-over";
+  if (!front) return;
+  g.fillStyle = P.orange; g.font = MONO(64, 700); g.letterSpacing = "6px"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(S.kicker, w / 2 + 3, 232); g.letterSpacing = "0px";
+  const L = layout(g, S.text, TW, w - 220, 690, { breaks: S.breaks, lh: 1.12, max: 300 });
+  paint(g, L, 0, 290 + (690 - L.px * (0.78 + 2 * L.lh)) / 2, { hot: S.hot, align: "center", boxW: w });
+});
+const HOLE = 92 / RES, TOP = -1.0;   // the tag's top edge sits one unit below the knot
+const f = decal(TWD, THT, card(true)); f.position.set(0, TOP - THT / 2, 0.02);
+const bk = decal(TWD, THT, card(false)); bk.position.set(0, TOP - THT / 2, -0.02); bk.rotation.y = Math.PI;
+tag.add(f, bk, rod([0, 0, 0], [0, TOP - HOLE + 0.14, 0], 0.03, new THREE.MeshBasicMaterial({ color: P.magenta })));
+
+function renderAt(t) {
+  const u = (t - 0.15) / 2.0;
+  tag.rotation.y = Math.PI * 3 * (1 - easeOut(u)) + 0.07 * Math.sin(t * 0.9) * clamp(t - 1.6);
+  tag.rotation.z = 0.02 * Math.sin(t * 1.25); tag.rotation.x = 0.015 * Math.sin(t * 0.8 + 1);
+  fruitG.rotation.z = 0.045 * Math.sin(t * 1.05 + 0.6); O.rotation.y = 0.16 * t;
+  leaves.forEach((h, i) => { h.rotation.z = 0.07 * Math.sin(t * 1.3 + i * 1.7); h.rotation.x = 0.05 * Math.sin(t * 0.9 + i); });
+  B1(t); B2(t); B3(t);
+  const p = t / 8.5, e = 1 - (1 - p) ** 2;
+  cam(camera, [lerp(1.2, -0.9, p), lerp(3.0, 2.7, p), lerp(22.6, 19.9, e)], [-0.25, 2.65, 0]);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>prong-others</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// prong-others: an orchard ladder against the one tall tree. Its flat steps flip up one after another to show the words; the fruit hangs above the top rung.
+import { THREE, P, clamp, ease, rnd, ready, fonts, stage, ground, grove, canvasTex, plank, rod, decal, layout, paint, wear, leafFall, cam, tree, basket, fruitMat, swing, TW, MONO, lerp } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Prong four", text: "Only the team could build it.", hot: ["team"], rungs: ["Only", "the team", "could", "build it."] };
+const { scene, camera, composer } = stage({ sunU: 0.62, sun: [-15, 12, -18], shadow: 20 });
+ground(scene, {});
+const spots = [];
+for (let k = 0; k < 12; k++) spots.push({ x: -44 + k * 8, z: -30 - (k % 2) * 9, s: 1.3 + rnd(k, 2) * 0.3 });
+const G = grove(scene, spots, { per: 8 });
+const fall = leafFall(scene, { n: 12, center: [5, 6, 0], box: [12, 12, 5], size: 0.45 });
+
+const T = tree({ seed: 4, h: 5.4, R: 4.3, n: 11, fruit: 36, fr: 0.3, glow: 0.7 }); T.position.set(5.9, 0, -2.6); scene.add(T);
+
+// the ladder
+const lad = new THREE.Group(); lad.position.set(-2.7, 0, 1.3); lad.rotation.x = -0.13; scene.add(lad);
+for (const x of [-3.5, 3.5]) lad.add(plank(0.34, 9.3, 0.24, P.bark, 2, [x, 4.6, -0.1]));
+const RW = 6.66, RH = 1.15, RES = 200, Y = [6.5, 5.0, 3.5, 2.0];
+let px = 999;
+{ const g = document.createElement("canvas").getContext("2d"); for (const s of S.rungs) px = Math.min(px, layout(g, s, TW, RW * RES - 160, 170, { maxLines: 1, max: 260 }).px); }
+const rungs = S.rungs.map((s, i) => {
+  const r = new THREE.Group(); r.position.set(0, Y[i], 0); lad.add(r);
+  r.add(plank(RW, RH, 0.16, P.stain, 5 + i));
+  const d = decal(RW, RH, canvasTex(RW * RES, RH * RES, (g, w, h) => {
+    const L = layout(g, s, TW, w - 160, 170, { maxLines: 1, max: px });
+    paint(g, L, 0, (h - L.px * 0.78) / 2 + 3, { hot: S.hot, align: "center", boxW: w }); wear(g, w, h, 40 + i, 300);
+  }));
+  d.position.z = 0.09; r.add(d); return r;
+});
+const cap = new THREE.Group(); cap.position.set(0, 7.72, 0); lad.add(cap);
+cap.add(plank(RW, 0.6, 0.14, P.stain, 11));
+const cd = decal(RW, 0.6, canvasTex(RW * RES, 120, (g, w, h) => { g.fillStyle = P.orange; g.font = MONO(70, 700); g.letterSpacing = "8px"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(S.kicker.toUpperCase(), w / 2, h / 2 + 4); }));
+cd.position.z = 0.08; cap.add(cd);
+
+// the picker's basket hooked on the rail, with what has been picked so far
+const bk = new THREE.Group(); bk.position.set(3.75, 4.9, 0.2); lad.add(bk);
+bk.add(rod([0, 0, 0], [0.75, -0.9, 0], 0.035, "#77736b"), rod([0, 0, 0], [1.9, -0.9, 0], 0.035, "#77736b"));
+const b = basket(0.85, 1.1); b.position.set(1.32, -2.0, 0); bk.add(b);
+const og = new THREE.SphereGeometry(0.3, 14, 10), om = fruitMat(0.6);
+[[-0.3, 0.1], [0.3, -0.1], [0, 0.35]].forEach(([x, z]) => { const m = new THREE.Mesh(og, om); m.position.set(1.32 + x, -1.0, z); bk.add(m); });
+
+function renderAt(t) {
+  rungs.forEach((r, i) => { r.rotation.x = 1.58 * swing((t - 0.3 - i * 0.36) / 0.8, 10, 5); });
+  bk.rotation.z = 0.05 * Math.sin(t * 1.7);
+  T.top.rotation.z = 0.012 * Math.sin(t * 0.9); T.top.rotation.x = 0.01 * Math.sin(t * 0.7 + 1);
+  T.fruitMat.emissiveIntensity = 0.75 + 0.3 * Math.sin(t * 1.8);
+  for (let i = 0; i < G.count; i++) G.glow(i, 0.35 + 0.3 * Math.sin(t * 1.4 + i * 1.9));
+  G.flush();
+  const p = t / 8.5, e = ease(p);
+  cam(camera, [lerp(0.9, -0.2, e), lerp(1.9, 4.9, e), lerp(22.2, 21.2, p)], [0.35, lerp(3.2, 2.9, e), 0]);
+  fall(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

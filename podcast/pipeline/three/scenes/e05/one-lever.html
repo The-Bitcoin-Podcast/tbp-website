@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>one-lever</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// An exploded-view drawing pinned to the workshop wall: the assembly comes apart along its axis and its one lever
+// swings through its travel, while the title is lettered onto the sheet character by character.
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, DIST, stage, workLamp, plate, redraw, font, grain, mats, shadowAll } from "./_E-kit.js";
+
+const spec = { kicker: "Part five · the peg", date: "May 2019", h1: "One lever:", h2: "the borrowing rate.", h3: "0.5% → 19.5%.",
+  sub: "Dai had been trading at 96 to 98 cents." };
+
+const { scene, camera, composer } = stage({ bloom: [0.2, 0.6, 0.85] });
+const lamp = workLamp(scene, { pos: [-6, 9, 13], target: [0, 1, 0], intensity: 3.7, angle: 0.8, fill: 0.55 });
+const M = mats();
+let built = false, sheet, last = null, base0;
+const SW = 17.2, SH = 7.3, SY = 1.3, SEGX = 28, SEGY = 12;
+
+function draw(g, w, h, t) {
+  g.fillStyle = "#1a1815"; g.fillRect(0, 0, w, h); grain(g, w, h, 1500, 4, "255,235,200", 0.045);
+  g.strokeStyle = "rgba(242,200,75,.75)"; g.lineWidth = 2.5; g.strokeRect(26, 26, w - 52, h - 52);
+  g.strokeStyle = "rgba(242,200,75,.3)"; g.lineWidth = 1.2; g.strokeRect(36, 36, w - 72, h - 72);
+  g.textBaseline = "alphabetic"; g.textAlign = "left";
+  // kicker and the date box
+  font(g, 27, "JetBrainsMono", "600"); g.letterSpacing = "2px"; g.fillStyle = P.orange; g.globalAlpha = ease(t / 0.5); g.fillText(spec.kicker.toUpperCase(), 72, 100);
+  g.globalAlpha = ease((t - 0.2) / 0.5); g.strokeStyle = "rgba(242,200,75,.8)"; g.lineWidth = 2; g.strokeRect(w - 322, 58, 250, 62);
+  font(g, 30, "JetBrainsMono", "600"); g.fillStyle = P.paper; g.textAlign = "center"; g.fillText(spec.date.toUpperCase(), w - 197, 100); g.textAlign = "left"; g.globalAlpha = 1; g.letterSpacing = "0px";
+  // title, lettered one character at a time
+  let n = Math.floor((t - 0.7) * 32); const rows = [[spec.h1, 100, 222, P.paper], [spec.h2, 74, 312, P.paper], [spec.h3, 124, 452, P.orange]];
+  for (const [s, size, y, col] of rows) {
+    if (n <= 0) break;
+    font(g, size); g.fillStyle = col; const part = s.slice(0, n); g.fillText(part, 70, y);
+    if (n < s.length) { const x = 70 + g.measureText(part).width + 8; g.fillStyle = P.brass; g.beginPath(); g.moveTo(x, y + 6); g.lineTo(x + 14, y - size * 0.55); g.lineTo(x + 28, y + 6); g.closePath(); g.fill(); }
+    n -= s.length;
+  }
+  const a = ease((t - 2.1) / 0.5);
+  g.globalAlpha = a; g.fillStyle = P.brass; g.fillRect(72, 506, 120 * a, 3);
+  font(g, 37, "InterTight", "600"); g.fillStyle = "#e4e0d6"; g.fillText(spec.sub, 72, 562); g.globalAlpha = 1;
+
+  // ---- the exploded assembly ----
+  const e = easeOut((t - 0.25) / 1.3) * (1 + 0.012 * Math.sin(t * 1.3)), AX = 1345, Y0 = 600;
+  const L = P.brass; g.lineJoin = "round"; g.lineCap = "round";
+  // axis
+  g.strokeStyle = "rgba(242,200,75,.5)"; g.lineWidth = 1.5; g.setLineDash([22, 7, 4, 7]); g.beginPath(); g.moveTo(AX, Y0 - 30 - 420 * e); g.lineTo(AX, Y0 + 90); g.stroke(); g.setLineDash([]);
+  const leader = (y, len = 150) => { g.strokeStyle = "rgba(245,243,238,.55)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(AX - 62, y); g.lineTo(AX - 62 - len * e, y); g.stroke();
+    g.globalAlpha = e; g.beginPath(); g.arc(AX - 62 - len * e - 13, y, 13, 0, 6.3); g.stroke(); g.globalAlpha = 1; };
+  // base bracket (a U channel in oblique view)
+  g.strokeStyle = L; g.lineWidth = 2.6; g.fillStyle = "#1a1815";
+  const by = Y0 + 10;
+  g.beginPath(); g.moveTo(AX - 120, by + 60); g.lineTo(AX + 100, by + 60); g.lineTo(AX + 140, by + 30); g.lineTo(AX + 140, by - 40); g.lineTo(AX + 100, by - 10); g.lineTo(AX + 100, by + 60); g.moveTo(AX - 120, by + 60); g.lineTo(AX - 120, by - 10); g.lineTo(AX - 80, by - 40); g.lineTo(AX - 80, by + 20); g.lineTo(AX + 100, by + 20); g.moveTo(AX - 120, by - 10); g.lineTo(AX - 96, by - 10); g.moveTo(AX + 100, by - 10); g.lineTo(AX + 140, by - 40); g.stroke();
+  g.beginPath(); g.ellipse(AX, by + 40, 16, 7, 0, 0, 6.3); g.stroke();
+  leader(by + 40, 120);
+  // spring
+  const s0 = Y0 - 20 - 95 * e, s1 = s0 - 70 - 20 * e;
+  g.lineWidth = 2.4; g.strokeStyle = L; g.beginPath();
+  for (let i = 0; i <= 96; i++) { const u = i / 96, yy = s0 + (s1 - s0) * u, xx = AX + 30 * Math.cos(u * 8 * 6.2832); i ? g.lineTo(xx, yy + 8 * Math.sin(u * 8 * 6.2832)) : g.moveTo(xx, yy); }
+  g.stroke(); leader((s0 + s1) / 2, 150);
+  // lever: pivot boss on the axis, arm and knob; it swings through its travel
+  const ly = Y0 - 30 - 230 * e, ang = (-18 + 54 * ease((t - 2.3) / 3.2) + 1.6 * Math.sin(t * 0.9)) * Math.PI / 180, R = 250;
+  // travel arc
+  const a0 = 18 * Math.PI / 180, sweep = ease((t - 2.3) / 3.2);
+  if (e > 0.9) { g.strokeStyle = "rgba(245,243,238,.6)"; g.lineWidth = 1.5; g.setLineDash([8, 7]); g.beginPath(); g.arc(AX, ly, R + 36, a0, a0 - (54 * Math.PI / 180) * Math.max(sweep, 0.001), true); g.stroke(); g.setLineDash([]);
+    for (const aa of [a0, -36 * Math.PI / 180]) { g.beginPath(); g.moveTo(AX + (R + 22) * Math.cos(aa), ly + (R + 22) * Math.sin(aa)); g.lineTo(AX + (R + 50) * Math.cos(aa), ly + (R + 50) * Math.sin(aa)); g.stroke(); } }
+  g.save(); g.translate(AX, ly); g.rotate(-ang);
+  g.strokeStyle = P.orange; g.lineWidth = 3.2; g.fillStyle = "#1a1815";
+  g.beginPath(); g.moveTo(0, -17); g.lineTo(R - 30, -9); g.lineTo(R - 30, 9); g.lineTo(0, 17); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.arc(0, 0, 30, 0, 6.3); g.fill(); g.stroke(); g.beginPath(); g.arc(0, 0, 11, 0, 6.3); g.stroke();
+  g.fillStyle = P.orange; g.beginPath(); g.arc(R - 8, 0, 23, 0, 6.3); g.fill();
+  g.restore(); leader(ly, 110);
+  // washer and nut
+  const wy = Y0 - 40 - 330 * e; g.strokeStyle = L; g.lineWidth = 2.4;
+  g.beginPath(); g.ellipse(AX, wy, 34, 13, 0, 0, 6.3); g.stroke(); g.beginPath(); g.ellipse(AX, wy, 13, 5, 0, 0, 6.3); g.stroke(); leader(wy, 140);
+  const ny = Y0 - 50 - 400 * e;
+  g.beginPath(); g.moveTo(AX - 30, ny - 8); g.lineTo(AX - 15, ny - 19); g.lineTo(AX + 15, ny - 19); g.lineTo(AX + 30, ny - 8); g.lineTo(AX + 30, ny + 10); g.lineTo(AX + 15, ny + 20); g.lineTo(AX - 15, ny + 20); g.lineTo(AX - 30, ny + 10); g.closePath();
+  g.moveTo(AX - 15, ny - 19 + 12); g.lineTo(AX - 15, ny + 20); g.moveTo(AX + 15, ny - 19 + 12); g.lineTo(AX + 15, ny + 20); g.moveTo(AX - 30, ny - 8); g.lineTo(AX - 15, ny - 7); g.lineTo(AX + 15, ny - 7); g.lineTo(AX + 30, ny - 8); g.stroke();
+  leader(ny, 120);
+}
+
+function build() {
+  const boards = M.wood(5, "#1b130d", "#3a2818"); boards.map.repeat.set(3, 5);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 34), boards); wall.position.z = -0.25; wall.receiveShadow = true; scene.add(wall);
+  for (let i = -6; i <= 6; i++) { const gap = new THREE.Mesh(new THREE.PlaneGeometry(60, 0.035), new THREE.MeshBasicMaterial({ color: "#050403" })); gap.position.set(0, i * 2.3 + 0.6, -0.24); scene.add(gap); }
+  sheet = plate(SW, SH, (g, w, h) => draw(g, w, h, 0), { ppu: 112, glow: 0.45 });
+  sheet.geometry.dispose(); sheet.geometry = new THREE.PlaneGeometry(SW, SH, SEGX, SEGY);
+  base0 = sheet.geometry.attributes.position.array.slice();
+  sheet.position.set(0, SY, 0); sheet.castShadow = true; sheet.receiveShadow = true; scene.add(sheet);
+  for (const [x, y] of [[-SW / 2 + 0.35, SH / 2 - 0.35], [SW / 2 - 0.35, SH / 2 - 0.35], [-SW / 2 + 0.35, -SH / 2 + 0.35]]) {
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), M.brass); pin.position.set(x, SY + y, 0.1); scene.add(shadowAll(pin)); }
+}
+
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  const key = Math.round(t * 60);
+  if (key !== last) { redraw(sheet, (g, w, h) => draw(g, w, h, t)); last = key; }
+  // the unpinned corner lifts and breathes
+  const pos = sheet.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = base0[i * 3], y = base0[i * 3 + 1];
+    const u = clamp(((x / (SW / 2)) * 0.5 + 0.5) - 0.72) / 0.28, v = clamp((0.5 - (y / (SH / 2)) * 0.5) - 0.45) / 0.55;
+    const c = u * v; pos.array[i * 3 + 2] = c * c * (1.25 + 0.22 * Math.sin(t * 1.1) + 0.1 * Math.sin(t * 2.3 + 1)) + 0.02 * Math.sin(x * 0.9 + t * 0.8) * (0.5 - y / SH);
+  }
+  pos.needsUpdate = true; sheet.geometry.computeVertexNormals();
+  // pull back from the assembly to the whole sheet, the frame levelling as it goes
+  const p = ease(t / 1.6), k = t / 8.5, roll = 0.05 * (1 - p) - 0.012 + 0.02 * k;
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  camera.position.set(4.6 * (1 - p) - 0.5 + 1.0 * k, 1.0 * (1 - p) + 0.35, DIST - 9.5 * (1 - p) - 0.6 + 0.6 * k);
+  camera.lookAt(4.6 * (1 - p) - 0.2 + 0.4 * k, 1.0 * (1 - p) + 0.02, 0);
+  lamp.spot.target.position.set(-1 + 2.5 * Math.sin(t * 0.35), 1.2, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

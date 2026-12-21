@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-64</title>
+<!-- Ep 11 / E: a yard of parallel roads running to one vanishing point, a rake of wagons on each. They light
+     one at a time from the left as the figure counts, and the figure rises over the horizon. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #top { position: absolute; inset: 0 0 auto 0; height: 470px; background: linear-gradient(180deg, rgba(9,10,12,.5) 0%, rgba(9,10,12,.2) 80%, rgba(9,10,12,0) 100%); }
+  #kicker { top: 92px; }
+  #clip { position: absolute; left: 120px; top: 128px; width: 1690px; height: 330px; overflow: hidden; }
+  #num { position: absolute; left: 0; bottom: -34px; font: 330px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 0 60px rgba(255,233,176,.35); }
+  #side { position: absolute; bottom: 14px; opacity: 0; }
+  #label { font: 66px/1.04 TBPTwelve; color: #ffe9b0; width: 570px; }
+  #note { margin-top: 18px; font: 500 26px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="top"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="clip"><div id="num"></div><div id="side"><div id="label"></div><div id="note"></div></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import { night, ground, glow, IVORY, ORANGE } from "./_e-kit.js";
+
+const spec = params({ kicker: "“we expect there to be 64 shards to start” · The State of Eth2, June 2, 2020", value: 64, prefix: "", suffix: "",
+  decimals: 0, label: "shard chains, side by side", note: "Danny Ryan, Ethereum Foundation blog", seed: 5 });
+const { scene, camera, composer } = night({ fov: 42, horizon: 0.435, glowX: 0.5, glowA: 0.2, glowR: 900, fog: [110, 560], amb: 1.5, bloom: [0.45, 0.6, 0.6] });
+camera.far = 900; camera.updateProjectionMatrix();
+ground(scene, { size: 1800, rep: 200 });
+const N = Math.max(1, Math.round(spec.value)), GAP = 3.6, Z0 = 90, Z1 = -640;
+const xOf = (i) => (i - (N - 1) / 2) * GAP;
+// railheads: two thin ribbons per road, one colour per road
+const pos = [], col = new Float32Array(N * 2 * 6 * 3);
+for (let i = 0; i < N; i++) for (const s of [-0.72, 0.72]) {
+  const a = xOf(i) + s - 0.07, b = xOf(i) + s + 0.07;
+  pos.push(a, 0.3, Z0, a, 0.3, Z1, b, 0.3, Z1, a, 0.3, Z0, b, 0.3, Z1, b, 0.3, Z0);
+}
+const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute("color", new THREE.BufferAttribute(col, 3));
+scene.add(new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+// sleepers: one long dark-striped strip per road would alias, so only a plain bed
+const bedPos = []; for (let i = 0; i < N; i++) { const a = xOf(i) - 1.25, b = xOf(i) + 1.25; bedPos.push(a, 0.05, Z0, a, 0.05, Z1, b, 0.05, Z1, a, 0.05, Z0, b, 0.05, Z1, b, 0.05, Z0); }
+const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(bedPos, 3));
+scene.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: "#141210", side: THREE.DoubleSide })));
+// a rake of wagons on every road
+const PER = 5, WL = 9.6;
+const wag = new THREE.InstancedMesh(new THREE.BoxGeometry(2.7, 2.7, WL - 0.9), new THREE.MeshLambertMaterial({ color: "#ffffff" }), N * PER);
+scene.add(wag);
+const o = new THREE.Object3D(), cc = new THREE.Color();
+const lamps = Array.from({ length: N }, () => { const s = glow(IVORY, 2.2, 0); scene.add(s); return s; });
+const moon = new THREE.DirectionalLight("#b9c2dc", 1.2); moon.position.set(-30, 40, 30); scene.add(moon);
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+const fmt = (v) => spec.prefix + v.toFixed(spec.decimals) + spec.suffix;
+let numW = 0;
+const dimC = new THREE.Color(IVORY).multiplyScalar(0.09), litC = new THREE.Color(IVORY).multiplyScalar(0.78), hotC = new THREE.Color(ORANGE);
+
+function renderAt(t) {
+  if (!numW) { $("num").textContent = fmt(spec.value); numW = $("num").getBoundingClientRect().width; $("side").style.left = `${numW + 46}px`; }
+  const count = spec.value * clamp((t - 0.5) / 1.75);
+  for (let i = 0; i < N; i++) {
+    const k = clamp(count - i), flash = k > 0 && k < 1 ? 1 : 0;
+    cc.copy(dimC).lerp(litC, k); if (flash) cc.lerp(hotC, 0.8);
+    for (let v = 0; v < 12; v++) col.set([cc.r, cc.g, cc.b], (i * 12 + v) * 3);
+    const zh = -40 - rnd(i, spec.seed) * 300 + (2 + 3.5 * rnd(i, spec.seed + 1)) * t;
+    for (let j = 0; j < PER; j++) {
+      o.position.set(xOf(i), 0.3 + 1.05 + 1.35, zh - j * WL - WL / 2); o.updateMatrix(); wag.setMatrixAt(i * PER + j, o.matrix);
+      cc.set(j === 0 ? "#4a2a0a" : "#2a2723").multiplyScalar(0.45 + 0.9 * k); wag.setColorAt(i * PER + j, cc);
+    }
+    lamps[i].position.set(xOf(i), 2.4, zh + 0.3); lamps[i].material.opacity = k * (0.85 + 0.15 * Math.sin(t * 5 + i));
+    lamps[i].scale.setScalar(2.2 + 2.5 * flash);
+  }
+  rg.attributes.color.needsUpdate = true; wag.instanceMatrix.needsUpdate = true; wag.instanceColor.needsUpdate = true;
+  const h = 21 + 1.5 * t;
+  camera.position.set(-6 + 1.4 * t, h, 84 - 3.2 * t);
+  camera.lookAt(-6 + 1.4 * t, h - 12.2, -180);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const rise = easeOut((t - 0.35) / 1.5);
+  $("num").textContent = fmt(Math.min(spec.value, Math.floor(count + 0.001)) || (t > 2.25 ? spec.value : 0));
+  if (t >= 2.25) $("num").textContent = fmt(spec.value);
+  $("num").style.transform = `translateY(${(1 - rise) * 340}px)`;
+  const a = ease((t - 1.5) / 0.6); $("side").style.opacity = a; $("side").style.transform = `translateY(${(1 - a) * 60}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

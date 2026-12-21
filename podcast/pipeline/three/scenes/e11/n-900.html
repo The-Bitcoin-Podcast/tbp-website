@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-900</title>
+<!-- A split-flap counter seen close: three drums of cards flap up to the figure. -->
+<link rel="stylesheet" href="../stage.css">
+<style></style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { fonts, night, tex, rig, box, steel, lights, bokeh, motes, plate, at, dt, tw, lerp, IVORY, ORANGE, PAPER, MONO } from "./_A-kit.js";
+await fonts();
+
+const { scene, camera, composer } = night({ glow: [0.2, -0.1, 0.13], vault: [0.7, 0.5], bloom: [0.25, 0.5, 0.85] });
+const bk = bokeh(scene, { seed: 21 }), mt = motes(scene, { n: 120 });
+const L = lights(scene, { amb: 0.5, key: [3, 9, 8], keyI: 2.4, lamp: [-6, 3, 5, 40] });
+
+// one card per glyph and colour, split into its top and bottom halves
+const CW = 384, CH = 528, cards = {};
+function card(c, col) {
+  const key = c + col;
+  if (!cards[key]) {
+    const T = tex(CW, CH, (g) => {
+      const q = g.createLinearGradient(0, 0, 0, CH); q.addColorStop(0, "#2b2b28"); q.addColorStop(0.5, "#222220"); q.addColorStop(0.5, "#1a1a18"); q.addColorStop(1, "#232321");
+      g.fillStyle = q; g.fillRect(0, 0, CW, CH);
+      if (c !== " ") { const s = 470, w = tw(g, c, s); dt(g, c, (CW - w) / 2, CH / 2 + 0.36 * s, s, { color: col }); }
+    });
+    const top = T.clone(); top.repeat.set(1, 0.5); top.offset.set(0, 0.5); top.needsUpdate = true;
+    const bot = T.clone(); bot.repeat.set(1, 0.5); bot.needsUpdate = true;
+    cards[key] = { top, bot };
+  }
+  return cards[key];
+}
+const digits = (n, last) => { const s = [[" ", PAPER]]; for (let i = 1; i < n; i++) s.push([String(i % 10), PAPER]); s.push([last, ORANGE]); return s; };
+const CELLS = [
+  { seq: [[" ", PAPER], ["~", ORANGE]], t0: 0.45, fd: 0.3 },
+  { seq: digits(9, "9"), t0: 0.5, fd: 0.17 },
+  { seq: digits(20, "0"), t0: 0.55, fd: 0.08 },
+  { seq: digits(30, "0"), t0: 0.55, fd: 0.058 },
+];
+const half = new THREE.PlaneGeometry(2.4, 1.63);
+const mk = (t) => new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: "#ffffff", emissiveIntensity: 0.55, roughness: 0.7 });
+const setm = (m, t) => { m.material.map = t; m.material.emissiveMap = t; };
+const blank = card(" ", PAPER);
+const Y = (540 - 335) / 100;                         // digits centred at screen y = 335
+CELLS.forEach((c, i) => {
+  const g = new THREE.Group(); g.position.set((i - 1.5) * 2.6, Y, 0); scene.add(g);
+  c.top = new THREE.Mesh(half, mk(blank.top)); c.top.position.y = 0.825;
+  c.bot = new THREE.Mesh(half, mk(blank.bot)); c.bot.position.y = -0.825;
+  c.pivot = new THREE.Group();
+  c.ff = new THREE.Mesh(half, mk(blank.top)); c.ff.position.set(0, 0.825, 0.012);
+  c.fb = new THREE.Mesh(half, mk(blank.bot)); c.fb.position.set(0, 0.825, -0.012); c.fb.rotation.x = Math.PI;
+  c.pivot.add(c.ff, c.fb); g.add(c.top, c.bot, c.pivot);
+  for (let j = 0; j < 7; j++) {                     // the rest of the drum, fanned out behind the top card
+    const f = new THREE.Mesh(half, steel("#1a1a18", 0.8, 0)); const a = -(j + 1) * 0.2;
+    f.position.set(0, 0.825 * Math.cos(a), 0.825 * Math.sin(a) - 0.02); f.rotation.x = a; f.material.side = THREE.DoubleSide; g.add(f);
+  }
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.56, 10), steel("#3a3a36", 0.4, 0.5)); axle.rotation.z = Math.PI / 2; axle.position.z = -0.06; g.add(axle);
+  for (const s of [-1, 1]) { const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.5, 1.2), steel("#232321")); cheek.position.set(s * 1.26, 0, -0.5); g.add(cheek); }
+});
+scene.add(box(960 - 545, 150, 1090, 370, 0.3, steel("#141413"), -1.2));
+for (const x of [520, 1400]) scene.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 8, 10), steel("#222220")), x - 6, -650, 12, 800, -1.1));
+
+const kick = plate([{ t: "EIP-1011 · THE AUTHORS' ESTIMATE", s: 26, font: MONO, weight: 500, color: ORANGE, ls: 1.5 }], {});
+scene.add(at(kick, 440, 70, kick.userData.w, kick.userData.h, -0.3));
+const label = plate([{ t: "validators at any one time", s: 66, color: PAPER }], { w: 1040, align: "center", padY: 20 });
+scene.add(at(label, 440, 535, 1040, label.userData.h, -0.3));
+const note = plate([{ t: "At a 1,500 ETH minimum and about 10 million ETH deposited", s: 26, font: MONO, weight: 500, color: IVORY }], { w: 1040, align: "center", bg: null, border: null });
+scene.add(at(note, 440, 646, 1040, note.userData.h, -0.3));
+
+function renderAt(t) {
+  for (const c of CELLS) {
+    const u = (t - c.t0) / c.fd, n = c.seq.length - 1, k = clamp(Math.floor(u), 0, n);
+    const a = card(...c.seq[k]);
+    if (u < 0 || k >= n) { setm(c.top, a.top); setm(c.bot, a.bot); c.pivot.visible = false; }
+    else { const b = card(...c.seq[k + 1]);
+      setm(c.top, b.top); setm(c.bot, a.bot); setm(c.ff, a.top); setm(c.fb, b.bot); c.pivot.visible = true; c.pivot.rotation.x = (u - k) * Math.PI; }
+  }
+  show(label, ease((t - 1.2) / 0.6)); show(note, ease((t - 2.0) / 0.5)); show(kick, ease(t / 0.5));
+  bk.update(t); mt.update(t);
+  L.lamp.position.x = -6 + 2.5 * Math.sin(t * 0.5);
+  const s = easeOut((t - 0.2) / 2.2);
+  rig(camera, { x: 960, y: 395, yaw: lerp(-42, -7, s) + 1.6 * Math.max(0, t - 2.4), pitch: lerp(9, 2, s), k: lerp(124, 100, s) });
+  composer.render();
+}
+function show(m, a) { m.material.transparent = true; m.material.opacity = a; }
+ready(renderAt);
+</script>
+</body>
+</html>

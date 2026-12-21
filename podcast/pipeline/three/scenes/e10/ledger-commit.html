@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ledger-commit</title>
+<!-- One loose, crooked line in an iron chase; the quoin key turns and the line is squeezed tight and true. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { right: 120px; top: 92px; }
+  #d { right: 120px; top: 138px; }
+  #s { left: 0; width: 1920px; text-align: center; top: 668px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Added · commit cd0a650</div>
+<div class="a d" id="d">February 12, 2018</div>
+<div class="a s" id="s">The shop's keys can live on a hardware device, not on the server.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, shop, loadType, setLine, chase, wood, box, edged, motes, overlays, $, fade, thud, ease, clamp, rnd, M, TEAL } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL, lamp } = shop({ fov: 28 });
+const body = 0.9;
+const line = setLine(font, "“Ledger wallet support”", { size: 1, body });
+const L = line.w, D = line.d, slack = 0.7, qW = 1.3, blk = 0.5;
+const inW = L + blk + qW + slack + 0.1, inD = D + 3.6, x0 = -inW / 2, xe = x0 + 0.05 + L;
+const forme = new THREE.Group(); forme.position.y = body; scene.add(forme);
+forme.add(chase(inW, inD, body));
+line.position.x = x0 + 0.05 + L / 2; forme.add(line);
+const zs = [-inD / 2, -D / 2 - 0.9, -D / 2, D / 2, D / 2 + 0.6, inD / 2];
+forme.add(wood(x0, inW / 2, zs[0], zs[1], body), wood(x0, inW / 2, zs[1], zs[2], body), wood(x0, inW / 2, zs[3], zs[4], body), wood(x0, inW / 2, zs[4], zs[5], body));
+const push = new THREE.Group(); forme.add(push);
+push.add(wood(xe, xe + blk, -D / 2, D / 2, body));
+const steel = M.dull();
+push.add(edged(box(qW / 2 - 0.03, body * 0.78, D - 0.06, steel, xe + blk + qW / 4, -body + body * 0.39, 0)));
+forme.add(edged(box(qW / 2 - 0.03, body * 0.78, D - 0.06, steel, inW / 2 - qW / 4, -body + body * 0.39, 0)));
+forme.add(box(qW + slack, body * 0.5, D * 0.5, M.iron(), inW / 2 - (qW + slack) / 2, -body + body * 0.25, 0));
+// the quoin key
+const key = new THREE.Group(); forme.add(key);
+const km = M.iron();
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.6, 12), km); shaft.position.y = 1.0; shaft.castShadow = true;
+const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.2, 12), km); bar.rotation.z = Math.PI / 2; bar.position.y = 2.3; bar.castShadow = true;
+key.add(shaft, edged(bar, TEAL, 0.5));
+const dust = motes(scene, 220, [26, 8, 14], 0.3);
+
+function renderAt(t) {
+  const p = ease((t - 0.9) / 1.05), q = 1 - p;
+  line.sorts.forEach((s, i) => {
+    const fromLeft = s.x + L / 2;
+    s.g.position.x = s.x + q * fromLeft * (slack / L);
+    s.g.position.z = q * (rnd(i, 31) - 0.5) * 0.55;
+    s.g.position.y = q * rnd(i, 32) * 0.45 + (s.glyph ? Math.abs(thud(t, 1.95, 0.03, 30, 9)) : 0);
+    s.g.rotation.y = q * (rnd(i, 33) - 0.5) * 0.42;
+    s.g.rotation.z = q * (rnd(i, 34) - 0.5) * 0.1;
+  });
+  push.position.x = q * slack;
+  key.position.set(inW / 2 - qW / 2 - slack * p / 2, -0.4 + 7 * ease((t - 2.15) / 0.9), 0);
+  key.rotation.y = p * Math.PI * 3;
+  key.visible = t < 3.1;
+  const az = -0.2 + 0.038 * t, el = 1.04 + 0.006 * t, R = 32.5 - 3.2 * ease(t / 2.4) - 0.16 * t;
+  camera.position.set(R * Math.sin(az) * Math.cos(el), R * Math.sin(el), R * Math.cos(az) * Math.cos(el) + 1.4);
+  camera.lookAt(0, 0, 1.4);
+  keyL.position.set(5 - 0.5 * t, 13, 7); lamp.position.set(-6 + 1.3 * t, 9.5, 3);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5)); fade($("d"), ease((t - 0.25) / 0.5), 20);
+  fade($("s"), ease((t - 2.0) / 0.5), 0, 16);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

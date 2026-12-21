@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>findex</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// The uncollected shelves: seventeen boxes on the upper shelf, thirteen on the lower with four outlines where boxes went. The shelf cards count up as the boxes land. Camera pulls back.
+import { THREE, K, D0, clamp, ease, easeOut, rnd, loadFonts, stage, scr, look, lot, lamp, flick, motes, card, lines, dashed, cord, span, fit, para, label, kicker, ready, bx, flat, wood, shade } from "./_D-kit.js";
+const spec = { kicker: "Adults with no account · World Bank Global Findex",
+  then: { value: 1.7, prefix: "", suffix: " billion", label: "2017 survey, cited by Libra" }, now: { value: 1.3, prefix: "", suffix: " billion", label: "2025 report" },
+  note: "None of them was ever reached by Libra." };
+await loadFonts();
+const L = 150, CY = 1.2, P = (sx, sy, z = 0) => scr(sx, sy, z, CY, L);
+const S = stage({ lift: L, glow: [0.85, 0.0], glowA: 0.12, fill: 0.55 }), { scene, camera, composer } = S;
+const kk = kicker(spec.kicker);
+
+// the shelving
+const boardM = wood(3, "#33231a", [5, 1]), backM = wood(8, "#1a120b", [3, 3]);
+scene.add(shade(bx(10.4, 6.4, 0.1, backM, 0, CY - 0.3, -0.75), false, true));
+const shelfY = [P(0, 332)[1], P(0, 600)[1]];
+shelfY.forEach((y) => scene.add(shade(bx(10.4, 0.1, 0.95, boardM, 0, y - 0.05, -0.25), true, true)));
+scene.add(shade(bx(10.4, 0.1, 0.95, boardM, 0, P(0, 64)[1] + 0.3, -0.25)));
+[-5.1, 5.1].forEach((x) => scene.add(shade(bx(0.14, 6.4, 0.95, boardM, x, CY - 0.3, -0.25))));
+const lp = lamp(scene, { x: 3.2, y: 3.22, z: 0.5, r: 0.7, target: [0.6, 0.8, -0.3], power: 6, angle: 1.05, cone: 0.03, pool: 0, floor: 0 });
+
+// a shelf: its card (figure and label), its boxes, its gaps
+const rows = [spec.then, spec.now].map((d, r) => {
+  const n = Math.round(d.value * 10), y = shelfY[r], row = { d, n, shown: -1, boxes: [], t0: 0.3 + r * 0.55 };
+  const CW = 600, CH = 196;
+  row.card = card({ w: CW, h: CH, glow: 0.55, seed: 4 + r, draw: (g, w, h) => {
+    fit(g, `${d.prefix}${(Math.max(row.shown, 0) / 10).toFixed(1)}${d.suffix}`, { x: 34, y: 24, maxW: w - 64, size: 84, color: K.print }, 100);
+    g.fillStyle = r ? K.green : K.orange; g.fillRect(34, 124, 96, 5);
+    label(g, d.label, 34, 168, { size: 26, color: "#4a4436", weight: 600 }); } });
+  const [cx] = P(424, 0, 0.12); row.card.position.set(cx, y + CH / 400 + 0.005, 0.12); row.card.rotation.x = -0.06; row.card.castShadow = true; scene.add(row.card);
+  for (let i = 0; i < 17; i++) {
+    const x = P(778 + i * 61, 0, -0.15)[0], h = 0.5 + rnd(i, 3 + r) * 0.32;
+    if (i < n) { const b = lot({ w: 0.25, h, d: 0.5, lid: 0.07, twine: false, color: ["#7d6243", "#6b5a44", "#85683f", "#5f5140"][(i * 3 + r) % 4] }); b.position.set(x, y, -0.15); scene.add(b); row.boxes.push({ b, y, i }); }
+    else { const o = lines({ w: 50, h: 110, res: 3, draw: (g, w, h) => dashed(g, 3, 3, w - 6, h - 6, { lw: 3, dash: [9, 7] }) }); o.position.set(x, y + 0.3, 0.1); scene.add(o); row.boxes.push({ o, i }); }
+  }
+  return row;
+});
+// the note, tied under the lower shelf
+const NW = 900, NH = 84;
+const note = card({ w: NW, h: NH, shape: "tag", hole: "left", glow: 0.55, seed: 9, draw: (g, w, h) => fit(g, spec.note, { x: 96, y: 20, maxW: w - 130, size: 38, family: "InterTight", weight: 700 }, 50) });
+const [nx, ny] = P(1150, 662, 0.26), nh = new THREE.Group(); nh.position.set(nx - NW / 400 + 0.23, ny, 0.26); note.position.x = NW / 400 - 0.23; nh.add(note); scene.add(nh);
+const tie = span(cord(), new THREE.Vector3(nx - NW / 400 + 0.23, ny, 0.26), new THREE.Vector3(nx - NW / 400 + 0.1, shelfY[1] - 0.1, 0.22)); scene.add(tie);
+
+function renderAt(t) {
+  const u = t / 8.5;
+  look(camera, [0.3 - 0.45 * u, CY - 0.14 + 0.26 * u, D0 - 0.5 + 0.62 * u], [0, CY, 0]);
+  lp.level(flick(t, 0.1));
+  rows.forEach((row) => { let landed = 0;
+    row.boxes.forEach(({ b, o, y, i }) => { const p = clamp((t - row.t0 - i * 0.065) / 0.32);
+      if (b) { b.visible = p > 0; b.position.y = y + (1 - easeOut(p)) * 0.7; if (p > 0.6) landed++; }
+      else o.material.opacity = ease((t - row.t0 - i * 0.065) / 0.4) * (0.75 + 0.25 * Math.sin(2 * t + i)); });
+    if (landed !== row.shown) { row.shown = landed; row.card.userData.redraw(); } });
+  const np = easeOut((t - 1.7) / 0.6); note.visible = tie.visible = np > 0.01; note.userData.lit(np); nh.rotation.z = -0.5 * (1 - np) - 0.012 + 0.008 * Math.sin(1.1 * t);
+  dustAt(t); kk(ease((t - 0.2) / 0.5));
+  composer.render();
+}
+const dustAt = motes(scene, { n: 90, box: [0.5, 0, 0, 4.5, 3.2, 1.4] });
+ready(renderAt);
+</script>
+</body>
+</html>

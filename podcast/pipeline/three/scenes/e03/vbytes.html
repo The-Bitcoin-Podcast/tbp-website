@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>vbytes</title>
+<!-- One heavy block on a steel plate is cut by three green lines into four equal slabs; one slab lifts out. Descending orbit. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  .row { left: 120px; font-size: 84px; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, easeOut, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, box, steel, woodTex, motes, el, mix } from "./_B-kit.js";
+await fonts();
+
+// kicker: "Sats per vbyte" · text: "A virtual byte is just weight divided by four."
+const { scene, camera, composer, spot } = yard({ fov: 32, lift: 70, shiftX: -340 });
+spot.position.set(7, 19, 12); spot.target.position.set(0, 1.5, 0); spot.angle = 0.5;
+const rim = new THREE.PointLight(0x7fe3a0, 18, 30, 1.2); rim.position.set(-9, 5, -7); scene.add(rim);
+
+const SW = 1.15, SH = 3.4, SD = 3.4, PL = 0.3;
+const plate = steel(0x3b4144, 0.4);
+box(scene, plate, 8.6, PL, 5.0, 0, PL / 2 + 0.25, 0);
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(scene, steel(0x202221), 0.5, 0.25, 0.5, sx * 3.8, 0.125, sz * 2.1);
+const slabs = [0, 1, 2, 3].map((i) => {
+  const g = new THREE.Group(); scene.add(g);
+  box(g, new THREE.MeshStandardMaterial({ map: woodTex(40 + i, [152, 112, 70], 7), roughness: 0.85 }), SW, SH, SD, 0, SH / 2, 0);
+  const band = steel(0x1f2221, 0.5);
+  for (const y of [0.55, SH - 0.55]) { box(g, band, SW + 0.02, 0.12, SD + 0.04, 0, y, 0); }
+  return g;
+});
+const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(SW + 0.04, SH + 0.04, SD + 0.04)), new THREE.LineBasicMaterial({ color: 0xf7931a, transparent: true, opacity: 0 }));
+outline.position.y = SH / 2; slabs[0].add(outline);
+const warm = new THREE.PointLight(0xf7931a, 0, 8, 1.4); scene.add(warm);
+// the three cuts
+const cutMat = new THREE.MeshBasicMaterial({ color: 0x7fe3a0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+const cuts = [-1, 0, 1].map((j) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.PlaneGeometry(SD + 0.5, SH + 0.5), cutMat); m.rotation.y = Math.PI / 2; m.position.y = -(SH + 0.5) / 2; g.add(m); g.position.set(j * SW, PL + 0.25 + SH + 0.25, 0); scene.add(g); return g; });
+
+const kicker = el("Sats per vbyte", "kick", "left:120px; top:150px");
+const rows = ["A virtual byte", "is just weight", 'divided by <span class="hot">four.</span>'].map((h, i) => el(h, "t12 row", `top:${206 + i * 98}px`));
+const dustAt = motes(scene, 280, [18, 10, 12], [0, 5, 0]);
+
+function renderAt(t) {
+  const q = t / 8.5, p = ease(q), az = mix(40, 13, p) * Math.PI / 180, R = 17.5;
+  look(camera, R * Math.sin(az), mix(9.8, 5.0, p), R * Math.cos(az), 0, 2.0, 0);
+  const cut = clamp((t - 0.25) / 0.7);
+  cuts.forEach((g, j) => { g.scale.y = Math.max(ease(clamp(cut * 1.3 - j * 0.15)), 0.001); });
+  cutMat.opacity = 0.75 * clamp(cut * 6) * (1 - ease((t - 1.0) / 0.5));
+  const gap = 0.75 * easeOut((t - 1.0) / 1.1), up = ease((t - 1.7) / 0.9);
+  slabs.forEach((g, i) => { g.position.set((i - 1.5) * (SW + gap), PL + 0.25 + (i === 0 ? 1.0 * up + 0.07 * Math.sin(t * 1.3) * up : 0), 0); });
+  slabs[0].rotation.y = 0.05 * up * Math.sin(t * 0.7);
+  outline.material.opacity = up * (0.8 + 0.2 * Math.sin(t * 3));
+  warm.position.set(slabs[0].position.x - 1.2, 3, 2.2); warm.intensity = 10 * up;
+  slabs[0].children[0].material.emissive.setHex(0xf7931a); slabs[0].children[0].material.emissiveIntensity = 0.22 * up;
+  dustAt(t);
+  composer.render();
+
+  kicker.style.opacity = ease(t / 0.4);
+  rows.forEach((r, i) => {
+    const a = easeOut((t - 0.35 - i * 0.4) / 0.85);
+    r.style.opacity = ease((t - 0.35 - i * 0.4) / 0.5);
+    r.style.letterSpacing = `${(1 - a) * 0.55}em`;
+    r.style.filter = a < 1 ? `blur(${(1 - a) * 6}px)` : "none";
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

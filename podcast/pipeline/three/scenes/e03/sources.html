@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sources</title>
+<!-- A docket card under the table lamp: the line is typed, then a rubber stamp comes down and leaves the last word in orange ink. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { K, fonts, stageE, lights, table, blob, canvasTex, fitFont, motes, std } from "./_E-kit.js";
+await fonts();
+const { scene, camera, composer } = stageE({ bloom: [0.2, 0.4, 0.93], pools: [[0.5, 0.4, 900, "rgba(247,147,26,.06)"]] });
+lights(scene, { key: [-4, 12, 3], keyI: 2.1, rim: [8, 5, -6], rimI: 0.5, hemi: 0.35 });
+table(scene, { r: 26, color: "#2b2823", z: 1 });
+
+const CW = 2480, CH = 1160, WU = 12.4, HU = 5.8;
+const tex = canvasTex(CW, CH); const g = tex.userData.g;
+const card = new THREE.Mesh(new THREE.PlaneGeometry(WU, HU), new THREE.MeshBasicMaterial({ map: tex, color: "#c9c9c9" }));
+card.rotation.x = -Math.PI / 2; card.position.y = 0.03; scene.add(card);
+const under = new THREE.Mesh(new THREE.PlaneGeometry(WU + 0.5, HU + 0.5), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.45 })); under.rotation.x = -Math.PI / 2; under.position.set(0.12, 0.015, 0.14); scene.add(under);
+
+const HEAD = "Every date and number,", SUB = "With links to the four archive episodes.";
+const SX = 1560, SY = 760;                                           // where the stamp lands, in card pixels
+// the stamped word, with the ink a little broken
+const ink = document.createElement("canvas"); ink.width = 1160; ink.height = 400;
+{ const c = ink.getContext("2d"); c.fillStyle = "#e86f00"; c.strokeStyle = "#e86f00";
+  c.lineWidth = 10; c.strokeRect(14, 14, 1132, 372); c.lineWidth = 4; c.strokeRect(34, 34, 1092, 332);
+  let px = 250; c.font = `${px}px TBPTwelve`; while (c.measureText("sourced.").width > 1000) { px -= 4; c.font = `${px}px TBPTwelve`; }
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("sourced.", 580, 206);
+  c.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 900; i++) { c.globalAlpha = 0.5 * rnd(i, 1); c.fillRect(rnd(i, 2) * 1160, rnd(i, 3) * 400, 2 + 9 * rnd(i, 4), 2 + 3 * rnd(i, 5)); }
+}
+let headPx = 0;
+function drawCard(t, hit) {
+  const pg = g.createRadialGradient(CW * 0.45, CH * 0.4, 200, CW * 0.5, CH * 0.5, 1500); pg.addColorStop(0, "#ebe7dc"); pg.addColorStop(1, "#b9b4a6"); g.fillStyle = pg; g.fillRect(0, 0, CW, CH);
+  g.fillStyle = "rgba(60,90,120,.16)"; for (let y = 330; y < CH; y += 150) g.fillRect(0, y, CW, 3);
+  g.fillStyle = "rgba(215,90,60,.5)"; g.fillRect(0, 196, CW, 4);
+  g.textBaseline = "alphabetic"; g.fillStyle = "#2a2925"; g.font = "700 48px JetBrainsMono"; g.letterSpacing = "5px";
+  g.textAlign = "left"; g.fillText("THEN / NOW", 110, 140); g.textAlign = "right"; g.fillText("IN THE DESCRIPTION", CW - 104, 140);
+  g.textAlign = "left"; g.letterSpacing = "0px"; g.fillStyle = "#0a0a0a";
+  if (!headPx) headPx = fitFont(g, HEAD, (p) => `${p}px TBPTwelve`, 176, CW - 240);
+  g.font = `${headPx}px TBPTwelve`;
+  const n = Math.floor(clamp((t - 0.35) / 0.95) * HEAD.length), shown = HEAD.slice(0, n);
+  g.fillText(shown, 106, 470);
+  if (n < HEAD.length && t > 0.2) g.fillRect(112 + g.measureText(shown).width, 350, 16, 124);
+  g.font = "700 54px InterTight"; g.fillStyle = "#151512";
+  g.fillText(SUB.slice(0, Math.floor(clamp((t - 1.9) / 0.5) * SUB.length)), 110, 1050);
+  if (hit > 0) { g.save(); g.translate(SX, SY); g.rotate(-0.07); g.globalAlpha = 1 - 0.08 * clamp((t - 2.2) / 4); g.drawImage(ink, -580, -200); g.restore(); }
+  tex.needsUpdate = true;
+}
+
+// the stamp and its pad
+const wood = std({ color: "#3a2412", roughness: 0.5, metalness: 0.05 }), rub = std({ color: "#1b1a19", roughness: 0.85, metalness: 0 });
+const stamp = new THREE.Group(); scene.add(stamp);
+const blk = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.3, 2.2), rub); blk.position.y = 0.15; stamp.add(blk);
+const mount = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.5, 2.4), wood); mount.position.y = 0.55; stamp.add(mount);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 1.7, 24), wood); neck.position.y = 1.6; stamp.add(neck);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.72, 28, 20), wood); knob.position.y = 2.75; stamp.add(knob);
+const pad = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.4, 3.0), std({ color: "#232323", roughness: 0.5, metalness: 0.6 })); pad.position.set(5.0, 0.2, 5.0); scene.add(pad);
+const felt = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.06, 2.5), std({ color: "#c96a06", roughness: 0.95, metalness: 0, emissive: K.orange, emissiveIntensity: 0.12 })); felt.position.set(5.0, 0.42, 5.0); scene.add(felt);
+blob(scene, 5.0, 0, 5.0, 5, 0.6);
+const stSh = blob(scene, 0, 0.04, 0, 4.2, 0.0);
+const TH = 1.55, LAND = new THREE.Vector3((SX / CW - 0.5) * WU, 0.04, (SY / CH - 0.5) * HU), REST = new THREE.Vector3(5.0, 0.45, 5.0), HIGH = new THREE.Vector3(9, 9, 6);
+const drift = motes(scene, 140, [16, 5, 10], [0, 4, 1]);
+const V = new THREE.Vector3();
+
+function renderAt(t) {
+  const hit = t >= TH ? 1 : 0;
+  drawCard(t, hit);
+  // down from the pad, press, lift, back to the pad
+  if (t < TH) { const p = easeIn(clamp((t - 0.95) / (TH - 0.95))); V.lerpVectors(REST, LAND, ease(clamp((t - 0.75) / 0.7))); V.y += 3.2 * Math.sin(Math.PI * clamp((t - 0.75) / (TH - 0.75))) * (1 - p * 0.0); stamp.rotation.set(0, -0.07 * ease(clamp((t - 0.75) / 0.6)), 0.25 * Math.sin(Math.PI * clamp((t - 0.75) / (TH - 0.75)))); }
+  else if (t < TH + 0.16) { V.copy(LAND); stamp.rotation.set(0, -0.07, 0); }
+  else { const p = clamp((t - TH - 0.16) / 1.1); V.lerpVectors(LAND, REST, ease(p)); V.y += 3.6 * Math.sin(Math.PI * p); stamp.rotation.set(0, -0.07 * (1 - ease(p)), -0.3 * Math.sin(Math.PI * p)); }
+  stamp.position.copy(V);
+  stSh.position.set(V.x, 0.05, V.z); stSh.material.opacity = 0.75 * clamp(1 - V.y / 3.5);
+  const jolt = t > TH ? 0.1 * Math.exp(-(t - TH) * 11) * Math.cos((t - TH) * 55) : 0;
+  const p = t / 8.5, phi = -0.08 + 0.18 * ease(p), hgt = 13.3 - 1.0 * p + jolt;
+  camera.position.set(Math.sin(phi) * 4.6, hgt, 1.25 + Math.cos(phi) * 4.6);
+  camera.lookAt(0.3 * p, 0, 1.25);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

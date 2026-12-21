@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>nine-words</title>
+<!-- Ep 9 · A · a white scale rule steps down the sheet; each of the nine words is measured off with its own dimension line and rises from the rule's edge; slow orbit. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { HEX, COL, loadFonts, drafting, cam, Ink, text, markHot, rule } from "./_A-kit.js";
+
+const spec = params({ kicker: "Drivechain in ten words or fewer · Paul Sztorc, Hashing It Out #158",
+  text: "“When devs compete, users win. Fees align miners' incentives.”", hot: ["compete,", "Fees"], mark: true });
+await loadFonts();
+const { scene, camera, composer } = drafting({ sheet: [34, 20], at: [0, 1], glow: [0, 2] });
+
+// two sentences, two lines: break after the first full stop
+const words = markHot(spec.text, spec.hot);
+let cut = words.findIndex((w) => /\.$/.test(w.t)) + 1; if (cut <= 0 || cut >= words.length) cut = Math.ceil(words.length / 2);
+const rows = [words.slice(0, cut), words.slice(cut)];
+const tmp = new THREE.Group();
+let size = 1.12;
+for (let k = 0; k < 2; k++) { const w = Math.max(...rows.map((r) => text(tmp, { lines: [r], size }).w)); if (w > 15.4) size *= 15.4 / w; }
+const TOP = [4.25, 1.75], X0 = -7.75;
+const ink = new Ink(scene);
+const items = []; let n = 0;
+rows.forEach((r, ri) => {
+  const lay = text(tmp, { lines: [r], size, x: X0, y: TOP[ri] }).lines[0];
+  lay.words.forEach((w) => {
+    const t0 = (ri ? 1.62 : 0.35) + (ri ? n - rows[0].length : n) * 0.2;
+    const m = text(scene, { t: w.t, size, x: w.x0, y: TOP[ri], color: w.hot ? HEX.or : HEX.pa });
+    ink.dim(w.x0 + 0.05, TOP[ri] + 0.22, w.x1 - 0.05, TOP[ri] + 0.22, { t0: t0 - 0.12, dur: 0.2, w: 0.022, color: w.hot ? COL.or : COL.cy, tick: 0.11 });
+    ink.line(w.x0 + 0.05, TOP[ri] + 0.34, w.x0 + 0.05, lay.base - 0.1, { t0: t0 - 0.12, dur: 0.15, w: 0.012, alpha: 0.4 });
+    ink.line(w.x1 - 0.05, TOP[ri] + 0.34, w.x1 - 0.05, lay.base - 0.1, { t0: t0, dur: 0.15, w: 0.012, alpha: 0.4 });
+    items.push({ m, t0, base: lay.base, top: TOP[ri], x0: w.x0, x1: w.x1 }); n++;
+  });
+});
+const base1 = items[0].base, base2 = items[items.length - 1].base;
+// running total under both lines: one long dimension, a slash per word
+const YT = base2 - 1.55;
+ink.line(X0, YT, X0 + 15.4, YT, { t0: 2.5, dur: 1.6, w: 0.03 });
+items.forEach((it, i) => { const x = X0 + 15.4 * (i + 0.5) / items.length; ink.line(x - 0.16, YT - 0.16, x + 0.16, YT + 0.16, { t0: 2.5 + 1.6 * (i + 0.5) / items.length, dur: 0.12, w: 0.035, color: COL.or }); });
+ink.line(-17, YT - 0.7, 17, YT - 0.7, { t0: 0.2, dur: 3, w: 0.014, alpha: 0.5, dash: 0.3, march: 0.3 });
+for (let i = 0; i < 10; i++) ink.arc(11.5, -6.5, 2 + i * 0.9, Math.PI * 0.5, Math.PI * 1.05, { t0: 3 + i * 0.5, dur: 1.4, w: 0.012, alpha: 0.3 });
+ink.build();
+const kick = text(scene, { t: spec.kicker, font: "JetBrainsMono", weight: 500, size: 0.3, track: 0.05, color: HEX.cy, x: X0, y: TOP[0] + 1.25, upper: true });
+
+const RL = 17.5, r = rule(scene, { len: RL, wid: 0.95 });
+
+function renderAt(t) {
+  cam(camera, { tx: 0, ty: 1.45, d: 21.6 - 0.07 * t, pitch: 13, yaw: -10 + 2.35 * t });
+  ink.set(t);
+  kick.u.uAlpha.value = ease((t - 0.3) / 0.5);
+  for (const it of items) {   // each word rises out of the rule's edge
+    const a = easeOut((t - it.t0) / 0.28);
+    it.m.u.uLin.value.set(0, 1, it.base - 0.3 + (it.top - it.base + 0.6) * a); it.m.u.uSoft.value = 0.06;
+    it.m.mesh.position.y = it.top - 0.22 * (1 - a);
+  }
+  // the rule: under line one, steps down to line two, then creeps along it
+  const s = ease((t - 1.3) / 0.32), enter = easeOut(t / 0.4);
+  const ry = (base1 - 0.22) + (base2 - base1) * s - 0.95;
+  r.position.set(X0 - 1.0 - 9 * (1 - enter) + 0.09 * Math.max(0, t - 1.6), ry, 0);
+  r.rotation.z = (1 - enter) * -0.08;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

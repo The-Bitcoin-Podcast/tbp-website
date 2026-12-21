@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bsv-now</title>
+<!-- An album page ruled for 144 small prints, twelve by twelve. The prints are mounted one after another in
+     a quick run, and the white-ink total beside the grid counts up with them. The camera swoops in low
+     across the grid from the right and climbs to look down on the whole page. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, ready, rnd, fonts, study, motes, sheet, pageMat, flat, portrait, cv, ctex,
+  wrap, drawLines, put, fitPx, V, lerp, fmt, ORANGE, COBALT, INKW, MUTED } from "./_B-kit.js";
+await fonts();
+const S = { kicker: "Bitcoin SV · the last 144 blocks, as we record", value: 547000, prefix: "", suffix: "", label: "transactions",
+  note: "Bitcoin's daily count over the last month: about 580,000" };
+
+const st = study({ fov: 30, key: [-6, 23, 8], keyI: 2.3, pool: [0.5, 0.45] });
+const { scene, camera, composer, lamp } = st;
+lamp.target.position.set(-1, 0.5, -1);
+const drift = motes(scene, { centre: [0, 4, 0], box: [22, 7, 14] });
+
+const PW = 18, PH = 11;
+const board = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.8, 0.48, PH + 0.7), new THREE.MeshStandardMaterial({ color: "#161925", roughness: 0.9 }));
+board.position.y = 0.24; board.receiveShadow = true; scene.add(board);
+const pg = sheet(PW, PH, 120);
+const page = flat(PW, PH, pageMat(pg.tex, { glow: 0.3 })); page.position.y = 0.5; scene.add(page);
+
+// 144 thumbnails from one atlas
+const NG = 12, CELL = 0.6, TH = 0.5, GX = -8.1, GZ = -4.6, AC = 128;
+const [ac, ag] = cv(NG * AC, NG * AC);
+for (let k = 0; k < NG * NG; k++) ag.drawImage(portrait(AC, AC, { n: 1 + Math.floor(rnd(k, 51) * 4), seed: k + 3, tone: k % 3, border: 0.07 }), (k % NG) * AC, Math.floor(k / NG) * AC);
+const atex = ctex(ac);
+const tpos = new Float32Array(NG * NG * 4 * 3), tuv = new Float32Array(NG * NG * 4 * 2), tidx = [];
+for (let k = 0; k < NG * NG; k++) {
+  const u0 = (k % NG) / NG, v0 = 1 - (Math.floor(k / NG) + 1) / NG, d = 1 / NG;
+  tuv.set([u0, v0 + d, u0 + d, v0 + d, u0, v0, u0 + d, v0], k * 8);
+  const b = k * 4; tidx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+}
+const tgeo = new THREE.BufferGeometry();
+tgeo.setAttribute("position", new THREE.BufferAttribute(tpos, 3)); tgeo.setAttribute("uv", new THREE.BufferAttribute(tuv, 2));
+tgeo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(NG * NG * 4 * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+tgeo.setIndex(tidx);
+const thumbs = new THREE.Mesh(tgeo, new THREE.MeshStandardMaterial({ map: atex, roughness: 0.45, emissive: "#ffffff", emissiveMap: atex, emissiveIntensity: 0.1 }));
+thumbs.castShadow = true; thumbs.frustumCulled = false; scene.add(thumbs);
+const cell = (k) => [GX + CELL * (k % NG + 0.5), GZ + CELL * (Math.floor(k / NG) + 0.5)];
+const appear = (k) => 0.35 + 1.9 * (k / (NG * NG - 1));
+// corner mounts for every cell, one merged mesh
+const mp = [];
+for (let k = 0; k < NG * NG; k++) {
+  const [x, z] = cell(k), h = TH / 2 + 0.02, s = 0.12;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = x + sx * h, cz = z + sz * h; mp.push(cx, 0.56, cz, cx - sx * s, 0.56, cz, cx, 0.56, cz - sz * s); }
+}
+const mgeo = new THREE.BufferGeometry(); mgeo.setAttribute("position", new THREE.Float32BufferAttribute(mp, 3)); mgeo.computeVertexNormals();
+scene.add(new THREE.Mesh(mgeo, new THREE.MeshStandardMaterial({ color: "#46433e", roughness: 0.35, side: THREE.DoubleSide })));
+
+// the words
+const g = pg.g, L = pg.X(0.1), MAXW = pg.U(8.1);
+const K = { fam: "JetBrainsMono", w: "500", px: 36, ls: 2 }; K.px = fitPx(g, S.kicker.toUpperCase(), K, MAXW);
+const VAL = { fam: "TBPTwelve", px: 240, ls: 3 }; VAL.px = fitPx(g, fmt(S.value), VAL, MAXW);
+const LBL = { fam: "InterTight", w: "700", px: 72 }, NT = { fam: "InterTight", w: "600", px: 42 };
+const note = wrap(g, S.note, NT, MAXW);
+let last = -1;
+function drawPage(t, n) {
+  const key = Math.min(t, 2.8); if (key === last) return; last = key;
+  pg.clear();
+  put(g, S.kicker.toUpperCase(), L, pg.Z(-3.9), { ...K, color: ORANGE, a: ease((t - 0.1) / 0.5) });
+  g.globalAlpha = ease((t - 0.2) / 0.5); g.fillStyle = COBALT; g.fillRect(L, pg.Z(-3.9) + 22, pg.U(1.4), 4); g.globalAlpha = 1;
+  const v = n >= NG * NG ? S.value : Math.round(S.value * n / (NG * NG) / 1000) * 1000;
+  put(g, S.prefix + fmt(v) + S.suffix, L, pg.Z(-1.6), { ...VAL, a: ease((t - 0.35) / 0.3) });
+  put(g, S.label, L, pg.Z(-0.72), { ...LBL, a: ease((t - 0.6) / 0.4) });
+  drawLines(g, note, L, pg.Z(0.15), 54, NT, { color: MUTED, reveal: () => ease((t - 2.1) / 0.5) });
+  pg.up();
+}
+
+function renderAt(t) {
+  let n = 0;
+  for (let k = 0; k < NG * NG; k++) {
+    const f = clamp((t - appear(k)) / 0.22);
+    if (f >= 1) n++;
+    const [x, z] = cell(k), e = easeOut(f), s = f <= 0 ? 0 : (TH / 2) * (1 + 0.7 * (1 - e)), y = 0.54 + 0.9 * (1 - e);
+    const r = 0.06 * (rnd(k, 61) - 0.5) * (1 - e) * 4, c = Math.cos(r), sn = Math.sin(r);
+    const pts = [[-s, -s], [s, -s], [-s, s], [s, s]];
+    pts.forEach(([a, b], j) => tpos.set([x + a * c - b * sn, y, z + a * sn + b * c], (k * 4 + j) * 3));
+  }
+  tgeo.attributes.position.needsUpdate = true;
+  drawPage(t, n); drift(t);
+  const k = 0.93 * ease(t / 2.25) + 0.07 * (t / 8.5);
+  camera.position.set(lerp(12.5, 0.2, k), lerp(6.5, 19.3, k), lerp(9.5, 6.1, k));
+  camera.lookAt(lerp(-3.5, 0.15, k), 0.5, lerp(-1.2, -0.7, k));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

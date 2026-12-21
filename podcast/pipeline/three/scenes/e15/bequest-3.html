@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e15 bequest-3</title>
+<!-- The order of service, a folded card standing on the table with its dark cover shut. The cover swings open towards us on its spine and the two inside pages read: who it is left to on the left, the bequest on the right. The camera tracks low across the table from the closed cover to the open spread and keeps going. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import * as Wk from "./_C-kit.js";
+const { THREE, K, rnd, clamp, ease, easeOut, V, mix } = Wk;
+await Wk.fonts();
+const spec = { kicker: "Third bequest", date: "To those who waited", headline: "A law saying who may issue a dollar coin", sub: ["The Bitcoin Podcast", "Roundtable #369 ·", "September 27, 2021"] };
+const st = Wk.hall({ fov: 30, lift: 150, amb: 0.5, key: 1.1, keyPos: [2, 7, 9], rim: 0.4, fog: [11, 30] });
+const { scene, camera, composer } = st;
+Wk.floor(scene, { w: 40, d: 30, rep: [5, 4], color: "#a0a0a0", base: [30, 24, 19], rough: 0.7 });
+Wk.wall(scene, { z: -8, h: 9, w: 50, rep: [8, 1] });
+const far = Wk.farFlames(scene, [[-7, 1.4, -7.6], [-4.4, 2.3, -7.7], [5.2, 1.7, -7.6], [7.6, 2.6, -7.7], [1.4, 3.0, -7.8]], 0.85);
+const PW = 2.7, PH = 1.9, S = 700, Wc = PW * S, Hc = PH * S;
+// right inside page: the bequest
+const [rc, rg] = Wk.paper(Wc, Hc, { tone: "#ece6d7", seed: 3 });
+const fw = Wk.fitWrap(rg, spec.headline, "TBPTwelve", Wc - 250, 3, 236);
+Wk.type(rg, fw.lines, { x: 130, y: 150 + fw.size * 0.86, size: fw.size, lh: 1.07, color: K.ink });
+rg.fillStyle = K.green; rg.fillRect(130, Hc - 335, 420, 7);
+spec.sub.forEach((l, i) => Wk.label(rg, l, 130, Hc - 236 + i * 86, { size: 70, color: "#26251f" }));
+// left inside page: who it is left to
+const [lc, lg] = Wk.paper(Wc, Hc, { tone: "#e8e2d2", seed: 6 });
+lg.font = "700 66px JetBrainsMono"; lg.letterSpacing = "4px"; const kw = lg.measureText(spec.kicker.toUpperCase()).width; lg.letterSpacing = "0px";
+lg.fillStyle = K.ink; lg.fillRect(130, 150, kw + 80, 116);
+Wk.label(lg, spec.kicker, 170, 232, { size: 66, color: K.orange, weight: 700 });
+const dw = Wk.fitWrap(lg, spec.date, "TBPTwelve", Wc - 300, 3, 200);
+Wk.type(lg, dw.lines, { x: 130, y: 420 + dw.size * 0.86, size: dw.size, lh: 1.07, color: "#26251f" });
+lg.fillStyle = K.green; lg.fillRect(130, Hc - 150, Wc - 260, 7);
+// cover outside
+const cc = Wk.cv(Wc, Hc), cg = cc.getContext("2d");
+cg.fillStyle = "#0f1513"; cg.fillRect(0, 0, Wc, Hc);
+for (let i = 0; i < 2600; i++) { cg.fillStyle = rnd(i, 3) > 0.5 ? "rgba(0,0,0,.2)" : "rgba(255,255,255,.025)"; cg.fillRect(rnd(i, 1) * Wc, rnd(i, 2) * Hc, 12, 2); }
+cg.strokeStyle = K.green; cg.lineWidth = 6; cg.strokeRect(70, 70, Wc - 140, Hc - 140); cg.lineWidth = 2; cg.strokeRect(92, 92, Wc - 184, Hc - 184);
+cg.lineWidth = 9; cg.beginPath(); cg.arc(Wc / 2, Hc / 2, 250, 0, Math.PI * 2); cg.stroke();
+cg.lineWidth = 3; cg.beginPath(); cg.arc(Wc / 2, Hc / 2, 215, 0, Math.PI * 2); cg.stroke();
+for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; cg.save(); cg.translate(Wc / 2 + Math.cos(a) * 232, Hc / 2 + Math.sin(a) * 232); cg.rotate(a + 0.9); cg.fillStyle = i % 10 === 0 ? K.orange : K.green; cg.beginPath(); cg.ellipse(0, 0, 30, 9, 0, 0, Math.PI * 2); cg.fill(); cg.restore(); }
+const right = new THREE.Group(), rf = Wk.face(PW, PH, rc, { glow: 0.3 }); rf.position.x = PW / 2; right.add(rf);
+const rb = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), Wk.std("#0f1513", 0.9)); rb.rotation.y = Math.PI; rb.position.set(PW / 2, 0, -0.006); right.add(rb);
+const cover = new THREE.Group(), cf = Wk.face(PW, PH, cc, { glow: 0.5 }); cf.position.set(PW / 2, 0, 0.012); cover.add(cf);
+const lf = Wk.face(PW, PH, lc, { glow: 0.3 }); lf.rotation.y = Math.PI; lf.position.set(PW / 2, 0, 0.006); cover.add(lf);
+[right, cover].forEach((p) => { p.position.set(0, PH / 2 + 0.003, 0); scene.add(p); });
+const sh = Wk.blob(7.5, 2.4, 0.6); sh.position.set(0, 0.004, 0.2); scene.add(sh);
+const cds = [[3.7, -1.3, 1.0], [-3.9, -1.9, 0.7]].map(([x, z, h]) => { const cd = Wk.candle({ h, r: 0.08, light: 3.5, dist: 11, flame: 1.6, glowSize: 1.2 }); cd.position.set(x, 0, z); scene.add(cd); return cd; });
+const mote = Wk.motes(scene, 160, [13, 5, 8], "#8f8a7c", 0.026, [0, 2, 0]);
+
+function renderAt(t) {
+  const v = t / 8.5, op = ease((t - 0.4) / 1.5), e = ease((t - 0.3) / 1.9);
+  cover.rotation.y = -(168 * op + 1.5 * Math.sin(t * 0.8) * op) * Math.PI / 180;
+  right.rotation.y = -(10 * op + 0.8 * Math.sin(t * 0.7 + 1) * op) * Math.PI / 180;
+  rf.material.emissiveIntensity = 0.12 + 0.3 * op; lf.material.emissiveIntensity = 0.12 + 0.28 * op;
+  Wk.orbit(camera, [mix(1.3, 0.02, e) + 0.05 * v, 0.95, 0.15], mix(5.6, 6.8, e) + 0.2 * v, 5 + 4 * v, mix(-12, -4, e) + 7 * v);
+  cds.forEach((cd, i) => Wk.flicker(cd, t, i * 2.9 + 0.8));
+  far(t); mote(t);
+  composer.render();
+  Wk.fadeIn(t, 0.3);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

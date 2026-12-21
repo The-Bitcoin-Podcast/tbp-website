@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>33 months: a chain of knotted scarves</title>
+<!-- Thirty-three silks, knotted end to end, are drawn out of a tube in one long arc. The figure rides the leading end and counts each one. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .ptag .num { font: 150px/.92 TBPTwelve; }
+  .ptag .unit { font: 58px/1 TBPTwelve; margin-left: 14px; }
+  #card { padding: 26px 34px 28px; width: 800px; }
+  #card .k { color: #f7931a; }
+  #card .l { font: 800 47px/1.1 InterTight; letter-spacing: -.012em; margin-top: 14px; }
+  #card .n { font: 500 30px/1.3 Inter; margin-top: 14px; color: #f5f3ee; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="pcard" id="card"><div class="mono k">January 23, 2018 → October 15, 2020</div><div class="l">from Maxwell's note to merged code</div><div class="n">“I remember talking about these like<br>two years ago.” He was right.</div></div>
+<div class="ptag top" id="tag"><div class="in"><span class="num" id="num">0</span><span class="unit">months</span></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, table, motes, satin, glow, sh, scr, V, strings, tie, hang, put, swing, ROSE, ORANGE, PAPER } from "./_B-kit.js";
+
+const { scene, camera, composer } = table({ glowX: 0.2 });
+const dustAt = motes(scene);
+const NS = 33, UEND = 0.8;
+const base = (u, o) => { const a = Math.PI * u; return o.set(-0.3 - 6.3 * Math.cos(a), 1.75 + 4.2 * Math.pow(Math.sin(a), 0.9), 0); };
+const P = (u, t, o) => { base(u, o); const s = Math.sin(Math.PI * u); o.y += 0.11 * Math.sin(1.1 * t + 5 * u) * s; o.z = 0.3 * Math.sin(0.8 * t + 7 * u) * s; return o; };
+// arc length along the path
+const K = 600, L = new Float32Array(K + 1), a0 = V(0, 0, 0), a1 = V(0, 0, 0);
+for (let k = 1; k <= K; k++) { base((k - 1) / K * UEND, a0); base(k / K * UEND, a1); L[k] = L[k - 1] + a0.distanceTo(a1); }
+const LT = L[K], D = LT / NS;
+const uOf = (s) => { s = clamp(s, 0, LT); let lo = 0, hi = K; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] < s) lo = m; else hi = m; } return (lo + (s - L[lo]) / (L[hi] - L[lo] || 1)) / K * UEND; };
+
+// the silks: one mesh, 33 diamonds of cloth between knots
+const NA = 6, NB = 2, VP = (NA + 1) * (NB + 1);
+const pos = new Float32Array(NS * VP * 3), col = new Float32Array(NS * VP * 3), idx = [];
+const pal = [ROSE, ORANGE, "#cfc9bc"].map((c) => new THREE.Color(c));
+for (let i = 0; i < NS; i++) {
+  for (let v = 0; v < VP; v++) pal[i % 3].toArray(col, (i * VP + v) * 3);
+  for (let a = 0; a < NA; a++) for (let b = 0; b < NB; b++) { const p = i * VP + a * (NB + 1) + b, q = p + NB + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+}
+const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
+const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, emissive: "#2a1c20", emissiveIntensity: 0.6 }));
+cloth.frustumCulled = false; cloth.castShadow = true; scene.add(cloth);
+const knots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 12, 8), satin("#8d5568", 0.8), NS + 1); knots.frustumCulled = false; scene.add(knots);
+// the tube they come out of
+const tube = new THREE.Group();
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.75, 48, 1, true), satin("#e9e5db", 0.6)); body.position.y = 0.875;
+const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.55, 40), new THREE.MeshBasicMaterial({ color: "#070506" })); mouth.rotation.x = -Math.PI / 2; mouth.position.y = 1.6;
+tube.add(body, mouth);
+for (const y of [0.2, 1.55]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.575, 0.575, 0.16, 48, 1, true), glow(ROSE, 0.5)); b.position.y = y; tube.add(b); }
+tube.position.set(-6.6, 0, 0); scene.add(sh(tube));
+
+const tag = document.getElementById("tag"), num = document.getElementById("num"), card = document.getElementById("card"), S = strings(2);
+const pt = V(0, 0, 0), p2 = V(0, 0, 0), m4 = new THREE.Matrix4(), tubeTop = V(-6.6, 1.75, 0.5);
+const pull = (t) => ease((t - 0.25) / 2.05);
+
+function renderAt(t) {
+  dustAt(t);
+  const q = ease(t / 2.4), dr = Math.max(0, t - 2.4);
+  camera.position.set(-3.4 + 3.6 * q + 0.1 * dr, 3.0 + 0.3 * q + 0.03 * dr, 11.5 + 3.7 * q - 0.06 * dr);
+  camera.lookAt(-3.2 + 3.2 * q + 0.03 * dr, 2.5 + 0.1 * q, 0);
+  const SL = LT * pull(t);
+  for (let i = 0; i < NS; i++) {
+    const sB = SL - i * D, sA = Math.max(0, sB - D), out = sB > 0.02;
+    for (let a = 0; a <= NA; a++) {
+      const s = out ? sA + (sB - sA) * a / NA : 0;
+      P(uOf(s), t, pt); P(uOf(s + 0.03), t, p2);
+      let tx = p2.x - pt.x, ty = p2.y - pt.y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+      const f = out ? Math.sin(Math.PI * a / NA) : 0;
+      for (let b = 0; b <= NB; b++) {
+        const k = (b - 1) * 0.34 * f, o = (i * VP + a * (NB + 1) + b) * 3;
+        pos[o] = pt.x - ty * k; pos[o + 1] = pt.y + tx * k - 0.17 * f;
+        pos[o + 2] = pt.z + (0.1 * Math.sin(3 * t + i * 1.3 + a) + (b - 1) * 0.07 * Math.sin(2.2 * t + i)) * f;
+      }
+    }
+  }
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  for (let i = 0; i <= NS; i++) {
+    const s = SL - i * D; P(uOf(s), t, pt);
+    m4.makeScale(s >= 0 ? 1 : 0.001, s >= 0 ? 1 : 0.001, s >= 0 ? 1 : 0.001).setPosition(pt.x, pt.y, pt.z); knots.setMatrixAt(i, m4);
+  }
+  knots.instanceMatrix.needsUpdate = true;
+  composer.render();
+
+  num.textContent = String(Math.min(NS, Math.floor(SL / D + 0.02)));
+  const [lx, ly] = scr(camera, P(uOf(SL), t, pt));
+  const speed = (pull(t + 0.03) - pull(t - 0.03)) / 0.06;
+  hang(tag, lx, ly + 42, -16 * speed + swing(t - 2.3, 8, 5, 1.1) + 1.4 * Math.sin(0.9 * t), ease((t - 0.3) / 0.3));
+  tie(S[0], lx, ly, lx, ly + 42, 0, ease((t - 0.3) / 0.3));
+  const [tx, ty] = scr(camera, tubeTop), a = ease((t - 1.35) / 0.55);
+  const cx = tx + 190 - (1 - a) * 70, cy = ty - 226;
+  put(card, cx, cy, { ox: 0, oy: 0, deg: 0.5 * Math.sin(0.7 * t), a });
+  tie(S[1], tx + 30, ty + 6, cx, cy + 150, 26, a);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

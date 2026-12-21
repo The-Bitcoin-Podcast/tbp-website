@@ -1,0 +1,10 @@
+{
+  "name": "tbp-then-now-three",
+  "private": true,
+  "description": "Renders three.js b-roll scenes to video, frame by frame, for podcast/pipeline/broll.py",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "23.11.1",
+    "three": "0.171.0"
+  }
+}

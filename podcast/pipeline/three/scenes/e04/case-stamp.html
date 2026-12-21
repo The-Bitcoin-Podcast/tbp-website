@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>case-stamp</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// case-stamp: a rubber stamp comes down on the top case folder and leaves the headline in orange ink.
+import { THREE, P, clamp, ease, easeIn, rnd, ready, fonts, stage, desk, lamp, motes, canvasTex, paper, slab, box, pencil,
+  fitWrap, drawFit, cam, TW, IT, MONO } from "./_A-kit.js";
+await fonts();
+const S = { kicker: "Then / Now · Episode 4", date: "The case files", headline: "Follow the money.", sub: "Each big raise, traced to where it ended up." };
+const { scene, camera, composer } = stage({ fov: 30 });
+desk(scene); lamp(scene, { pos: [-8, 15, -5] });
+const mote = motes(scene);
+
+// a stack of case folders: two manila ones underneath, the charcoal one on top
+const FW = 12.5, FD = 6.4;
+[[0.5, 0.35, 0.11, "#c9a25c"], [-0.4, -0.25, -0.07, P.manila]].forEach(([x, z, r, col], i) => {
+  const f = slab(FW, FD, canvasTex(256, 128, (g, w, h) => paper(g, w, h, col, 7 + i, 120)), { h: 0.08, edge: "#a8843f" });
+  f.position.set(x, 0.04 + i * 0.08, z); f.rotation.y = r; scene.add(f);
+  const tab = box(3.2, 0.08, 0.9, col, { x: x + (i ? 3.4 : -0.5), y: 0.04 + i * 0.08, z: z - FD / 2 - 0.3 }); tab.rotation.y = r; scene.add(tab);
+});
+const folder = new THREE.Group(); folder.rotation.y = 0.035; folder.position.y = 0.16; scene.add(folder);
+const body = slab(FW, FD, canvasTex(2048, 1048, (g, w, h) => {
+  paper(g, w, h, P.coal, 3);
+  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 3; g.strokeRect(16, 16, w - 32, h - 32);
+  g.save(); g.translate(70, 40); g.rotate(-0.01); g.fillStyle = P.paper; g.fillRect(0, 0, 790, 92);
+  g.fillStyle = P.ink; g.font = MONO(50); g.textBaseline = "middle"; g.fillText(S.kicker.toUpperCase(), 26, 48); g.restore();
+}), { h: 0.1, edge: "#141312" });
+body.position.y = 0.05; folder.add(body);
+const tab = slab(3.7, 0.95, canvasTex(592, 152, (g, w, h) => {
+  paper(g, w, h, P.manila, 5, 150);
+  g.fillStyle = P.ink; g.font = MONO(50, 700); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(S.date.toUpperCase(), w / 2, h / 2 + 2);
+}), { h: 0.1, edge: "#a8843f" });
+tab.position.set(-FW / 2 + 2.5, 0.05, -FD / 2 - 0.42); folder.add(tab);
+
+// the stamped headline (orange ink, slightly broken up)
+const IW = 8.3, ID = 3.5;
+const inkTex = canvasTex(2048, 864, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = P.orange; g.lineWidth = 18; g.strokeRect(24, 24, w - 48, h - 48);
+  g.lineWidth = 5; g.strokeRect(52, 52, w - 104, h - 104);
+  const F = fitWrap(g, S.headline.toUpperCase(), TW, w - 220, h - 230, 2, 420, 0.36);
+  drawFit(g, F, 110, (h - (F.cap + F.step * (F.L.length - 1))) / 2, { color: P.orange, align: "center", boxW: w - 220 });
+  g.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 1100; i++) { g.fillStyle = `rgba(0,0,0,${0.25 + rnd(i, 31) * 0.6})`; g.fillRect(rnd(i, 32) * w, rnd(i, 33) * h, 2 + rnd(i, 34) * 7, 1 + rnd(i, 35) * 4); }
+  g.globalCompositeOperation = "source-over";
+});
+const ink = new THREE.Mesh(new THREE.PlaneGeometry(IW, ID), new THREE.MeshBasicMaterial({ map: inkTex, transparent: true, opacity: 0, depthWrite: false }));
+ink.rotation.set(-Math.PI / 2, 0, 0.045); ink.position.set(-1.0, 0.12, -0.45); folder.add(ink);
+
+// the index card clipped to the folder, carrying the sub line
+const card = slab(6.6, 1.9, canvasTex(1584, 456, (g, w, h) => {
+  paper(g, w, h, P.card, 9);
+  g.fillStyle = P.magenta; g.fillRect(0, 54, w, 6);
+  const F = fitWrap(g, S.sub, (s) => IT(s, 700), w - 150, h - 170, 2, 120, 0.5);
+  drawFit(g, F, 75, 60 + (h - 60 - (F.cap + F.step * (F.L.length - 1))) / 2, { color: P.ink });
+}), { h: 0.03 });
+card.position.set(2.75, 0.13, 2.15); card.rotation.y = -0.05; folder.add(card);
+const clip = box(0.22, 0.05, 0.9, "#b9bcc0", { x: 5.2, y: 0.16, z: 1.5 }); folder.add(clip);
+
+// the stamp
+const stamp = new THREE.Group(); scene.add(stamp);
+stamp.add(box(IW + 0.4, 0.75, ID + 0.4, "#6e4c2f", { y: 0.52 }), box(IW + 0.1, 0.16, ID + 0.1, "#b3590f", { y: 0.08 }));
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 2.0, 20), new THREE.MeshLambertMaterial({ color: "#7a5636" }));
+neck.position.y = 1.9; neck.castShadow = true;
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.85, 24, 16), new THREE.MeshLambertMaterial({ color: "#86603c" }));
+knob.position.y = 3.2; knob.castShadow = true; stamp.add(neck, knob);
+stamp.rotation.y = 0.035 + 0.045;
+
+const pen = pencil(); pen.position.set(-7.8, 0, 3.6); pen.rotation.y = 1.1; scene.add(pen);
+
+function renderAt(t) {
+  const hit = 0.92;
+  const a = ease((t - 0.1) / 0.6), b = easeIn((t - 0.7) / 0.22), c = ease((t - 1.15) / 0.45), d = ease((t - 1.45) / 0.8);
+  stamp.position.set(-1.0, 6.3 - 2 * a - 4.02 * b + 4.3 * c + 3 * d, -13 + 12.55 * a - 14 * d);
+  stamp.rotation.z = 0.05 * (1 - a) + 0.04 * c * (1 - d);
+  ink.material.opacity = t >= hit ? 1 : 0;
+  const k = t > hit ? Math.exp(-(t - hit) * 8) * Math.sin((t - hit) * 55) * 0.12 : 0;
+  const p = t / 8.5;
+  cam(camera, [-0.3 + 0.6 * p, 19.2 - 1.8 * p + k, 9.9 - 0.9 * p], [0.1 * p, 0, -0.1], 0.02 - 0.045 * p);
+  mote(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ameen Soleimani of Privacy Pools</title>
+<!-- A lighthouse seen from a boat. The turning beam writes the title into the fog on its first pass and re-lights it each time it comes round; when it points at us the frame flares. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #lit { position: absolute; inset: 0; }
+  #date { position: absolute; left: 610px; top: 236px; font: 500 26px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #f7931a; white-space: nowrap; }
+  #h { position: absolute; left: 606px; top: 286px; font: 112px/1.08 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #sub { position: absolute; left: 610px; top: 548px; font: 600 40px InterTight; color: #cfcbe0; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker">From the archive · Hashing It Out #153</div>
+<div id="lit">
+  <div id="date">Recorded autumn 2023 · published November 29, 2023</div>
+  <div id="h">Ameen Soleimani<br>of Privacy Pools</div>
+  <div id="sub">Motivations, mechanics and tradeoffs</div>
+</div>
+<script type="module">
+import { THREE, clamp, ease, rnd, makeStage, show, ready } from "../stage.js";
+import { night, cloudTex, fog, drift, beam, aim, glow, px, dark, box } from "./_B-kit.js";
+
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.75, 0.7, 0.5] });
+night(scene, { top: "#04040a", mid: "#0a0913", low: "#171326", glows: [[0.2, 0.3, 0.4, "rgba(167,139,250,0.10)"]] });
+const ct = cloudTex(7, { a: 0.24 });
+const fogs = [
+  fog(scene, ct, { w: 260, h: 22, y: 3, z: -80, color: "#4b4470", opacity: 0.55, speed: 0.004, add: true }),
+  fog(scene, ct, { w: 140, h: 9, y: 2.4, z: -20, rep: 2, color: "#2f2b44", opacity: 0.7, speed: -0.01, off: 0.5 }),
+  fog(scene, ct, { w: 60, h: 6, y: -1.4, z: 6, color: "#4a4563", opacity: 0.3, speed: 0.025, off: 0.2, add: true }),
+];
+const SEA = -2.2;
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), dark("#05050a")); sea.rotation.x = -Math.PI / 2; sea.position.set(0, SEA, -70); scene.add(sea);
+const glints = [0, 1].map((k) => {
+  const n = 800, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const d = 4 + Math.pow(rnd(i, 20 + k), 1.6) * 90; pos.set([(rnd(i, 30 + k) - 0.5) * (30 + d * 1.6), SEA + 0.02, 18 - d], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: "#8f86c4", size: 0.1, transparent: true, depthWrite: false })); scene.add(p); return p;
+});
+
+// the lighthouse on its rock
+const K = dark("#020204"), LX = -8, LY = 5.55, lh = new THREE.Group();
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.95, 7.2, 24), K); body.position.y = SEA + 3.6 + 0.4; lh.add(body);
+const gal = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.9, 0.16, 24), K); gal.position.y = 5.05; lh.add(gal);
+for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, p = box(0.04, 0.42, 0.04, K); p.position.set(Math.cos(a) * 0.97, 5.3, Math.sin(a) * 0.97); lh.add(p); }
+const lant = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.78, 16), new THREE.MeshBasicMaterial({ color: "#fff4d8" })); lant.position.y = LY; lh.add(lant);
+for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, p = box(0.05, 0.8, 0.05, K); p.position.set(Math.cos(a) * 0.41, LY, Math.sin(a) * 0.41); lh.add(p); }
+const cap = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.6, 16), K); cap.position.y = 6.24; lh.add(cap);
+for (let i = 0; i < 7; i++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + rnd(i, 5) * 1.1, 0), K); r.position.set((rnd(i, 6) - 0.5) * 5.5, SEA + 0.1 - rnd(i, 8) * 0.3, (rnd(i, 7) - 0.5) * 3); r.scale.y = 0.55; r.rotation.y = i; lh.add(r); }
+lh.position.x = LX; scene.add(lh);
+const opts = { len: 48, r0: 0.2, r1: 3.1, color: "#f4efff", k: 0.6, edge: 1.5, fall: 0.85 };
+const b1 = beam(opts), b2 = beam(opts);
+b1.position.set(LX, LY, 0); b2.position.set(LX, LY, 0); scene.add(b1, b2);
+const lamp = glow("#ffffff", 3, 1); lamp.position.set(LX, LY, 0.5); scene.add(lamp);
+const halo = glow("#b7a6ff", 12, 0.3); halo.position.set(LX, LY, 0.4); scene.add(halo);
+const wake = new THREE.Mesh(new THREE.PlaneGeometry(40, 2.2), new THREE.MeshBasicMaterial({ color: "#c9c0ff", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, map: glow().material.map }));
+wake.rotation.x = -Math.PI / 2; wake.position.set(LX + 14, SEA + 0.03, 0.5); scene.add(wake);
+
+const $ = (id) => document.getElementById(id), lit = $("lit"), W0 = Math.PI / 2.1;
+function renderAt(t) {
+  camera.fov = 38 - 0.22 * t; camera.updateProjectionMatrix();
+  camera.position.set(0.3 * Math.sin(t * 0.5), 0.4 + 0.24 * Math.sin(t * 0.9), 22);
+  camera.lookAt(0, 2.6 + 0.12 * Math.sin(t * 0.9 + 1), 0);
+  camera.rotateZ(0.012 * Math.sin(t * 0.7));
+  camera.updateMatrixWorld();
+  const th = -Math.PI / 2 + (t - 0.5) * W0, c = Math.cos(th), s = Math.sin(th);
+  aim(b1, c, -0.1, s); aim(b2, -c, -0.1, -s);
+  b1.userData.u.t.value = b2.userData.u.t.value = t;
+  const flash = Math.pow(Math.abs(s), 40), pass = Math.pow(Math.abs(c), 10);
+  lamp.scale.setScalar(3 + 8 * flash); halo.material.opacity = 0.3 + 0.3 * flash;
+  wake.material.opacity = 0.16 * pass;
+  glints.forEach((p, k) => { p.material.opacity = 0.25 + 0.2 * Math.sin(t * 1.4 + k * Math.PI) + 0.35 * pass; });
+  drift(fogs, t);
+  composer.render();
+
+  const L = px(camera, LX, LY, 0);
+  const edge = t < 0.5 ? L.x : t > 1.55 ? 5000 : L.x + Math.max(0, c) * 2300;
+  const m = `linear-gradient(90deg, #000 ${edge - 160}px, transparent ${edge}px)`;
+  lit.style.webkitMaskImage = m; lit.style.maskImage = m;
+  lit.style.filter = `brightness(${0.8 + 0.45 * pass})`;
+  $("h").style.textShadow = `0 0 ${14 + 40 * pass}px rgba(200,190,255,${0.2 + 0.6 * pass}), 0 2px 10px #000, 0 0 3px #000`;
+  show($("kicker"), ease((t - 0.1) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

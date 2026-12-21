@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>as-fees-rise</title>
+<!-- Over the keyboard: the page-down key taps and the email scrolls up a line at a time while the camera cranes up to the screen. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, desk, monitor, keyboard, layout, greek, T, blink } from "./_D-kit.js";
+
+const spec = { kicker: "SegWit2x's parting prediction", text: "As fees rise on the blockchain, we believe it will eventually become obvious that on-chain capacity increases are necessary.", hot: ["necessary."], who: "Mike Belshe et al.", when: "November 8, 2017" };
+const { scene, camera, composer } = room({ gy: 0.3 });
+const mon = monitor(); scene.add(mon.group);
+desk(scene, mon.deskY);
+const kb = keyboard({ cols: 16, rows: 5, k: 0.62, gap: 0.12, cap: "#4d4a42" }); kb.group.position.set(0.4, mon.deskY, 6.2); scene.add(kb.group);
+const DOWN = 4 * 16 + 13;   // the key that pages down
+
+const LH = 80, STEP = 0.3, T0 = 0.45;
+let L, rows;
+function setup(g) {
+  L = layout(g, spec.text, spec.hot, "700 64px InterTight", 1150);
+  rows = L.lines + 2;
+}
+// how many rows have scrolled in (fractional while a row is arriving)
+const shown = (t) => { const u = (t - T0) / STEP, k = Math.floor(u); return u < 0 ? 0 : Math.min(rows, k + ease((u - k) / 0.55)); };
+function draw(t) {
+  const g = mon.ctx; if (!L) setup(g);
+  mon.clear();
+  const n = shown(t), BOT = 150 + (rows - 1) * LH + 6;    // the row text arrives on
+  const yOf = (r) => BOT - (n - 1 - r) * LH + (rows - n) * 0 ;
+  g.save(); g.beginPath(); g.rect(0, 40, mon.cw, BOT - 20); g.clip();
+  for (let r = 0; r < rows; r++) {
+    if (r > n) continue;
+    const y = yOf(r);
+    if (r === 0) T(g, spec.kicker, 150, y - 12, "34px TBPTwelve", COL.o);
+    else if (r === rows - 1) T(g, `${spec.who} · ${spec.when}`, 150, y - 14, "500 30px JetBrainsMono", COL.m);
+    else { g.font = L.font; for (const it of L.items) if (it.line === r - 1) { g.fillStyle = it.hot ? COL.o : COL.g; g.fillText(it.w, 150 + it.x, y); } }
+  }
+  // what was on screen before scrolls away above
+  for (let r = 1; r < 9; r++) { const y = yOf(-r); if (y > 40) greek(g, 150, y - 14, 16, 20 + r, 1000, COL.g, 0.22); }
+  g.restore();
+  T(g, "“", 44, yOf(1) + 62, "800 180px InterTight", COL.o, clamp(n - 1));
+  g.fillStyle = COL.g; g.globalAlpha = 0.5; g.fillRect(44, BOT + 26, mon.cw - 88, 3); g.globalAlpha = 1;
+  // scroll thumb on the right edge
+  g.fillStyle = COL.g; g.globalAlpha = 0.25; g.fillRect(1384, 50, 10, BOT - 40); g.globalAlpha = 0.9; g.fillRect(1384, 50 + (BOT - 160) * (n / rows), 10, 120); g.globalAlpha = 1;
+  if (blink(t)) { g.fillStyle = COL.g; g.fillRect(150, BOT + 52, 28, 46); }
+  for (let i = 0; i < 6; i++) greek(g, 150, BOT + 160 + i * 52, 16, 60 + i, 1000, COL.g, 0.16);
+}
+function renderAt(t) {
+  draw(t); mon.update(t, 1);
+  mon.mat.uniforms.hl.value = 0.0 + 0.05 * t;
+  const u = (t - T0) / STEP, ph = u - Math.floor(u);
+  kb.press((i) => (i === DOWN && u >= 0 && u < rows ? Math.max(0, 1 - ph * 2.2) : 0));
+  const k = ease(t / 2.6), s = Math.max(0, t - 1.8);
+  camera.position.set(-0.9 + 0.6 * k + 0.04 * s, mon.deskY + 1.55 + 4.3 * k + 0.05 * s, 12.9 - 1.9 * k - 0.03 * s);
+  camera.lookAt(0.0, -1.5 + 2.12 * k, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

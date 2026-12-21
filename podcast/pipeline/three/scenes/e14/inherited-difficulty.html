@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>inherited-difficulty</title>
+<!--
+  Ep 14 · E · inherited-difficulty. A small new timber house frame, and the parent house's enormous roof
+  (the parent stands as a faint outline behind) being lowered onto it; the little frame takes the weight.
+  Camera low, looking up, tilting down as the roof comes. The figure counts up, centred over the roof.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(9,10,16,.85) 0%, rgba(9,10,16,.55) 38%, rgba(9,10,16,0) 52%); }
+  .c { position: absolute; left: 110px; right: 110px; text-align: center; opacity: 0; }
+  #kick { top: 104px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; }
+  #num { top: 146px; font: 196px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; text-shadow: 0 4px 30px rgba(0,0,0,.7); }
+  #num b { font-weight: normal; color: #f7931a; font-size: 120px; }
+  #label { top: 366px; font: 600 40px/1.15 Inter; color: #f5f3ee; text-shadow: 0 2px 16px rgba(0,0,0,.8); }
+  #note { top: 428px; font: 500 26px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="c" id="kick"></div>
+<div class="c" id="num"></div>
+<div class="c" id="label"></div>
+<div class="c" id="note"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready } from "../stage.js";
+import { night, moon, P, ORA, COB, segs, stick, frameMembers, woodTex } from "./_E-kit.js";
+
+const spec = { kicker: "Inherited at birth · block 478,559", value: 860, prefix: "", suffix: " billion", decimals: 0,
+  label: "mining difficulty, set for all of Bitcoin's miners", note: "860,221,984,436 · only a fraction of those miners came along" };
+const { scene, camera, composer } = night({ fov: 40, shift: 0, bloom: [0.5, 0.5, 0.8], stars: 220, top: "#0a0d1c", bottom: "#121010",
+  glows: [[0.5, 0.95, 0.45, "247,147,26", 0.08], [0.5, 0.1, 0.7, "111,140,255", 0.07]] });
+moon(scene, { hemi: 0.6, key: 0.9, at: [6, 10, 12] });
+scene.fog = new THREE.Fog("#0c0d13", 18, 60);
+
+const $ = (id) => document.getElementById(id);
+$("kick").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+
+// ground with faint plot lines
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ color: "#14120f", roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const gl = [];
+for (let i = -8; i <= 8; i++) gl.push([i * 2.5, 0.01, -30, i * 2.5, 0.01, 10], [-20, 0.01, i * 2.5 - 10, 20, 0.01, i * 2.5 - 10]);
+scene.add(segs(gl, P.cobalt, 0.08));
+
+// the child: a small timber frame
+const child = new THREE.Group(); scene.add(child);
+const timber = new THREE.MeshStandardMaterial({ map: woodTex(2, [210, 168, 118]), roughness: 0.8, emissive: "#3a2814" });
+const CW = 3.2, CD = 2.6, CH = 2.0, CR = 1.2;
+for (const [a, b] of frameMembers(CW, CD, CH, CR)) child.add(stick(a, b, 0.13, timber));
+// a lit window plane at the back of the child
+const win = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.5), new THREE.MeshBasicMaterial({ color: "#ffb35c" }));
+win.position.set(0.7, 1.1, -CD / 2); child.add(win);
+
+// the parent: a faint outline of a big house far behind
+const PW = 14, PD = 9, PH = 8, PR = 4.2;
+const parent = segs(frameMembers(PW, PD, PH, PR).map(([a, b]) => [...a, ...b]), P.cobalt, 0.28);
+parent.position.set(0, 0, -16); scene.add(parent);
+
+// the parent's roof: a heavy gable prism, slate dark with orange arrises and cobalt tile courses
+const shape = new THREE.Shape(); shape.moveTo(-PW / 2 - 0.6, 0); shape.lineTo(PW / 2 + 0.6, 0); shape.lineTo(0, PR); shape.closePath();
+const rg = new THREE.ExtrudeGeometry(shape, { depth: PD + 1, bevelEnabled: false }); rg.translate(0, 0, -(PD + 1) / 2);
+const roof = new THREE.Group(); scene.add(roof);
+roof.add(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: "#454555", roughness: 0.8, metalness: 0.1 })));
+roof.add(new THREE.LineSegments(new THREE.EdgesGeometry(rg), new THREE.LineBasicMaterial({ color: P.orange })));
+const tl = [], hw = PW / 2 + 0.6, hd = (PD + 1) / 2;
+for (let k = 1; k < 9; k++) { const f = k / 9; for (const s of [-1, 1]) tl.push([s * hw * (1 - f), PR * f + 0.01, -hd, s * hw * (1 - f), PR * f + 0.01, hd]); }
+roof.add(segs(tl, P.cobalt, 0.45));
+// the lifting chains: four lines up out of frame
+const chains = segs([[0, 0, 0, 0, 30, 0], [0, 0, 0, 0, 30, 0]], "#8a8478", 0.7); scene.add(chains);
+const cpos = chains.geometry.attributes.position;
+
+// dust that puffs out when the weight lands
+const ND = 220, dpos = new Float32Array(ND * 3);
+const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute("position", new THREE.BufferAttribute(dpos, 3));
+const dmat = new THREE.PointsMaterial({ color: "#a89f90", size: 0.07, transparent: true, opacity: 0 });
+scene.add(new THREE.Points(dgeo, dmat));
+
+const LAND = 5.2, START = [0, 15, -16], REST = CH + CR - 0.35;
+const fmt = (v) => Math.round(v).toLocaleString("en-US");
+function renderAt(t) {
+  // roof travels from the parent's top to the child's, slowing as it comes
+  const u = ease(clamp(t / LAND));
+  const ry = START[1] + (REST - START[1]) * u, rz = START[2] * (1 - u);
+  const after = Math.max(0, t - LAND);
+  const settle = after > 0 ? -0.22 * Math.exp(-after * 3) * Math.sin(after * 9) : 0;
+  roof.position.set(0, ry + settle + (after > 0 ? -0.04 * (1 - Math.exp(-after * 2)) : 0), rz);
+  roof.rotation.z = 0.025 * Math.sin(t * 0.9) * (1 - u * 0.8);
+  // the child takes the weight: a squash, then holds low
+  const sq = after > 0 ? 0.08 * (1 - Math.exp(-after * 5)) + 0.05 * Math.exp(-after * 3) * Math.sin(after * 11) : 0;
+  child.scale.set(1 + sq * 0.4, 1 - sq, 1 + sq * 0.2);
+  // chains, from the roof's ends upward
+  const top = roof.position.clone();
+  cpos.setXYZ(0, -PW / 3, top.y + PR * 0.33, top.z); cpos.setXYZ(1, -PW / 3 - 1, top.y + 30, top.z);
+  cpos.setXYZ(2, PW / 3, top.y + PR * 0.33, top.z); cpos.setXYZ(3, PW / 3 + 1, top.y + 30, top.z); cpos.needsUpdate = true;
+  // dust
+  for (let i = 0; i < ND; i++) {
+    const a = rnd(i, 1) * 6.283, sp = 1 + rnd(i, 2) * 3, life = after * (0.6 + rnd(i, 3) * 0.6);
+    const r = 1.6 + sp * (1 - Math.exp(-life * 1.2));
+    dpos.set([Math.cos(a) * r * 1.3, 0.1 + rnd(i, 4) * 0.8 * (1 - Math.exp(-life)) + 0.05 * life, Math.sin(a) * r], i * 3);
+  }
+  dgeo.attributes.position.needsUpdate = true;
+  dmat.opacity = after > 0 ? 0.6 * Math.exp(-after * 0.5) : 0;
+  win.material.color.setRGB(1, 0.55, 0.18).multiplyScalar(0.85 + 0.15 * Math.sin(t * 3));
+  parent.material.opacity = 0.32 - 0.14 * u;
+
+  // camera low, looking up, tilting down to follow the weight
+  const k = ease(clamp(t / 7));
+  camera.position.set(4 + 4 * k + 0.15 * t, 0.8 + 2.4 * k, 17 + 5.5 * k);
+  camera.lookAt(0, 10 - 4.6 * k, -9 + 9 * k);
+  composer.render();
+
+  $("kick").style.opacity = ease(t / 0.5);
+  const c = easeOut(clamp((t - 0.3) / 1.9));
+  $("num").style.opacity = ease((t - 0.2) / 0.4);
+  $("num").innerHTML = `${spec.prefix}${fmt(spec.value * c)}<b>${spec.suffix}</b>`;
+  $("label").style.opacity = ease((t - 1.6) / 0.5);
+  $("note").style.opacity = ease((t - 2.0) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>blind</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// A jeweller's loupe is drawn across a card of blurred lettering; each word comes into focus as the glass passes,
+// then the loupe settles over one small part at the end of the line.
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, DIST, stage, workLamp, plate, redraw, font, wrap, grain, mats, gearGeo, shadowAll } from "./_E-kit.js";
+
+const spec = { kicker: "Part two · the price feed", lines: ["A blockchain cannot see a market.", "Something has to tell it."], hot: ["cannot", "see"] };
+
+const { scene, camera, composer } = stage({ bloom: [0.22, 0.6, 0.85] });
+const lamp = workLamp(scene, { pos: [6, 8, 12], target: [0, 1.5, 0], intensity: 3.8, angle: 0.75, fill: 0.5 });
+const M = mats();
+let built = false, card, loupe, big, small, lay, last = null, SIZE = 84;
+const CW = 17.0, CH = 5.7, CY = 1.55;          // card size and centre
+const REST = new THREE.Vector3(6.75, -0.2, 0.9);
+
+function layout(g) {
+  g.letterSpacing = "0px";
+  for (SIZE = 86; SIZE > 50; SIZE -= 2) { font(g, SIZE); if (g.measureText(spec.lines[0]).width <= 1570) break; }
+  return spec.lines.map((s, i) => { const ln = wrap(g, s, 5000, spec.hot)[0]; return { ...ln, y: i ? 380 : 240 }; });
+}
+function drawCard(g, w, h, lensX) {
+  g.fillStyle = "#171614"; g.fillRect(0, 0, w, h); grain(g, w, h, 900, 5, "255,235,200", 0.05);
+  g.strokeStyle = "rgba(242,200,75,.5)"; g.lineWidth = 2; g.strokeRect(14, 14, w - 28, h - 28);
+  font(g, 27, "JetBrainsMono", "600"); g.letterSpacing = "2px"; g.fillStyle = P.orange; g.textBaseline = "alphabetic"; g.fillText(spec.kicker.toUpperCase(), 50, 92);
+  g.letterSpacing = "0px"; g.fillStyle = "rgba(242,200,75,.5)"; g.fillRect(50, 116, 150, 2);
+  if (!lay) lay = layout(g);
+  font(g, SIZE);
+  for (const ln of lay) for (const wd of ln.words) {
+    const cx = 50 + wd.x + wd.w / 2;                    // word centre in card px
+    const f = clamp((lensX - cx + 190) / 150);           // 0 unfocused, 1 sharp
+    const blur = 15 * (1 - f) * (1 - f);
+    g.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : "none";
+    g.globalAlpha = 0.42 + 0.58 * f;
+    g.fillStyle = wd.hot ? P.orange : P.paper;
+    g.fillText(wd.t, 50 + wd.x, ln.y);
+  }
+  g.filter = "none"; g.globalAlpha = 1;
+}
+
+function build() {
+  const wood = M.wood(8, "#1d140d", "#3f2c1c"); wood.map.repeat.set(2, 2);
+  const bench = new THREE.Mesh(new THREE.PlaneGeometry(60, 34), wood); bench.position.z = -0.1; bench.receiveShadow = true; scene.add(bench);
+  card = plate(CW, CH, (g, w, h) => drawCard(g, w, h, -999), { ppu: 120, glow: 0.5 });
+  card.position.set(0, CY, 0); card.receiveShadow = true; scene.add(card);
+
+  // the small part at the end of the second line
+  small = new THREE.Mesh(gearGeo(0.2, 10, 0.05, 0.25), M.brass); small.position.set(REST.x, REST.y, 0.04); scene.add(shadowAll(small));
+
+  // the loupe: brass ring, glass, handle
+  loupe = new THREE.Group();
+  const R = 1.5;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R, 0.13, 14, 64), M.brass); loupe.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(R + 0.16, 0.035, 8, 64), M.iron); loupe.add(ring2);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(R, 64), new THREE.MeshStandardMaterial({ color: "#fff3d8", transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.0, depthWrite: false }));
+  loupe.add(glass);
+  const glint = new THREE.Mesh(new THREE.RingGeometry(R * 0.78, R * 0.86, 40, 1, 2.0, 0.9), new THREE.MeshBasicMaterial({ color: "#fff6e0", transparent: true, opacity: 0.22, depthWrite: false })); glint.position.z = 0.01; loupe.add(glint);
+  const handle = new THREE.Group(); handle.rotation.z = -0.62;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.5, 14), M.brass); neck.position.y = -R - 0.35; handle.add(neck);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 2.9, 18), new THREE.MeshStandardMaterial({ color: "#1b1512", roughness: 0.5 })); grip.position.y = -R - 2.0; handle.add(grip);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), M.brass); cap.position.y = -R - 3.45; handle.add(cap);
+  loupe.add(handle);
+  // the magnified view of the small part, seen in the glass once the loupe is over it
+  big = new THREE.Mesh(gearGeo(1.0, 10, 0.12, 0.25), M.brass); big.position.z = -0.25; loupe.add(big);
+  scene.add(shadowAll(loupe)); glass.castShadow = false; glint.castShadow = false;
+}
+
+const _v = new THREE.Vector3();
+function renderAt(t) {
+  if (!built) { build(); built = true; }
+  // loupe path: sweep left to right high over the card, then come down over the small part
+  const s = ease((t - 0.25) / 1.75), d = ease((t - 1.95) / 0.9);
+  const x = -12.5 + (REST.x + 12.5) * s, y = 1.45 + (REST.y - 1.45) * d + 0.25 * Math.sin(s * Math.PI);
+  const z = 4.4 + (REST.z - 4.4) * d;
+  loupe.position.set(x + 0.05 * Math.sin(t * 0.9), y + 0.05 * Math.sin(t * 1.3 + 1), z + 0.06 * Math.sin(t * 1.1));
+  loupe.rotation.z = -0.25 + 0.3 * s + 0.03 * Math.sin(t * 0.7);
+  loupe.rotation.x = 0.06 * Math.sin(t * 0.8); loupe.rotation.y = 0.2 * (1 - d) - 0.05 + 0.04 * Math.sin(t * 0.6);
+  const m = ease((t - 2.5) / 0.6);
+  big.scale.setScalar(0.001 + m); big.rotation.z = t * 0.5; small.rotation.z = t * 0.5;
+
+  const k = t / 8.5;
+  camera.position.set(-0.9 + 1.5 * k, -1.6 + 0.7 * k, DIST + 2.2 - 2.4 * easeOut(t / 7));
+  camera.lookAt(-0.2 + 0.4 * k, 1.05, 0);
+  lamp.spot.target.position.set(1 - 2 * k, 1.6, 0);
+
+  // focus follows the glass: project the lens centre onto the card
+  _v.copy(camera.position); const dir = new THREE.Vector3(x, y, z).sub(_v); const u = -_v.z / dir.z;
+  const hitX = _v.x + dir.x * u;                               // world x on the card plane, under the glass
+  const lensPx = t < 0.25 ? -999 : Math.round(Math.min((hitX + CW / 2) * 100 + 600 * clamp(t - 2.0), 2200));
+  if (lensPx !== last) { redraw(card, (g, w, h) => drawCard(g, w, h, lensPx)); last = lensPx; }
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

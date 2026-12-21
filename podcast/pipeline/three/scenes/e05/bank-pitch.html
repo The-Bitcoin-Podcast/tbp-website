@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bank pitch: the other design, cover lifted</title>
+<!-- A plain closed housing with a cutaway wall: inside, just two equal wheels turning one for one. Its cover lifts off and turns over to show the line cut on its underside; the camera swings an arc around the bench at three-quarter height. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "The other design", lines: ["Keep real dollars", "in a bank.", "Issue tokens", "against them."], hot: ["bank."] };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [-8, -4, 18], aim: [3, 1, 0], cone: 0.62, power: 3.2 });
+  const drift = motes(scene);
+  const LW = 800, LH = 452, hw = LW * U / 2, hh = LH * U / 2, WH = 1.25, WT = 0.24;
+  const H = new THREE.Group(); H.position.set(5.3, 1.3, 0); H.rotation.z = -0.06; scene.add(H);
+  const g = gun();
+  const box = (w, h, d, x, y, z, m = g) => { const b = shadowed(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)); b.position.set(x, y, z); H.add(b); return b; };
+  box(hw * 2, hh * 2, 0.16, 0, 0, 0.08, gun({ color: "#232326" }));
+  box(hw * 2, WT, WH, 0, hh - WT / 2, WH / 2 + 0.16);                    // back
+  box(WT, hh * 2, WH, -hw + WT / 2, 0, WH / 2 + 0.16);                   // left
+  box(WT, hh * 2, WH, hw - WT / 2, 0, WH / 2 + 0.16);                    // right
+  box(hw * 0.5, WT, WH, -hw * 0.75, -hh + WT / 2, WH / 2 + 0.16);        // front: cut away in steps
+  box(hw * 0.35, WT, WH * 0.55, -hw * 0.325, -hh + WT / 2, WH * 0.275 + 0.16);
+  box(hw * 0.3, WT, WH * 0.22, hw * 0.0, -hh + WT / 2, WH * 0.11 + 0.16);
+  const N = 22, pr = 1.86, R = pr + 0.15;
+  const ga = gear({ n: N, r: R, th: 0.3, hole: 0.22, spokes: 4, rim: 0.4, hub: 0.6, sw: 0.4, depth: 0.4 }, brass());
+  const gb = gear({ n: N, r: R, th: 0.3, hole: 0.22, spokes: 4, rim: 0.4, hub: 0.6, sw: 0.4, depth: 0.4 }, hotMetal(0.3, "#f7931a", { metalness: 0.85, roughness: 0.4 }));
+  ga.position.set(-pr, 0, 0.4); gb.position.set(pr, 0, 0.4); H.add(ga, gb);
+  for (const x of [-pr, pr]) { const a = arbor(0.2, 1.0); a.position.x = x; H.add(a); }
+
+  // the cover: plain outside, the line cut inside
+  const hs = fit(spec.lines, { size: 66 }, LW - 110);
+  const lid = plate(LW, LH, (c, w, h) => {
+    mono(c, spec.kicker, { x: 56, y: 36, size: 28 });
+    c.strokeStyle = K.brass; c.globalAlpha = 0.5; c.lineWidth = 2; c.beginPath(); c.moveTo(56, 84); c.lineTo(w - 56, 84); c.stroke(); c.globalAlpha = 1;
+    spec.lines.forEach((l, i) => type(c, l, { x: 54, y: 104 + i * hs * 1.16, size: hs, hot: spec.hot }));
+  }, { depth: 0.16, side: gun() });
+  const carrier = new THREE.Group(); carrier.add(lid); lid.position.z = -0.08; scene.add(carrier);
+  const P0 = new THREE.Vector3(5.3, 1.3, 0.16 + WH + 0.08), P1 = new THREE.Vector3(-3.7, 1.2, 5.0), TILT = 0.5;
+
+  return (t) => {
+    const th = 0.85 * t;
+    ga.rotation.z = th; gb.rotation.z = meshAngle(th, N, N, 0);
+    const lift = ease((t - 0.35) / 0.5), fly = ease((t - 0.6) / 1.35), flip = ease((t - 0.75) / 1.15);
+    carrier.position.lerpVectors(P0, P1, fly); carrier.position.z += 1.3 * lift * (1 - fly) + 1.6 * Math.sin(Math.PI * fly);
+    carrier.rotation.set(Math.PI + (TILT - Math.PI) * flip, 0, -0.06 * (1 - fly) + 0.02 * Math.sin(0.5 * t) * fly);
+    carrier.position.z += 0.08 * Math.sin(0.9 * t) * fly;
+    drift(t);
+    const az = (-6 + 12 * t / 8.5) * Math.PI / 180, pol = 0.5, RAD = 20.5, T = new THREE.Vector3(-0.2, 1.3, 2.8);
+    camera.up.set(0, 0, 1);
+    camera.position.set(T.x + RAD * Math.sin(pol) * Math.sin(az), T.y - RAD * Math.sin(pol) * Math.cos(az), T.z + RAD * Math.cos(pol));
+    camera.lookAt(T);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sold-as</title>
+<!-- Macro on the glass: the word sold built from character cells that fill in column by column, camera rising along the tube. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, rnd, ready } from "../stage.js";
+import { COL, room, monitor, T } from "./_D-kit.js";
+
+const spec = { kicker: "Charlie Lee, on our show", text: "SegWit was sold as a scaling solution.", hot: ["sold"], who: "Charlie Lee", when: "May 2017" };
+const { scene, camera, composer } = room({ bloom: [0.45, 0.6, 0.6], gx: 0.3, glow: "245,243,238" });
+const mon = monitor({ cw: 1920, ch: 1440, lines: 240, mask: 6, glow: "#e6e2d6", baseK: 0.02, bulge: 0.34 });
+scene.add(mon.group);
+
+// "sold" as a banner of character cells, 5 x 7 each
+const GLYPH = {
+  S: [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  L: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+  D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+};
+const CELL = 32, X0 = 560, TOP = 462, cells = [];
+[..."SOLD"].forEach((ch, li) => GLYPH[ch].forEach((row, r) => [...row].forEach((v, c) => { if (v === "#") cells.push({ col: li * 6.4 + c, r, x: X0 + (li * 6.4 + c) * CELL, y: TOP + r * CELL }); })));
+const F = "72px TBPTwelve";
+function stepClip(g, x, y, w, h, p) { g.beginPath(); g.rect(x, y, Math.floor((p * w) / CELL) * CELL, h); g.clip(); }
+
+function draw(t) {
+  const g = mon.ctx; mon.clear("#050505");
+  T(g, spec.kicker, X0, 316, "500 30px JetBrainsMono", COL.o, ease((t - 0.2) / 0.4));
+  T(g, "“", X0 - 150, 500, "800 230px InterTight", COL.o, ease((t - 0.25) / 0.4));
+  g.save(); stepClip(g, X0, 350, 900, 90, clamp((t - 0.3) / 0.55)); T(g, "SegWit was", X0, 424, F, COL.p); g.restore();
+  for (const q of cells) {
+    const t0 = 0.9 + q.col * 0.04 + q.r * 0.012, a = t - t0; if (a < 0) continue;
+    const flash = Math.exp(-a * 7), shimmer = 0.86 + 0.14 * Math.sin(t * 3.2 - q.col * 0.45 + q.r * 0.3);
+    g.globalAlpha = Math.min(1, shimmer + flash);
+    g.fillStyle = flash > 0.35 ? "#ffe2b0" : COL.o;
+    g.fillRect(q.x + 2, q.y + 2, CELL - 5, CELL - 5);
+  }
+  g.globalAlpha = 1;
+  g.save(); stepClip(g, X0, 700, 1100, 100, clamp((t - 1.85) / 0.5)); T(g, "as a scaling solution.", X0, 776, F, COL.p); g.restore();
+  T(g, `${spec.who} · ${spec.when}`, X0, 836, "500 30px JetBrainsMono", COL.m, ease((t - 2.25) / 0.4));
+  // raster row sweeping the tube
+  const sy = ((t * 260) % 1700) - 100; g.fillStyle = "rgba(245,243,238,0.05)"; g.fillRect(0, sy, 1920, 60);
+}
+function renderAt(t) {
+  draw(t); mon.update(t, 0.82);
+  mon.mat.uniforms.hl.value = 0.9 - 0.1 * t;
+  const k = ease(t / 8.5);
+  camera.position.set(-2.6 + 0.16 * t, -1.9 + 2.1 * k, 7.2 - 0.02 * t);
+  camera.lookAt(0.25, 0.16 + 0.2 * k, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

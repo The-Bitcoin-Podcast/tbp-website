@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>first-year</title>
+<!-- An empty stage with one chair on it. A door opens in the wings and its light crosses the bare back wall,
+     finding the two figures stencilled there. The camera cranes down from the flies to the chair. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, lerp, clamp, ready, theatre, litMat, setPool, boardsTex, brickTex, floorMesh, wallMesh, motes, flat, beam, chair, centre,
+  panel, line, fade, ORANGE, ROSE, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Taproot's share of new outputs · mainnet.observer",
+  then: { value: "0.14%", label: "December 2021, the first full month" },
+  now: { value: "0.68%", label: "November 2022, a year after the switch" }, note: "About 1 output in 150." };
+
+const { scene, camera, composer } = theatre({ lift: 150 });
+const FY = -3.5, WZ = -7;
+const wallM = litMat({ map: brickTex(13), amb: "#070606" });
+const wall = wallMesh(56, 24, wallM, [7, 3]); wall.position.set(0, 4, WZ); scene.add(wall);
+const boards = litMat({ map: boardsTex(14), amb: "#0a0908" });
+const floor = floorMesh(56, 26, boards, [7, 6]); floor.position.set(0, FY, 4); scene.add(floor);
+
+// the one chair, in its own small pool
+const wood = litMat({ color: "#b98a5a", amb: "#0c0908" });
+const ch = chair(wood); ch.scale.setScalar(1.25); ch.position.set(0.4, FY, 0.5); ch.rotation.y = -0.5; scene.add(ch);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.55, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.scale.set(1.9, 0.8, 1); shadow.position.set(1.7, FY + 0.01, 0.2); scene.add(shadow);
+const shaft = beam(new THREE.Vector3(-2.5, 13, 3), new THREE.Vector3(0.4, FY, 0.5), 0.3, 2.3, "#ffe2c4", 0.1); scene.add(shaft);
+const dustA = motes(260, [16, 9, 8], [0, 1, 0], { opacity: 0.35 }); scene.add(dustA);
+// spike marks: little rose tape crosses on the boards
+for (const [x, z] of [[-4.5, 2.5], [5.2, 1.2], [-1.8, -3], [3.4, 3.8]]) for (const r of [0.6, -0.6]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.07), flat(ROSE, 0.85)); m.rotation.x = -Math.PI / 2; m.rotation.z = r; m.position.set(x, FY + 0.012, z); scene.add(m);
+}
+
+const kick = line(S.kicker, "sm k c", 960, 40);
+const note = line(S.note, "body", 0, 0); note.style.font = "700 40px InterTight"; note.style.whiteSpace = "nowrap";
+
+const textM = litMat({ amb: "#050505", transparent: true, depthWrite: false });
+let figs = null;
+function build() {
+  figs = panel(2048, 620, 22.5, (g) => {
+    centre(g, S.then.value, 500, 330, "210px TBPTwelve", "#d6d1c6");
+    centre(g, S.now.value, 1440, 350, "330px TBPTwelve", ORANGE);
+    g.letterSpacing = "2px";
+    centre(g, S.then.label.toUpperCase(), 500, 420, "500 36px JetBrainsMono", "#bdb8ac");
+    centre(g, S.now.label.toUpperCase(), 1440, 450, "500 36px JetBrainsMono", "#e9e4d8");
+    g.strokeStyle = ROSE; g.lineWidth = 5; g.beginPath(); g.moveTo(856, 262); g.lineTo(978, 262); g.moveTo(950, 240); g.lineTo(980, 262); g.lineTo(950, 284); g.stroke();
+  }, textM);
+  figs.position.set(0, 1.45, WZ + 0.03); scene.add(figs);
+}
+
+const v = new THREE.Vector3();
+function renderAt(t) {
+  if (!figs) build();
+  camera.position.set(2.6 - 0.28 * t, 6.6 - 0.5 * t, 24.5 - 0.3 * t);
+  camera.lookAt(0, 0.35, -3.5);
+  // the door: a hard-edged sheet of light sliding in from stage left, then just breathing
+  const open = ease((t - 0.3) / 1.7), flick = 1 + 0.03 * Math.sin(t * 2.3);
+  const cx = lerp(-44, -6, open) + 0.3 * Math.sin(t * 0.7);
+  setPool([textM, wallM], 0, cx, 2.5, WZ + 4, 23, "#ffe0c2", 1.05 * flick, 0.93);
+  setPool(boards, 0, cx, FY, WZ + 4, 23, "#ffe0c2", 0.35 * flick, 0.8);
+  setPool([boards, wood], 1, 0.4, FY + 0.6, 0.5, 3.6, "#ffe6cc", 1.5, 0.45);
+  setPool([boards, wallM], 2, 0, FY - 3, 8, 12, ROSE, 0.35, 0.1);
+  dustA.material.uniforms.uT.value = t;
+  composer.render();
+  fade(kick, ease((t - 0.3) / 0.5));
+  v.set(2.3, FY + 1.9, 0.5).project(camera);
+  note.style.left = `${(v.x * 0.5 + 0.5) * 1920}px`; note.style.top = `${(-v.y * 0.5 + 0.5) * 1080}px`;
+  fade(note, ease((t - 1.7) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

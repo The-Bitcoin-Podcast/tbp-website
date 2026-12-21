@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>who-pours</title>
+<!-- A steel pitcher pours into the cup; the headline stands as empty glass letters and fills up like the cup does. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #top { position: absolute; left: 130px; top: 168px; opacity: 0; }
+  #top .lab { position: static; display: inline-block; opacity: 1; }
+  .hl { position: absolute; left: 126px; top: 222px; font: 104px/1.06 TBPTwelve; white-space: nowrap; }
+  #glass { color: transparent; -webkit-text-stroke: 2px rgba(245,243,238,.62); opacity: 0; }
+  #fill { color: #f5f3ee; text-shadow: 0 3px 24px rgba(0,0,0,.7); }
+  #fill .l, #glass .l { display: block; }
+  #froth { position: absolute; height: 5px; background: #f7931a; box-shadow: 0 0 18px #f7931a; border-radius: 3px; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="top"><span class="lab" id="kicker"></span><span class="lab muted" id="date" style="margin-left:34px"></span></div>
+<div class="hl" id="glass"></div>
+<div class="hl" id="fill"></div>
+<div id="froth"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready, cafe, counter, bokeh, steam, shadow, cup, lerp, fonts, ORANGE } from "./_A-kit.js";
+await fonts;
+const spec = params({ kicker: "Who pours it", date: "2019 → 2026", headline: "Companies that do the hard parts for you.", sub: "" });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("date").textContent = spec.date;
+const w = spec.headline.split(/\s+/), lines = [w.slice(0, 3).join(" "), w.slice(3, 6).join(" "), w.slice(6).join(" ")].filter(Boolean);
+const html = lines.map((l) => `<span class="l">${l}</span>`).join("");
+$("glass").innerHTML = html; $("fill").innerHTML = html;
+const fillLines = [...$("fill").children];
+
+const { scene, camera, composer, key } = cafe({ fov: 30, glows: [[0.86, 0.1, "247,147,26", 0.2, 820], [0.3, 0.9, "111,183,255", 0.07, 900]], env: 0.16 });
+counter(scene, { d: 12, z: -2 });
+const lamps = bokeh(scene, { n: 30, z: -20, y: 6, spread: [44, 8], op: 0.4 });
+key.position.set(2, 9, 7);
+
+const CX = 3.25;
+const theCup = cup({ color: "#ece6da", fill: 0.3 }); theCup.scale.setScalar(1.15); theCup.position.set(CX, 0, 0); theCup.rotation.y = -0.5; scene.add(theCup);
+const vapour = steam(scene, { at: [CX, 1.6, 0], height: 3, width: 0.6, n: 22, size: 1.1, op: 0.12 });
+
+// pitcher
+const steel = new THREE.MeshStandardMaterial({ color: "#d6dadd", roughness: 0.3, metalness: 0.55, side: THREE.DoubleSide });
+const pitcher = new THREE.Group(), pivot = new THREE.Group();
+const prof = [[0, 0], [0.78, 0], [0.82, 0.06], [0.74, 0.9], [0.62, 1.55], [0.7, 1.9]].map(([x, y]) => new THREE.Vector2(x, y));
+pitcher.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 48), steel));
+const spout = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.5, 20, 1, true), steel); spout.rotation.z = 2.0; spout.position.set(-0.78, 1.82, 0); pitcher.add(spout);
+const hdl = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.07, 12, 24, Math.PI), steel); hdl.rotation.z = -Math.PI / 2; hdl.position.set(0.76, 0.95, 0); pitcher.add(hdl);
+const milk = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({ color: "#f3ead8", roughness: 0.3 })); milk.rotation.x = -Math.PI / 2; milk.position.y = 1.45; pitcher.add(milk);
+pitcher.position.set(0.86, -1.9, 0); pivot.add(pitcher); pivot.scale.setScalar(0.85); pivot.position.set(CX + 0.05, 4.35, 0); shadow(pivot); scene.add(pivot);   // pivot sits at the spout lip
+// the stream
+const streamMat = new THREE.MeshStandardMaterial({ color: "#f3ead8", roughness: 0.25, emissive: "#f3ead8", emissiveIntensity: 0.18 });
+const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 1, 12, 16), streamMat); scene.add(stream);
+const base = stream.geometry.attributes.position.clone();
+const drops = []; for (let i = 0; i < 10; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), streamMat); scene.add(d); drops.push(d); }
+
+function renderAt(t) {
+  const pour = ease((t - 0.25) / 0.55) * (1 - ease((t - 6.6) / 0.9));       // 0..1: how hard it pours
+  pivot.rotation.z = 0.15 + 1.02 * pour + 0.02 * Math.sin(t * 1.4);
+  pivot.position.y = 4.45 - 0.45 * ease(t / 6) + 0.04 * Math.sin(t * 0.9);
+  const f = lerp(0.42, 0.93, clamp((t - 0.5) / 6.4));
+  theCup.userData.setFill(f); theCup.userData.liquid.material.color.set("#2a1509").lerp(new THREE.Color("#c69a66"), ease((t - 0.6) / 3.2));
+  const top = pivot.position.y - 0.03, bot = 0.115 + (0.1 + 0.14 + f * 1.1) * 1.15, len = top - bot;
+  const p = stream.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = base.getY(i), wob = 0.02 * Math.sin(y * 9 - t * 14) * (0.5 - y);
+    p.setXYZ(i, base.getX(i) * (1 + 0.25 * Math.sin(y * 13 - t * 20)) + wob, y, base.getZ(i)); }
+  p.needsUpdate = true;
+  stream.scale.set(pour, len, pour); stream.position.set(CX + 0.02, bot + len / 2, 0); stream.visible = pour > 0.02;
+  drops.forEach((d, i) => { const q = (t * 1.7 + rnd(i, 1)) % 1; d.position.set(CX + 0.02 + (rnd(i, 2) - 0.5) * 0.5 * q, bot + 0.05 + 0.5 * Math.sin(q * Math.PI) * rnd(i, 3), (rnd(i, 4) - 0.5) * 0.5 * q); d.visible = pour > 0.5; d.scale.setScalar(1 - q); });
+  vapour(t, clamp(t / 2.5));
+  camera.position.set(-0.5 + 0.09 * t, 4.9 - 0.1 * t, 12.2 - 0.12 * t);
+  camera.lookAt(0.1, 2.12 - 0.015 * t, 0);
+  lamps(t);
+  composer.render();
+
+  $("top").style.opacity = ease((t - 0.2) / 0.5);
+  $("glass").style.opacity = ease((t - 0.15) / 0.45);
+  // each line fills from the bottom, one after the other, with a tilting surface
+  fillLines.forEach((el, i) => {
+    const lv = ease((t - 0.7 - i * 0.5) / 0.75), tilt = 5 * Math.sin(t * 5 + i) * (1 - lv);
+    el.style.clipPath = `polygon(0 ${100 - lv * 104 + tilt}%, 100% ${100 - lv * 104 - tilt}%, 100% 104%, 0 104%)`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

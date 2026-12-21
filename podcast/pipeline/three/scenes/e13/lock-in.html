@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>lock-in</title>
+<!-- The lever is thrown, the trap in the boards drops open, and a cabinet rises through it on the lift with
+     the count painted on its face. The camera starts above the trap and comes down to meet it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { fonts, theatre, sign, box, lacq, glow, pinFrame, boardsTex, panelTex, ROSE, ORANGE, PAPER, MUTED } from "./_C-kit.js";
+await fonts();
+const S = { kicker: "Third counting period · blocks 685,440 to 687,455 · June 2021", value: 98, suffix: "%",
+  label: "1,983 of 2,016 blocks signalled yes", note: "The 1,815 needed were reached on June 12, 2021." };
+
+const st = theatre({ fov: 36, floor: false, key: [-6, 15, 11] });
+const { scene, camera, composer } = st;
+st.key.target.position.set(0, 3, 0);
+const body = lacq("#1b1215");
+
+// boards with a trap cut in them
+const HX = 6.0, HZ = 1.7;
+for (const [w, d, x, z] of [[60, 14, 0, -HZ - 7], [60, 24, 0, HZ + 12], [30 - HX, 2 * HZ, -(30 + HX) / 2, 0], [30 - HX, 2 * HZ, (30 + HX) / 2, 0]]) {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: boardsTex(w / 4.3, d / 5), roughness: 0.55, metalness: 0.05 }));
+  f.rotation.x = -Math.PI / 2; f.position.set(x, 0, z); f.receiveShadow = true; scene.add(f);
+}
+const pit = lacq("#090607", { roughness: 1, metalness: 0, side: THREE.BackSide });
+const well = new THREE.Mesh(new THREE.BoxGeometry(2 * HX, 9, 2 * HZ), pit); well.position.y = -4.5; scene.add(well);
+const rim = pinFrame(2 * HX + 0.1, 2 * HZ + 0.1, 0.05, ORANGE); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.02; scene.add(rim);
+const flaps = [1, -1].map((s) => {
+  const piv = new THREE.Group(); piv.position.set(0, -0.02, s * HZ);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(2 * HX, 0.12, HZ), new THREE.MeshStandardMaterial({ map: boardsTex(2.8, 0.4), roughness: 0.55 }));
+  leaf.position.z = -s * HZ / 2; piv.add(leaf); scene.add(piv); return piv;
+});
+const under = new THREE.PointLight(ORANGE, 0, 13, 1); under.position.set(0, -0.6, 0.4); scene.add(under);
+const shaft = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, 11), new THREE.MeshBasicMaterial({
+  map: panelTex(64, 512, "rgba(0,0,0,0)", (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, "rgba(247,147,26,.55)"); gr.addColorStop(1, "rgba(247,147,26,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+shaft.position.set(0, 5.5, -1.5); scene.add(shaft);
+
+// the cabinet on the lift
+const slab = new THREE.Group(); scene.add(slab);
+slab.add(box(11.4, 7.2, 2.6, body, 0, 3.6, 0), box(11.9, 0.35, 3.0, body, 0, 7.37, 0));
+const fr = pinFrame(10.9, 6.7, 0.035, ORANGE); fr.position.set(0, 3.6, 1.31); slab.add(fr);
+const num = sign(["98%"], { px: 330, size: 2.35, align: "c", color: ORANGE }); num.position.set(0, 4.95, 1.32); slab.add(num);
+const kick = sign([S.kicker.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.275, align: "c", color: ROSE, ls: 1 }); kick.position.set(0, 6.5, 1.32); slab.add(kick);
+const label = sign([S.label], { font: "InterTight", weight: "700", px: 96, size: 0.5, align: "c" }); label.position.set(0, 3.32, 1.32); slab.add(label);
+const note = sign([S.note.toUpperCase()], { font: "JetBrainsMono", weight: "500", px: 64, size: 0.29, align: "c", color: MUTED, ls: 2 }); note.position.set(0, 2.55, 1.32); slab.add(note);
+
+// the lever
+const lev = new THREE.Group(); lev.position.set(6.85, 0, 1.3); scene.add(lev);
+lev.add(box(0.9, 0.5, 1.7, body, 0, 0.25, 0));
+const arm = new THREE.Group(); arm.position.y = 0.45; lev.add(arm);
+arm.add(box(0.16, 3.3, 0.16, new THREE.MeshStandardMaterial({ color: "#8b8f96", metalness: 0.9, roughness: 0.3 }), 0, 1.65, 0));
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), glow(ORANGE)); knob.position.y = 3.4; arm.add(knob);
+
+const A = new THREE.Vector3(-2.5, 14.5, 11.5), B = new THREE.Vector3(0.9, 4.5, 17.4), P = new THREE.Vector3();
+function renderAt(t) {
+  st.tick(t);
+  arm.rotation.x = -0.65 + 1.3 * ease((t - 0.25) / 0.3);
+  const open = easeOut((t - 0.5) / 0.6);
+  flaps[0].rotation.x = -1.5 * open; flaps[1].rotation.x = 1.5 * open;
+  under.intensity = 5 * open * (1 + 0.12 * Math.sin(t * 3.3) + 0.06 * Math.sin(t * 8.1));
+  shaft.material.opacity = open * (0.22 + 0.07 * Math.sin(t * 1.7));
+  const rise = easeOut((t - 0.9) / 1.4);
+  slab.position.y = -7.4 * (1 - rise) + 0.03 * Math.sin(t * 1.2) * rise;
+  num.set(`${Math.round(S.value * easeOut((t - 1.0) / 1.25))}${S.suffix}`, ORANGE);
+  const e = ease((t - 0.5) / 1.9), d = Math.max(0, t - 2.2);
+  P.lerpVectors(A, B, e);
+  camera.position.set(P.x - 0.16 * d, P.y + 0.03 * d, P.z - 0.13 * d);
+  camera.lookAt(0, 0.4 + 3.6 * e, 0.4 * (1 - e));
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

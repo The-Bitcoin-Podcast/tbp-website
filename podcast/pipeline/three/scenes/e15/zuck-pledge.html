@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>zuck-pledge</title>
+<!-- A sheet of testimony is slid across the desk, already typed; the sub-editor's pencil comes down and rules
+     under the condition, and the words it passes turn orange. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, D0, seg, mix, clamp, ease, easeOut, easeIn, rnd, ready, fonts, room, mat, motes, deskTop, sheet, flow, type, label, fit, aimDown } from "./_B-kit.js";
+
+const spec = { kicker: "Mark Zuckerberg, prepared testimony · October 23, 2019",
+  text: "Facebook will not be part of launching the Libra payments system anywhere in the world until US regulators approve.", hot: ["until", "US", "regulators", "approve."] };
+await fonts();
+const { scene, camera, composer } = room({ key: [-6, 13, 6], target: [0, 0, -0.5], keyI: 3.0, keyAngle: 0.8, glow: [0.85, 0.05], warm: [0.1, 1.0], rim: [9, 5, -5], rimI: 1.2 });
+deskTop(scene);
+const drift = motes(scene, 130, [22, 6, 12], [0, 5, 0]);
+
+const SW = 1600, SH = 640, CX = 0.25, CZ = -1.35;
+const sh = sheet(SW, SH, { s: 1.35 });
+sh.mesh.rotation.x = -Math.PI / 2; scene.add(sh.mesh);
+const g = sh.g;
+const q = flow(g, spec.text, { font: "700 %px InterTight", size: 70, x: 232, y: 212, maxW: 1250, lh: 1.2, hot: spec.hot });
+// what the pencil rules: one stroke under the hot words on each line that has them
+const strokes = [];
+for (let l = 0; l < q.lines; l++) { const hs = q.words.filter((w) => w.line === l && w.hot); if (hs.length) strokes.push({ x0: hs[0].x - 4, x1: hs[hs.length - 1].x + hs[hs.length - 1].w + 4, y: hs[0].y + 17 }); }
+const total = strokes.reduce((a, s) => a + s.x1 - s.x0, 0);
+let acc = 0; strokes.forEach((s) => { s.a = acc / total; acc += s.x1 - s.x0; s.b = acc / total; });
+const toW = (lx, ly) => [CX + (lx - SW / 2) * U, CZ + (ly - SH / 2) * U];
+
+// the pencil: tip at the group's origin, body up its +y
+const pen = new THREE.Group(); scene.add(pen);
+const add = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = true; pen.add(o); return o; };
+add(new THREE.CylinderGeometry(0.05, 0.004, 0.18, 8), mat.rubber("#101010"), 0.09);
+add(new THREE.CylinderGeometry(0.19, 0.05, 0.62, 6), new THREE.MeshStandardMaterial({ color: "#cfc7b4", roughness: 0.8, flatShading: true }), 0.49);
+add(new THREE.CylinderGeometry(0.19, 0.19, 7.6, 6), new THREE.MeshStandardMaterial({ color: K.orange, emissive: K.orange, emissiveIntensity: 0.28, roughness: 0.45, flatShading: true }), 4.6);
+add(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 12), mat.steel("#c9ccca"), 8.65);
+add(new THREE.CylinderGeometry(0.19, 0.19, 0.5, 12), new THREE.MeshStandardMaterial({ color: "#9b978d", roughness: 0.9 }), 9.15);
+const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), spin = new THREE.Quaternion();
+
+function renderAt(t) {
+  const sl = easeOut(seg(t, 0.1, 0.95));
+  sh.mesh.position.set(CX + (1 - sl) * 17, 0.03, CZ + (1 - sl) * 1.2); sh.mesh.rotation.z = (1 - sl) * 0.16;
+  const pr = seg(t, 1.75, 2.75);
+  sh.paint((g) => {
+    label(g, spec.kicker, 110, 80, { size: 27 });
+    g.fillStyle = "rgba(245,243,238,0.22)"; g.fillRect(110, 104, SW - 220, 2);
+    g.font = "800 240px InterTight"; g.fillStyle = K.orange; g.fillText("“", 104, 352);
+    g.font = q.font; g.textBaseline = "alphabetic";
+    for (const w of q.words) {
+      let lit = 0; if (w.hot) { const s = strokes.find((s) => Math.abs(s.y - 17 - w.y) < 1); lit = clamp((mix(s.x0, s.x1, seg(pr, s.a, s.b)) - w.x) / 40) * (pr > s.a ? 1 : 0); }
+      g.fillStyle = K.paper; g.fillText(w.t, w.x, w.y);
+      if (lit > 0) { g.globalAlpha = lit; g.fillStyle = K.orange; g.fillText(w.t, w.x, w.y); g.globalAlpha = 1; }
+    }
+    g.strokeStyle = K.orange; g.lineWidth = 7; g.lineCap = "round";
+    strokes.forEach((s) => { const p = seg(pr, s.a, s.b); if (p <= 0) return; g.beginPath();
+      for (let x = s.x0; x <= mix(s.x0, s.x1, p); x += 8) g.lineTo(x, s.y + 1.6 * Math.sin(x * 0.045)); g.stroke(); });
+  }, t < 2.9 ? t : 9);
+  // the pencil's tip
+  let cur = strokes[0], p = 0; strokes.forEach((s) => { if (pr >= s.a) { cur = s; p = seg(pr, s.a, s.b); } });
+  const [wx, wz] = toW(mix(cur.x0, cur.x1, p), cur.y), [sx, sz] = toW(strokes[0].x0, strokes[0].y), last = strokes[strokes.length - 1], [ex, ez] = toW(last.x1, last.y);
+  const inn = easeOut(seg(t, 1.15, 1.75)), off = ease(seg(t, 2.75, 3.3));
+  let hop = 0; strokes.forEach((s) => { if (s.a > 0) hop = Math.max(hop, Math.sin(Math.PI * seg(pr, s.a - 0.06, s.a + 0.02))); });
+  const tx = t < 1.75 ? mix(13, sx, inn) : mix(wx, ex + 0.9, off), tz = t < 1.75 ? mix(9, sz, inn) : mix(wz, ez + 0.25, off);
+  const ty = 0.05 + (t < 1.75 ? 3.5 * (1 - inn) : 0.5 * hop + off * (0.55 + 0.07 * Math.sin(t * 1.7)));
+  pen.position.set(tx + off * 0.08 * Math.sin(t * 1.1), ty, tz + off * 0.06 * Math.cos(t * 0.9));
+  dir.set(0.5 + 0.03 * Math.sin(t * 0.8), 0.6, 0.62 + 0.03 * Math.cos(t * 0.6)).normalize();
+  pen.quaternion.setFromUnitVectors(up, dir).multiply(spin.setFromAxisAngle(up, t * 0.35));
+  const e = ease(t / 8.5);
+  aimDown(camera, [mix(-1.5, 1.5, e), 17.6, 7.6], [mix(-1.1, 1.1, e), 0, -0.35], 0.012);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

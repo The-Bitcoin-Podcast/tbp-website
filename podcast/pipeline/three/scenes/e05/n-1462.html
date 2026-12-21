@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-1462</title>
+<!-- A scale seen along its beam from the empty end: blocks are lifted out of the far pan one after another and
+     nothing is ever set down in the near one, which sits empty in the lamp light. The count climbs as they go. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_B.css">
+<style>
+  #kicker { left: 120px; top: 128px; }
+  #num { left: 112px; top: 190px; font-size: 230px; transform-origin: 0 100%; }
+  #rule { position: absolute; left: 120px; top: 432px; height: 3px; width: 0; background: #f2c84b; }
+  #label { left: 120px; top: 458px; font: 700 44px/1.14 InterTight; white-space: normal; width: 640px; }
+  #note { left: 120px; top: 590px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t k" id="kicker">March 12–13, 2020 · Whiterabbit's count</div>
+<div class="t d" id="num">1,462</div>
+<div id="rule"></div>
+<div class="t" id="label">of 3,994 liquidations went for zero Dai</div>
+<div class="t m" id="note">About $8.3 million of ether</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, lerp, land, fmt, workbench, mats, motes, ingot, makeScale, orbit, $ } from "./_B-kit.js";
+// Everything is built on the first frame the renderer asks for (not at page load, and not in ready()s warm-up
+// call), so a busy machine cannot time out the page load.
+function setup() {
+
+const { scene, camera, composer, spot } = workbench({ shift: 0.14, lamp: [5, 11, 9], aim: [2.6, 1.6, 2.4], power: 1.25, angle: 0.42 });
+const M = mats(), dustAt = motes(scene, 240, [16, 9, 12], [1, 4.5, 0]);
+const sc = makeScale({ arm: 3.6, post: 4.6, panR: 1.2, drop: 2.0, M }); sc.g.rotation.y = -0.78; scene.add(sc.g);
+const N = 24, bg = ingot(0.5, 0.22, 0.34), blocks = [], f0 = sc.pans[0].userData.floor;
+for (let i = 0; i < N; i++) {
+  const layer = Math.floor(i / 8), r = i % 8, m = new THREE.Mesh(bg, i % 5 === 2 ? M.steel : M.brass);
+  m.userData.home = new THREE.Vector3((r % 4 - 1.5) * 0.53 * (1 - layer * 0.06), f0 + layer * 0.225, (Math.floor(r / 4) - 0.5) * 0.4);
+  m.rotation.y = (rnd(i, 5) - 0.5) * 0.2; m.castShadow = m.receiveShadow = true; sc.pans[0].add(m); blocks.push(m);
+}
+
+function renderAt(t) {
+  let gone = 0;
+  blocks.forEach((m, i) => {
+    const j = N - 1 - i, p = clamp((t - 0.5 - j * (1.55 / N)) / 0.9), e = p * p;      // top ones leave first
+    m.position.copy(m.userData.home); m.position.y += e * 9; m.position.x += e * (rnd(i, 8) - 0.5) * 1.5;
+    m.rotation.z = e * (rnd(i, 9) - 0.5) * 1.2; m.scale.setScalar(p >= 1 ? 0.0001 : 1 - 0.5 * e);
+    gone += clamp(p / 0.35);
+  });
+  const f = gone / N, tt = Math.max(0, t - 2.5);
+  const th = lerp(0.2, 0, ease(f)) - 0.035 * Math.exp(-1.2 * tt) * Math.sin(4.5 * tt) + 0.012 * Math.sin(t * 1.1);
+  sc.setAngle(th);
+  dustAt(t);
+  const u = t / 8.5;
+  orbit(camera, [0, 2.9, 0], 0.13 - 0.24 * u, 0.06 + 0.035 * u, 14.2 - 0.7 * u);
+  composer.render();
+
+  const n = $("num"), d = land((t - 0.35) / 0.9, 8, 4.5);
+  n.style.opacity = ease((t - 0.35) / 0.25); n.style.transform = `translateY(${(d - 1) * 150}px)`;
+  n.textContent = fmt(Math.round(1462 * clamp((t - 0.5) / 1.8)));
+  $("kicker").style.opacity = ease(t / 0.5);
+  $("rule").style.width = `${300 * easeOut((t - 1.5) / 0.8)}px`;
+  const l = ease((t - 1.6) / 0.6); $("label").style.opacity = l; $("label").style.transform = `translateY(${(1 - l) * -18}px)`;
+  $("note").style.opacity = ease((t - 2.2) / 0.5);
+}
+return renderAt;
+}
+let R = null, calls = 0;
+ready((t) => { if (calls++ === 0) return; (R ||= setup())(t); });
+</script>
+</body>
+</html>

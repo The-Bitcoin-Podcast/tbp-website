@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>one-pot</title>
+<!-- The zoning map: one wide plot (the words are lettered on it), a row of smaller plots beyond it, and one orange
+     deposit square on the wide plot for each of them. Words arrive as surveyed boxes that fill in. Camera swings
+     slowly round the map from above. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, P, DISPLAY, fonts, stageE, sheet, flat, table, boom, toks, wrap, lerp, seg, ease, easeOut, clamp, rnd } from "./_E-kit.js";
+
+const spec = { kicker: "BIP 300", text: "One pot of coins per sidechain, held on Bitcoin. Bitcoin's own rules do not change.", hot: ["One pot", "do not change."] };
+await fonts();
+const { scene, camera, render } = stageE({ fov: 35, fog: [26, 60], wash: [0.5, 0.1, 0.05] });
+table(scene, -0.06, 200, 2);
+
+// ---- the map (static)
+const M = sheet(32, 18, 3200);
+M.mesh.rotation.x = -Math.PI / 2; M.mesh.position.set(0, 0, -1); scene.add(M.mesh);
+const X = (x) => (x + 16) * 100, Z = (z) => (z + 10) * 100;
+const side = [[-3.2, -1.0, -7.6], [-0.6, 2.0, -7.1], [2.4, 4.4, -7.6], [4.8, 7.4, -6.8], [7.8, 9.5, -7.4]];
+{
+  const g = M.g;
+  g.fillStyle = "#0e1416"; g.fillRect(0, 0, M.cw, M.ch);
+  g.strokeStyle = P.cyan; g.lineWidth = 1;
+  for (let x = 0; x <= 3200; x += 50) { g.globalAlpha = x % 200 ? 0.05 : 0.11; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1800); g.stroke(); }
+  for (let y = 0; y <= 1800; y += 50) { g.globalAlpha = y % 200 ? 0.05 : 0.11; g.beginPath(); g.moveTo(0, y); g.lineTo(3200, y); g.stroke(); }
+  const plot = (x0, z0, x1, z1, { lw = 3, a = 0.5, hatch = 0, num = "" } = {}) => {
+    g.save(); g.globalAlpha = a; g.lineWidth = lw; g.strokeStyle = P.cyan;
+    g.strokeRect(X(x0), Z(z0), (x1 - x0) * 100, (z1 - z0) * 100);
+    if (hatch) { g.beginPath(); g.rect(X(x0), Z(z0), (x1 - x0) * 100, (z1 - z0) * 100); g.clip(); g.lineWidth = 2; g.globalAlpha = a * hatch;
+      for (let k = -2000; k < 4000; k += 26) { g.beginPath(); g.moveTo(X(x0) + k, Z(z0)); g.lineTo(X(x0) + k - 900, Z(z0) + 900); g.stroke(); } }
+    if (num) { g.globalAlpha = a * 0.9; g.fillStyle = P.cyan; g.font = "500 30px JetBrainsMono"; g.fillText(num, X(x0) + 16, Z(z0) + 42); }
+    g.restore();
+  };
+  // outer plots: numbered, some shaded
+  let n = 1;
+  const pad = (k) => String(k).padStart(2, "0");
+  for (const [x0, x1] of [[-15.6, -10.1], [10.1, 15.6]]) {
+    let z = -7.6; for (let i = 0; i < 5; i++) { const d = 2.2 + rnd(i, x0) * 1.6; plot(x0, z, x1, Math.min(z + d, 7.6), { a: 0.3, hatch: rnd(i, 7 + x0) > 0.55 ? 0.5 : 0, num: pad(n++) }); z += d + 0.4; if (z > 6) break; }
+  }
+  let x = -9.5; for (let i = 0; i < 6 && x < 9; i++) { const w = 2.2 + rnd(i, 21) * 2.4, x1 = Math.min(x + w, 9.5); plot(x, 3.9, x1, 7.7, { a: 0.3, hatch: rnd(i, 23) > 0.5 ? 0.5 : 0, num: pad(n++) }); x = x1 + 0.4; }
+  // the row of far plots, and the title block
+  for (const [x0, x1, zt] of side) plot(x0, zt, x1, -4.1, { a: 0.75, lw: 3 });
+  plot(-9.5, -7.6, -3.6, -4.1, { a: 0.9, lw: 3 });
+  g.strokeStyle = P.cyan; g.globalAlpha = 0.5; g.lineWidth = 2; g.strokeRect(X(-9.5) + 12, Z(-7.6) + 12, 590 - 24, 350 - 24);
+  g.globalAlpha = 1; g.fillStyle = P.cyan; g.font = `132px ${DISPLAY}`; g.textAlign = "center";
+  g.fillText(spec.kicker, X(-6.55), Z(-5.4)); g.textAlign = "left";
+  // the wide plot
+  g.globalAlpha = 1; g.lineWidth = 7; g.strokeStyle = P.cyan; g.strokeRect(X(-9.5), Z(-3.6), 1900, 700);
+  g.globalAlpha = 0.35; g.lineWidth = 2; g.strokeRect(X(-9.5) + 16, Z(-3.6) + 16, 1900 - 32, 700 - 32);
+  g.globalAlpha = 1;
+  M.touch();
+}
+
+// ---- one deposit per far plot
+const pots = side.map(([x0, x1, zt], i) => {
+  const cx = (x0 + x1) / 2;
+  const shade = flat(x1 - x0 - 0.12, -4.1 - zt - 0.12, P.cyan, 0); shade.rotation.x = -Math.PI / 2; shade.position.set(cx, 0.012, (zt - 4.1) / 2 - 1 + 1); scene.add(shade);
+  shade.position.z = (zt + -4.1) / 2;
+  const tie = flat(0.07, 1.0, P.orange, 0); tie.rotation.x = -Math.PI / 2; tie.position.set(cx, 0.016, -3.6); scene.add(tie);
+  const pot = flat(0.66, 0.66, P.orange, 1); pot.rotation.x = -Math.PI / 2; pot.position.set(cx, 0.02, -2.92); scene.add(pot);
+  const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a * 0.47, 0, b * 0.47))),
+    new THREE.LineBasicMaterial({ color: P.orange, transparent: true, opacity: 0 }));
+  ring.position.set(cx, 0.02, -2.92); scene.add(ring);
+  return { shade, tie, pot, ring };
+});
+
+// ---- the lettering on the wide plot
+const T = sheet(19, 5.6, 1900, { transparent: true });
+T.mesh.rotation.x = -Math.PI / 2; T.mesh.position.set(0, 0.03, 0.42); T.mat.depthWrite = false; scene.add(T.mesh);
+const ws = toks(spec.text, spec.hot);
+let fs = 112, lines;
+for (;;) { lines = wrap(T.g, ws, 4000, `800 ${fs}px InterTight`, [6, 9, 12]); if (Math.max(...lines.map((l) => l.w)) <= 1770 || fs < 60) break; fs -= 2; }
+const pitchY = Math.min(132, fs * 1.2);
+let lastDrawn = -1;
+function drawText(t) {
+  const key = t >= 3 ? 3 : t; if (key === lastDrawn) return; lastDrawn = key;
+  const g = T.g; g.clearRect(0, 0, T.cw, T.ch);
+  g.font = `800 ${fs}px InterTight`; g.textBaseline = "alphabetic";
+  lines.forEach((ln, li) => ln.words.forEach((w) => {
+    const a = seg(t, 0.45 + w.i * 0.115, 0.45 + w.i * 0.115 + 0.32), x = 62 + w.x, y = 112 + li * pitchY;
+    if (a <= 0) return;
+    const box = (1 - a) * Math.min(1, a * 5);
+    if (box > 0.01) { g.globalAlpha = box; g.strokeStyle = P.cyan; g.lineWidth = 4; g.strokeRect(x - 8, y - fs * 0.82, w.w + 16, fs * 1.02);
+      g.fillStyle = "rgba(94,231,255,0.16)"; g.fillRect(x - 8, y - fs * 0.82, (w.w + 16) * a, fs * 1.02); }
+    g.globalAlpha = ease(a); g.fillStyle = w.hot ? P.orange : P.paper; g.fillText(w.t, x, y);
+  }));
+  g.globalAlpha = 1; T.touch();
+}
+
+function renderAt(t) {
+  drawText(t);
+  pots.forEach((p, i) => {
+    const a = seg(t, 0.5 + i * 0.26, 0.9 + i * 0.26), e = easeOut(a);
+    const s = e * (1 + 0.35 * Math.sin(Math.PI * a)) * (1 + 0.05 * Math.sin(t * 2.2 + i * 1.3));
+    p.pot.scale.setScalar(Math.max(s, 0.001));
+    p.tie.material.opacity = e * 0.9; p.tie.scale.y = Math.max(e, 0.001);
+    p.shade.material.opacity = 0.13 * e + 0.03 * e * Math.sin(t * 1.4 + i);
+    const r = (t * 0.45 + i * 0.2) % 1; p.ring.material.opacity = e * (1 - r) * 0.8; p.ring.scale.setScalar(1 + r * 1.3);
+  });
+  boom(camera, { x: 0.1, y: 0, z: 1.0 }, 21 - 0.11 * t, 1.05 + 0.004 * t, 0.17 - 0.018 * t);
+  render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

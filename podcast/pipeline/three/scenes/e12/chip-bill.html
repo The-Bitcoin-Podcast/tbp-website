@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>chip-bill</title>
+<!-- The meter reader's card on its clipboard, seen from straight above. A pencil letters the sentence onto the
+     ruled card word by word, then a marker goes over the key words. The camera turns slowly, like a rostrum. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, rnd, ready, office, plate, canvas, mesh, std, flat, wrap,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Line 3 · Equipment · Dave Carlson, TBP138",
+  text: "“if the chip is 20% less power efficient, it's the equivalent to paying 20% more in your power bill.”", hot: ["20%", "power bill."] };
+
+const st = office({ lift: 150, key: 2.2, env: 0.25 }), { scene, camera, composer } = st;
+// desk and clipboard
+const desk = plate(60, 34, (g, w, h) => {
+  g.fillStyle = "#0d100f"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 700; i++) { g.fillStyle = rnd(i, 2) > 0.5 ? "rgba(255,255,255,0.018)" : "rgba(0,0,0,0.12)"; g.fillRect(rnd(i, 3) * w, rnd(i, 4) * h, 80 + rnd(i, 5) * 400, 1.5); }
+}, { res: 36, lit: true, rough: 0.9 });
+desk.position.z = -0.5; scene.add(desk);
+const CW = 13.2, CH = 6.0, CY = 0.1;
+mesh(new THREE.BoxGeometry(14.6, 8.6, 0.12), std("#1b1611", 0.8), 0, CY - 0.5, -0.2, scene);
+mesh(new THREE.BoxGeometry(4.2, 0.9, 0.22), std("#8d8f8c", 0.3, 0.9), 0, CY + CH / 2 + 0.25, 0.06, scene);        // the clip
+mesh(new THREE.CylinderGeometry(0.16, 0.16, 4.4, 16), std("#a3a5a2", 0.25, 0.9), 0, CY + CH / 2 + 0.62, 0.2, scene).rotation.z = Math.PI / 2;
+
+const SC = 100, PXW = CW * SC, PXH = CH * SC, F = "800 70px InterTight", LH = 96, X0 = 62, Y0 = 232;
+let card = null, bg = null, lines = null, words = [], endT = 2.25;
+function build() {
+  bg = canvas(PXW, PXH); const g = bg.g;
+  g.fillStyle = "#e7e1d0"; g.fillRect(0, 0, PXW, PXH);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(90,80,60,${0.02 + rnd(i, 7) * 0.03})`; g.fillRect(rnd(i, 8) * PXW, rnd(i, 9) * PXH, 2 + rnd(i, 10) * 3, 2); }
+  g.fillStyle = "#b65f00"; g.font = "600 27px JetBrainsMono"; g.letterSpacing = "1.6px"; g.textBaseline = "alphabetic"; g.fillText(S.kicker.toUpperCase(), X0, 76);
+  g.letterSpacing = "0px";
+  g.strokeStyle = "#2b2b2b"; g.lineWidth = 3; g.beginPath(); g.moveTo(X0, 104); g.lineTo(PXW - X0, 104); g.stroke();
+  g.strokeStyle = "rgba(60,150,120,0.45)"; g.lineWidth = 2;
+  for (let k = 0; k < 4; k++) { const y = Y0 + k * LH + 20; g.beginPath(); g.moveTo(X0, y); g.lineTo(PXW - X0, y); g.stroke(); }
+  for (const x of [26, PXW - 26]) for (const y of [150, 300, 450]) { g.fillStyle = "#0d100f"; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }   // punched holes
+  const v = g.createRadialGradient(PXW * 0.42, PXH * 0.4, 200, PXW * 0.42, PXH * 0.4, 1000);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.38)"); g.fillStyle = v; g.fillRect(0, 0, PXW, PXH);
+  lines = wrap(g, S.text, PXW - 2 * X0, F, { hot: S.hot });
+  // each word gets a start and end time, paced by its width
+  let total = 0; lines.forEach((L) => L.words.forEach((w) => { total += w.ww + 30; }));
+  let acc = 0; lines.forEach((L, li) => L.words.forEach((w) => { w.t0 = 0.35 + (acc / total) * (endT - 0.35); acc += w.ww + 30; w.t1 = 0.35 + (acc / total) * (endT - 0.35); w.li = li; words.push(w); }));
+  let hg = -1; words.forEach((w, k) => { if (w.hot) { if (!k || !words[k - 1].hot) hg++; w.hg = hg; } });
+  card = plate(CW, CH, null, { res: 150, gain: 0.98 });
+  card.position.set(0, CY, 0); scene.add(card);
+}
+function drawCard(t) {
+  const cv = card.userData.cv, g = cv.g, k = cv.w / PXW;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg.c, 0, 0, cv.w, cv.h); g.setTransform(k, 0, 0, k, 0, 0);
+  g.font = F; g.textBaseline = "alphabetic"; g.textAlign = "left";
+  // marker over the key words (after the lettering)
+  for (const w of words) if (w.hot) {
+    const m = clamp((t - 2.3 - w.hg * 0.28) / 0.3);
+    if (m > 0) { g.fillStyle = "rgba(247,147,26,0.92)"; g.fillRect(X0 + w.x - 9, Y0 + w.li * LH - 62, (w.ww + 18) * m, 80); }
+  }
+  for (const w of words) {
+    const p = clamp((t - w.t0) / (w.t1 - w.t0)); if (p <= 0) continue;
+    g.save(); g.beginPath(); g.rect(X0 + w.x - 4, Y0 + w.li * LH - 80, (w.ww + 8) * p, 110); g.clip();
+    g.fillStyle = "#151515"; g.fillText(w.w, X0 + w.x, Y0 + w.li * LH); g.restore();
+  }
+  cv.tex.needsUpdate = true;
+}
+// the pencil: tip at the group origin, body running away up-right and rising off the card
+const pencil = new THREE.Group(); scene.add(pencil);
+const body = new THREE.Group(); pencil.add(body); body.rotation.set(0.5, 0, -0.95);
+mesh(new THREE.ConeGeometry(0.105, 0.36, 6), std("#c9a878", 0.7), 0, 0.18, 0, body).rotation.x = Math.PI;
+mesh(new THREE.ConeGeometry(0.035, 0.12, 6), std("#1c1c1c", 0.4), 0, 0.06, 0, body).rotation.x = Math.PI;
+mesh(new THREE.CylinderGeometry(0.105, 0.105, 4.0, 6), std("#3f9f7d", 0.45), 0, 2.36, 0, body);
+mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.3, 12), std("#a3a5a2", 0.3, 0.9), 0, 4.45, 0, body);
+const shadow = mesh(new THREE.PlaneGeometry(0.2, 4.4), flat("#000", 0.3, { depthWrite: false }), 0, 0, 0.012, scene);
+
+function tipAt(t) {       // card pixel position of the pencil tip
+  if (t <= words[0].t0) return [X0 + words[0].x, Y0];
+  for (const w of words) if (t < w.t1) { const p = clamp((t - w.t0) / (w.t1 - w.t0)); return [X0 + w.x + w.ww * p, Y0 + w.li * LH - 6 - 16 * Math.abs(Math.sin(p * Math.PI * 3))]; }
+  const w = words[words.length - 1]; return [X0 + w.x + w.ww, Y0 + w.li * LH];
+}
+let lastDrawn = -1;
+function renderAt(t) {
+  if (!card) build();
+  if (t < 3.6 || lastDrawn < 3.6) { drawCard(t); lastDrawn = t; }
+  const [px, py] = tipAt(t), away = ease((t - endT - 0.1) / 1.2);
+  const tx = lerp(-CW / 2 + px / SC, 1.9, away), ty = lerp(CY + CH / 2 - py / SC, CY - 2.62, away), rz = lerp(-0.95, -1.27 + 0.012 * Math.sin(t * 0.9), away);
+  pencil.position.set(tx, ty, 0.03 + 0.3 * Math.sin(away * Math.PI) + 0.1 * away);
+  body.rotation.set(lerp(0.5, 0.0, away), 0, rz);
+  const sl = lerp(0.9, 0.12, away);
+  shadow.position.set(tx + 2.2 * Math.sin(-rz) + sl * 0.3, ty + 2.2 * Math.cos(rz) - sl * 0.35, 0.012); shadow.rotation.z = rz; shadow.material.opacity = 0.26;
+  const roll = lerp(-0.034, 0.02, t / 8.5);
+  camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+  camera.position.set(0.15 - 0.035 * t, 0.05, 20.9 - 0.17 * t);
+  camera.lookAt(0.15 - 0.035 * t, 0.05, 0);
+  st.key.position.set(-6 + 0.5 * Math.sin(t * 0.6), 9, 14);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

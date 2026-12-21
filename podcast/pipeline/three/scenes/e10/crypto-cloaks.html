@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e10 crypto-cloaks</title>
+<!-- Macro on the front of a type cabinet: the camera trucks along a row of drawer fronts and stops on one brass label holder as a card with the name slides down into it; neighbouring holders carry the archive reference, the date and the line about him. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, makeStage, show, pin, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { K, box, setLine, typeBlock, textPlane, textCanvas, tex, woodMat, steelMat, leadMat, brassMat, flatMat, lights, orbit, lift, caseGrid, sorts, drawer, labelHolder, backdrop, fit, fade } = D;
+await D.loadFonts();
+const $ = (id) => document.getElementById(id);
+const stage = makeStage({ fov: 30, shift: 0, bloom: [0.22, 0.5, 0.85] });
+const { scene, camera, composer } = stage;
+scene.background = new THREE.Color("#080706");
+const L = lights(stage, { key: 2.5, pos: [-9, 9, 14], r: 22, target: [-4, 0, 0], rim: 0.0, hemi: 0.5 });
+const lamp = new THREE.PointLight("#ffcf96", 30, 22, 1.6); scene.add(lamp);
+const fm = [woodMat(21, "#4b3323", { repeat: [2, 0.5] }), woodMat(22, "#553a28", { repeat: [2, 0.5] }), woodMat(23, "#46301f", { repeat: [2, 0.5] })];
+const br = brassMat();
+scene.add(box(90, 30, 1, flatMat("#0b0806"), 0, 0, -0.7));
+const DW = 17, DH = 2.1;
+const ringGeo = new THREE.TorusGeometry(0.3, 0.06, 10, 28, Math.PI);
+for (let c = -2; c <= 1; c++) for (let r = -2; r <= 2; r++) {
+  scene.add(box(DW - 0.14, DH - 0.12, 0.5, fm[(c + r + 9) % 3], c * DW, r * DH, -0.25));
+  const ring = new THREE.Mesh(ringGeo, br); ring.rotation.x = Math.PI / 2 + 0.5; ring.scale.x = 1.6;
+  ring.position.set(c * DW, r * DH - 0.68, 0.02); ring.castShadow = true; scene.add(ring);
+  if (c !== 0 || Math.abs(r) > 1) {
+    const h = labelHolder(" ", { h: 0.3, minW: 3.2, brass: br }); h.group.position.set(c * DW, r * DH + 0.2, 0.02); scene.add(h.group);
+  }
+}
+// the drawer above: archive reference and date
+const kick = labelHolder("FROM THE ARCHIVE · TBP #275", { h: 0.25, font: "JetBrainsMono", weight: "500", ink: "#f08a12", paper: "#17130f", brass: br, ls: 0.04 });
+kick.group.position.set(-3.0, DH + 0.15, 0.02); scene.add(kick.group);
+const date = labelHolder("SEPTEMBER 24, 2019", { h: 0.25, font: "JetBrainsMono", weight: "500", ink: "#b9b4a8", paper: "#17130f", brass: br, ls: 0.04 });
+date.group.position.set(4.2, DH + 0.15, 0.02); scene.add(date.group);
+// this drawer: the name
+const name = labelHolder("Rick V., Crypto Cloaks", { h: 0.7, brass: br, padX: 0.28, padY: 0.24 });
+name.group.position.set(0, 0.22, 0.03); scene.add(name.group);
+name.card.material.transparent = true;
+// the drawer below: who he is
+const sub = labelHolder("A merchant who switched from a hosted processor.", { h: 0.31, font: "InterTight", weight: "600", brass: br, padX: 0.5, padY: 0.4 });
+sub.group.position.set(0, -DH + 0.2, 0.02); scene.add(sub.group);
+sub.card.material.transparent = true;
+lift(camera, 140);
+
+function renderAt(t) {
+  const u = ease(t / 1.9), d = clamp((t - 1.9) / 6.6);
+  const cx = -16 * (1 - u) + 0.9 * d, cz = 16.2 - 1.3 * d;
+  camera.position.set(cx + 1.6, 0.4, cz); camera.up.set(0, 1, 0); camera.lookAt(cx * 0.9 - 0.1 + 0.25 * d, 0, 0);
+  const a = easeOut((t - 0.95) / 0.9);
+  name.card.position.y = 1.7 * (1 - a); name.card.material.opacity = clamp((t - 0.95) / 0.3);
+  name.card.rotation.z = 0.05 * (1 - a);
+  const b = easeOut((t - 1.5) / 0.8);
+  sub.card.position.x = 3.0 * (1 - b); sub.card.material.opacity = clamp((t - 1.5) / 0.3);
+  lamp.position.set(cx + 3 * Math.sin(t * 0.45), 1.5 + 0.8 * Math.sin(t * 0.6), 5.5); lamp.intensity = 26 + 6 * Math.sin(t * 0.9);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

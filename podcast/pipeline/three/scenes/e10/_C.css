@@ -1,0 +1,5 @@
+/* Ep 10 family C (proofs and broadsides): shop-light vignette and the opening fade. */
+#vig { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 78% 74% at 50% 40%, rgba(0,0,0,0) 52%, rgba(0,0,0,.6) 100%),
+              linear-gradient(180deg, rgba(0,0,0,0) 68%, rgba(8,7,6,.5) 88%); }
+#fade { position: absolute; inset: 0; background: #0b0a09; pointer-events: none; }

@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>req-hardware</title>
+<!-- Three short lines clapped together into one small block and tied up with page cord: the least you can run it on. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { left: 120px; top: 84px; }
+  #d { left: 120px; top: 130px; }
+  #s { left: 0; width: 1920px; text-align: center; top: 672px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Requirements · docs.btcpayserver.org</div>
+<div class="a d" id="d">Minimum, with pruning</div>
+<div class="a s" id="s">About $10 a month on LunaNode; $10 – 70 on other providers.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, shop, loadType, setLine, box, motes, overlays, $, fade, thud, ease, clamp, M } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL, lamp } = shop({ fov: 28 });
+const lines = ["2 GB memory.", "80 GB storage.", "Docker."];
+const size = 1.5, body = 1.0, D = size * 1.34;
+const rowsL = lines.map((s, i) => setLine(font, s, { size, body, hot: (w) => i < 2 && w === 0 }));
+const meas = Math.max(...rowsL.map((r) => r.w)) + 0.3, quadM = M.dull();
+const block = new THREE.Group(); block.position.y = body; scene.add(block);
+const rows = rowsL.map((ln, i) => {
+  const g = new THREE.Group(); ln.position.x = -meas / 2 + ln.w / 2; g.add(ln);
+  const rest = meas - ln.w; if (rest > 0.05) g.add(box(rest - 0.03, body - 0.24, D, quadM, meas / 2 - rest / 2, -(body + 0.24) / 2, 0));
+  block.add(g); return g;
+});
+// page cord: three turns round the block, wound on one side after another
+const cordM = new THREE.MeshStandardMaterial({ color: "#8f8a7e", roughness: 0.95, metalness: 0 });
+const hx = meas / 2 + 0.07, hz = 1.5 * D + 0.09, segs = [];
+const corners = [[-hx, hz], [hx, hz], [hx, -hz], [-hx, -hz]];
+for (let turn = 0; turn < 3; turn++) for (let k = 0; k < 4; k++) {
+  const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 4], len = Math.hypot(bx - ax, bz - az);
+  const piv = new THREE.Group(); piv.position.set(ax, -0.24 - turn * 0.2 - k * 0.05, az); piv.rotation.y = -Math.atan2(bz - az, bx - ax);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len + 0.1, 8), cordM); m.rotation.z = Math.PI / 2; m.position.x = len / 2; m.castShadow = true;
+  piv.add(m); block.add(piv); segs.push(piv);
+}
+const dust = motes(scene, 220, [26, 8, 14], 0.3);
+
+function renderAt(t) {
+  const p = ease((t - 0.4) / 0.7), q = 1 - p, hit = Math.abs(thud(t, 1.1, 0.06, 24, 8));
+  rows.forEach((g, i) => {
+    const s = i - 1;
+    g.position.set(-s * 1.1 * q, hit * (i === 1 ? 1 : 0.6) + Math.abs(s) * 0.5 * q, s * (D + 0.02) + s * 2.2 * q);
+    g.rotation.y = s * 0.16 * q; g.rotation.x = s * 0.25 * q;
+  });
+  segs.forEach((piv, j) => { const a = clamp((t - 1.25 - j * 0.085) / 0.085); piv.visible = a > 0; piv.scale.x = Math.max(a, 0.001); });
+  const az = -0.32 + 0.052 * t, el = 0.93 + 0.006 * t, R = 36.5 - 2 * ease(t / 2.5) - 0.12 * t;
+  camera.position.set(R * Math.sin(az) * Math.cos(el), R * Math.sin(el) - 2.6, R * Math.cos(az) * Math.cos(el));
+  camera.lookAt(0, -2.6, 0);
+  keyL.position.set(6 - 0.5 * t, 13, 7); lamp.position.set(-6 + 1.2 * t, 9.5, 4);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5)); fade($("d"), ease((t - 0.25) / 0.5), -20);
+  fade($("s"), ease((t - 2.1) / 0.5), 0, 16);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>two-predictions</title>
+<!--
+  An open card-catalogue drawer packed with ruled index cards. One card rises straight up out of the pack and tips
+  toward camera, carrying the headline; two orange-tabbed dividers lift behind it. The camera pushes in over the
+  drawer the whole time.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, makeStage, dust, ready } from "../stage.js";
+import { fonts, setup, canvas, ctex, stock, layout, lights, desk, sheet, std, spaced } from "./_e-kit.js";
+
+const S = params({ kicker: "For builders", date: "June 2016 · TBP68", headline: "Sirer's two predictions.", hot: ["two"] });
+await fonts();
+const { renderer, scene, camera, composer, bloom } = makeStage({ fov: 34, shift: 0 });
+setup(renderer, bloom, 0);
+lights(scene, { pos: [-9, 20, 14], i: 2.8, hemi: 1.3, size: 16, target: [0, 3, 0] });
+desk(scene, { y: -0.4, seed: 11 });
+
+const CW = 8.4, CH = 5.2, PX = 200;
+function ruled(g, w, h, seed) {
+  g.drawImage(stock(w, h, { base: "#efe9da", seed, age: 0.22 }), 0, 0);
+  g.fillStyle = "rgba(255,90,74,0.75)"; g.fillRect(0, 196, w, 4);
+  g.fillStyle = "rgba(110,130,150,0.35)";
+  for (let y = 196 + 106; y < h - 30; y += 106) g.fillRect(0, y, w, 3);
+}
+// filler card texture
+const [fc, fg] = canvas(CW * PX, CH * PX); ruled(fg, fc.width, fc.height, 3);
+const fillTex = ctex(fc);
+// hero card
+const [hc, hg] = canvas(CW * PX, CH * PX); ruled(hg, hc.width, hc.height, 8);
+hg.font = "500 40px JetBrainsMono"; hg.fillStyle = "#c46f0c"; spaced(hg, S.kicker.toUpperCase(), 90, 150, 5);
+hg.fillStyle = "#5b574f"; spaced(hg, S.date.toUpperCase(), hc.width - 90, 150, 5, "right");
+hg.font = "190px TBPTwelve";
+for (const w of layout(hg, S.headline, 90, 196 + 106 * 3 - 18, hc.width - 180, 106 * 3, S.hot)) {
+  hg.fillStyle = w.hot ? "#e8830c" : "#1a1917"; hg.fillText(w.w, w.x, w.y);
+}
+const hero = sheet(CW, CH, ctex(hg.canvas));
+scene.add(hero);
+
+// the drawer
+const DW = 9.2, DD = 15, DH = 3.0, wood = std("#3a2a1d", 0.7), dark = std("#2a1e15", 0.75);
+const drawer = new THREE.Group(); scene.add(drawer);
+const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; drawer.add(b); return b; };
+box(DW + 0.6, 0.3, DD, dark, 0, -0.25, 0);
+box(0.3, DH, DD, wood, -DW / 2 - 0.15, DH / 2 - 0.1, 0);
+box(0.3, DH, DD, wood, DW / 2 + 0.15, DH / 2 - 0.1, 0);
+box(DW + 0.6, DH, 0.3, wood, 0, DH / 2 - 0.1, -DD / 2);
+box(DW + 1.0, DH + 0.5, 0.4, wood, 0, DH / 2, DD / 2);
+const brass = std("#b08a4a", 0.35, 0.85);
+box(2.6, 0.9, 0.08, brass, 0, 2.3, DD / 2 + 0.24);
+const pull = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.11, 12, 24, Math.PI), brass);
+pull.position.set(0, 1.05, DD / 2 + 0.25); pull.rotation.z = Math.PI; drawer.add(pull);
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, DD, 10), brass);
+rod.rotation.x = Math.PI / 2; rod.position.set(0, 0.5, 0); drawer.add(rod);
+
+// the pack of cards
+const cards = [], heroZ = -0.6;
+for (let i = 0; i < 38; i++) {
+  const z = -DD / 2 + 0.5 + i * 0.37;
+  if ([heroZ, heroZ + 1.1, heroZ + 1.85].some((q) => Math.abs(z - q) < 0.2)) continue;
+  const m = sheet(CW, CH, fillTex); m.material = m.material.clone();
+  m.material.color.setScalar(0.88 + 0.12 * rnd(i, 4));
+  m.position.set((rnd(i, 1) - 0.5) * 0.12, CH / 2 + 0.05, z); m.rotation.x = -0.05 - 0.05 * rnd(i, 2);
+  drawer.add(m); cards.push(m);
+}
+// two orange-tabbed dividers behind the hero card
+const tabs = [heroZ + 1.1, heroZ + 1.85].map((z, k) => {
+  const g = new THREE.Group();
+  const card = sheet(CW, CH, fillTex); card.material = card.material.clone(); card.material.color.set("#e9d9bd"); g.add(card);
+  const tab = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.75), std("#f7931a", 0.7, 0, { side: THREE.DoubleSide }));
+  tab.position.set(k ? 2.7 : -2.7, CH / 2 + 0.36, 0); tab.castShadow = true; g.add(tab);
+  g.position.set(0, CH / 2 + 0.05, z); g.rotation.x = -0.07; scene.add(g);
+  return g;
+});
+
+function renderAt(t) {
+  // hero card: rises out of the pack, tips toward camera, comes forward
+  const up = easeOut((t - 0.25) / 1.15), tip = ease((t - 1.0) / 0.9);
+  hero.position.set(0.1 * Math.sin(t * 0.7), CH / 2 + 0.05 + 6.3 * up + 0.08 * Math.sin(t * 1.3), heroZ - 0.3 * tip);
+  hero.rotation.set(-0.06 - 0.1 * tip + 0.015 * Math.sin(t * 0.9), 0.04 * Math.sin(t * 0.5), -0.02 + 0.06 * (1 - up));
+  tabs.forEach((g, k) => { const a = easeOut((t - 1.15 - 0.3 * k) / 0.7); g.position.y = CH / 2 + 0.05 + 0.95 * a + 0.05 * Math.sin(t + k); });
+  // camera: pushes in over the drawer
+  const p = ease(t / 8.5) * 0.35 + easeOut(t / 2.6) * 0.65;
+  camera.position.set(1.4 - 1.0 * p, 15.5 - 4.4 * p, 34 - 15.5 * p);
+  camera.lookAt(0, 3.6 + 3.4 * p, 0.6 + 1.6 * p);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

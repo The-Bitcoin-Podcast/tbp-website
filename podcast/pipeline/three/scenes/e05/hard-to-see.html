@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hard to see: the exploded view</title>
+<!-- A closed movement comes apart along its arbor: plate, wheel, wheel, bridge, screws lift into an exploded stack, and the small catch hidden between the wheels shows orange. The line is a stack of word plates that separates the same way; the camera climbs from a low three-quarter view. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "Part seven · the off switch", lines: ["Who can stop", "this machine,", "or change it?"], hot: ["stop", "change"] };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [-6, -9, 20], aim: [2, 1, 1], cone: 0.66, power: 3.2 });
+  const drift = motes(scene, 240, [22, 14, 9]);
+  const AX = new THREE.Vector3(5.4, 0.9, 0);
+  const S = new THREE.Group(); S.position.copy(AX); scene.add(S);
+  const parts = [];                                   // [object, z assembled, z exploded, spin]
+  const add = (o, z0, z1, spin = 0) => { S.add(o); parts.push([o, z0, z1, spin]); return o; };
+  const base = cyl(2.9, 0.26, gun()); add(base, 0.13, 0.13);
+  add(gear({ n: 44, r: 2.45, th: 0.26, hole: 0.2, spokes: 5, rim: 0.4, hub: 0.6, sw: 0.36, depth: 0.26 }, brass()), 0.3, 1.25, 0.25);
+  const catchG = new THREE.Group();
+  catchG.add(gear({ n: 12, r: 1.3, th: 0.36, saw: 1, hole: 0.18, spokes: 0, depth: 0.28 }, hotMetal(1.0)));
+  const lv = new THREE.Shape(); [[0, 0.2], [1.75, 0.12], [1.9, -0.2], [1.5, -0.14], [0, -0.2]].forEach((p, i) => i ? lv.lineTo(...p) : lv.moveTo(...p)); lv.closePath();
+  const lever = shadowed(new THREE.Mesh(extrude(lv, 0.2, 0.02), hotMetal(0.8))); lever.position.set(-2.25, 1.2, 0); lever.rotation.z = -0.42; catchG.add(lever);
+  add(catchG, 0.58, 3.3);
+  add(gear({ n: 32, r: 1.9, th: 0.26, hole: 0.2, spokes: 4, rim: 0.36, hub: 0.55, sw: 0.34, depth: 0.26 }, oldBrass({ color: "#a8853c", roughness: 0.6 })), 0.86, 5.3, -0.34);
+  const bs = new THREE.Shape(); bs.absarc(-1.7, 0, 0.8, Math.PI / 2, Math.PI * 1.5, false); bs.absarc(1.7, 0, 0.8, -Math.PI / 2, Math.PI / 2, false); bs.closePath();
+  for (const x of [-1.7, 0, 1.7]) { const h = new THREE.Path(); h.absarc(x, 0, x ? 0.16 : 0.22, 0, TAU, true); bs.holes.push(h); }
+  const bridge = shadowed(new THREE.Mesh(extrude(bs, 0.24, 0.03), gun({ color: "#4a4b50" }))); bridge.rotation.z = 0.5; add(bridge, 1.16, 7.0);
+  for (const sx of [-1, 1]) { const s = screw(0.2, 0.14); s.position.set(sx * 1.7 * Math.cos(0.5), sx * 1.7 * Math.sin(0.5), 0); add(s, 1.4, 8.0 + (sx > 0 ? 0.3 : 0)); }
+  const spindle = cyl(0.085, 1, steel(), 12); S.add(spindle);
+  const glow = new THREE.PointLight(K.orange, 0, 7, 1.2); S.add(glow);
+
+  // the line: a stack of word plates on a card tilted to the lens
+  const TILT = 0.74, card = new THREE.Group(); card.position.set(-4.3, 1.4, 2.9); card.rotation.x = TILT; scene.add(card);
+  const hs = fit(spec.lines, { size: 80 }, 640), pw = Math.max(...spec.lines.map((l) => widthOf(l, { size: hs }))) + 96;
+  const tagP = plate(widthOf(spec.kicker.toUpperCase(), { size: 27, font: "JetBrainsMono", weight: "500", track: 1.6 }) + 70, 74, (g, w, h) => mono(g, spec.kicker, { x: w / 2, y: 22, size: 27, align: "center" }), { depth: 0.08, screws: false });
+  const lines = spec.lines.map((l) => plate(pw, hs + 54, (g, w, h) => type(g, l, { x: 48, y: 26, size: hs, hot: spec.hot }), { depth: 0.14 }));
+  const stack = [[tagP, 2.62, -(pw - tagP.userData.wpx) * U / 2], [lines[0], 1.42, 0], [lines[1], 0, 0], [lines[2], -1.42, 0]];
+  stack.forEach(([p]) => card.add(p));
+
+  return (t) => {
+    const E = ease((t - 0.45) / 1.5), breathe = 1 + 0.035 * Math.sin(0.75 * t) * ease((t - 2.2) / 1);
+    parts.forEach(([o, z0, z1, spin], i) => {
+      const e = ease((t - 0.45 - 0.05 * (parts.length - i)) / 1.3) * breathe;
+      o.position.z = z0 + (z1 - z0) * e;
+      if (spin) o.rotation.z = spin * t;
+    });
+    catchG.rotation.z = -0.1 * Math.floor(t / 0.6) - 0.1 * easeOut(((t / 0.6) % 1) / 0.3);
+    const top = parts[parts.length - 1][0].position.z + 0.5; spindle.scale.y = top; spindle.position.z = top / 2;
+    glow.position.z = catchG.position.z + 0.6; glow.intensity = 14 * E * (0.85 + 0.15 * Math.sin(3 * t));
+    stack.forEach(([p, y, x], i) => { p.position.set(x * E, y * E * breathe, 0.2 * (3 - i) * (1 - E) + 0.06 * Math.sin(0.9 * t + i) * E); });
+    drift(t);
+    const u = t / 8.5, T = new THREE.Vector3(-0.05 + 0.8 * u, 1.3 - 0.4 * u, 2.7);
+    camera.up.set(0, 0, 1);
+    camera.position.set(T.x + 0.7 - 1.4 * u, T.y - 10.6 - 3.6 * u, T.z + 15.2 - 3.4 * u);
+    camera.lookAt(T);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

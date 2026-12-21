@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>tx-flat</title>
+<!-- Ep 14 · A (the tree chart): an entry on the chart is measured in cobalt, its width set by the then figure.
+     A sheet of tracing paper slides over it carrying the now entry in orange, its width set by the now figure:
+     the two outlines all but coincide. Figures are inked in outline first, then filled. The camera looks
+     straight down and slowly turns. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, params, ready } from "../stage.js";
+import { K, studio, Sheet, ink, rect, ghostChain, ghostBox, fit, font, label, frame } from "./_A-kit.js";
+
+const spec = params({ kicker: "Bitcoin Cash transactions a day",
+  then: { value: 20400, label: "May 1–13, 2018" }, now: { value: 20600, label: "October 30 – November 29, 2026" },
+  scale: "linear", note: "Eight and a half years apart" });
+
+const { scene, camera, composer } = studio({ fov: 38 });
+const S = new Sheet(scene, { w: 2560, h: 1440, units: 32, seed: 21 });
+
+const fmt = (d) => (d.prefix || "") + Number(d.value).toLocaleString("en-US") + (d.suffix || "");
+const X0 = 440, Y0 = 400, HB = 380;                  // entry boxes: left edge, top, height
+const WN = 1680, WT = WN * spec.then.value / spec.now.value;   // widths in proportion (linear)
+
+// the tracing sheet: translucent, carrying the now entry
+const TW = 2100, TH = 760, tc = document.createElement("canvas"); tc.width = TW; tc.height = TH;
+const tg = tc.getContext("2d");
+const ttex = new THREE.CanvasTexture(tc); ttex.colorSpace = THREE.SRGBColorSpace; ttex.generateMipmaps = false; ttex.minFilter = THREE.LinearFilter;
+const trace = new THREE.Mesh(new THREE.PlaneGeometry(TW * S.k, TH * S.k), new THREE.MeshBasicMaterial({ map: ttex, transparent: true, depthWrite: false }));
+scene.add(trace);
+const TOX = 340, TOY = 300;            // where the tracing sheet's top-left lands on the chart (canvas px)
+
+let fsz;
+function layout() { fsz = Math.min(130, fit(S.g, fmt(spec.now), 130, 760)); }
+function outlinedFigure(g, text, x, y, color, ps, pf, align) {   // outline drawn, then filled
+  g.save(); g.font = font(fsz); g.textAlign = align;
+  if (ps > 0) { g.globalAlpha = ps * (1 - 0.6 * pf); g.strokeStyle = color; g.lineWidth = 3; g.strokeText(text, x, y); }
+  if (pf > 0) { g.globalAlpha = pf; g.fillStyle = color; g.fillText(text, x, y); }
+  g.restore();
+}
+
+function renderAt(t) {
+  if (!fsz) layout();
+  const g = S.begin(1280 + 160 * Math.sin(t * 0.45), 640, 1650);
+  ghostChain(g, 260, 1140, 340, 0, 7, 70, { bw: 240, bh: 96, alpha: 0.3 });
+  ghostChain(g, 2420, 140, 0, 300, 4, 90, { bw: 160, bh: 90, alpha: 0.22 });
+  ink(g, [[X0 + 200, Y0 + HB], [X0 + 200, 1092]], 1, { color: K.muted, width: 2.5, alpha: 0.35 });
+  // the then entry, measured on the chart
+  ink(g, rect(X0, Y0, WT, HB), ease((t - 0.1) / 0.8), { color: K.cobalt, width: 5 });
+  outlinedFigure(g, fmt(spec.then), X0 + 60, Y0 + 170, K.paper, ease((t - 0.4) / 0.5), ease((t - 0.9) / 0.5), "left");
+  label(g, spec.then.label, X0 + 62, Y0 + 236, { size: 32, color: K.cobalt, alpha: ease((t - 0.8) / 0.5) });
+  label(g, spec.kicker, X0, Y0 - 70, { size: 32, color: K.orange, alpha: ease((t - 0.2) / 0.5) });
+  label(g, spec.note, X0 + WN, Y0 - 70, { size: 28, color: K.muted, align: "right", alpha: ease((t - 2.2) / 0.5) });
+  S.end();
+
+  // the tracing sheet's own drawing
+  tg.clearRect(0, 0, TW, TH);
+  tg.fillStyle = "rgba(225,228,240,0.06)"; tg.fillRect(0, 0, TW, TH);
+  tg.strokeStyle = "rgba(255,255,255,0.22)"; tg.lineWidth = 3; tg.strokeRect(2, 2, TW - 4, TH - 4);
+  const ox = X0 - TOX, oy = Y0 - TOY;
+  ink(tg, rect(ox, oy, WN, HB), ease((t - 1.0) / 0.8), { color: K.orange, width: 4, dash: [22, 12] });
+  outlinedFigure(tg, fmt(spec.now), ox + WN - 60, oy + 170, K.orange, ease((t - 1.1) / 0.5), ease((t - 1.6) / 0.5), "right");
+  label(tg, spec.now.label, ox + WN - 62, oy + 236, { size: 32, color: K.paper, align: "right", alpha: ease((t - 1.5) / 0.5) });
+  ttex.needsUpdate = true;
+  const s = easeOut((t - 0.3) / 1.6);
+  const p = S.P(TOX + TW / 2 + 2400 * (1 - s), TOY + TH / 2 + 160 * (1 - s), 0.22);
+  trace.position.copy(p); trace.rotation.z = 0.09 * (1 - s) + 0.004 * Math.sin(t * 0.6);
+
+  // straight down, slowly turning
+  const u = t / 8.5;
+  frame(camera, S, 1300 + 30 * Math.sin(t * 0.3), 660, 22 - 1.6 * ease(u), { roll: -0.085 + 0.12 * ease(u), pitch: 0.03 });
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

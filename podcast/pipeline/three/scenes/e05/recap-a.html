@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Recap: three parts back in the case</title>
+<!-- Plan view of the open case: three wheels drop back onto their arbors one, two, three (one with an orange sliver, one in old brass, one a new steel part) and the train starts to turn. Under each, a hinged flap folds down flat with its verdict; the camera looks straight down, sinking and turning a degree or two. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, MC, run, bench, brass, oldBrass, steel, gun, hotMetal, gear, gearShape, extrude, shadowed, meshAngle, pitch, cyl, screw, arbor, plate, px, type, mono, layout, widthOf, fit, settle, rod, arcWall, motes, clamp, ease, easeOut, easeIn, rnd } from "./_a-kit.js";
+const spec = { kicker: "Back in the case · 1, 2, 3", cols: [["Vault:", ["ether is", "a sliver."]], ["Feed:", ["the 2019", "design."]], ["Auction:", ["replaced."]]], hot: ["sliver.", "replaced."] };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [-5, 12, 19], aim: [0, 2.5, 0], cone: 0.66 });
+  const drift = motes(scene);
+  const XS = [-6, 0, 6], YW = 4.2, NW = 28, NI = 31, th = 0.28, PW_ = 1.42, PI_ = PW_ / NW * NI, RWH = PW_ + th / 2, RI = PI_ + th / 2;
+  const bed = plate(1700, 336, null, { depth: 0.18, base: "#1b1b1d", screws: true, glow: 1.0 }); bed.position.set(0, YW, 0); scene.add(bed);
+  // idlers already in the case
+  const idlers = [-3, 3].map((x) => { const g = gear({ n: NI, r: RI, th, hole: 0.18, spokes: 6, rim: 0.3, hub: 0.45, sw: 0.24, depth: 0.22 }, gun({ color: "#5a5b60" })); g.position.set(x, YW, 0.42); scene.add(g); const a = arbor(0.16, 0.8); a.position.x = x; a.position.y = YW; scene.add(a); return g; });
+  // the three parts
+  const mats = [brass(), oldBrass(), hotMetal(0.3, "#f7931a", { metalness: 0.85, roughness: 0.4 })];
+  const opts = [{ spokes: 0 }, { spokes: 5, rim: 0.3, hub: 0.4, sw: 0.22 }, { spokes: 3, rim: 0.42, hub: 0.5, sw: 0.85 }];
+  const wheels = XS.map((x, i) => {
+    const g = gear({ n: NW, r: RWH, th, hole: 0.2, depth: 0.26, ...opts[i] }, mats[i]); g.position.set(x, YW, 0.4); scene.add(g);
+    const a = arbor(0.18, 0.86); a.position.x = x; a.position.y = YW; scene.add(a);
+    const s = screw(0.26, 0.1, steel()); scene.add(s);
+    return { g, s, x };
+  });
+  const sliver = new THREE.Mesh(new THREE.RingGeometry(0.36, RWH - th - 0.1, 8, 1, 1.1, 0.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(K.orange).multiplyScalar(1.25) }));
+  sliver.position.z = 0.265; wheels[0].g.add(sliver);
+
+  // flaps
+  const FW = 540, hs = 64, io = { size: hs };
+  const flaps = spec.cols.map(([label, lines], i) => {
+    const p = plate(FW, 260, (g, w, h) => {
+      type(g, label, { x: w / 2, y: 28, size: 42, align: "center", color: K.brass });
+      lines.forEach((l, k) => type(g, l, { x: w / 2, y: 90 + k * hs * 1.1 + (lines.length === 1 ? hs * 0.5 : 0), ...io, align: "center", hot: spec.hot }));
+    }, { depth: 0.1 });
+    const hinge = new THREE.Group(); hinge.position.set(XS[i], 2.22, 0.12); p.position.y = -p.userData.h / 2; hinge.add(p); scene.add(hinge);
+    const pinR = cyl(0.07, FW * U, steel(), 10); pinR.rotation.set(0, 0, Math.PI / 2); pinR.position.set(XS[i], 2.22, 0.12); scene.add(pinR);
+    return hinge;
+  });
+  const tag = plate(widthOf(spec.kicker.toUpperCase(), { size: 27, font: "JetBrainsMono", weight: "500", track: 1.6 }) + 70, 72, (g, w, h) => mono(g, spec.kicker, { x: w / 2, y: 21, size: 27, align: "center" }), { depth: 0.08, screws: false });
+  tag.position.set(-9.0 + tag.userData.w / 2, 6.55, 0); scene.add(tag);
+
+  const SEAT = [0.45, 0.95, 1.45];
+  return (t) => {
+    const phi = 0.42 * Math.max(0, t - 1.9) * ease((t - 1.9) / 1.2) + 0.2 * ease((t - 1.9) / 0.6);
+    // train angles, left to right: W1, I1, W2, I2, W3
+    const a1 = phi, i1 = meshAngle(a1, NW, NI, 0), a2 = meshAngle(i1, NI, NW, 0), i2 = meshAngle(a2, NW, NI, 0), a3 = meshAngle(i2, NI, NW, 0);
+    idlers[0].rotation.z = i1; idlers[1].rotation.z = i2;
+    [a1, a2, a3].forEach((a, i) => {
+      const w = wheels[i], d = clamp((t - SEAT[i] + 0.4) / 0.4), fall = 1 - easeIn(d), bounce = t > SEAT[i] ? 0.12 * Math.exp(-7 * (t - SEAT[i])) * Math.abs(Math.sin(16 * (t - SEAT[i]))) : 0;
+      w.g.position.z = 0.4 + 9.5 * fall + bounce; w.g.rotation.z = a + 2.4 * fall; w.g.visible = t > SEAT[i] - 0.42;
+      const sd = clamp((t - SEAT[i] - 0.05) / 0.5);
+      w.s.position.set(w.x, YW, 0.68 + 2.2 * (1 - easeOut(sd))); w.s.visible = t >= SEAT[i]; w.s.rotation.z = a + 7 * (1 - easeOut(sd));
+      flaps[i].rotation.x = -Math.PI / 2 * (1 - settle((t - SEAT[i] - 0.12) / 0.75));
+    });
+    drift(t);
+    const u = t / 8.5, roll = -0.028 + 0.056 * u;
+    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
+    camera.position.set(0.25 - 0.5 * u, 1.45, 21.7 - 1.9 * u);
+    camera.lookAt(0.25 - 0.5 * u, 1.6, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>

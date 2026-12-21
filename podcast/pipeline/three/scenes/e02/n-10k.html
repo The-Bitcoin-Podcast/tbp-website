@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-10k</title>
+<!-- The old till: the price flags pop up out of its top one figure at a time, then the drawer kicks open. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="lab" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready, show, pin, cafe, counter, bokeh, shadow, textTex, backOut, fonts, ORANGE } from "./_A-kit.js";
+await fonts;
+const spec = params({ kicker: "October 2019", value: 10000, prefix: "~$", suffix: "", decimals: 0, label: "where bitcoin had just jumped back toward" });
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const figure = spec.prefix + Number(spec.value).toLocaleString("en-US", { minimumFractionDigits: spec.decimals, maximumFractionDigits: spec.decimals }) + spec.suffix;
+
+const { scene, camera, composer, key } = cafe({ fov: 30, glows: [[0.85, 0.1, "247,147,26", 0.18, 900], [0.08, 0.2, "111,183,255", 0.1, 800]], env: 0.1 });
+counter(scene, { d: 12, z: 0 });
+const lamps = bokeh(scene, { n: 34, z: -18, y: 6.5, spread: [46, 8] });
+key.position.set(3, 9, 8);
+
+const enamel = new THREE.MeshStandardMaterial({ color: "#16211d", roughness: 0.32, metalness: 0.3 });
+const brass = new THREE.MeshStandardMaterial({ color: "#c08a3e", roughness: 0.28, metalness: 0.95 });
+const till = new THREE.Group(); scene.add(till);
+const BWD = 9.0;
+const add = (geo, mat, x, y, z, parent = till) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+add(new THREE.BoxGeometry(BWD, 1.5, 3.4), enamel, 0, 1.35, 0);                     // body above the drawer
+add(new THREE.BoxGeometry(BWD, 0.6, 3.4), enamel, 0, 0.3, -0.02);                   // drawer bay (drawer slides out of it)
+add(new THREE.BoxGeometry(BWD + 0.16, 0.1, 3.5), brass, 0, 2.12, 0);
+add(new THREE.BoxGeometry(BWD + 0.16, 0.08, 3.5), brass, 0, 0.62, 0);
+add(new THREE.BoxGeometry(BWD, 0.5, 1.1), enamel, 0, 2.4, -1.0);                    // flag housing
+add(new THREE.BoxGeometry(BWD + 0.1, 0.07, 1.16), brass, 0, 2.67, -1.0);
+// label engraved on a brass strip across the front
+const labelTex = textTex(2048, 150, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#d9a655"); gr.addColorStop(0.5, "#b98236"); gr.addColorStop(1, "#8f6426");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#160f05"; g.textAlign = "center"; g.textBaseline = "middle"; g.letterSpacing = "5px";
+  g.font = "600 62px JetBrainsMono"; g.fillText(spec.label.toUpperCase(), w / 2, h * 0.54);
+  g.fillStyle = "rgba(0,0,0,.5)"; [[40, 75], [w - 40, 75]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 12, 0, 6.3); g.fill(); }); });
+add(new THREE.PlaneGeometry(8.3, 8.3 * 150 / 2048), new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.45, metalness: 0.5 }), 0, 1.72, 1.705);
+// keys
+const keyGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.16, 24), capMat = new THREE.MeshStandardMaterial({ color: "#bdb5a2", roughness: 0.35 });
+const keys = [];
+for (let r = 0; r < 2; r++) for (let c = 0; c < 14; c++) { const k = add(keyGeo, c % 5 === 4 ? brass : capMat, -3.9 + c * 0.6, 1.2 - r * 0.42, 1.76); k.rotation.x = Math.PI / 2; keys.push(k); }
+// crank
+const crank = new THREE.Group(); crank.position.set(BWD / 2 + 0.1, 1.5, 0.3); till.add(crank);
+add(new THREE.CylinderGeometry(0.09, 0.09, 0.5, 16), brass, 0.2, 0, 0, crank).rotation.z = Math.PI / 2;
+add(new THREE.BoxGeometry(0.1, 1.1, 0.14), brass, 0.45, 0.5, 0, crank);
+add(new THREE.SphereGeometry(0.17, 20, 14), new THREE.MeshStandardMaterial({ color: "#2a1509", roughness: 0.4 }), 0.6, 1.05, 0, crank);
+// drawer with coins
+const drawer = new THREE.Group(); till.add(drawer);
+add(new THREE.BoxGeometry(BWD - 0.5, 0.48, 3.2), new THREE.MeshStandardMaterial({ color: "#241a12", roughness: 0.6 }), 0, 0.3, 0, drawer);
+add(new THREE.BoxGeometry(BWD - 0.4, 0.5, 0.1), enamel, 0, 0.3, 1.64, drawer);
+add(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 20), brass, 0, 0.3, 1.74, drawer).rotation.x = Math.PI / 2;
+for (let i = 0; i < 46; i++) { const c = add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), brass, -3.9 + rnd(i, 1) * 7.8, 0.58 + rnd(i, 2) * 0.05, 0.3 + rnd(i, 3) * 1.2, drawer); c.rotation.set(rnd(i, 4) * 0.5, 0, rnd(i, 5) * 0.5); }
+shadow(till);
+
+// the flags
+const flags = [], chars = [...figure], FH = 1.9;
+const widths = chars.map((ch) => (ch === "," || ch === "." ? 0.55 : ch === "~" ? 0.95 : 1.1));
+const total = widths.reduce((a, b) => a + b, 0) + 0.09 * (chars.length - 1);
+let fx = -total / 2;
+chars.forEach((ch, i) => {
+  const w = widths[i], cw = Math.round(512 * w / FH);
+  const tex = textTex(cw, 512, (g) => { g.fillStyle = "#ddd5c3"; g.fillRect(0, 0, cw, 512);
+    g.strokeStyle = "#1a1612"; g.lineWidth = 8; g.strokeRect(14, 14, cw - 28, 484);
+    g.fillStyle = /[0-9]/.test(ch) ? "#15120f" : "#c96f06"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.font = ch === "~" ? "800 300px InterTight" : "384px TBPTwelve"; g.fillText(ch, cw / 2, ch === "~" ? 360 : 392); });
+  const f = new THREE.Group();
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(w, FH, 0.06), [0, 1, 2, 3].map(() => enamel).concat([new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), enamel]));
+  plate.position.y = FH / 2; f.add(plate);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 0.04), brass); stem.position.set(0, -1.1, -0.05); f.add(stem);
+  f.position.set(fx + w / 2, 0, -1.0); f.userData.t0 = 0.45 + i * 0.17; shadow(f); till.add(f); flags.push(f); fx += w + 0.09;
+});
+const kAt = new THREE.Vector3(-total / 2, 2.7 + FH + 0.12, -1.0);
+
+function renderAt(t) {
+  camera.position.set(-1.5 + 0.34 * t, 3.0 + 0.03 * t, 11.6 - 0.09 * t);
+  camera.lookAt(0, 2.15, 0);
+  flags.forEach((f, i) => { const p = backOut((t - f.userData.t0) / 0.45);
+    f.position.y = 0.55 + p * 2.22 + (t > 2.4 ? 0.012 * Math.sin(t * 2.2 + i) : 0); f.rotation.x = -0.05 + 0.02 * Math.sin(t * 1.6 + i * 0.8); });
+  const ring = backOut((t - 2.05) / 0.5);
+  drawer.position.z = ring * 1.55;
+  crank.rotation.x = -easeOut((t - 0.3) / 1.7) * Math.PI * 2 + 0.03 * Math.sin(t * 2);
+  keys.forEach((k, i) => { const tk = 0.4 + rnd(i, 9) * 1.5, d = t - tk; k.position.z = 1.76 - (d > 0 && d < 0.25 ? 0.07 * Math.sin(d / 0.25 * Math.PI) : 0); });
+  lamps(t);
+  composer.render();
+  pin($("kicker"), camera, kAt, 0, -40); show($("kicker"), ease((t - 0.3) / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

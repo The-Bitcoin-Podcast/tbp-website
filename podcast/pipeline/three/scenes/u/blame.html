@@ -1,0 +1,147 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>blame</title>
+<!--
+  Designer G. A wireframe cube (the machine) sits dim at the centre while the light moves out to the
+  orbits around it: tilted elliptical paths carrying glowing nodes. The camera dollies straight back from
+  the cube to reveal the system. Text: typed out character by character behind a block cursor.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #q { position: absolute; left: 120px; top: 230px; width: 860px; font: 700 66px/1.14 InterTight; letter-spacing: -.015em; color: #f5f3ee; }
+  #q .w { display: inline-block; white-space: nowrap; margin-right: .25em; }
+  #q .c { opacity: 0; }
+  #q .dim { color: #9b978d; }
+  #q .hot { color: #f7931a; }
+  #cur { position: absolute; width: 30px; height: 64px; background: #f7931a; box-shadow: 0 0 22px rgba(247,147,26,.7); opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div id="q"></div>
+<div id="cur"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "Where Sirer put the blame", text: "Not the virtual machine. The tooling, and the people around it.",
+  hot: ["tooling,", "people"], who: "", when: "" });
+const { scene, camera, composer } = makeStage({ fov: 40, shift: 0.24, bloom: [0.85, 0.5, 0.15] });
+dust(scene, 1200, 28, 75);
+
+function glowTex() {
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,255,255,.5)"); r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const GLOW = glowTex();
+const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+
+// the machine: cube within cube
+const core = new THREE.Group(); scene.add(core);
+const cubeLine = new THREE.LineBasicMaterial({ color: C.paper.clone(), transparent: true });
+core.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.6, 2.6, 2.6)), cubeLine));
+const inner = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.4, 1.4, 1.4)), new THREE.LineBasicMaterial({ color: C.muted, transparent: true }));
+core.add(inner);
+core.add(new THREE.Mesh(new THREE.BoxGeometry(2.58, 2.58, 2.58), new THREE.MeshBasicMaterial({ color: "#141413", transparent: true, opacity: 0.85 })));
+
+// orbits with nodes
+const orbits = [];
+const specs = [
+  { a: 5.0, b: 3.6, tilt: [1.15, 0.0, 0.25], n: 3, sp: 0.35 },
+  { a: 7.0, b: 5.2, tilt: [0.35, 0.5, -0.4], n: 4, sp: -0.24 },
+  { a: 9.4, b: 7.2, tilt: [1.45, -0.3, 0.9], n: 5, sp: 0.16 },
+  { a: 10.4, b: 8.4, tilt: [0.75, 0.9, 0.15], n: 6, sp: -0.11 },
+];
+specs.forEach((o, k) => {
+  const g = new THREE.Group(); g.rotation.set(...o.tilt); scene.add(g);
+  const pts = new THREE.EllipseCurve(0, 0, o.a, o.b).getPoints(220).map((p) => new THREE.Vector3(p.x, p.y, 0));
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: C.orange, transparent: true, opacity: 0 }));
+  g.add(line);
+  const nodes = [];
+  for (let i = 0; i < o.n; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: (i + k) % 3 ? C.orange.clone().multiplyScalar(1.6) : C.paper.clone().multiplyScalar(1.3), ...add }));
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshBasicMaterial({ color: (i + k) % 3 ? C.orange.clone().multiplyScalar(2) : C.paper.clone().multiplyScalar(1.6) }));
+    g.add(s); g.add(dot); nodes.push({ s, dot, ph: i / o.n * Math.PI * 2 + rnd(i, k) * 0.6 });
+  }
+  orbits.push({ ...o, g, line, nodes, k });
+});
+// faint beams from the machine to the nearest nodes
+const linkGeo = new THREE.BufferGeometry(); linkGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(18 * 6), 3));
+const links = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ color: C.orange, transparent: true, opacity: 0, ...add }));
+scene.add(links);
+const tmp = new THREE.Vector3();
+
+// text: typed
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+const norm = (w) => w.toLowerCase().replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+const hot = new Set((spec.hot || []).map(norm));
+const words = spec.text.split(/\s+/).filter(Boolean);
+let first = true;
+$("q").innerHTML = words.map((w) => {
+  const cls = hot.has(norm(w)) ? "hot" : first ? "dim" : "";
+  const br = first && /\.$/.test(w) ? "<br>" : "";
+  if (/\.$/.test(w)) first = false;
+  return `<span class="w ${cls}">${[...w].map((ch) => `<span class="c">${ch}</span>`).join("")}</span>${br}`;
+}).join("");
+const chars = [...document.querySelectorAll("#q .c")];
+
+function renderAt(t) {
+  // dolly straight back
+  const d = 6.5 + 19 * easeOut(t / 8.5) + 0.4 * t;
+  const yaw = 0.5 + 0.04 * t;
+  camera.position.set(d * Math.sin(yaw), 0.35 * d * 0.4, d * Math.cos(yaw));
+  camera.lookAt(0, 0, 0);
+
+  core.rotation.set(0.35, 0.6 + 0.12 * t, 0.1);
+  inner.rotation.set(0.2 * t, -0.3 * t, 0);
+  const dim = ease((t - 1.0) / 2.5);
+  cubeLine.color.copy(C.paper).multiplyScalar(1.1 - 0.75 * dim);
+  inner.material.opacity = 0.9 - 0.6 * dim;
+
+  let li = 0; const lp = linkGeo.attributes.position.array;
+  orbits.forEach((o) => {
+    const on = ease((t - 0.8 - o.k * 0.35) / 1.0);
+    o.line.material.opacity = 0.55 * on;
+    o.nodes.forEach((n, i) => {
+      const a = n.ph + o.sp * t * 2.2;
+      n.dot.position.set(o.a * Math.cos(a), o.b * Math.sin(a), 0);
+      n.s.position.copy(n.dot.position);
+      n.s.scale.setScalar((1.3 + 0.3 * Math.sin(t * 3 + i)) * on);
+      n.dot.scale.setScalar(Math.max(on, 0.001));
+      if (li < 18 && i < 3) {
+        n.dot.getWorldPosition(tmp);
+        lp.set([0, 0, 0, tmp.x, tmp.y, tmp.z], li * 6); li++;
+      }
+    });
+  });
+  linkGeo.attributes.position.needsUpdate = true;
+  linkGeo.setDrawRange(0, li * 2);
+  links.material.opacity = 0.12 * ease((t - 2.2) / 1.2);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const n = Math.floor(clamp((t - 0.3) / 2.0) * chars.length + 0.0001);
+  chars.forEach((c, i) => { c.style.opacity = i < n ? 1 : 0; });
+  const cur = $("cur");
+  const ref = chars[Math.min(Math.max(n - 1, 0), chars.length - 1)];
+  const r = ref.getBoundingClientRect();
+  cur.style.left = `${(n === 0 ? r.left : r.right) + 6}px`;
+  cur.style.top = `${r.top + r.height * 0.5 - 32}px`;
+  const blink = t < 2.3 ? 1 : (Math.floor(t * 2.2) % 2 ? 0.15 : 1);
+  cur.style.opacity = t < 0.3 ? 0 : blink * (1 - ease((t - 6.5) / 1.0) * 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

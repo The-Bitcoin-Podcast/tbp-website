@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>early-2019</title>
+<!-- Four lines of type lying face down on the stone; each rolls over to show its face, leads between them. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { left: 1320px; top: 150px; width: 480px; white-space: normal; line-height: 1.45; }
+  #d { left: 1320px; top: 262px; }
+  #rule { position: absolute; left: 1320px; top: 330px; width: 0; height: 2px; background: #2dd4bf; opacity: .8; }
+  #s { left: 1320px; top: 372px; width: 470px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Added · January and March 2019</div>
+<div class="a d" id="d">v1.0.3.38 onward</div>
+<div id="rule"></div>
+<div class="a s" id="s">Tor support on by default from March 1, 2019.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, shop, loadType, setLine, box, edged, motes, overlays, $, fade, thud, ease, clamp, M } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL, lamp } = shop({ fov: 28 });
+const lines = ["Invoice export.", "Crowdfunding.", "WooCommerce.", "Tor by default."];
+const size = 1.12, body = 0.9, pitch = size * 1.34 + 0.3, xL = -10.2;
+const rows = lines.map((s, i) => {
+  const ln = setLine(font, s, { size, body, hot: () => i === 3 });
+  const pivot = new THREE.Group(); pivot.position.set(xL + ln.w / 2, body / 2, (i - 1.5) * pitch);
+  ln.position.y = body / 2; pivot.add(ln); scene.add(pivot);
+  return { pivot, ln, t0: 0.3 + i * 0.38 };
+});
+const leadM = M.dull();
+for (let i = 0; i < 5; i++) scene.add(edged(box(14.6, 0.62, 0.2, leadM, xL + 7.3, 0.31, (i - 2) * pitch), "#2dd4bf", 0.45));
+const dust = motes(scene, 220, [26, 8, 14], 0.3);
+
+function renderAt(t) {
+  rows.forEach(({ pivot, t0 }, i) => {
+    const p = ease((t - t0) / 0.55);
+    pivot.rotation.x = Math.PI * (1 - p);
+    pivot.position.y = body / 2 + Math.sin(Math.PI * p) * 0.46 + Math.abs(thud(t, t0 + 0.55, 0.05, 24, 9));
+  });
+  const el = 0.72 + 0.47 * ease(t / 2.3) + 0.008 * t, az = 0.07 - 0.014 * t, R = 29.5 - 0.22 * t;
+  camera.position.set(0.3 + R * Math.sin(az) * Math.cos(el), R * Math.sin(el), 0.9 + R * Math.cos(az) * Math.cos(el));
+  camera.lookAt(0.3, 0, 0.9);
+  keyL.position.set(6 - 0.4 * t, 13, 6); lamp.position.set(-7 + 1.1 * t, 9.5, 2);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5)); fade($("d"), ease((t - 0.3) / 0.5), 20);
+  $("rule").style.width = `${470 * ease((t - 0.6) / 0.9)}px`;
+  fade($("s"), ease((t - 1.9) / 0.5), 0, 16);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

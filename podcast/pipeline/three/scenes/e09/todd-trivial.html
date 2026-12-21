@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Trivial fees</title>
+<!-- Ep 9 / D: rows of empty chairs facing the hearing room's projection screen. The projector comes on and the quote is pulled into focus while the camera cranes down behind the back row. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_D-kit.js";
+
+const spec = { kicker: "Peter Todd · on the promised fee income",
+  lines: [["“…no reason to expect …"], ["anything more than"], ["trivial", " fees.”"]], hot: "trivial" };
+await K.fonts();
+const st = makeStage({ fov: 35, shift: 0, bloom: [0.3, 0.6, 0.8] });
+const { scene, camera, composer } = st;
+K.backdrop(st, { gx: 0.5, gy: 0.3, ga: 0.05 });
+camera.setViewOffset(1920, 1080, 0, 160, 1920, 1080);
+K.lights(scene, { pos: [2, 12, 6], key: 1.1, amb: 0.6 });
+
+const SW = 15.4, SH = 5.9, SY = 5.6, SZ = -9, CW = 2048, CH = Math.round(2048 * SH / SW);
+const twelve = (px) => `${px}px TBPTwelve`, mono = (px) => `500 ${px}px JetBrainsMono`;
+let hotBox = null;
+const draw = (blur) => (g, w, h) => {
+  if (blur) g.filter = `blur(${blur}px)`;
+  g.textBaseline = "middle";
+  g.fillStyle = K.CY; g.font = mono(44); g.letterSpacing = "3px"; g.fillText(spec.kicker.toUpperCase(), 90, 96); g.letterSpacing = "0px";
+  let px = 150; for (const ln of spec.lines) px = Math.min(px, K.fit(g, ln.join(""), twelve, w - 180, px));
+  g.font = twelve(px);
+  spec.lines.forEach((ln, i) => { let x = 90; const y = 250 + i * (px + 34);
+    for (const part of ln) { const hot = part === spec.hot; g.fillStyle = hot ? K.OR : K.PAPER; g.fillText(part, x, y);
+      const mw = g.measureText(part).width; if (hot) hotBox = [x, y + px * 0.52, mw]; x += mw; } });
+};
+const screenBack = K.plane(K.canvasTex(64, 64, (g) => { g.fillStyle = "#101b20"; g.fillRect(0, 0, 64, 64); }), SW, SH);
+screenBack.material.transparent = false; screenBack.material.depthWrite = true; screenBack.position.set(0, SY, SZ); scene.add(screenBack);
+const soft = K.plane(K.canvasTex(CW, CH, draw(22)), SW, SH, { add: true }); soft.position.set(0, SY, SZ + 0.03); scene.add(soft);
+const sharp = K.plane(K.canvasTex(CW, CH, draw(0)), SW, SH); sharp.position.set(0, SY, SZ + 0.04); scene.add(sharp);
+const under = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.09).translate(0.5, 0, 0), new THREE.MeshBasicMaterial({ color: K.OR }));
+under.position.set(-SW / 2 + hotBox[0] * SW / CW, SY + SH / 2 - hotBox[1] * SH / CH - 0.12, SZ + 0.05); scene.add(under);
+// screen case, wall, floor
+scene.add(K.model([K.box(SW + 0.8, 0.5, 0.5, 0, SY + SH / 2 + 0.3, SZ), K.box(SW + 0.3, 0.16, 0.2, 0, SY - SH / 2 - 0.1, SZ + 0.05)], { fill: "#0c1316", eo: 0.9 }));
+const fr = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(SW, SH)), new THREE.LineBasicMaterial({ color: K.CY, transparent: true, opacity: 0.6 }));
+fr.position.set(0, SY, SZ + 0.02); scene.add(fr);
+scene.add(K.panelling(70, 22, 20, 0, SZ - 0.4, K.CY, 0.1));
+scene.add(K.floorGrid(100, 2.5, 0, K.CY, 0.09));
+// the empty chairs, backs to us
+const list = [];
+for (let r = 0; r < 6; r++) for (let i = 0; i < 12; i++) { const side = i < 6 ? -1 : 1, k = i < 6 ? 5 - i : i - 6; list.push({ x: side * (1.7 + k * 1.75), z: -2.5 + r * 2.5, s: 1.35 }); }
+scene.add(K.chairs(list, { eo: 0.5 }));
+// projector on the ceiling and its beam
+const PP = new THREE.Vector3(0, 11.4, 6.5);
+const proj = K.model([K.box(1.6, 0.7, 1.9, PP.x, PP.y + 0.35, PP.z + 0.9), K.box(0.2, 3, 0.2, PP.x, PP.y + 2.2, PP.z + 0.9)], { fill: "#0c1316", eo: 0.8 }); scene.add(proj);
+const corners = [[-SW / 2, SY - SH / 2], [SW / 2, SY - SH / 2], [SW / 2, SY + SH / 2], [-SW / 2, SY + SH / 2]];
+const bp = [];
+for (let i = 0; i < 4; i++) { const a = corners[i], b = corners[(i + 1) % 4]; bp.push(PP.x, PP.y, PP.z, a[0], a[1], SZ + 0.1, b[0], b[1], SZ + 0.1); }
+const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3));
+const beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: "#bfefff", transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+scene.add(beam);
+const lensDot = K.pool(0.7, "220,245,255", 0.9); lensDot.position.copy(PP); scene.add(lensDot);
+// motes drifting through the beam
+const NM = 320, mp = new Float32Array(NM * 3), mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.BufferAttribute(mp, 3));
+const mpts = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#d8f6ff", size: 0.07, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(mpts);
+
+function renderAt(t) {
+  const p = ease(t / 2.7);
+  camera.position.set(3.2 - 3.4 * p - 0.1 * t, 13.5 - 8.2 * p - 0.03 * t, 13.4 - 1.6 * p - 0.12 * t);
+  camera.lookAt(0, SY - 0.15, SZ);
+  const on = t < 0.25 ? 0 : (t < 0.7 ? (rnd(Math.floor(t * 30), 7) > 0.35 ? 1 : 0.25) : 1);      // the lamp strikes
+  const focus = ease((t - 0.7) / 1.1);
+  const live = 0.94 + 0.06 * Math.sin(t * 9.1) * Math.sin(t * 3.3);
+  soft.material.opacity = on * (1 - focus) * 0.9; soft.scale.setScalar(1.04 - 0.04 * focus);
+  sharp.material.opacity = on * focus * live;
+  screenBack.material.color.setScalar(0.35 + 0.65 * on);
+  beam.material.opacity = on * 0.055 * live; lensDot.material.opacity = on * live;
+  under.scale.x = Math.max(0.001, easeOut((t - 1.9) / 0.5) * hotBox[2] * SW / CW);
+  for (let i = 0; i < NM; i++) {
+    const u = (rnd(i, 1) + t * (0.01 + 0.012 * rnd(i, 5))) % 1, a = rnd(i, 2) - 0.5 + 0.03 * Math.sin(t * 0.6 + i), b = rnd(i, 3) - 0.5 + 0.03 * Math.cos(t * 0.5 + i * 2);
+    mp[i * 3] = PP.x + (a * SW - PP.x) * u; mp[i * 3 + 1] = PP.y + (SY + b * SH - PP.y) * u; mp[i * 3 + 2] = PP.z + (SZ - PP.z) * u;
+  }
+  mg.attributes.position.needsUpdate = true; mpts.material.opacity = 0.6 * on;
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

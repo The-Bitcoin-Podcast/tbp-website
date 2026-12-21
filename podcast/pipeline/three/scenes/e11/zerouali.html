@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · zerouali</title>
+<!-- A steamer trunk rolls in on a platform trolley and rocks to a stop: the guest's name is stencilled on its
+     side, the show on a label, the date on the luggage tag swinging from the handle. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready } from "../stage.js";
+import { P, TW, IT, MONO, fonts, night, tex, platformTex, wallTex, sign, rr, fit, mono, speckle, glow, pool, lamp, metal, box, cyl, strip, motes, flick } from "./_B-kit.js";
+
+const S = { kicker: "From the archive · Hashing It Out #93", date: "October 2, 2020",
+  headline: "Mehdi Zerouali, Sigma Prime", sub: "Co-founder of the firm behind the Lighthouse client" };
+await fonts();
+const { scene, camera, composer } = night({ fov: 28 });
+scene.add(new THREE.HemisphereLight("#4a4e5a", "#141414", 0.5));
+const m = metal();
+
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 9), new THREE.MeshStandardMaterial({ map: wallTex({ boards: 10, dado: 0.3 }), roughness: 0.9 }));
+wall.material.map.wrapS = THREE.RepeatWrapping; wall.material.map.repeat.set(6, 1); wall.position.set(0, 4.5, -2.6); scene.add(wall);
+const fl = strip(7, 60, platformTex({ lineAt: 0.62, coping: 0.93 })); fl.position.set(0, 0, 0.9); scene.add(fl);
+const key = new THREE.PointLight(P.ivory, 150, 30, 2); key.position.set(3.6, 6.2, 3.4); scene.add(key);
+const fill = new THREE.PointLight(P.ivory, 40, 24, 2); fill.position.set(-7, 3, 7); scene.add(fill);
+const post = lamp({ h: 5.4, arm: 1.2, light: false }); post.position.set(-7.6, 0, -1.9); scene.add(post);
+
+// trolley + trunk travel together
+const rig = new THREE.Group(); scene.add(rig);
+const tilt = new THREE.Group(); rig.add(tilt);
+const bedM = new THREE.MeshStandardMaterial({ color: "#4a4038", roughness: 0.8 });
+const bed = box(7.7, 0.14, 2.1, bedM); bed.position.y = 0.79; tilt.add(bed);
+for (const z of [-0.95, 0.95]) { const r = box(7.7, 0.1, 0.08, m); r.position.set(0, 0.68, z); tilt.add(r); }
+for (const z of [-0.8, 0.8]) { const up = cyl(0.04, 0.04, 2.0, m, 8); up.position.set(3.75, 1.8, z); tilt.add(up); }
+const bar = cyl(0.045, 0.045, 1.75, m, 8); bar.rotation.x = Math.PI / 2; bar.position.set(3.75, 2.8, 0); tilt.add(bar);
+const wheels = [];
+for (const x of [-2.75, 2.75]) for (const z of [-1.0, 1.0]) {
+  const w = new THREE.Group();
+  const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.06, 8, 24), m); w.add(tyre);
+  for (let i = 0; i < 3; i++) { const sp = box(0.6, 0.05, 0.04, new THREE.MeshStandardMaterial({ color: "#77736a", metalness: 0.5, roughness: 0.4 })); sp.rotation.z = i * Math.PI / 3; w.add(sp); }
+  w.position.set(x, 0.37, z); rig.add(w); wheels.push(w);
+}
+const shadow = pool("#000000", 4.6, 0.75); shadow.material.blending = THREE.NormalBlending; shadow.scale.set(1, 0.42, 1); shadow.position.y = 0.02; rig.add(shadow);
+
+const TW_ = 6.7, TH = 2.7, TD = 1.7, TY = 0.86 + TH / 2;
+const hide = tex(1340, 540, (g, w, h) => {
+  g.fillStyle = "#2c2520"; g.fillRect(0, 0, w, h); speckle(g, w, h, 5000, 7, 0.03, 0.09);
+  g.fillStyle = "#3b3128"; g.fillRect(0, 0, w, 44); g.fillRect(0, h - 44, w, 44); g.fillRect(0, 0, 50, h); g.fillRect(w - 50, 0, 50, h);          // battens
+  g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(0, 44, w, 3); g.fillRect(0, h - 47, w, 3); g.fillRect(50, 0, 3, h); g.fillRect(w - 53, 0, 3, h);
+  g.fillStyle = "#7d6b42";                                                                                                               // brass corners
+  for (const [x, y] of [[0, 0], [w - 86, 0], [0, h - 86], [w - 86, h - 86]]) { rr(g, x + 4, y + 4, 78, 78, 14); g.fill(); }
+});
+const trunkM = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial(i === 4 ? { map: hide, roughness: 0.7 } : { color: i === 2 ? "#4a3d31" : "#342b24", roughness: 0.75 }));
+const trunk = new THREE.Mesh(new THREE.BoxGeometry(TW_, TH, TD), trunkM); trunk.position.y = TY; tilt.add(trunk);
+for (const x of [-2.2, 2.2]) { const latch = box(0.3, 0.42, 0.06, new THREE.MeshStandardMaterial({ color: "#7d6b42", metalness: 0.3, roughness: 0.6 })); latch.position.set(x, TY + TH / 2 - 0.16, TD / 2 + 0.03); tilt.add(latch); }
+const handle = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 18, Math.PI), m); handle.position.set(0, TY + TH / 2, 0); tilt.add(handle);
+
+// stencilled words and the label, bright on the trunk's side
+const U = 200;
+const face = sign(TW_, TH, U, (g, u, W, H) => {
+  g.clearRect(0, 0, W, H);
+  rr(g, 0.5 * u, 0.36 * u, 4.35 * u, 0.5 * u, 0.06 * u); g.fillStyle = "#141415"; g.fill(); g.strokeStyle = P.ivory; g.lineWidth = 3; g.stroke();
+  mono(g, S.kicker, 0.66 * u, 0.685 * u, 0.17 * u, P.orange, { weight: 700, ls: 0.05 });
+  fit(g, S.headline, TW, 0.52 * u, 5.75 * u); g.fillStyle = P.paper; g.fillText(S.headline, 0.5 * u, 1.6 * u);
+  fit(g, S.sub, IT, 0.26 * u, 5.75 * u, 600); g.fillStyle = P.ivory; g.fillText(S.sub, 0.5 * u, 2.08 * u);
+  g.globalCompositeOperation = "destination-out";                                                             // stencil wear
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${0.1 + rnd(i, 3) * 0.35})`; g.fillRect(0.5 * u + rnd(i, 4) * 5.8 * u, 1.1 * u + rnd(i, 5) * 1.1 * u, 1 + rnd(i, 6) * 5, 1 + rnd(i, 7) * 2); }
+}, { transparent: true });
+face.position.set(0, TY, TD / 2 + 0.012); tilt.add(face);
+
+// luggage tag on a string from the top edge
+const tagPivot = new THREE.Group(); tagPivot.position.set(1.72, TY + TH / 2 + 0.02, TD / 2 + 0.06); tilt.add(tagPivot);
+const str = cyl(0.008, 0.008, 0.42, new THREE.MeshBasicMaterial({ color: "#8a8478" }), 4); str.position.y = -0.21; tagPivot.add(str);
+const tag = sign(1.78, 0.6, 220, (g, u, W, H) => {
+  g.clearRect(0, 0, W, H); g.beginPath(); g.moveTo(0.2 * u, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(0.2 * u, H); g.lineTo(0, H / 2); g.closePath();
+  g.fillStyle = "#b9b092"; g.fill(); g.strokeStyle = "#8f866c"; g.lineWidth = 3; g.stroke();
+  g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(0.2 * u, H / 2, 0.05 * u, 0, 7); g.fill(); g.globalCompositeOperation = "source-over";
+  mono(g, S.date, 0.36 * u, 0.37 * u, 0.14 * u, "#141414", { weight: 700, ls: 0.04 });
+}, { transparent: true });
+tag.rotation.z = Math.PI / 2 * 0; tag.position.set(0.7, -0.52, 0.01); tagPivot.add(tag);
+
+const mo = motes(70, [1.5, 3.4, 1.8], [10, 3, 3], P.ivory, 0.04); scene.add(mo);
+
+function renderAt(t) {
+  const X = 17 * (1 - easeOut(t / 1.6));
+  rig.position.x = X;
+  wheels.forEach((w) => (w.rotation.z = -X / 0.37));
+  const s = Math.max(0, t - 1.35);
+  tilt.rotation.z = 0.028 * Math.exp(-3.2 * s) * Math.sin(10 * s) * (t > 1.35 ? 1 : 0);
+  tilt.position.y = 0.012 * Math.abs(Math.sin(X * 3.1)) * (X > 0.05 ? 1 : 0);                                   // rattling over the slab joints
+  tagPivot.rotation.z = 0.5 * clamp(X / 6) + 0.55 * Math.exp(-0.75 * s) * Math.sin(5.2 * s) * (t > 1.35 ? 1 : 0) + 0.035 * Math.sin(1.6 * t);
+  const a = -0.06 + 0.02 * t, R = 10.7 - 0.07 * t;
+  camera.position.set(0.15 + R * Math.sin(a), 1.5 + 0.012 * t, R * Math.cos(a));
+  camera.lookAt(0.15 + 0.16 * X, 2.02, 0);
+  key.intensity = 150 * flick(t, 3, 0.03);
+  mo.update(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

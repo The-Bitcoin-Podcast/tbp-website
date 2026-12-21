@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ep 11 · reorder</title>
+<!-- From the platform edge, looking down the line into the dark. One train's lamps wait far off; a second set,
+     orange, comes up from behind, passes them and arrives, and its light is what brings up the board. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #tag { position: absolute; opacity: 0; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+  #tag .a { font: 500 26px JetBrainsMono; letter-spacing: .08em; color: #ffe9b0; text-transform: uppercase; }
+  #tag .b { font: 60px/1.05 TBPTwelve; color: #f7931a; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="tag"><div class="a"></div><div class="b"></div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, pin, ready } from "../stage.js";
+import { P, TW, IT, fonts, night, tex, platformTex, wallTex, sign, enamel, fit, mono, glow, pool, metal, box, cyl, flick } from "./_B-kit.js";
+
+const S = { kicker: "Timetable revision · late 2020", date: "The junction with the old chain",
+  h1: "Moved up the line,", h2: "ahead of sharding.", subA: "New name:", subB: "the Merge" };
+await fonts();
+document.querySelector("#tag .a").textContent = S.subA; document.querySelector("#tag .b").textContent = S.subB;
+const { scene, camera, composer } = night({ fov: 36, fog: ["#09090a", 40, 230], top: "#060709", bottom: "#100f0e" });
+scene.add(new THREE.HemisphereLight("#343844", "#0a0a0a", 0.6));
+const m = metal();
+
+// platform (left), its wall and canopy; the track bed with two roads (right)
+const EDGE = 3.2, WALLX = -8.5, PW = EDGE - WALLX;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(PW, 260), new THREE.MeshStandardMaterial({ map: platformTex({ lineAt: 0.93, lineW: 0.016, coping: 0.968 }), roughness: 0.85 }));
+floor.material.map.wrapT = THREE.RepeatWrapping; floor.material.map.repeat.set(1, 22);
+floor.rotation.x = -Math.PI / 2; floor.position.set((EDGE + WALLX) / 2, 0, -110); scene.add(floor);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(260, 6.8), new THREE.MeshStandardMaterial({ map: wallTex({}), roughness: 0.9 }));
+wall.material.map.wrapS = THREE.RepeatWrapping; wall.material.map.repeat.set(34, 1); wall.rotation.y = Math.PI / 2; wall.position.set(WALLX, 3.4, -110); scene.add(wall);
+const roof = new THREE.Mesh(new THREE.PlaneGeometry(PW - 2, 260), new THREE.MeshStandardMaterial({ color: "#131315", roughness: 1 }));
+roof.rotation.x = Math.PI / 2; roof.position.set(WALLX + (PW - 2) / 2, 6.8, -110); scene.add(roof);
+for (let i = 0; i < 14; i++) { const b = box(PW - 2, 0.22, 0.16, m); b.position.set(WALLX + (PW - 2) / 2, 6.55, 7 - i * 10); scene.add(b); }
+const pface = new THREE.Mesh(new THREE.PlaneGeometry(260, 1.25), new THREE.MeshStandardMaterial({ color: "#2b2a28", roughness: 1 }));
+pface.rotation.y = Math.PI / 2; pface.position.set(EDGE, -0.62, -110); scene.add(pface);
+const bed = new THREE.Mesh(new THREE.PlaneGeometry(40, 260), new THREE.MeshStandardMaterial({ color: "#1c1b1a", roughness: 1 }));
+bed.rotation.x = -Math.PI / 2; bed.position.set(EDGE + 20, -1.25, -110); scene.add(bed);
+const T1 = 5.3, T2 = 9.2;
+const railM = new THREE.MeshStandardMaterial({ color: "#9a968c", roughness: 0.3, metalness: 0.55 });
+const slM = new THREE.MeshStandardMaterial({ color: "#26231f", roughness: 1 });
+for (const c of [T1, T2]) {
+  for (const s of [-0.75, 0.75]) { const r = box(0.08, 0.15, 260, railM); r.position.set(c + s, -1.12, -110); scene.add(r); }
+  for (let i = 0; i < 80; i++) { const sl = box(2.5, 0.08, 0.28, slM); sl.position.set(c, -1.21, 12 - i * 1.3); scene.add(sl); }
+}
+// a few dim lamps down the platform
+const dims = [];
+for (let i = 0; i < 12; i++) { const g = glow(P.ivory, 2.2, 0.8); g.position.set(WALLX + 1.6, 5.2, -24 - i * 14); scene.add(g); dims.push(g); const pp = pool(P.ivory, 4.5, 0.13); pp.position.set(WALLX + 2.6, 0.02, -24 - i * 14); scene.add(pp); }
+const near = new THREE.PointLight(P.ivory, 60, 26, 2); near.position.set(-2, 5.6, 6); scene.add(near);
+
+// the board, hung from a canopy rib
+const BW = 6.7, BH = 3.3;
+const hang = new THREE.Group(); hang.position.set(-3.75, 4.0, -3); hang.rotation.y = 0.22; scene.add(hang);
+const board = sign(BW, BH, 180, (g, u, W, H) => {
+  enamel(g, W, H, u);
+  mono(g, S.kicker, 0.5 * u, 0.7 * u, 0.2 * u, P.orange, { weight: 700 });
+  const s = Math.min(fit(g, S.h1, TW, 0.74 * u, (BW - 1.0) * u), fit(g, S.h2, TW, 0.74 * u, (BW - 1.0) * u));
+  g.font = `${s}px ${TW}`; g.fillStyle = P.paper; g.fillText(S.h1, 0.5 * u, 1.52 * u); g.fillText(S.h2, 0.5 * u, 2.24 * u);
+  mono(g, S.date, 0.5 * u, 2.82 * u, 0.19 * u, P.muted);
+});
+hang.add(board);
+const back = box(BW + 0.12, BH + 0.12, 0.08, m); back.position.z = -0.06; hang.add(back);
+for (const dx of [-2.6, 2.6]) { const r = cyl(0.03, 0.03, 1.0, m, 6); r.position.set(dx, BH / 2 + 0.5, 0); hang.add(r); }
+const wash = glow(P.orange, 9, 0); wash.position.set(1.5, -0.6, 0.6); hang.add(wash);
+
+// a train is its lamps: three lights, a dark cab, smoke, and the light it throws on the rails
+function train(color, power) {
+  const g = new THREE.Group();
+  const cab = box(2.9, 4.1, 0.4, new THREE.MeshBasicMaterial({ color: "#050505" })); cab.position.set(0, 0.95, -0.4); g.add(cab);
+  const lamps = [];
+  for (const [x, y] of [[-0.85, 0.2], [0.85, 0.2], [0, 2.35]]) {
+    const d = new THREE.Mesh(new THREE.CircleGeometry(0.2, 18), new THREE.MeshBasicMaterial({ color, fog: false })); d.position.set(x, y, 0); g.add(d);
+    const h = glow(color, 3.4, 1, false); h.position.set(x, y, 0.1); g.add(h); lamps.push(h);
+  }
+  const pl = new THREE.PointLight(color, power, 70, 2); pl.position.set(0, 0.6, 3); g.add(pl);
+  const beam = pool(color, 9, 0.22); beam.scale.set(0.5, 1.6, 1); beam.position.set(0, -1.18, 9); g.add(beam);
+  const smoke = [];
+  for (let i = 0; i < 12; i++) { const s = glow("#8c8880", 3, 0, true); s.material.blending = THREE.NormalBlending; g.add(s); smoke.push(s); }
+  g.lamps = lamps; g.pl = pl; g.smoke = smoke; g.power = power;
+  g.puff = (t, k) => smoke.forEach((s, i) => {
+    const a = ((t * 0.33 + i / 12 + k) % 1);
+    s.position.set(0.3 * Math.sin(i * 2.1) + a * 1.2, 3.3 + a * 5.5, -1.2 - a * 6 - i * 0.1); s.scale.setScalar(1.6 + a * 5);
+    s.material.opacity = 0.17 * Math.sin(Math.PI * a);
+  });
+  scene.add(g); return g;
+}
+const waiting = train(P.ivory, 160); waiting.position.set(T2, 0, -78);
+const merge = train(P.orange, 520);
+
+const tag = document.getElementById("tag"), v = new THREE.Vector3();
+function renderAt(t) {
+  const z = -205 + 191 * easeOut(t / 2.4) + 0.42 * Math.max(0, t - 0.2);
+  merge.position.set(T1, 0, z);
+  const fm = flick(t, 1, 0.05), fw = flick(t, 6, 0.08);
+  merge.lamps.forEach((h) => (h.material.opacity = fm)); merge.pl.intensity = merge.power * fm; merge.puff(t, 0);
+  waiting.lamps.forEach((h) => (h.material.opacity = 0.85 * fw)); waiting.pl.intensity = waiting.power * fw; waiting.puff(t * 0.6, 0.4);
+  dims.forEach((g, i) => (g.material.opacity = 0.75 * flick(t, i * 2.3, 0.08)));
+  // the board comes up as the orange lamps arrive
+  const a = ease((t - 0.85) / 1.35);
+  board.material.color.setRGB(0.2 + 0.8 * a, 0.2 + 0.8 * a, 0.2 + 0.8 * a);
+  wash.material.opacity = 0.1 * a * fm;
+  hang.rotation.z = 0.006 * Math.sin(t * 1.1);
+  camera.position.set(0.6 + 0.03 * t, 1.9 + 0.012 * t, 9 - 0.075 * t);
+  camera.lookAt(-3.75 + 0.035 * t, 2.95, -20);
+  composer.render();
+  v.set(T1, 3.6, z); pin(tag, camera, v, 0, -34);
+  tag.style.opacity = ease((t - 1.75) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

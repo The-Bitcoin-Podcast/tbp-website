@@ -1,0 +1,140 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>claim-2</title>
+<!--
+  Evidence wall: a torn newspaper clipping is slapped onto a corkboard and taped down, an embossed label-maker strip
+  with the verdict is pinned above it, and an orange marker rings the key word. The camera cranes up the wall the
+  whole time, from looking up at it to looking slightly down.
+-->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, params, makeStage, ready } from "../stage.js";
+import { fonts, setup, canvas, ctex, stock, greek, layout, lights, sheet, std, spaced } from "./_e-kit.js";
+
+const S = params({ kicker: "Claim two · Right", text: "Ethereum is going to be much more robust.", hot: ["robust."],
+  who: "Emin Gün Sirer", when: "June 2016", mark: true });
+await fonts();
+const { renderer, scene, camera, composer, bloom } = makeStage({ fov: 34, shift: 0 });
+setup(renderer, bloom, 0);
+lights(scene, { pos: [-10, 12, 16], i: 2.5, hemi: 1.0, size: 16 });
+
+// corkboard wall
+{
+  const [c, g] = canvas(1024, 1024);
+  g.fillStyle = "#3a2c1f"; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 26000; i++) {
+    const v = rnd(i, 41); g.fillStyle = v < 0.5 ? `rgba(20,14,8,${0.25 + 0.4 * v})` : `rgba(140,104,66,${0.12 + 0.25 * (v - 0.5)})`;
+    g.beginPath(); g.arc(rnd(i, 42) * 1024, rnd(i, 43) * 1024, 1 + 3.5 * rnd(i, 44), 0, 7); g.fill();
+  }
+  const t = ctex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 36), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }));
+  wall.receiveShadow = true; wall.position.z = -0.05; scene.add(wall);
+  // faded older pins and scraps around
+  for (let i = 0; i < 14; i++) {
+    const w = 2 + 3 * rnd(i, 50), h = 1.5 + 3 * rnd(i, 51);
+    const [sc, sg] = canvas(256, 256); sg.drawImage(stock(256, 256, { base: "#9d978a", seed: 60 + i, age: 0.5 }), 0, 0);
+    greek(sg, 20, 24, 216, 210, 16, 70 + i, "rgba(30,28,24,0.35)");
+    const m = sheet(w, h, ctex(sc)); m.material.color.setScalar(0.55);
+    let x = (rnd(i, 52) - 0.5) * 44, y = (rnd(i, 53) - 0.5) * 26;
+    if (Math.abs(x) < 9 && Math.abs(y) < 7) x += x < 0 ? -10 : 10;
+    m.position.set(x, y, 0.01 + 0.002 * i); m.rotation.z = (rnd(i, 54) - 0.5) * 0.5; scene.add(m);
+  }
+}
+
+// the clipping: torn newsprint, 11 x 6.4
+const CW = 11, CH = 4.7, PX = 160, [c, g] = canvas(CW * PX, CH * PX);
+const [bc, bg] = canvas(c.width, c.height);
+bg.drawImage(stock(c.width, c.height, { base: "#e6e0d0", seed: 77, age: 0.3 }), 0, 0);
+bg.font = "800 300px InterTight"; bg.fillStyle = "#f7931a"; bg.fillText("“", 70, 270);
+bg.font = "118px TBPTwelve";
+const words = layout(bg, S.text, 110, 300, c.width - 220, 138, S.hot);
+for (const w of words) { bg.fillStyle = w.hot ? "#ec840c" : "#161513"; bg.fillText(w.w, w.x, w.y); }
+const lastY = words[words.length - 1].y;
+bg.fillStyle = "#4e4a43"; bg.font = "500 40px JetBrainsMono";
+spaced(bg, "— " + [S.who, S.when].filter(Boolean).join(" · ").toUpperCase(), 116, lastY + 110, 4);
+// torn edge mask
+bg.globalCompositeOperation = "destination-in"; bg.beginPath();
+const edge = (i, k) => 14 + 22 * rnd(i, k);
+bg.moveTo(edge(0, 1), edge(0, 2));
+for (let x = 0; x <= c.width; x += 24) bg.lineTo(x, edge(x, 3));
+for (let y = 0; y <= c.height; y += 24) bg.lineTo(c.width - edge(y, 4), y);
+for (let x = c.width; x >= 0; x -= 24) bg.lineTo(x, c.height - edge(x, 5));
+for (let y = c.height; y >= 0; y -= 24) bg.lineTo(edge(y, 6), y);
+bg.closePath(); bg.fill(); bg.globalCompositeOperation = "source-over";
+const hotW = words.find((w) => w.hot) || words[words.length - 1];
+const tex = ctex(c);
+function drawClip(t) {
+  g.clearRect(0, 0, c.width, c.height); g.drawImage(bc, 0, 0);
+  const k = clamp((t - 1.55) / 0.75); if (k > 0) {   // marker ring, drawn on
+    g.strokeStyle = "rgba(247,147,26,0.85)"; g.lineWidth = 11; g.lineCap = "round";
+    const cx = hotW.x + hotW.width / 2, cy = hotW.y - 42, rx = hotW.width / 2 + 34, ry = 82;
+    g.beginPath();
+    const a0 = -2.4, a1 = a0 + k * Math.PI * 2.25;
+    for (let a = a0; a <= a1; a += 0.04) { const wob = 1 + 0.05 * Math.sin(a * 3) + 0.03 * (a - a0); g.lineTo(cx + rx * wob * Math.cos(a), cy + ry * wob * Math.sin(a)); }
+    g.stroke();
+  }
+  tex.needsUpdate = true;
+}
+const clip = sheet(CW, CH, tex, { transparent: true, alphaTest: 0.5 });
+const clipG = new THREE.Group(); clipG.add(clip); scene.add(clipG);
+// masking tape
+const [tc, tg] = canvas(256, 96); tg.fillStyle = "rgba(226,214,180,0.78)"; tg.fillRect(0, 6, 256, 84);
+tg.globalCompositeOperation = "destination-out"; for (let y = 0; y < 96; y += 8) { tg.fillRect(0, y, 6 + 6 * rnd(y, 1), 8); tg.fillRect(250 - 6 * rnd(y, 2), y, 12, 8); }
+const tapeTex = ctex(tc);
+const tapes = [[-CW / 2 + 0.3, CH / 2 - 0.2, 0.7], [CW / 2 - 0.3, CH / 2 - 0.2, -0.7], [CW / 2 - 0.2, -CH / 2 + 0.25, 0.65]].map(([x, y, r]) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.8), new THREE.MeshStandardMaterial({ map: tapeTex, transparent: true, roughness: 0.6 }));
+  m.position.set(x, y, 0.04); m.rotation.z = r; m.receiveShadow = true; scene.add(m); return m;
+});
+// label-maker strip with the verdict
+const [dc, dg] = canvas(1400, 150);
+dg.font = "700 76px JetBrainsMono"; dg.letterSpacing = "10px";
+const dtext = S.kicker.toUpperCase(), dw = dg.measureText(dtext).width + 300;
+const [ec, eg] = canvas(Math.ceil(dw), 150);
+eg.fillStyle = "#151515"; eg.fillRect(0, 0, ec.width, 150);
+eg.fillStyle = "rgba(255,255,255,0.06)"; eg.fillRect(0, 10, ec.width, 30);
+eg.font = "700 76px JetBrainsMono"; eg.letterSpacing = "10px"; eg.textBaseline = "middle";
+eg.fillStyle = "rgba(0,0,0,0.9)"; eg.fillText(dtext, 154, 80);
+eg.fillStyle = "#f2efe6"; eg.fillText(dtext, 150, 76);
+const dymo = new THREE.Mesh(new THREE.PlaneGeometry(ec.width / 150 * 0.62, 0.62), new THREE.MeshStandardMaterial({ map: ctex(ec), roughness: 0.25, metalness: 0.1 }));
+dymo.castShadow = true; scene.add(dymo);
+const pins = [-1, 1].map(() => {
+  const p = new THREE.Group();
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.35, 20), std("#f7931a", 0.35)); head.rotation.x = Math.PI / 2; head.position.z = 0.35; p.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 10), std("#f7931a", 0.35)); cap.position.z = 0.53; cap.scale.z = 0.5; p.add(cap);
+  p.traverse((m) => { m.castShadow = true; }); scene.add(p); return p;
+});
+const dW = ec.width / 150 * 0.62;
+
+function renderAt(t) {
+  drawClip(t);
+  // the clipping is slapped on to the board
+  const k = easeOut((t - 0.15) / 0.9), q = 1 - k;
+  clipG.position.set(-0.6 * q, -0.4 * q, 0.03 + 6.5 * q);
+  clipG.rotation.set(0.5 * q, -0.6 * q, -0.025 + 0.3 * q);
+  tapes.forEach((m, i) => { const a = clamp((t - 1.0 - i * 0.12) / 0.12); m.visible = a > 0; m.scale.setScalar(1.25 - 0.25 * a); m.material.opacity = a; });
+  // verdict strip drops in and is pinned
+  const d = easeOut((t - 0.6) / 0.6);
+  dymo.position.set(-CW / 2 + dW / 2 + 0.2, CH / 2 + 0.85 + 1.6 * (1 - d), 0.06 + 2 * (1 - d));
+  dymo.rotation.z = 0.02 + 0.2 * (1 - d);
+  pins.forEach((p, i) => { const a = easeOut((t - 1.15 - 0.1 * i) / 0.2); p.visible = a > 0;
+    p.position.set(dymo.position.x + (i ? 1 : -1) * (dW / 2 - 0.42), dymo.position.y, 0.06 + 1.5 * (1 - a)); });
+  // crane up the wall
+  const h = -6.5 + 6.2 * ease(t / 3.2) + 0.22 * t;
+  camera.position.set(1.0 - 0.15 * t, h, 18.5 - 0.15 * t);
+  camera.lookAt(0.1, 0.1, 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

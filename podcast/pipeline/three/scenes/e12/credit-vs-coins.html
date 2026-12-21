@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A credit for switching off</title>
+<!-- A rack seen square-on, two bays: ten machines left running, thirty-four that go dark in a sweep
+     (333 to 1,136). The figures ride in along the rail above each bay. Camera trucks sideways. -->
+<link rel="stylesheet" href="../stage.css">
+<style>.kicker { top: 62px; left: 142px; }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, show, ready } from "../stage.js";
+import { HEX, K, lerp, seg, num, fonts, F, hall, plate, txt, fit, units, place, rotors, spin, leds, blink, bars, floor, UW, UH, UD, FANX, FANR } from "./_E-kit.js";
+
+const spec = params({ kicker: "Riot Platforms, August 2023 · company figures",
+  then: { value: 333, suffix: " BTC", label: "mined that month" },
+  now: { value: 1136, suffix: " BTC", label: "value of $31.7M in power and demand response credits" },
+  note: "A credit for switching off" });
+await fonts();
+document.getElementById("kicker").textContent = spec.kicker;
+const { scene, camera, composer } = hall({ fov: 30, bloom: [0.3, 0.5, 0.72], fog: 0.02, hemi: 1.3, sun: 2.2, sunPos: [-3, 6, 9] });
+const S = 230, D = 2015.4 / S;
+const PX = 0.58, PY = 0.36, X0 = -2.96, YB = -0.757, ROWS = 5;
+// slots: bay A two columns (running), bay B seven columns less one slot (switched off)
+const slots = [];
+for (let c = 0; c < 2; c++) for (let r = 0; r < ROWS; r++) slots.push({ x: X0 + 0.29 + c * PX, y: YB + 0.18 + r * PY, off: false, c });
+for (let c = 0; c < 7; c++) for (let r = 0; r < ROWS; r++) if (!(c === 6 && r === 4)) slots.push({ x: X0 + 1.86 + 0.29 + c * PX, y: YB + 0.18 + r * PY, off: true, c });
+const N = slots.length;
+const U = units(N, { grille: false }); scene.add(U);
+const R = rotors(N * 2); scene.add(R);
+const L = leds(N, 0.085); scene.add(L.pts);
+const tint = new THREE.Color();
+slots.forEach((s, i) => { place(U, i, s.x, s.y, -UD / 2); L.at(i, s.x, s.y + 0.118, 0.012); s.tOff = 1.0 + 0.9 * (s.c / 6) + 0.12 * rnd(i, 4); });
+// shelving for both bays, and the rail the labels ride on
+const fr = [];
+for (const [a, b] of [[X0 - 0.03, X0 + 1.19], [X0 + 1.83, X0 + 5.95]]) {
+  for (const x of [a, b]) for (const z of [-0.02, -UD]) fr.push([x, 0.2, z, 0.06, 2.2, 0.06]);
+  for (let r = 0; r <= ROWS; r++) fr.push([(a + b) / 2, YB - 0.012 + r * PY, -UD / 2, b - a, 0.03, UD + 0.04]);
+}
+scene.add(bars(fr, "#3b3c3b"));
+scene.add(bars([[X0 + 0.58, 1.1, 0.03, 1.3, 0.022, 0.03], [X0 + 3.89, 1.1, 0.03, 4.2, 0.022, 0.03]], HEX.verd, { basic: true }));
+floor(scene, { y: -0.98, color: "#191a19", rough: 0.6 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), new THREE.MeshStandardMaterial({ color: "#151716", roughness: 0.9 })); wall.position.set(0, 2, -2.6); scene.add(wall);
+const seams = []; for (let k = -12; k <= 12; k++) seams.push([k * 1.5 + 0.4, 2, -2.58, 0.02, 12, 0.02]);
+scene.add(bars(seams, "#0c0d0d"));
+const glow = new THREE.PointLight(0xf7931a, 5, 6, 1.6); glow.position.set(X0 + 0.58, 0.2, 1.3); scene.add(glow);
+
+const mk = (wpx, hpx, x, y, draw) => { const p = plate(wpx, hpx, wpx / 1.5 / S, draw); p.userData.x = x + wpx / 3 / S; p.position.set(p.userData.x, y, 0.06); scene.add(p); return p; };
+const yFig = 1.565, yLab = 1.24;
+const A = [
+  mk(600, 132, X0, yFig, (g) => txt(g, num(spec.then.value) + spec.then.suffix, 0, 108, F.d(126), HEX.paper)),
+  mk(600, 56, X0, yLab, (g) => txt(g, spec.then.label, 0, 40, F.mono(39), HEX.paper)),
+];
+const B = [
+  mk(780, 132, X0 + 1.86, yFig, (g) => txt(g, num(spec.now.value) + spec.now.suffix, 0, 108, F.d(126), HEX.orange)),
+  mk(1290, 56, X0 + 1.86, yLab, (g) => txt(g, spec.now.label, 0, 40, F.mono(39), HEX.paper)),
+];
+const note = mk(720, 60, X0 + 1.86 + 2.42, yFig - 0.1, (g) => txt(g, spec.note, 0, 42, F.mono(40, 600), HEX.verd));
+
+function renderAt(t) {
+  const cx = lerp(-0.6, 0.6, t / 8.5);
+  camera.position.set(cx, 0, D); camera.lookAt(cx, 0, 0);
+  slots.forEach((s, i) => {
+    const dead = s.off ? seg(t, s.tOff, s.tOff + 0.25) : 0;
+    const run = s.off ? Math.min(t, s.tOff) + 0.5 * (1 - Math.exp(-Math.max(0, t - s.tOff) / 0.5)) : t;
+    const w = 5.2 + rnd(i, 2);
+    spin(R, i * 2, s.x - FANX, s.y, 0.004, FANR * 0.94, -w * run + rnd(i, 6) * 6);
+    spin(R, i * 2 + 1, s.x + FANX, s.y, 0.004, FANR * 0.94, -w * run + rnd(i, 8) * 6);
+    U.setColorAt(i, tint.setScalar(1.15 - 0.85 * dead));
+    tint.setScalar(1 - 0.62 * dead); R.setColorAt(i * 2, tint); R.setColorAt(i * 2 + 1, tint);
+    if (dead < 1) L.set(i, rnd(i, 5) > 0.8 ? K.orange : K.verd, blink(i, t, 7) * (1 - dead));
+    else L.set(i, K.verd, 0.1 + 0.07 * Math.sin(t * 1.6 + i));
+  });
+  R.instanceMatrix.needsUpdate = true; R.instanceColor.needsUpdate = true; U.instanceColor.needsUpdate = true; L.flush();
+  const sl = (ps, a, b, from) => ps.forEach((p, k) => { const q = seg(t, a + 0.12 * k, b + 0.12 * k); p.position.x = p.userData.x + from * (1 - easeOut(q)); p.material.opacity = clamp(q * 4); });
+  sl(A, 0.25, 0.95, -2.4); sl(B, 0.8, 1.6, 4.2); sl([note], 1.7, 2.4, 2.6);
+  show(document.getElementById("kicker"), ease(seg(t, 0.1, 0.5)), 0);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

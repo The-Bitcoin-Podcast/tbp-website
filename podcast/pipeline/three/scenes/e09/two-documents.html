@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Two documents</title>
+<!-- Ep 9 / D: the speaker's view down onto the lectern. Two plan sheets unroll side by side under the reading lamp. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_D-kit.js";
+
+const spec = { kicker: "The plans, in two documents",
+  docs: [{ date: "BIP 300 · assigned Aug 14, 2017", lead: "", title: ["“Hashrate", "Escrows”"] },
+         { date: "BIP 301 · assigned July 23, 2019", lead: "and", title: ["“Blind Merged", "Mining”"] }],
+  sub: "Status of both, November 2026:", subHot: "Draft" };
+await K.fonts();
+const st = makeStage({ fov: 35, shift: 0, bloom: [0.25, 0.5, 0.85] });
+const { scene, camera, composer } = st;
+K.backdrop(st, { gx: 0.5, gy: 0.2, ga: 0.06 });
+camera.setViewOffset(1920, 1080, 0, 170, 1920, 1080);
+K.lights(scene, { pos: [-4, 14, 10], key: 1.2 });
+const twelve = (px) => `${px}px TBPTwelve`, mono = (px) => `500 ${px}px JetBrainsMono`;
+
+// the room beyond the lectern: floor and rows of empty chairs facing the speaker
+scene.add(K.floorGrid(120, 2.5, 0, K.CY, 0.1));
+const list = [];
+for (let r = 0; r < 5; r++) for (let i = 0; i < 16; i++) { const x = (i - 7.5) * 2.1; if (Math.abs(x) < 1.2) continue; list.push({ x: x + (x > 0 ? 0.9 : -0.9), z: -9 - r * 3.1, s: 1.5, ry: Math.PI }); }
+scene.add(K.chairs(list, { eo: 0.38 }));
+
+// the lectern top, tilted toward the speaker
+const top = new THREE.Group(); top.position.set(0, 12, 0); top.rotation.x = -1.22; scene.add(top);
+const SW = 11.6, SH = 5.7;
+top.add(K.model([K.box(SW + 0.6, SH + 0.6, 0.4, 0, 0, -0.22), K.box(SW + 0.6, 0.22, 0.5, 0, -SH / 2 - 0.2, 0.15)], { fill: "#0d1417", eo: 0.8 }));
+const deskTex = K.canvasTex(1024, 512, (g, w, h) => {
+  g.fillStyle = "#0f171b"; g.fillRect(0, 0, w, h);
+  const gr = g.createRadialGradient(360, 230, 0, 360, 230, 520);
+  gr.addColorStop(0, "rgba(255,232,190,0.20)"); gr.addColorStop(1, "rgba(255,232,190,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = K.CY; g.font = mono(26); g.letterSpacing = "2px"; g.textBaseline = "middle"; g.textAlign = "center";
+  g.fillText(spec.kicker.toUpperCase(), w / 2, 30); g.letterSpacing = "0px"; g.textAlign = "left";
+  g.globalAlpha = 0.3; g.fillRect(26, 54, w - 52, 1.5);
+});
+const desk = K.plane(deskTex, SW, SH); desk.material.transparent = false; desk.position.z = 0.0; top.add(desk);
+const glow = K.pool(1.5, "255,236,200", 0.5); glow.position.set(-5.5, 3.2, 1.25); top.add(glow);
+
+// the two sheets
+const DW = 5.35, DH = 3.75, PX = 190;
+const sheets = spec.docs.map((d, i) => {
+  const cw = Math.round(DW * PX), ch = Math.round(DH * PX);
+  const tex = K.canvasTex(cw, ch, (g) => {
+    g.fillStyle = "#0d2733"; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = "rgba(94,231,255,0.10)"; g.lineWidth = 1;
+    for (let x = 0; x < cw; x += 38) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ch); g.stroke(); }
+    for (let y = 0; y < ch; y += 38) { g.beginPath(); g.moveTo(0, y); g.lineTo(cw, y); g.stroke(); }
+    g.strokeStyle = K.CY; g.lineWidth = 4; g.strokeRect(16, 16, cw - 32, ch - 32);
+    g.fillStyle = K.CY; g.textBaseline = "middle"; K.fit(g, d.date, mono, cw - 110, 50); g.fillText(d.date, 50, 88);
+    g.globalAlpha = 0.5; g.fillRect(50, 132, cw - 100, 2); g.globalAlpha = 1;
+    let y = 250;
+    if (d.lead) { g.fillStyle = K.MUTED; g.font = twelve(52); g.fillText(d.lead, 50, 186); }
+    const px = Math.min(K.fit(g, d.title[0], twelve, cw - 100, 128), K.fit(g, d.title[1], twelve, cw - 100, 128));
+    g.font = twelve(px); g.fillStyle = K.PAPER; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 8;
+    d.title.forEach((ln, k) => g.fillText(ln, 50, (d.lead ? 300 : 280) + k * (px + 26)));
+  });
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  const m = K.plane(tex, DW, DH, { anchorLeft: true }); m.material.transparent = false; m.material.depthWrite = true;
+  m.position.set(-SW / 2 + 0.3 + i * (DW + 0.3), 0.32, 0.03); top.add(m);
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, DH + 0.1, 20), new THREE.MeshStandardMaterial({ color: "#15394a", roughness: 0.6 }));
+  top.add(roll);
+  return { m, tex, roll, x0: m.position.x };
+});
+// the status slip
+const slipTex = K.canvasTex(2048, 150, (g, w, h) => {
+  g.font = twelve(84); g.textBaseline = "middle";
+  const a = g.measureText(spec.sub + " ").width, b = g.measureText(spec.subHot).width, x = (w - a - b) / 2;
+  g.fillStyle = K.PAPER; g.fillText(spec.sub, x, h / 2 + 4); g.fillStyle = K.OR; g.fillText(spec.subHot, x + a, h / 2 + 4);
+});
+const slip = K.plane(slipTex, SW - 0.6, (SW - 0.6) * 150 / 2048); slip.position.set(0, -SH / 2 + 0.52, 0.04); top.add(slip);
+
+// reading lamp and microphone leaning in over the top edge
+const arm = K.tube([[-7.4, 3.0, 0.2], [-7.3, 3.5, 1.4], [-6.6, 3.6, 1.9], [-5.9, 3.45, 1.7]], 0.07); top.add(arm);
+const shade = K.model([K.cyl(0.25, 0.62, 0.7, 0, 0, 0, 20, Math.PI / 2 + 0.5, 0.5)], { fill: "#101a1e", eo: 0.8 }); shade.position.set(-5.6, 3.3, 1.5); top.add(shade);
+const mk = K.mic({ r: 0.3, len: 0.7 }); mk.position.set(4.6, 3.05, 1.5); mk.rotation.set(1.1, 0, -0.5); top.add(mk);
+top.add(K.tube([[6.2, 3.1, 0.2], [5.9, 3.4, 1.2], [5.2, 3.3, 1.5], [4.85, 3.2, 1.35]], 0.06));
+const motes = K.motes(scene, 180, [16, 8, 8], [0, 15, 4], "#ffe9c4", 0.05, 0.35);
+
+const N = new THREE.Vector3(0, Math.sin(1.22), Math.cos(1.22));     // the top's normal
+function renderAt(t) {
+  const d = 17.2 - 1.6 * ease(t / 2.6) - 0.07 * t, sway = -0.4 + 0.09 * t;
+  camera.position.set(sway, 12 + N.y * d + 0.6, N.z * d + 1.6);
+  camera.lookAt(sway * 0.35, 12, 0);
+  sheets.forEach((s, i) => {
+    const p = clamp(easeOut((t - 0.3 - i * 0.45) / 0.95), 0.001, 1);
+    s.m.scale.x = p; s.tex.repeat.x = p;
+    const r = 0.04 + 0.22 * (1 - p);
+    s.roll.scale.set(r, 1, r); s.roll.position.set(s.x0 + p * DW, 0.32, 0.03 + r); s.roll.visible = p < 0.995;
+  });
+  const a = easeOut((t - 1.75) / 0.5);
+  slip.material.opacity = a; slip.position.z = 0.04 + (1 - a) * 1.6; slip.scale.setScalar(1 + (1 - a) * 0.12);
+  glow.material.opacity = 0.8 + 0.2 * Math.sin(t * 1.7);
+  motes(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

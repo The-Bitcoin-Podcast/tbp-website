@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tips</title>
+<!-- Two glass tip boxes on the counter. Chips drop through the slots: 74 into one, 10 into the other
+     (one chip ≈ $0.33M). The camera cranes down from above the slots to eye level. Each figure comes up
+     out of its slot. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #shade { background: linear-gradient(180deg, rgba(8,9,8,.85) 0%, rgba(8,9,8,.4) 30%, rgba(8,9,8,0) 48%); }
+  #kicker { left: 120px; top: 84px; color: #c6f432; }
+  #note { position: absolute; right: 120px; top: 84px; font: 500 26px JetBrainsMono; letter-spacing: .06em; text-transform: uppercase; color: #f5f3ee; opacity: 0; }
+  #note i { display: inline-block; width: 12px; height: 12px; background: #c6f432; margin-right: 14px; }
+  .fg { position: absolute; opacity: 0; text-align: center; white-space: nowrap; transform-origin: 50% 100%; text-shadow: 0 2px 18px rgba(0,0,0,.95); }
+  .fg .v { font: 150px/1 TBPTwelve; color: #f5f3ee; }
+  .fg.now .v { color: #f7931a; }
+  .fg .l { font: 500 29px JetBrainsMono; letter-spacing: .05em; text-transform: uppercase; color: #f5f3ee; margin-top: 6px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker">Jito tips on Solana · DefiLlama</div>
+<div id="note"><i></i>$1.44 billion since January 2023</div>
+<div class="fg" id="f1"><div class="v">$24.4M</div><div class="l">one day: January 20, 2025</div></div>
+<div class="fg now" id="f2"><div class="v">$3.3M</div><div class="l">the last 30 days</div></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, show, pin, ready } from "../stage.js";
+import { setup, chips, box, glowMat, HEX } from "./_D-kit.js";
+
+const S = setup({ fov: 34, lamp: [0, 13, 5], aim: [0, 1, 0], power: 2100, cone: 0.7, glow: [0.5, 0.05, 0.12] });
+const { scene, camera, composer } = S;
+const BW = 3.5, BD = 1.5, BH = 3.3, BY = 0.3, BX = [-4.4, 4.4];
+const glass = S.useEnv(new THREE.MeshStandardMaterial({ color: "#cfe0d6", transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0, depthWrite: false, envMapIntensity: 1.2 }));
+const br = S.brass(0.3), lq = S.lacquer();
+for (const x of BX) {
+  const g = new THREE.Group(); g.position.x = x; scene.add(g);
+  g.add(box(lq, BW + 0.5, BY, BD + 0.5, 0, BY / 2, 0));
+  const e = 0.09;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(br, e, BH, e, sx * BW / 2, BY + BH / 2, sz * BD / 2));
+  for (const sz of [-1, 1]) for (const yy of [BY + e / 2, BY + BH]) g.add(box(br, BW + e, e, e, 0, yy, sz * BD / 2));
+  for (const sx of [-1, 1]) for (const yy of [BY + e / 2, BY + BH]) g.add(box(br, e, e, BD + e, sx * BW / 2, yy, 0));
+  // lid in two halves either side of the slot
+  for (const sz of [-1, 1]) g.add(box(br, BW, 0.06, BD / 2 - 0.16, 0, BY + BH, sz * (BD / 4 + 0.08)));
+  const pane = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, BD), glass); pane.position.y = BY + BH / 2; g.add(pane);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.5, 0.02, 0.02), glowMat(HEX.lime)); l.position.set(0, 0.01, BD / 2 + 0.45); g.add(l);
+}
+const COUNT = [74, 10], ch = chips(84, { r: 0.5, h: 0.11 }); scene.add(ch.mesh);
+const plan = [];
+BX.forEach((x, T) => { for (let j = 0; j < COUNT[T]; j++) {
+  const col = j % 3, lvl = Math.floor(j / 3), i = plan.length;
+  plan.push({ x: x + (col - 1) * 1.08 + (rnd(i, 1) - 0.5) * 0.1, y: BY + 0.06 + lvl * 0.112, z: (rnd(i, 2) - 0.5) * 0.3, x0: x + (rnd(i, 8) - 0.5) * 1.6,
+    t0: T ? 0.7 + j * 0.13 : 0.3 + j * 0.036, tilt: (rnd(i, 3) - 0.5) * 0.08 });
+} });
+const pal = [HEX.bone, HEX.bone, HEX.grey, HEX.bone, HEX.dark, HEX.orange, HEX.bone, HEX.grey];
+const f1 = document.getElementById("f1"), f2 = document.getElementById("f2"), v = new THREE.Vector3();
+
+function renderAt(t) {
+  plan.forEach((c, i) => {
+    const p = easeIn((t - c.t0) / 0.5);
+    const bounce = 0.12 * Math.sin(clamp((t - c.t0 - 0.5) / 0.25) * Math.PI);
+    ch.put(i, c.x0 + (c.x - c.x0) * clamp(p * 1.4), c.y + (1 - p) * (10 - c.y) + bounce, c.z, rnd(i, 4) * 6.28, pal[i % pal.length], c.tilt + (1 - p) * 0.9, c.tilt, t > c.t0 ? 1 : 0);
+  });
+  ch.flush();
+  const d = t / 8.5, e = 0.5 * d + 0.5 * ease(d);
+  camera.position.set(-1.6 + 3.2 * e, 10.4 - 6.4 * e, 15.2 + 1.2 * e);
+  camera.lookAt(0, 2.85 + 0.35 * e, 0);
+  composer.render();
+
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+  document.getElementById("note").style.opacity = ease((t - 2.0) / 0.5);
+  [[f1, 0.5, 0], [f2, 1.1, 1]].forEach(([el, t0, T]) => {
+    const a = easeOut((t - t0) / 0.8);
+    v.set(BX[T], BY + BH + 0.1 + 0.45 * a, 0); pin(el, camera, v);
+    el.style.opacity = clamp(a * 1.6);
+    el.style.transform = `translate(-50%, -100%) scale(${0.15 + 0.85 * a})`;
+  });
+}
+ready(renderAt);
+</script>
+</body>
+</html>

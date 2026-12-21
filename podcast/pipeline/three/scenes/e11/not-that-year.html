@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>not-that-year</title>
+<!-- A lone semaphore at danger: the arm tries to drop, and springs back level. The words are uncovered by the red lamp's light. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, ready, night, mat, box, halo, motes, el, semaphore, seg, IV, OR, RED, W, H } from "./_C-kit.js";
+
+const spec = { kicker: "Lateness log · entry one", date: "Proof of stake, expected 2017", headline: "Did not depart.", sub: "Not that year, and not the next." };
+const { scene, camera, composer } = night({ glows: [[0.76, 0.28, 0.42, RED, 0.13], [0.3, 1.15, 0.7, IV, 0.07]] });
+
+const sem = semaphore({ h: 7.4, arm: 2.4, lampSize: 2.6 });
+sem.g.position.set(4.2, -3.6, 0); scene.add(sem.g);
+// the signal wire and its balance weight down the post
+box(0.02, 4.6, 0.02, mat.dark("#3a3833"), 4.2 + 0.42, -3.6 + 4.2, 0.2, scene);
+box(0.5, 0.16, 0.16, mat.dark("#242423"), 4.2 + 0.3, -3.6 + 1.7, 0.2, scene);
+// far lamps down the line
+const far = [];
+for (let i = 0; i < 9; i++) {
+  const h = halo(i % 3 ? RED : IV, 0.5 + rnd(i, 4) * 0.5, 0.5);
+  h.position.set(-14 + rnd(i, 1) * 30, -2.5 + rnd(i, 2) * 2.2, -28 - rnd(i, 3) * 30); scene.add(h); far.push(h);
+}
+const drift = motes(scene, 260, 18, 10, 8, 0.03, "#6f6855");
+
+const wrap = el("", "", { left: 0, top: 0, width: W, height: H });
+el("kick", spec.kicker, { left: 120, top: 150 }, wrap);
+el("date", spec.date, { left: 120, top: 204 }, wrap);
+el("hl", spec.headline, { left: 114, top: 268, fontSize: 132 }, wrap);
+el("sub", spec.sub, { left: 120, top: 452, fontSize: 44 }, wrap);
+
+const v = new THREE.Vector3();
+function renderAt(t) {
+  const cy = -2.6 + 4.4 * easeOut(t / 3.2) + 0.09 * t;
+  camera.position.set(0.25 + 0.03 * t, cy, 11.2 - 0.06 * t);
+  camera.lookAt(0.4, 0.2 + 1.25 * easeOut(t / 3.2) + 0.02 * t, 0);
+
+  // the arm starts to drop, twice, and is hauled back to danger
+  let th = 0.34 * Math.pow(Math.sin(Math.PI * seg(t, 0.8, 1.9)), 2) + 0.2 * Math.pow(Math.sin(Math.PI * seg(t, 5.0, 5.9)), 2);
+  if (t > 1.9) th += 0.05 * Math.exp(-(t - 1.9) * 3.2) * Math.sin((t - 1.9) * 19);
+  if (t > 5.9) th += 0.035 * Math.exp(-(t - 5.9) * 3.2) * Math.sin((t - 5.9) * 19);
+  th += 0.006 * Math.sin(t * 1.7);
+  const flick = 0.92 + 0.08 * Math.sin(t * 7.3) * Math.sin(t * 2.9);
+  sem.set(Math.max(th, 0), flick);
+  far.forEach((h, i) => { h.material.opacity = 0.35 + 0.2 * Math.sin(t * (0.8 + rnd(i, 5)) + i); });
+  drift(t);
+  composer.render();
+
+  // the lamp's light spreads over the words
+  v.copy(sem.lampPos).add(sem.g.position).project(camera);
+  const lx = (v.x * 0.5 + 0.5) * W, ly = (-v.y * 0.5 + 0.5) * H;
+  const r = 2100 * easeOut(seg(t, 0.45, 2.1));
+  wrap.style.opacity = r > 1 ? 1 : 0;
+  wrap.style.webkitMaskImage = `radial-gradient(circle at ${lx}px ${ly}px, #000 ${Math.max(r - 240, 0)}px, transparent ${Math.max(r, 1)}px)`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

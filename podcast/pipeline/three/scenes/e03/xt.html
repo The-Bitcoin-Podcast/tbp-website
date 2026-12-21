@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>xt</title>
+<!-- A dock row of crates whose face doubles each step; the camera trucks along it to the biggest, which hangs on its cable and never lands. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+<style>
+  #h { left: 120px; top: 150px; font-size: 72px; }
+  #h span { display: inline-block; margin-right: .24em; opacity: 0; }
+  #sub { left: 120px; top: 330px; font: 600 36px InterTight; color: #f5f3ee; }
+</style>
+</head>
+<body>
+<script type="module">
+import { ease, easeOut, clamp, ready } from "../stage.js";
+import { THREE, P, fonts, yard, look, crate, box, tube, steel, corrTex, motes, el } from "./_B-kit.js";
+await fonts();
+
+const spec = { kicker: "Bitcoin XT", date: "August 2015 · Gavin Andresen and Mike Hearn", headline: "BIP 101: 8 MB, doubling every two years.", sub: "It needed 75% of miners. It never got there." };
+const { scene, camera, composer, spot } = yard({ fov: 34, lift: 170, key: 7.5, hemi: 1.0 });
+spot.angle = 0.7;
+
+// a dock wall of roller doors behind, a painted line in front
+const wallT = corrTex([52, 58, 56], 40); wallT.wrapS = THREE.RepeatWrapping; wallT.repeat.set(5, 1);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(120, 13), new THREE.MeshStandardMaterial({ map: wallT, color: 0x9a9a9a, roughness: 0.7, metalness: 0.3 }));
+wall.position.set(20, 6.5, -3.4); wall.receiveShadow = true; scene.add(wall);
+for (let i = -3; i < 9; i++) box(scene, steel(0x1d1f1e), 0.35, 13, 0.3, i * 7.5, 6.5, -3.3);
+box(scene, new THREE.MeshBasicMaterial({ color: 0x3f7a55 }), 120, 0.01, 0.14, 20, 0.006, 2.3, false);
+
+// crates whose face doubles each step; the last one never comes down
+const N = 6, sz = [], xs = [];
+let x = 0;
+for (let i = 0; i < N; i++) { const s = 0.9 * Math.pow(2, i / 2); sz.push(s); x += (i ? (i === N - 1 ? 1.5 : 0.6) : 0) + s / 2; xs.push(x); x += s / 2; }
+const crates = sz.map((s, i) => { const c = crate(s, s, 1.7, { seed: i + 2, base: [146 + 6 * (i % 2), 106, 64] }); c.position.x = xs[i]; if (i < N - 1) scene.add(c); return c; });
+const PIV = 30, hoist = new THREE.Group(); hoist.position.set(xs[N - 1], PIV, 0); scene.add(hoist);
+const last = crates[N - 1]; last.position.x = 0; hoist.add(last);
+const cab = steel(0x1c1d1d, 0.6), sL = sz[N - 1];
+for (const sx of [-1, 1]) tube(last, cab, [sx * sL * 0.42, sL, 0], [0, sL + 2.2, 0], 0.03);
+tube(last, cab, [0, sL + 2.2, 0], [0, sL + 40, 0], 0.035);
+
+const kicker = el(spec.kicker, "kick", "left:120px; top:92px");
+const words = spec.headline.split(" ");
+const h = el(words.map((w, i) => `<span>${w}</span>${i === 3 ? "<br>" : ""}`).join(""), "t12"); h.id = "h"; h.style.opacity = 1;
+const spans = [...h.querySelectorAll("span")];
+const sub = el(spec.sub, ""); sub.id = "sub";
+const date = el(spec.date, "small", "left:120px; top:396px");
+const dustAt = motes(scene, 320, [40, 9, 8], [8, 4, 3]);
+
+function renderAt(t) {
+  const q = t / 8.5, cx = 2 + 7 * ease(t / 5.4) + 0.7 * q;
+  look(camera, cx, 3.7, 19, cx, 3.7, 0);
+  spot.position.set(cx + 3, 19, 13); spot.target.position.set(cx + 1, 1, 0);
+  crates.forEach((c, i) => {
+    if (i === N - 1) return;
+    const d = clamp((t - 0.25 - i * 0.3) / 0.45);
+    c.visible = d > 0;
+    c.position.y = 6 * (1 - d) * (1 - d);
+    c.rotation.z = 0.03 * (1 - d) * (i % 2 ? 1 : -1);
+  });
+  // the biggest crate comes down on its cable, stops short of the dock and hangs there
+  const d = ease((t - 1.6) / 2.2);
+  last.position.y = -PIV + 1.15 + 9 * (1 - d) + 0.05 * Math.sin(t * 1.1);
+  hoist.rotation.z = 0.012 * Math.sin(t * 1.25) + 0.02 * (1 - d) * Math.sin(t * 2.2);
+  hoist.rotation.x = 0.008 * Math.sin(t * 0.9 + 1);
+  dustAt(t);
+  composer.render();
+
+  kicker.style.opacity = ease(t / 0.4);
+  spans.forEach((s, i) => {
+    const tau = t - 0.35 - i * 0.17, a = easeOut(tau / 0.16);
+    s.style.opacity = clamp(tau / 0.04);
+    s.style.transform = `scale(${2.1 - 1.1 * a}) rotate(${(1 - a) * (i % 2 ? 5 : -5)}deg)`;
+  });
+  const a = ease((t - 1.95) / 0.5);
+  sub.style.opacity = a; sub.style.clipPath = `inset(0 ${(1 - a) * 100}% 0 0)`;
+  date.style.opacity = ease((t - 2.2) / 0.5);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

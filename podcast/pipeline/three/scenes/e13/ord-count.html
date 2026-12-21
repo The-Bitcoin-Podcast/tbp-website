@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ord-count</title>
+<!-- A snow drop: paper let go from the flies falls through one shaft of light and heaps up on the boards, thicker
+     as the count climbs. The camera starts looking up into the fall and tilts down the shaft to the figure. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, ease, easeOut, lerp, clamp, rnd, ready, theatre, litMat, setPool, boardsTex, brickTex, floorMesh, wallMesh, flat, beam, centre, panel, line, fade,
+  ORANGE, ROSE, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "Inscriptions counted by the Ordinals software, as we record", value: 128.6, suffix: " million",
+  label: "inscriptions since December 14, 2022", note: "128,575,153 at block 978,147." };
+
+const { scene, camera, composer } = theatre({ lift: 150, bg: "#070607" });
+const FY = -4.1, TOP = 17, CZ = -1.5;
+const wallM = litMat({ map: brickTex(31), amb: "#050404" });
+const wall = wallMesh(56, 34, wallM, [7, 4.25]); wall.position.set(0, 8, -9); scene.add(wall);
+const boards = litMat({ map: boardsTex(32), amb: "#080707" });
+const floor = floorMesh(56, 24, boards, [7, 6]); floor.position.set(0, FY, 0); scene.add(floor);
+const shaft = beam(new THREE.Vector3(0, TOP, CZ), new THREE.Vector3(0, FY, CZ), 1.2, 9.5, "#ffe6cf", 0.085); scene.add(shaft);
+// the batten the snow bag hangs from, high in the flies
+const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 18, 8), flat("#3a3032")); pipe.rotation.z = Math.PI / 2; pipe.position.set(0, 12.2, CZ); scene.add(pipe);
+const bag = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 12, 16, 1, false, 0, Math.PI), flat("#231b1e")); bag.rotation.z = Math.PI / 2; bag.rotation.x = Math.PI / 2; bag.position.set(0, 11.6, CZ); scene.add(bag);
+for (let i = 0; i < 13; i++) { const tie = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.62), flat(ROSE, 0.9)); tie.position.set(i - 6, 11.9, CZ + 0.6); scene.add(tie); }
+
+// the paper: 10,000 scraps, each falling for ever inside the cone of the shaft (all the motion is in the shader)
+const N = 10000, a0 = new Float32Array(N * 4), pos = new Float32Array(N * 3), tint = new Float32Array(N);
+for (let i = 0; i < N; i++) { a0.set([rnd(i, 1), rnd(i, 2), Math.sqrt(rnd(i, 3)), rnd(i, 4)], i * 4); tint[i] = rnd(i, 5); }
+const pg = new THREE.BufferGeometry();
+pg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pg.setAttribute("a0", new THREE.BufferAttribute(a0, 4)); pg.setAttribute("tint", new THREE.BufferAttribute(tint, 1));
+const paper = new THREE.Points(pg, new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uDense: { value: 0 }, uTop: { value: 12 }, uFloor: { value: FY }, uZ: { value: CZ } },
+  vertexShader: `attribute vec4 a0; attribute float tint; uniform float uT, uDense, uTop, uFloor, uZ; varying vec3 vC; varying float vShow;
+    void main(){ float h = fract(a0.x + uT * (.07 + a0.w * .06));                       // 0 at the bag, 1 at the boards
+      float y = mix(uTop, uFloor, h), R = mix(0.5, 8.6, h) * a0.z, ang = a0.y * 6.2832 + uT * (.25 + a0.w * .5) * (a0.x - .5);
+      vec3 p = vec3(cos(ang) * R + sin(uT * (1.3 + a0.w * 2.) + a0.y * 30.) * .3, y, uZ + sin(ang) * R * .8);
+      float flut = .35 + .65 * abs(sin(uT * (3. + a0.w * 5.) + a0.x * 50.));             // the scrap turns as it falls
+      vShow = step(a0.w * .97 + .03 * a0.x, uDense);
+      float edge = 1. - smoothstep(.55, 1., a0.z);
+      vC = (tint > .9 ? vec3(1., .31, .5) : tint > .74 ? vec3(1., .42, .05) : vec3(.92, .9, .84)) * (.35 + .75 * flut) * (.35 + .65 * edge);
+      vec4 mv = modelViewMatrix * vec4(p, 1.); gl_PointSize = (0.07 + 0.09 * a0.w) * flut * 1080. / -mv.z + 1.; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying vec3 vC; varying float vShow; void main(){ if (vShow < .5) discard; gl_FragColor = vec4(vC, 1.); }`,
+}));
+paper.frustumCulled = false; scene.add(paper);
+
+// the heap on the boards
+const prof = [...Array(26)].map((_, i) => { const r = i / 25 * 7.5; return new THREE.Vector2(r, 1.25 * Math.exp(-r * r / 9.5)); });
+const heapC = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#8f8a80"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) { const q = rnd(i, 7); g.fillStyle = q > 0.9 ? "#ff7aa8" : q > 0.76 ? "#f7931a" : `rgba(245,243,238,${0.3 + rnd(i, 8) * 0.7})`; g.fillRect(rnd(i, 9) * 256, rnd(i, 10) * 256, 3, 3); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(10, 4); return tx; })();
+const heapM = litMat({ map: heapC, amb: "#0c0b0b" });
+const hg = new THREE.LatheGeometry(prof, 64); { const uv = hg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 10, uv.getY(i) * 4); }
+const heap = new THREE.Mesh(hg, heapM); heap.position.set(0, FY, CZ); scene.add(heap);
+
+const kick = line(S.kicker, "sm k c", 960, 44);
+let fig = null, last = -1;
+const paint = (val) => (g) => {
+  const big = "330px TBPTwelve", mid = "150px TBPTwelve";
+  g.font = big; const w1 = g.measureText("128.6").width; g.font = mid; const w2 = g.measureText(S.suffix).width;
+  const x0 = 1024 - (w1 + w2) / 2;
+  g.font = big; g.fillStyle = ORANGE; g.textAlign = "right"; g.fillText(val.toFixed(1), x0 + w1, 330); g.textAlign = "left";
+  g.font = mid; g.fillStyle = PAPER; g.fillText(S.suffix, x0 + w1, 330);
+  g.fillStyle = "rgba(8,6,6,.74)"; g.beginPath(); g.roundRect(1024 - 540, 392, 1080, 176, 22); g.fill();     // a dark card so the small lines hold against the fall
+  centre(g, S.label, 1024, 452, "700 54px InterTight", PAPER);
+  g.letterSpacing = "3px"; centre(g, S.note.toUpperCase(), 1024, 540, "500 40px JetBrainsMono", "#ddd8cc"); g.letterSpacing = "0px";
+};
+function build() { fig = panel(2048, 640, 13, paint(0)); fig.position.set(0, 0.95, CZ + 7.3); fig.renderOrder = 5; scene.add(fig); }
+
+function renderAt(t) {
+  if (!fig) build();
+  const p = easeOut((t - 0.5) / 1.75), shown = Math.round(S.value * p * 10);
+  if (shown !== last) { fig.userData.redraw(paint(shown / 10)); last = shown; }
+  fig.material.opacity = ease((t - 0.45) / 0.5);
+  camera.position.set(0.7 * Math.sin(t * 0.35), -1.4 + 0.1 * t, 24.4 - 0.22 * t);
+  camera.lookAt(0, lerp(9.5, 0.25, ease(t / 1.75)) + 0.05 * t, CZ);
+  const u = paper.material.uniforms; u.uT.value = t + 6; u.uDense.value = 0.06 + 0.94 * ease(t / 2.3);
+  heap.scale.set(1, 0.06 + 0.94 * (t / 8.5) ** 0.8, 1);
+  const flick = 1 + 0.03 * Math.sin(t * 2.9);
+  setPool([boards, heapM], 0, 0, FY, CZ, 9.5, "#ffe6cf", 1.15 * flick, 0.5);
+  setPool([wallM], 0, 0, 2, -3, 15, "#ffd9c0", 0.3 * flick, 0.2);
+  setPool([wallM, boards], 1, 0, FY - 3, 6, 12, ROSE, 0.3, 0.1);
+  composer.render();
+  fade(kick, ease((t - 1.0) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

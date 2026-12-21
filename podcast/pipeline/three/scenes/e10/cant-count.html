@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>e10 cant-count</title>
+<!-- Four words of wood type in a tray, straight down. A brass pica rule sweeps over them and the words are left standing in its wake; then the rule keeps sliding back and forth beneath them, its ticks finding nothing to stop on, while a second rule rides the side. The frame turns slowly the whole time. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_D.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="k" id="kicker" style="font-size:30px;color:#14110c;text-shadow:none;font-weight:700">Not measurable</div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, makeStage, show, pin, ready } from "../stage.js";
+import * as D from "./_D-kit.js";
+const { K, box, setLine, typeBlock, textPlane, textCanvas, tex, woodMat, steelMat, leadMat, brassMat, flatMat, lights, orbit, lift, caseGrid, sorts, drawer, labelHolder, backdrop, fit, fade } = D;
+await D.loadFonts();
+const $ = (id) => document.getElementById(id);
+const stage = makeStage({ fov: 30, shift: 0, bloom: [0.3, 0.5, 0.8] });
+const { scene, camera, composer } = stage;
+scene.background = new THREE.Color("#090909");
+const L = lights(stage, { key: 2.6, pos: [7, 15, 5], r: 16, rim: 0.3 });
+scene.add(box(90, 0.4, 70, woodMat(71, "#231811", { repeat: [3, 5] }), 0, -0.45, 0));
+const fr = woodMat(72, "#5c412a", { repeat: [2, 0.3] });
+const TW = 19, TD = 8.6;
+scene.add(box(TW, 0.25, TD, steelMat("#1c1d1e"), 0, -0.125, 0));
+[-1, 1].forEach((s) => scene.add(box(TW + 0.7, 0.75, 0.35, fr, 0, 0.12, s * (TD / 2 + 0.17)), box(0.35, 0.75, TD, fr, s * (TW / 2 + 0.17), 0.12, 0)));
+const mats = [woodMat(73, "#6b4a30"), woodMat(74, "#74523a"), woodMat(75, "#5f4129")];
+const DP = 0.6, words = [["Servers.", true, 0], ["Merchants.", false, 0], ["Payments.", false, 1], ["Money.", true, 1]];
+const built = words.map(([s, hot, row], i) => {
+  const l = setLine(s, { h: 1.06, depth: DP, mats, gap: 0.01, glow: 0.62, hot: () => hot, seed: 4 + i });
+  l.row = row; l.group.rotation.x = -Math.PI / 2; scene.add(l.group); return l;
+});
+const rowZ = [-1.95, -0.2];
+[0, 1].forEach((r) => {
+  const ls = built.filter((l) => l.row === r), tot = ls[0].width + ls[1].width + 1.1;
+  ls[0].group.position.set(-tot / 2 + ls[0].width / 2, DP, rowZ[r]); ls[1].group.position.set(tot / 2 - ls[1].width / 2, DP, rowZ[r]);
+});
+// the pica rule
+function ruleTex(len) {
+  const c = document.createElement("canvas"); c.width = 2048; c.height = 128; const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, "#d2aa5a"); gr.addColorStop(1, "#a37c34");
+  g.fillStyle = gr; g.fillRect(0, 0, 2048, 128);
+  g.fillStyle = "#1a140a";
+  for (let i = 0; i * 8 < 2048; i++) { const h = i % 12 === 0 ? 58 : i % 6 === 0 ? 40 : 22; g.fillRect(i * 8, 0, i % 12 === 0 ? 3 : 2, h); }
+  for (let i = 0; i * 12 < 2048; i++) g.fillRect(i * 12, 128 - (i % 6 === 0 ? 34 : 16), 2, 40);
+  const t = tex(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = len; return t;
+}
+function rule(len, wid) {
+  const g = new THREE.Group();
+  g.add(box(len, 0.07, wid, brassMat(), 0, 0, 0));
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(len, wid), new THREE.MeshStandardMaterial({ map: ruleTex(len / 9), roughness: 0.4, metalness: 0.35 }));
+  top.rotation.x = -Math.PI / 2; top.position.y = 0.04; top.receiveShadow = true; g.add(top);
+  const edge = box(len, 0.03, 0.04, new THREE.MeshStandardMaterial({ color: "#0f3d38", emissive: K.teal, emissiveIntensity: 1 }), 0, 0.03, -wid / 2 - 0.02); edge.castShadow = false; g.add(edge);
+  scene.add(g); return g;
+}
+const R1 = rule(22, 1.5), R2 = rule(9, 0.8);
+R2.rotation.y = Math.PI / 2;
+lift(camera, 150);
+const dist = fit(TW + 1.4, 1.0);
+const P = new THREE.Vector3();
+
+function renderAt(t) {
+  const v = t / 8.5;
+  orbit(camera, [0, 0, 0.001], dist * (1.02 - 0.06 * v), 1.44, 0, 0.045 - 0.09 * v);
+  const sweep = ease((t - 0.25) / 1.85);
+  const rz = -5.2 + 7.0 * sweep, rest = clamp((t - 2.1) / 0.6);
+  const drift = rest * (1.3 * Math.sin((t - 2.1) * 0.75) + 0.35 * Math.sin((t - 2.1) * 1.9));
+  R1.position.set(drift, DP + 0.75 * (1 - rest) + 0.06 - DP * rest * 0.9, rz);
+  R1.rotation.y = 0.015 * Math.sin(t * 0.9) * rest;
+  built.forEach((l) => {
+    const z = rowZ[l.row], on = rz > z - 0.1;
+    l.group.visible = on;
+    l.items.forEach((it) => { it.mesh.userData.face.emissiveIntensity = 0.5 + 0.14 * Math.sin(t * 1.5 + it.n * 0.6 + l.row * 2) + (it.hot ? 0.1 : 0); });
+  });
+  const a2 = ease((t - 1.6) / 0.9);
+  R2.position.set(TW / 2 - 1.0 + 4 * (1 - a2), 0.06, -1.1 + 1.0 * Math.sin(t * 0.6 + 1));
+  L.key.position.set(7 - 3 * Math.sin(t * 0.3), 15, 5);
+  composer.render();
+  P.set(drift - 2.6, 0.1, rz); pin($("kicker"), camera, P, 0, -8); fade($("kicker"), ease((t - 2.2) / 0.5));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

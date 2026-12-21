@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>pause</title>
+<!-- Machinery: a control panel of three heavy toggle switches. The camera dollies in from a low angle; each
+     switch throws in turn, its pilot lamp lights, and its label flickers on like a lamp warming up. A pulse
+     keeps running along the power bus afterwards. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .lab { position: absolute; transform: translate(-50%, -100%); width: 520px; text-align: center; opacity: 0;
+         font: 58px/1.02 TBPTwelve; color: #f5f3ee; text-shadow: 0 2px 18px rgba(0,0,0,.85); }
+  .lab b { color: #f7931a; font-weight: normal; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker"></div>
+<div class="lab" id="l0"></div><div class="lab" id="l1"></div><div class="lab" id="l2"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, dust, pin, ready } from "../stage.js";
+
+const spec = { kicker: "Most major DeFi today",
+  lines: ["Pause <b>guardians.</b>", "Rate <b>limits</b> on withdrawals.", "<b>Timelocks</b> on upgrades."] };
+const { scene, camera, composer } = makeStage({ fov: 34, shift: 0, bloom: [0.7, 0.45, 0.4] });
+dust(scene, 1100, 20, 60);
+
+const P = new THREE.Group(); P.rotation.x = -0.32; scene.add(P);
+const plate = new THREE.Mesh(new THREE.BoxGeometry(16, 4.2, 0.3), new THREE.MeshBasicMaterial({ color: "#151513" }));
+plate.position.z = -0.15; P.add(plate);
+const pe = new THREE.LineSegments(new THREE.EdgesGeometry(plate.geometry), new THREE.LineBasicMaterial({ color: "#3e3c37" }));
+pe.position.copy(plate.position); P.add(pe);
+for (const [x, y] of [[-7.6, 1.8], [7.6, 1.8], [-7.6, -1.8], [7.6, -1.8]]) {
+  const s = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), new THREE.MeshBasicMaterial({ color: "#4f4c45" })); s.position.set(x, y, 0.01); P.add(s);
+}
+// power bus along the bottom
+const BUS_Y = -1.45;
+const bus = new THREE.Mesh(new THREE.PlaneGeometry(15, 0.06), new THREE.MeshBasicMaterial({ color: "#3a2a12" })); bus.position.set(0, BUS_Y, 0.01); P.add(bus);
+const pulses = [];
+for (let i = 0; i < 3; i++) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.09), new THREE.MeshBasicMaterial({ color: C.orange, transparent: true }));
+  p.position.set(0, BUS_Y, 0.02); P.add(p); pulses.push(p);
+}
+
+const XS = [-5.2, 0, 5.2], sw = [];
+XS.forEach((x, i) => {
+  const g = new THREE.Group(); g.position.x = x; P.add(g);
+  // escutcheon
+  const esc = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.18), new THREE.MeshBasicMaterial({ color: "#22211e" })); esc.position.z = 0.09; g.add(esc);
+  const ee = new THREE.LineSegments(new THREE.EdgesGeometry(esc.geometry), new THREE.LineBasicMaterial({ color: "#5a564e" })); ee.position.copy(esc.position); g.add(ee);
+  // ON / OFF ticks
+  for (const sy of [1, -1]) {
+    const tk = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.05), new THREE.MeshBasicMaterial({ color: sy > 0 ? "#6d4a1c" : "#3a3833" }));
+    tk.position.set(0, sy * 0.95, 0.19); g.add(tk);
+  }
+  // pivot boss
+  const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.3, 32), new THREE.MeshBasicMaterial({ color: "#3b3934" }));
+  boss.rotation.x = Math.PI / 2; boss.position.z = 0.33; g.add(boss);
+  // lever
+  const piv = new THREE.Group(); piv.position.z = 0.4; g.add(piv);
+  const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.7, 20), new THREE.MeshBasicMaterial({ color: "#7d786e" }));
+  lever.position.y = 0.85; piv.add(lever);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16), new THREE.MeshBasicMaterial({ color: "#a29c90" }));
+  knob.position.y = 1.72; piv.add(knob);
+  // pilot lamp
+  const lampMat = new THREE.MeshBasicMaterial({ color: "#2a1a08" });
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 12), lampMat); lamp.position.set(0, -1.45 + 0.0, 0.2); g.add(lamp);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 24), new THREE.MeshBasicMaterial({ color: "#5a564e" })); ring.position.set(0, -1.45, 0.2); g.add(ring);
+  sw.push({ piv, lampMat, knob, t0: 0.75 + 0.6 * i, anchor: new THREE.Object3D() });
+  sw[i].anchor.position.set(0, 2.75, 0.4); g.add(sw[i].anchor);
+});
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker;
+spec.lines.forEach((h, i) => { $(`l${i}`).innerHTML = h; });
+const flick = [0, 0.85, 0.1, 0.6, 0.15, 1, 0.55, 1];
+const wp = new THREE.Vector3();
+
+function renderAt(t) {
+  const k = t / 8.5;
+  const z = 21 - 4.2 * easeOut(k * 1.1) - 0.4 * k, y = -3.4 + 1.2 * ease(k);
+  camera.position.set(0.9 * Math.sin(t * 0.35), y, z);
+  camera.lookAt(0, 0.35, 0);
+  for (let i = 0; i < 3; i++) {
+    const s = sw[i];
+    const p = clamp((t - s.t0) / 0.16);
+    const snap = p < 1 ? p * p : 1 + 0.06 * Math.exp(-(t - s.t0 - 0.16) * 9) * Math.sin((t - s.t0 - 0.16) * 40);
+    s.piv.rotation.x = Math.PI / 2 + 0.6 - 1.2 * snap; // throws from down (off) to up (on)
+    const on = t > s.t0 + 0.12;
+    s.lampMat.color.set(on ? C.orange.clone().multiplyScalar(1.0 + 0.15 * Math.sin(t * 6 + i)) : new THREE.Color("#2a1a08"));
+  }
+  // pulses run along the bus once the first switch is on
+  pulses.forEach((p, j) => {
+    const live = ease((t - 0.9) / 0.4);
+    p.position.x = -7.5 + ((t * 3.2 + j * 5) % 15);
+    p.material.opacity = live * 0.9;
+  });
+  composer.render();
+
+  $("kicker").style.opacity = ease(t / 0.5);
+  for (let i = 0; i < 3; i++) {
+    const s = sw[i], el = $(`l${i}`);
+    s.anchor.getWorldPosition(wp);
+    pin(el, camera, wp);
+    const u = t - s.t0 - 0.1;
+    let o = 0;
+    if (u > 0) o = u > 0.4 ? 1 : flick[Math.min(flick.length - 1, Math.floor(u / 0.05))];
+    el.style.opacity = o;
+  }
+}
+ready(renderAt);
+</script>
+</body>
+</html>

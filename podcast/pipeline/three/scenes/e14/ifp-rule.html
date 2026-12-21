@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ifp-rule</title>
+<!-- Grandmother's sewing tape laid out on the desk, and the old pocket knife. The blade swings open, cuts the
+     last stretch off the tape, and the cut piece slides away lit orange, its share counting up over it.
+     The camera starts close on the blade and pulls back and up to take in the whole length. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  .p { position: absolute; opacity: 0; text-shadow: 0 2px 20px rgba(0,0,0,.95); }
+  #kick { left: 120px; top: 112px; font: 500 27px JetBrainsMono; letter-spacing: .07em; text-transform: uppercase; color: #6f8cff; }
+  #fig { font: 230px/1 TBPTwelve; color: #f7931a; transform: translate(-50%, -100%); }
+  #lab { right: 120px; top: 150px; width: 700px; text-align: right; font: 700 50px/1.12 InterTight; color: #f5f3ee; }
+  #note { right: 120px; top: 290px; text-align: right; font: 500 28px JetBrainsMono; letter-spacing: .04em; color: #c9c3b6; text-transform: uppercase; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="p" id="kick"></div>
+<div class="p" id="lab"></div>
+<div class="p" id="note"></div>
+<div class="p" id="fig"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, params, show, ready, study, lamps, M, canvasTex, motes, lerp, $, ORANGE, COBALT } from "./_D-kit.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const S = params({ kicker: "Bitcoin ABC's rule · from November 15, 2020", value: 8, prefix: "", suffix: "%", decimals: 0,
+  label: "of every block reward, to an address ABC controlled", note: "Two years to the day after the twins" });
+$("kick").textContent = S.kicker; $("lab").textContent = S.label; $("note").textContent = S.note;
+
+const { scene, camera, composer } = study({ fov: 32, glow: [0.6, 0.0], cobalt: [0.0, 0.5] });
+const L = lamps(scene, { key: [2, 12, 7], at: [3, 0, 0], power: 300, angle: 0.6, rim: [-10, 4, -6], rimI: 60 });
+
+const desk = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), M.wood(51, "#21140b", [4, 3])); desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
+
+// the tape: ivory silk, cobalt edges and ticks
+const LEN = 18, X0 = -10, CUT = X0 + LEN * (1 - S.value / 100), WID = 0.95;
+const tapeTex = canvasTex(4096, 220, (g, w, h) => {
+  g.fillStyle = "#e9e1cf"; g.fillRect(0, 0, w, h);
+  g.fillStyle = COBALT; g.fillRect(0, 10, w, 8); g.fillRect(0, h - 18, w, 8);
+  for (let i = 0; i <= 100; i++) { const x = i / 100 * w, L = i % 10 === 0 ? 90 : i % 5 === 0 ? 62 : 40; g.fillRect(x - 2, 18, 4, L); g.fillRect(x - 2, h - 18 - L, 4, L); }
+  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(120,100,60,${0.05 * ((i * 7) % 3)})`; g.fillRect((i * 97.3) % w, (i * 31.1) % h, 3, 1); }
+});
+function piece(u0, u1) {
+  const L = (u1 - u0) * LEN, geo = new THREE.PlaneGeometry(L, WID, Math.max(2, Math.round(L * 6)), 1);
+  const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * (u1 - u0));
+  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + X0 + (u0 + u1) / 2 * LEN; p.setZ(i, 0.04 * Math.sin(x * 1.3) + 0.02 * Math.sin(x * 3.1)); }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tapeTex, color: "#c9c0ae", roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide, emissive: ORANGE, emissiveIntensity: 0 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(X0 + (u0 + u1) / 2 * LEN, 0.09, 0); m.receiveShadow = true; scene.add(m);
+  return m;
+}
+const main = piece(0, 1 - S.value / 100), cut = piece(1 - S.value / 100, 1);
+const cutHome = cut.position.clone();
+
+// the pocket knife: bone scales between brass bolsters, a steel blade on its pivot
+const knife = new THREE.Group(); knife.scale.setScalar(0.62); scene.add(knife);
+const handle = new THREE.Mesh(new RoundedBoxGeometry(3.0, 0.32, 0.62, 3, 0.14), new THREE.MeshStandardMaterial({ color: "#d9ccb0", roughness: 0.5 })); handle.position.x = -1.5; knife.add(handle);
+for (const x of [-0.08, -2.92]) { const b = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.36, 0.66, 2, 0.12), M.brass(0.3)); b.position.x = x; knife.add(b); }
+const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 16), M.brass(0.3)); pin.position.set(-0.1, 0, 0); knife.add(pin);
+const bs = new THREE.Shape(); bs.moveTo(0, -0.17); bs.lineTo(2.55, -0.17); bs.quadraticCurveTo(2.85, -0.1, 2.95, 0.2); bs.quadraticCurveTo(2.3, 0.15, 1.6, 0.17); bs.lineTo(0, 0.17); bs.lineTo(0, -0.17);
+const bladeGeo = new THREE.ExtrudeGeometry(bs, { depth: 0.04, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.01, bevelSegments: 1 });
+bladeGeo.rotateX(Math.PI / 2);   // lie in the knife's x-z plane
+const blade = new THREE.Group(); blade.position.set(-0.1, 0.02, 0); knife.add(blade);
+const bladeM = new THREE.Mesh(bladeGeo, M.steel(0.15)); bladeM.position.x = 0; blade.add(bladeM);
+knife.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+const dustP = motes(scene, 180, [18, 6, 10], [2, 2, 0], "#d9b98a", 0.03);
+const tmp = new THREE.Vector3();
+
+function renderAt(t) {
+  // blade swings open from the closed position (folded back along the handle)
+  const open = easeOut((t - 0.15) / 0.55);
+  blade.rotation.y = lerp(Math.PI - 0.05, 0, open);
+  // the knife lies flat, blade towards the tape, and is drawn straight across it at the cut, then rests
+  const draw = ease((t - 0.75) / 0.6);
+  knife.rotation.set(0, Math.PI / 2 + 0.04 * Math.sin(t * 0.7) * clamp(t - 1.4, 0, 1), 0);
+  knife.position.set(CUT - 1.3 * ease((t - 1.45) / 1.2) + 0.05 * Math.sin(t * 0.5) * clamp(t - 2), 0.16, lerp(3.4, -0.6, draw) - 0.25 * ease((t - 1.4) / 3));
+  // the cut piece slides off, lit
+  const s = easeOut((t - 1.15) / 1.1);
+  cut.position.set(cutHome.x + 1.3 * s + 0.12 * Math.sin(t * 0.8) * s, cutHome.y + 0.02 * s, cutHome.z + 0.55 * s);
+  cut.rotation.z = 0.12 * s + 0.02 * Math.sin(t * 0.9) * s;
+  cut.material.emissiveIntensity = 0.45 * s * (0.85 + 0.15 * Math.sin(t * 2.2)); cut.material.color.set("#c9c0ae").lerp(new THREE.Color(ORANGE), 0.6 * s);
+  // pull back and up from the blade
+  const c = easeOut(t / 8.5) * 0.8 + 0.2 * t / 8.5;
+  camera.position.set(lerp(7.2, 3.8, c), lerp(4.2, 8.6, c), lerp(6.5, 10.4, c));
+  camera.lookAt(lerp(6.2, 3.4, c), 0, lerp(0.2, -1.6, c));
+  dustP.userData.at(t);
+  composer.render();
+  // the figure rides above the cut piece
+  cut.getWorldPosition(tmp); tmp.y += 0.4; tmp.project(camera);
+  const fx = clamp((tmp.x * 0.5 + 0.5) * 1920, 360, 1560), fy = clamp((-tmp.y * 0.5 + 0.5) * 1080 - 40, 420, 700);
+  $("fig").style.left = `${fx}px`; $("fig").style.top = `${fy}px`;
+  $("fig").textContent = S.prefix + (S.value * easeOut((t - 1.25) / 1.0)).toFixed(S.decimals) + S.suffix;
+  $("fig").style.opacity = ease((t - 1.25) / 0.35);
+  show($("kick"), ease((t - 0.05) / 0.5), 0);
+  show($("lab"), ease((t - 1.5) / 0.6), 16);
+  show($("note"), ease((t - 2.0) / 0.6), 10);
+  $("note").style.top = `${$("lab").getBoundingClientRect().bottom + 22}px`;
+}
+ready(renderAt);
+</script>
+</body>
+</html>

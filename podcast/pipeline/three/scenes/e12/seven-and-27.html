@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>seven-and-27</title>
+<!-- Two round meters on one conduit: the one you sell through and the one your neighbour buys through. Under each
+     hangs half of the sentence on an enamel plate that drops on its screw and swings level. The second disc
+     runs 27/7 as fast as the first. The camera travels from the first meter to both. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, lerp, settle, rnd, ready, office, plate, board, enamel, drum, drumAngle, rotor, glint, mesh, std, flat, screw, wrap, drawLines,
+  ORANGE, VERD, PAPER, MUTED } from "./_A-kit.js";
+
+const S = { kicker: "The household version · Power Ledger on TBP144, August 6, 2017 (Australian cents)",
+  text: "“…you sell it to your retailer for 7 cents. But then your neighbour buys it back for 27 cents.”", hot: ["7 cents.", "27 cents."] };
+const cut = S.text.indexOf("cents.") + 6, halves = [S.text.slice(0, cut).trim(), S.text.slice(cut).trim()], reads = [7, 27];
+
+const st = office({ lift: 150, key: 2.5 }), { scene, camera, composer } = st;
+const wall = board(70, 34, { tone: "#141917", seed: 5 }); wall.position.set(0, 0, -0.8); scene.add(wall);
+const bake = std("#131313", 0.4, 0.1), steel = std("#4b4f4d", 0.45, 0.7);
+const MXs = [-4.3, 4.3], MY = 1.42, PW = 7.9, PH = 3.1, PY = -1.62;
+// conduit through both meters
+mesh(new THREE.CylinderGeometry(0.13, 0.13, 40, 14), steel, 0, MY, -0.45, scene).rotation.z = Math.PI / 2;
+mesh(new THREE.BoxGeometry(0.9, 0.7, 0.5), steel, 0, MY, -0.4, scene);
+
+const meters = [], plates = [];
+function build() {
+  MXs.forEach((mx, i) => {
+    const G = new THREE.Group(); G.position.set(mx, MY, 0); scene.add(G);
+    const ring = mesh(new THREE.CylinderGeometry(1.2, 1.28, 0.75, 56, 1, true), std("#131313", 0.4, 0.1, { side: THREE.DoubleSide }), 0, 0, -0.1, G); ring.rotation.x = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(1.13, 0.09, 12, 56), bake, 0, 0, 0.27, G);
+    const nd = String(reads[i]).length, ww = 0.34, wx0 = -nd * ww / 2;
+    const face = plate(2.1, 2.1, (g, w, h, s) => {
+      g.fillStyle = "#d9d4c6"; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, 7); g.fill();
+      g.strokeStyle = "#1c1c1c"; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 12, 0, 7); g.stroke();
+      g.clearRect(w / 2 + wx0 * s, h / 2 - 0.62 * s, nd * ww * s, 0.5 * s);                 // register window
+      g.clearRect(w / 2 - 0.62 * s, h / 2 + 0.36 * s, 1.24 * s, 0.2 * s);                    // disc slot
+      g.lineWidth = 3; g.strokeRect(w / 2 + wx0 * s, h / 2 - 0.62 * s, nd * ww * s, 0.5 * s); g.strokeRect(w / 2 - 0.62 * s, h / 2 + 0.36 * s, 1.24 * s, 0.2 * s);
+    }, { res: 190, lit: true, rough: 0.35, transparent: true });
+    face.material.alphaTest = 0.5; face.material.transparent = false; face.position.z = 0.29; G.add(face);
+    mesh(new THREE.CircleGeometry(1.2, 40), flat("#030303"), 0, 0, -0.46, G);
+    const wheels = [];
+    for (let k = 0; k < nd; k++) {
+      const d = drum(0.62, ww - 0.02, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], { cell: 128, wpx: Math.round(128 * ww / (2 * Math.PI * 0.62 / 10)), scale: 0.92, glow: 0.8 });
+      d.position.set(wx0 + ww * (k + 0.5), 0.37, 0.29 - 0.06 - 0.62); G.add(d); wheels.push(d);
+    }
+    const disc = rotor(0.72, { thick: 0.05 }); disc.position.set(0, -0.46, -0.48); G.add(disc);
+    const gl = glint(0.7, 2.1, "#d8f3e6", 0.1); gl.position.z = 0.33; gl.rotation.z = -0.35; G.add(gl);
+    meters.push({ G, wheels, disc, gl });
+    // the plate, hung from a pivot at its outer top corner
+    const sgn = i ? 1 : -1, piv = new THREE.Group(); piv.position.set(mx + sgn * (PW / 2 - 0.3), PY + PH / 2 - 0.3, 0); scene.add(piv);
+    const f = "700 66px InterTight", sc = 100;       // drawn at screen scale, 100 px per unit
+    const pl = plate(PW, PH, (g, w, h, s) => {
+      enamel(g, w, h, { bg: "#0f1312" });
+      g.save(); g.scale(s / sc, s / sc);
+      const lines = wrap(g, halves[i], (PW - 1.0) * sc, f, { hot: S.hot });
+      const lh = 80, y0 = (PH * sc - lines.length * lh) / 2 + 60;
+      drawLines(g, lines, 0.5 * sc, y0, lh, f);
+      g.restore();
+    }, { res: 150 });
+    pl.position.set(-sgn * (PW / 2 - 0.3), -(PH / 2 - 0.3), -0.3); piv.add(pl);
+    const sw = screw(0.1); sw.position.z = -0.22; piv.add(sw);
+    plates.push(piv);
+  });
+  const kick = plate(15.6, 0.56, (g, w, h, s) => {
+    g.fillStyle = ORANGE; g.font = `500 ${0.262 * s}px JetBrainsMono`; g.letterSpacing = `${0.014 * s}px`; g.textBaseline = "middle"; g.textAlign = "left";
+    g.fillText(S.kicker.toUpperCase(), 0.1 * s, h / 2);
+  }, { res: 150, transparent: true });
+  kick.position.set(-0.6, 3.08, -0.5); scene.add(kick);
+}
+const lamp = new THREE.PointLight("#ffe7c8", 40, 30, 2); scene.add(lamp);
+
+function renderAt(t) {
+  if (!meters.length) build();
+  const p = ease((t - 0.25) / 2.0);
+  camera.position.set(lerp(-4.6, -0.5, p) + 0.11 * Math.max(0, t - 2), lerp(0.0, 0.2, p), lerp(11, 20, p) - 0.05 * Math.max(0, t - 2));
+  camera.lookAt(lerp(-4.3, 0, p) + 0.05 * Math.max(0, t - 2), lerp(0.1, 0, p), 0);
+  meters.forEach((m, i) => {
+    const v = reads[i] * (1 - Math.pow(1 - clamp((t - 0.3 - i * 0.75) / 1.3), 2.2));
+    const nd = m.wheels.length;
+    m.wheels[nd - 1].rotation.x = drumAngle(v % 10, 10);
+    if (nd > 1) { const tens = Math.floor(v / 10), fr = v % 10; m.wheels[0].rotation.x = drumAngle(tens + (fr > 9 ? fr - 9 : 0), 10); }
+    m.disc.rotation.y = -t * 0.55 * reads[i] / 7 * 2.2;
+    m.gl.position.x = -1.3 + ((t * 0.5 + i * 1.3) % 2.6); m.gl.material.opacity = 0.1 * clamp(1 - Math.abs(m.gl.position.x) / 1.1);
+  });
+  plates.forEach((pv, i) => {
+    const q = settle((t - 0.3 - i * 0.8) / 1.25);
+    pv.rotation.z = (i ? -1 : 1) * 1.45 * (1 - q) + (i ? -1 : 1) * 0.006 * Math.sin(t * 1.3 + i);
+  });
+  lamp.position.set(2.5 * Math.sin(t * 0.4), 3, 6);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

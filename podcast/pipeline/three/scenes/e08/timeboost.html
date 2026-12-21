@@ -1,0 +1,126 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>timeboost</title>
+<!-- From the dealer's seat: five dealing lanes marked on the felt. Four cards creep toward the line; in the lime
+     lane one card goes through at speed, again and again, past a shot-clock puck. The headline is painted on the
+     felt beyond the line and is laid down in the wake of the first fast card. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<style>
+  #kicker { left: 120px; top: 92px; line-height: 1.35; white-space: pre; }
+  #date { right: 120px; top: 92px; line-height: 1.35; white-space: pre; text-align: right; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t mono orange" id="kicker"></div>
+<div class="t mono lime" id="date"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { LIME, ORANGE, PAPER, fonts, tex, room, sway, motes, card, backTex, print, $ } from "./_E-kit.js";
+
+const spec = params({ kicker: "Arbitrum · Timeboost", date: "April 2025 – June 2026", headline: "A fast lane, sold at auction.",
+  sub: "About $7.5 million to the treasury in fourteen months." });
+await fonts();
+const R = room({ lampPos: [0, 12, -1], lampAt: [0, 0, -2.4], power: 640, angle: 0.74, fogNear: 22, fogFar: 50 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 90, 12, 5, 9);
+$("kicker").textContent = spec.kicker.toUpperCase().replace(" · ", " ·\n");
+$("date").textContent = spec.date.toUpperCase().replace(" – ", " –\n");
+const ci = spec.headline.indexOf(",");
+const h1 = spec.headline.slice(0, ci + 1).toUpperCase(), h2 = spec.headline.slice(ci + 1).trim().toUpperCase();
+
+const LW = 1.9, FIN = -1.9, FAST = 3, laneX = (i) => (i - 2) * LW;
+// lane markings (lit by the lamp)
+const LZ = 14, lanes = print(scene, 5 * LW + 0.2, LZ, 1242, 1792, (g, w, h) => {
+  const u = 128;
+  g.strokeStyle = "rgba(245,243,238,0.55)"; g.lineWidth = 5;
+  for (let i = 0; i <= 5; i++) { const x = 0.1 * u + i * LW * u; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+});
+lanes.position.set(0, 0.003, FIN + LZ / 2);
+// the fast lane (its own light)
+const fast = print(scene, LW, LZ, 244, 1792, (g, w, h) => {
+  g.fillStyle = "rgba(198,244,50,0.10)"; g.fillRect(0, 0, w, h);
+  g.fillStyle = LIME; g.fillRect(0, 0, 9, h); g.fillRect(w - 9, 0, 9, h);
+  g.strokeStyle = LIME; g.lineWidth = 9; g.globalAlpha = 0.55;
+  for (let y = 150; y < h; y += 150) { g.beginPath(); g.moveTo(52, y + 46); g.lineTo(w / 2, y); g.lineTo(w - 52, y + 46); g.stroke(); }
+}, { basic: true, y: 0.005 });
+fast.position.set(laneX(FAST), 0.005, FIN + LZ / 2);
+const finish = print(scene, 5 * LW + 0.2, 0.16, 64, 8, (g, w, h) => { g.fillStyle = LIME; g.fillRect(0, 0, w, h); }, { basic: true, y: 0.006 });
+finish.position.set(0, 0.006, FIN);
+
+// the headline, painted on the felt beyond the line; each line fitted to a box given in table units
+const PXU = 280, X0 = -7, ZT = -6.3, PW = 14, PD = 4.7;
+const clip = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const paint = print(scene, PW, PD, PW * PXU, Math.round(PD * PXU), (g) => {
+  const line = (str, font, zTop, zBot, width, color) => {
+    g.font = font; const m = g.measureText(str), cap = g.measureText("H").actualBoundingBoxAscent;
+    g.save(); g.translate((0 - X0) * PXU, (zBot - ZT) * PXU);
+    g.scale(Math.min(width * PXU / m.width, 99), (zBot - zTop) * PXU / cap);
+    g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = color; g.fillText(str, 0, 0); g.restore();
+  };
+  line(h1, "200px TBPTwelve", -5.78, -4.52, 7.6, PAPER);
+  line(h2, "200px TBPTwelve", -4.0, -2.86, 10.0, ORANGE);
+  line(spec.sub, "600 200px InterTight", -2.52, -2.19, 9.4, PAPER);
+});
+paint.position.set(0, 0.004, ZT + PD / 2); paint.material.clippingPlanes = [clip];
+
+// cards
+const bt = backTex(false);
+const slow = [];
+[0, 1, 2, 4].forEach((ln, j) => [0, 1].forEach((k) => {
+  const c = card({ back: bt }); c.rotation.z = Math.PI; scene.add(c);
+  slow.push({ c, x: laneX(ln) + (rnd(j, k) - 0.5) * 0.12, z: 0.95 + rnd(j, 5) * 0.9 + k * 2.7, v: 0.16 + 0.06 * rnd(j, k + 7), ry: (rnd(j, k + 3) - 0.5) * 0.08 });
+}));
+const runner = card({ back: backTex(false, LIME) }); runner.rotation.z = Math.PI; scene.add(runner);
+const trail = print(scene, 1.3, 6, 16, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(198,244,50,0.9)"); gr.addColorStop(1, "rgba(198,244,50,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}, { basic: true, y: 0.012 });
+trail.material.blending = THREE.AdditiveBlending;
+
+// the shot-clock puck on the line: a ring of lime marks that fills between runs
+const puck = new THREE.Group(); puck.position.set(laneX(FAST) + LW / 2 + 0.02, 0, FIN + 0.75); scene.add(puck);
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.14, 40), new THREE.MeshStandardMaterial({ color: "#1b1916", roughness: 0.4 }));
+body.position.y = 0.07; body.castShadow = true; puck.add(body);
+const NS = 24, segs = [];
+for (let i = 0; i < NS; i++) {
+  const a = (i / NS) * Math.PI * 2;
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.012, 0.1), new THREE.MeshBasicMaterial({ color: LIME }));
+  s.position.set(0.27 * Math.sin(a), 0.146, -0.27 * Math.cos(a)); s.rotation.y = -a; puck.add(s); segs.push(s);
+}
+
+const CYC = 2.4, T0 = 0.55;
+function renderAt(t) {
+  for (const s of slow) { s.c.position.set(s.x, 0.012, s.z - s.v * t); s.c.rotation.y = s.ry + 0.01 * Math.sin(t + s.z); }
+  const ph = (((t - T0) % CYC) + CYC) % CYC / 1.0, on = t >= T0 && ph < 1;
+  const rz = 9.5 - 27 * Math.pow(clamp(ph), 1.15);
+  runner.visible = on; runner.position.set(laneX(FAST), 0.03, rz);
+  trail.visible = on; trail.position.set(laneX(FAST), 0.012, rz + 3.6); trail.material.opacity = 0.75 * (1 - 0.6 * clamp(ph));
+  const fill = t < T0 ? t / T0 : (((t - T0) % CYC) / CYC);
+  const flash = t >= T0 && ((t - T0) % CYC) < 0.25;
+  segs.forEach((s, i) => s.material.color.set(flash || i / NS < fill ? LIME : "#2d3a12"));
+  fast.material.opacity = 0.75 + 0.25 * Math.sin(t * 3) + (flash ? 0.2 : 0);
+
+  // paint laid down behind the first run
+  clip.constant = -(FIN - 4.8 * ease((t - 1.0) / 0.95)) + 0.2;
+  lamp.intensity = 640 * (0.25 + 0.75 * ease(t / 0.7));
+  sway(R, t, 1.2); dustAt(t);
+  $("kicker").style.opacity = ease((t - 0.3) / 0.6); $("date").style.opacity = ease((t - 1.6) / 0.6);
+
+  camera.position.set(0.25 * Math.sin(t * 0.35), 8.75 - 0.05 * t, 8.8 - 0.075 * t);
+  camera.lookAt(0.1 * Math.sin(t * 0.35), 0, -0.62);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

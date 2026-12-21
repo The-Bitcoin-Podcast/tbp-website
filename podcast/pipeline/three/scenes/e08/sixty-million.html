@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>sixty-million</title>
+<!-- The sandwich: one pale card, pinched between a card slid under it and a card laid over it.
+     The figure counts up on the pale card while the two dark ones close in. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #kk { position: absolute; left: 120px; top: 84px; font: 500 25px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="kk"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, ready } from "../stage.js";
+import { P, fonts, table, tex, redraw, makeCard, pose, rich, backArt, faceBase, diamond, feltPrint, motes } from "./_A-kit.js";
+await fonts();
+
+const spec = { kicker: "Sandwich losses on Ethereum · EigenPhi via Cointelegraph, Dec 4, 2025", value: 60, prefix: "~$", suffix: "M",
+  label: "a year lost by traders", note: "Monthly take: ~$10M in late 2024 → ~$2.5M in October 2025" };
+document.getElementById("kk").textContent = spec.kicker;
+const { scene, camera, composer, lampAt } = table({ fov: 34, lamp: [0, 12, -0.5], angle: 0.8, penumbra: 0.8, intensity: 2.7, ambient: 0.4 });
+const drift = motes(scene, 220, [20, 8, 12], [0, 4, 0]);
+
+const VW = 9.0, VH = 5.0, T = 200;
+function drawFace(g, w, h, v) {
+  faceBase(g, w, h);
+  const size = 440, y = 560;
+  g.textBaseline = "alphabetic"; g.fillStyle = P.ink;
+  g.font = `${size}px TBPTwelve`; const body = `$${v}${spec.suffix}`, bw = g.measureText(`$${spec.value}${spec.suffix}`).width;
+  g.font = `800 ${size * 0.8}px InterTight`; const tw = g.measureText("~").width;
+  const x0 = (w - bw - tw) / 2;
+  g.fillText("~", x0, y - size * 0.1);
+  g.font = `${size}px TBPTwelve`; g.fillText(body, x0 + tw, y);
+  g.fillStyle = P.orange; g.fillRect(x0, y + 62, bw + tw, 10);
+  rich(g, spec.label, w / 2, y + 215, { size: 104, family: "TBPTwelve", color: P.ink, align: "center" });
+}
+const face = tex(VW * T, VH * T, (g, w, h) => drawFace(g, w, h, 0));
+const back = tex(512, 717, backArt);
+const victim = makeCard({ w: VW, h: VH, r: 0.2, face, back, emissive: 0.16 }); scene.add(victim);
+const front = makeCard({ w: 3.3, h: 5.0, r: 0.2, face: back, back }); scene.add(front);
+const rear = makeCard({ w: 3.3, h: 5.0, r: 0.2, face: back, back }); scene.add(rear);
+
+// the note on the felt, with ten small cards at one end and two and a half at the other
+const note = feltPrint(scene, 10.4, 0.6, 110, (g, w, h) => {
+  g.font = "500 31px JetBrainsMono"; g.fillStyle = P.lime; g.textBaseline = "alphabetic"; g.textAlign = "center";
+  g.fillText(spec.note, w / 2, 44);
+}, { emissive: 0.7 });
+note.position.set(0, 0.006, 2.3);
+const mini = [], mb = tex(128, 180, backArt);
+for (let i = 0; i < 13; i++) { const c = makeCard({ w: 0.5, h: 0.72, r: 0.05, face: mb, back: mb }); scene.add(c); mini.push(c); }
+
+let last = -1;
+function renderAt(t) {
+  const k = ease(t / 8.5);
+  camera.position.set(-0.7 + 1.3 * k, 14.4 - 1.5 * k, 11.2 - 1.3 * k); camera.lookAt(0, 0, 1.15);
+  lampAt(0.6 * Math.sin(t * 0.5), -0.5 + 0.5 * Math.cos(t * 0.4));
+  const v = Math.round(spec.value * easeOut((t - 0.5) / 1.5));
+  if (v !== last) { redraw(face, (g, w, h) => drawFace(g, w, h, v)); last = v; }
+
+  const drop = 1 - easeOut(t / 0.5);
+  pose(victim, { x: 0, y: 0.07 + 2.5 * drop, z: -1.2 - 5 * drop, yaw: 0.012 * Math.sin(t * 0.6) });
+  const inn = easeOut((t - 0.3) / 1.0), creep = 0.2 * ease((t - 1.3) / 7.2);
+  const xs = 13 - (13 - 5.75) * inn - creep;
+  pose(front, { x: -xs, y: 0.025, z: -1.2, yaw: 0.05 - 0.03 * k, flip: Math.PI });
+  pose(rear, { x: xs, y: 0.12, z: -1.2, yaw: -0.06 + 0.035 * k, flip: Math.PI });
+
+  note.material.opacity = ease((t - 1.5) / 0.7);
+  mini.forEach((c, i) => {
+    const big10 = i < 10, j = big10 ? i : i - 10;
+    const at = easeOut((t - 1.6 - j * 0.07) / 0.4);
+    let x = big10 ? -7.55 + j * 0.22 : 5.55 + j * 0.22;
+    if (!big10 && j === 2) x -= 0.11;
+    const gone = big10 ? 0 : 0;
+    pose(c, { x, y: 0.02 + j * 0.006 + (1 - at) * 1.2, z: 2.27 + (1 - at) * 3, yaw: -0.12 + (1 - at) * 1.5, flip: Math.PI });
+    c.visible = at > 0.01;
+  });
+  document.getElementById("kk").style.opacity = ease((t - 0.2) / 0.6);
+  drift(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

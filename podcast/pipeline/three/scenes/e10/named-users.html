@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>named-users</title>
+<!-- A forme locked in its chase, seen from straight above: five names packed between wooden furniture, each pushed up to type-high. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { left: 120px; top: 62px; }
+  #d { right: 120px; top: 62px; }
+  #s { left: 0; width: 1920px; text-align: center; top: 684px; font: 600 30px/1.25 InterTight; white-space: nowrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="a k" id="k">Users who chose to say so</div>
+<div class="a d" id="d">2018 – 2025</div>
+<div class="a s" id="s">Bitcoin 2025, Las Vegas: <span class="o">4,187</span> sales in 8 hours. BTCPrague 2025: 25 vendors, <span class="o">7,079</span> transactions.</div>
+<script type="module">
+import { ready } from "../stage.js";
+import { THREE, shop, loadType, setLine, chase, wood, motes, overlays, $, fade, thud, ease, clamp, M, PAPER } from "./_A-kit.js";
+
+async function main() {
+overlays();
+const font = await loadType();
+const { scene, camera, composer, keyL, lamp } = shop({ fov: 28 });
+const size = 1.12, body = 0.9, D = size * 1.34, gap = 0.5;
+const mk = (s) => { const mat = M.ink(PAPER); const l = setLine(font, s, { size, body, face: mat }); l.mat = mat; return l; };
+const A = mk("Namecheap."), B = mk("CheapAir."), Cn = mk("The Tor Project."), Dn = mk("HRF."), E = mk("Hong Kong Free Press.");
+const W = Math.max(A.w + B.w + 1.0, Cn.w + Dn.w + 1.0, E.w + 0.8), inD = 3 * D + 4 * gap, x0 = -W / 2, x1 = W / 2;
+const z = [-(D + gap), 0, D + gap];
+const forme = new THREE.Group(); forme.position.y = body; scene.add(forme);
+forme.add(chase(W, inD, body));
+const wd = M.wood(), wd2 = M.wood(); wd2.color.set("#2f2822");
+for (let i = 0; i < 4; i++) forme.add(wood(x0, x1, -inD / 2 + i * (D + gap), -inD / 2 + i * (D + gap) + gap, body, i % 2 ? wd2 : wd));
+const place = (l, x, zi) => { l.position.set(x, 0, z[zi]); forme.add(l); };
+place(A, x0 + A.w / 2, 0); place(B, x1 - B.w / 2, 0);
+forme.add(wood(x0 + A.w, x1 - B.w, z[0] - D / 2, z[0] + D / 2, body, wd2));
+place(Dn, x0 + Dn.w / 2, 1); place(Cn, x1 - Cn.w / 2, 1);
+forme.add(wood(x0 + Dn.w, x1 - Cn.w, z[1] - D / 2, z[1] + D / 2, body, wd));
+const ex = (W - E.w) / 2;
+place(E, 0, 2); forme.add(wood(x0, x0 + ex, z[2] - D / 2, z[2] + D / 2, body, wd), wood(x1 - ex, x1, z[2] - D / 2, z[2] + D / 2, body, wd2));
+const order = [A, B, Cn, Dn, E];
+const dust = motes(scene, 220, [26, 8, 14], 0.3);
+const dim = new THREE.Color("#55534f"), lit = new THREE.Color("#cfcdc8");
+
+function renderAt(t) {
+  order.forEach((l, i) => {
+    const t0 = 0.3 + i * 0.3, p = ease((t - t0) / 0.4);
+    l.position.y = -0.68 * (1 - p) + thud(t, t0 + 0.4, 0.05, 20, 8);
+    l.mat.emissiveIntensity = 0.42 * p; l.mat.color.copy(dim).lerp(lit, p);
+  });
+  const roll = -0.16 + 0.024 * t, el = 1.36 - 0.012 * t, R = 36 - 3.2 * ease(t / 2.6) - 0.16 * t, cz = 2.35;
+  camera.up.set(Math.sin(roll), 0, -Math.cos(roll));
+  camera.position.set(0.5 * Math.sin(roll), R * Math.sin(el), cz + R * Math.cos(el));
+  camera.lookAt(0, 0, cz);
+  keyL.position.set(7 - 0.6 * t, 12, 6); lamp.position.set(-8 + 1.6 * t, 9.5, 3);
+  dust(t);
+  composer.render();
+  fade($("k"), ease(t / 0.5)); fade($("d"), ease((t - 0.2) / 0.5), 20);
+  fade($("s"), ease((t - 2.0) / 0.5), 0, 14);
+}
+ready(renderAt);
+}
+const go = () => main().catch((e) => console.error(String((e && e.stack) || e)));
+if (document.readyState === "complete") go(); else addEventListener("load", go);
+</script>
+</body>
+</html>

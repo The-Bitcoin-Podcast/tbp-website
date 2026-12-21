@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ovm-attempt</title>
+<!-- Ep 6 / C: a round-card hoisted overhead by two arms, tipped up from flat to face us under the ring lights; the quote is printed on it. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, P, W, H, clamp, ease, easeOut, lerp, seg, rnd, back, ready, fonts, stage, glow, shaft, motes, crowd, canvasTex, flow, norm } from "./_C-kit.js";
+await fonts();
+const { scene, camera, composer } = stage({ fov: 36, bloom: [0.22, 0.5, 0.8], env: 0.35,
+  glows: [[0.5, -0.3, 1150, "255,255,255", 0.3], [0.95, 1.0, 700, "255,59,92", 0.07]] });
+scene.add(new THREE.AmbientLight("#ffffff", 0.12));
+const top = new THREE.DirectionalLight("#ffffff", 2.4); top.position.set(0, 10, 2); scene.add(top);
+const rimL = new THREE.DirectionalLight(P.crimson, 2.2); rimL.position.set(-6, 2, -6); scene.add(rimL);
+const rimR = new THREE.DirectionalLight("#ffffff", 1.1); rimR.position.set(7, 4, -5); scene.add(rimR);
+for (const [x, o] of [[-5.5, 0.3], [0, 0.38], [5.5, 0.3]]) shaft(scene, { top: [x, 13.4, -5], rTop: 0.4, rBot: 3.4, height: 19, opacity: o });
+const lamps = [-5.5, 0, 5.5].map((x) => { const g = glow(scene, { size: 2.6, opacity: 1 }); g.position.set(x, 13.2, -5); return g; });
+const moteUp = motes(scene, { n: 260, box: [20, 12, 8], center: [0, 6, -2], size: 0.07, opacity: 0.5 });
+const crowdUp = crowd(scene, { z: -30, y0: -6, width: 110, rows: 12, rise: 1.6, flashes: 34 });
+
+// the card
+const CW = 2048, CH = 1152, WW = 11, WH = WW * CH / CW;
+const hot = new Set(["full", "evm"]);
+const text = "We have a fraud proof that executes a full … EVM state transition function.";
+const tex = canvasTex(CW, CH, (g) => {
+  g.fillStyle = "#141311"; g.fillRect(0, 0, CW, CH);
+  g.strokeStyle = P.crimson; g.lineWidth = 14; g.strokeRect(34, 34, CW - 68, CH - 68);
+  g.strokeStyle = "rgba(245,243,238,.25)"; g.lineWidth = 3; g.strokeRect(62, 62, CW - 124, CH - 124);
+  g.fillStyle = P.orange; g.font = "500 40px JetBrainsMono"; g.letterSpacing = "3px"; g.fillText("OPTIMISM'S FIRST DESIGN, THE OVM · 2020", 130, 170);
+  g.letterSpacing = "0px"; g.font = "800 230px InterTight"; g.fillText("“", CW - 290, 300);
+  const items = text.split(" ").map((w) => hot.has(norm(w)) ? { t: w, font: "134px TBPTwelve", color: P.orange } : { t: w, font: "800 124px InterTight", color: P.paper });
+  flow(g, items, 130, 420, CW - 260, 168);
+  g.fillStyle = P.crimson; g.fillRect(130, 808, 150, 8);
+  g.fillStyle = P.muted; g.font = "500 40px JetBrainsMono"; g.letterSpacing = "3px"; g.fillText("KARL FLOERSCH · HASHING IT OUT #89 · 2020", 130, 880);
+});
+const card = new THREE.Group(); scene.add(card);
+const slab = new THREE.Mesh(new THREE.BoxGeometry(WW, WH, 0.1), new THREE.MeshStandardMaterial({ color: "#1d1c1a", roughness: 0.6 })); card.add(slab);
+const face = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = 0.056; card.add(face);
+const backTex = canvasTex(512, 288, (g) => {
+  g.fillStyle = "#121110"; g.fillRect(0, 0, 512, 288); g.strokeStyle = "rgba(255,59,92,.8)"; g.lineWidth = 10;
+  for (let i = -6; i < 16; i++) { g.beginPath(); g.moveTo(i * 44, 288); g.lineTo(i * 44 + 160, 0); g.stroke(); }
+});
+const rear = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: backTex })); rear.rotation.y = Math.PI; rear.position.z = -0.056; card.add(rear);
+
+// the two arms that hold it: shoulder below the frame, elbow out wide, fist behind the card's lower corner, thumb over its face
+const skin = new THREE.MeshStandardMaterial({ color: "#0b0b0b", roughness: 0.5 });
+const arms = [-1, 1].map((s) => {
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.72, 1, 20), skin); scene.add(upper);
+  const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.54, 1, 20), skin); scene.add(fore);
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 14), skin); scene.add(elbow);
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 16), skin); fist.scale.set(1.05, 0.8, 0.7); card.add(fist); fist.position.set(s * (WW / 2 - 0.55), -WH / 2 + 0.3, -0.42);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.75, 6, 12), skin); thumb.rotation.z = s * 0.9; thumb.position.set(s * (WW / 2 - 0.75), -WH / 2 + 0.42, 0.2); card.add(thumb);
+  return { s, upper, fore, elbow, fist, shoulder: new THREE.Vector3(s * 3.4, -7.5, 1.8), el: new THREE.Vector3() };
+});
+const up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), corner = new THREE.Vector3();
+
+function renderAt(t) {
+  const p = ease(t / 8.5);
+  camera.position.set(lerp(-2.6, 1.5, p), lerp(0.2, 2.3, p), lerp(13.2, 12.3, p));
+  camera.lookAt(lerp(-0.3, 0.1, p), 4.35, 0);
+  const k = back(Math.pow(seg(t, 0.25, 1.45), 1.5));
+  const sway = seg(t, 1.2, 2.2);
+  card.position.set(0.12 * Math.sin(t * 0.6) * sway, lerp(1.2, 5.2, easeOut(seg(t, 0.2, 1.2))) + 0.08 * Math.sin(t * 1.1) * sway, 0);
+  card.rotation.set(lerp(-1.5, 0, k) + 0.025 * Math.sin(t * 0.9) * sway, 0.06 * Math.sin(t * 0.7) * sway, 0.014 * Math.sin(t * 0.8 + 1) * sway);
+  card.updateMatrixWorld();
+  for (const a of arms) {
+    corner.set(a.s * (WW / 2 - 0.55), -WH / 2 + 0.2, -0.5).applyMatrix4(card.matrixWorld);
+    a.el.set(a.s * 6.3, corner.y - 3.4, 1.2);
+    for (const [m, p0, p1] of [[a.upper, a.shoulder, a.el], [a.fore, a.el, corner]]) {
+      v.subVectors(p1, p0); m.position.copy(p0).addScaledVector(v, 0.5); m.scale.set(1, v.length(), 1); m.quaternion.setFromUnitVectors(up, v.clone().normalize());
+    }
+    a.elbow.position.copy(a.el);
+  }
+  lamps.forEach((g, i) => { g.material.opacity = 0.85 + 0.1 * Math.sin(t * 3.1 + i * 2); g.scale.setScalar(2.6 + 0.25 * Math.sin(t * 1.7 + i)); });
+  moteUp(t); crowdUp(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

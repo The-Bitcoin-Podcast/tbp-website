@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>summary-rate</title>
+<!-- The bank of monitors in the surveillance room: twelve feeds of tables, then row by row the wall drops its feeds in
+     a burst of static and carries one line of the schedule across four screens. Camera pulls back from the wall. -->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #k { position: absolute; left: 120px; top: 30px; font: 500 26px JetBrainsMono; letter-spacing: .06em; color: #f7931a; text-transform: uppercase; opacity: 0; text-shadow: 0 2px 10px #000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="k"></div>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, makeStage, ready } from "../stage.js";
+import * as K from "./_C-kit.js";
+await K.fonts();
+
+const spec = { kicker: "Schedule, as it stands · November 29, 2026",
+  rows: [["Rate:", "whatever the block will bear."], ["Rebates:", "available, to those who know to ask."], ["Reform:", "pending."]], hot: ["bear.", "ask.", "pending."] };
+const { scene, camera, composer } = makeStage({ shift: 0, bloom: [0.16, 0.4, 0.85] });
+K.backdrop(scene, [[0.5, 0.35, 1100, "198,244,50", 0.05]], "#060706");
+K.aim(camera, 150);
+
+const COLS = 4, ROWS = 3, WU = 12.2, HU = 4.62, TW = 2048, TH = 776, CW = TW / COLS, CH = TH / ROWS;
+const tex = K.canvasTex(TW, TH); const g = tex.userData.g;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(WU, HU), new THREE.MeshBasicMaterial({ map: tex }));
+scene.add(wall);
+// bezels, rack and status lamps
+const bz = new THREE.MeshStandardMaterial({ color: "#3a3d36", roughness: 0.5, metalness: 0.3 });
+for (let c = 0; c <= COLS; c++) { const m = new THREE.Mesh(new THREE.BoxGeometry(c % COLS ? 0.1 : 0.2, HU + 0.3, 0.22), bz); m.position.set(-WU / 2 + c * WU / COLS, 0, 0.06); scene.add(m); }
+for (let r = 0; r <= ROWS; r++) { const m = new THREE.Mesh(new THREE.BoxGeometry(WU + 0.3, r % ROWS ? 0.1 : 0.2, 0.22), bz); m.position.set(0, -HU / 2 + r * HU / ROWS, 0.06); scene.add(m); }
+const back = new THREE.Mesh(new THREE.BoxGeometry(WU + 1.2, HU + 1.0, 0.3), new THREE.MeshStandardMaterial({ color: "#1d1f1c", roughness: 0.9 })); back.position.z = -0.25; scene.add(back);
+const leds = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const l = new THREE.Mesh(new THREE.CircleGeometry(0.028, 10), new THREE.MeshBasicMaterial({ color: K.LIME }));
+  l.position.set(-WU / 2 + (c + 1) * WU / COLS - 0.16, HU / 2 - (r + 1) * HU / ROWS + 0.0, 0.18); scene.add(l); leds.push(l);
+}
+scene.add(new THREE.AmbientLight("#ffffff", 0.5));
+const glow = new THREE.PointLight("#eef5d8", 40, 30, 1.4); glow.position.set(0, 0, 4); scene.add(glow);
+// the desk edge below, catching the screens' light
+const desk = new THREE.Mesh(new THREE.BoxGeometry(30, 0.15, 6), new THREE.MeshStandardMaterial({ color: "#141513", roughness: 0.35, metalness: 0.5 })); desk.position.set(0, -HU / 2 - 0.9, 3); scene.add(desk);
+const dust = K.motes(scene, 160, [16, 6, 5], [0, 0, 3.5], "#7f8a66", 0.03);
+
+// text layout (texture px)
+const hot = new Set(spec.hot);
+g.font = "700 20px InterTight";
+const headSize = Math.min(...spec.rows.map(([h]) => K.fit(g, h, CW - 96, 130, (s) => `${s}px TBPTwelve`)));
+// body words are placed so that none is cut by a bezel
+function place(b, size) {
+  g.font = `800 ${size}px InterTight`; let x = 50; const out = [];
+  for (const w of b.split(" ")) {
+    const ww = g.measureText(w).width;
+    for (let k = 1; k < COLS; k++) if (x < k * CW + 20 && x + ww > k * CW - 20) x = k * CW + 40;
+    out.push([w, x]); x += g.measureText(w + " ").width;
+  }
+  return { out, end: x };
+}
+let bodySize = 120;
+while (bodySize > 40 && spec.rows.some(([, b]) => place(b, bodySize).end > TW - 20)) bodySize -= 2;
+const placed = spec.rows.map(([, b]) => place(b, bodySize).out);
+const has = placed.map((ws) => [0, 1, 2, 3].map((c) => c === 0 || ws.some(([, x]) => x >= c * CW && x < (c + 1) * CW)));
+const SW = (r) => 0.85 + r * 0.42;      // when a row lets go of its feeds
+
+function feed(x, y, n, t) {
+  g.fillStyle = "#0b0d0b"; g.fillRect(x, y, CW, CH);
+  const cx = x + CW * (0.35 + 0.3 * rnd(n, 1)), cy = y + CH * (0.45 + 0.15 * rnd(n, 2)), rx = CW * (0.26 + 0.1 * rnd(n, 3)), ry = rx * 0.52, rot = (rnd(n, 4) - 0.5) * 0.9;
+  g.save(); g.translate(cx, cy); g.rotate(rot + 0.03 * Math.sin(t * 0.4 + n));
+  g.fillStyle = "#262218"; g.beginPath(); g.ellipse(0, 0, rx * 1.12, ry * 1.2, 0, 0, 7); g.fill();
+  g.fillStyle = "#1b3a28"; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,214,160,.16)"; g.beginPath(); g.ellipse(0, 0, rx * 0.6, ry * 0.6, 0, 0, 7); g.fill();
+  for (let i = 0; i < 6; i++) {   // seated heads, shifting in their chairs
+    const a = i * 1.05 + rnd(n, 10 + i), wob = 3 * Math.sin(t * (0.8 + rnd(n, 20 + i)) + i);
+    g.fillStyle = "#6f6b62"; g.beginPath(); g.arc(Math.cos(a) * rx * 1.3 + wob, Math.sin(a) * ry * 1.5, 9, 0, 7); g.fill();
+  }
+  // a card or chip crossing the felt
+  const u = (t * (0.35 + 0.3 * rnd(n, 5)) + rnd(n, 6)) % 1, a0 = rnd(n, 7) * 6.28 + Math.floor(t * (0.35 + 0.3 * rnd(n, 5)) + rnd(n, 6)) * 2.1;
+  g.fillStyle = n % 3 ? K.PAPER : K.ORANGE; g.fillRect(Math.cos(a0) * rx * 0.8 * (1 - u) - 6, Math.sin(a0) * ry * 0.8 * (1 - u) - 4, 12, 8);
+  g.restore();
+  g.strokeStyle = "rgba(198,244,50,.55)"; g.lineWidth = 3; const m = 22, L = 26;
+  g.beginPath(); g.moveTo(x + m, y + m + L); g.lineTo(x + m, y + m); g.lineTo(x + m + L, y + m);
+  g.moveTo(x + CW - m - L, y + CH - m); g.lineTo(x + CW - m, y + CH - m); g.lineTo(x + CW - m, y + CH - m - L); g.stroke();
+  if (Math.floor(t * 1.5 + n * 0.37) % 2) { g.fillStyle = K.RED; g.beginPath(); g.arc(x + CW - 36, y + 34, 7, 0, 7); g.fill(); }
+}
+function staticBurst(x, y, n, f, a) {
+  g.fillStyle = `rgba(12,13,12,${a})`; g.fillRect(x, y, CW, CH);
+  for (let i = 0; i < 90; i++) {
+    const v = rnd(n * 97 + i, f); g.fillStyle = `rgba(${v > 0.85 ? "198,244,50" : "230,228,220"},${(0.15 + 0.6 * rnd(i, f + n)) * a})`;
+    g.fillRect(x + rnd(i + n, f * 3 + 1) * CW, y + rnd(i * 5 + n, f * 3 + 2) * CH, 6 + 60 * rnd(i, f + 7), 3 + 5 * rnd(i, f + 9));
+  }
+}
+function textRow(r, t) {
+  const y0 = r * CH, [h, b] = spec.rows[r];
+  g.fillStyle = "#0a0b0a"; g.fillRect(0, y0, TW, CH);
+  const base = y0 + CH / 2;
+  g.textBaseline = "alphabetic"; g.textAlign = "left";
+  g.fillStyle = K.LIME; g.font = `68px TBPTwelve`; g.fillText(h, 50, y0 + 88);
+  g.font = `800 ${bodySize}px InterTight`;
+  placed[r].forEach(([w, x]) => { g.fillStyle = hot.has(w) ? K.ORANGE : K.PAPER; g.fillText(w, x, y0 + 196); });
+  // a thin lime rule under the row, breathing
+  g.fillStyle = `rgba(198,244,50,${0.25 + 0.15 * Math.sin(t * 1.7 + r)})`; g.fillRect(50, y0 + CH - 26, TW - 100, 3);
+}
+function drawWall(t) {
+  const f = Math.floor(t * 30);
+  for (let r = 0; r < ROWS; r++) {
+    const sw = SW(r);
+    if (t >= sw) textRow(r, t);
+    for (let c = 0; c < COLS; c++) {
+      const n = r * COLS + c, x = c * CW, y = r * CH, local = t - sw - c * 0.05;
+      if (local < 0 || !has[r][c]) feed(x, y, n + 1, t);
+      if (local >= 0 && !has[r][c]) { g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(x, y, CW, CH); }
+      if (has[r][c] && local > -0.08 && local < 0.22) staticBurst(x, y, n + 1, f, local < 0 ? 0.6 : 1 - local / 0.22);
+    }
+  }
+  // scan roll and scanlines over everything
+  const yb = ((t * 110) % (TH + 200)) - 100;
+  const gr = g.createLinearGradient(0, yb - 70, 0, yb + 70); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, "rgba(255,255,255,.07)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, yb - 70, TW, 140);
+  g.fillStyle = "rgba(0,0,0,.16)"; for (let y = (f % 2) * 2; y < TH; y += 6) g.fillRect(0, y, TW, 2);
+  tex.needsUpdate = true;
+}
+document.getElementById("k").textContent = spec.kicker;
+
+function renderAt(t) {
+  drawWall(t);
+  leds.forEach((l, i) => { const on = (Math.floor(t * (1.2 + rnd(i, 3)) + rnd(i, 4) * 5) % 4) !== 0; l.material.color.set(on ? (t >= SW(Math.floor(i / COLS)) ? K.ORANGE : K.LIME) : "#20231a"); });
+  glow.intensity = 26 + 6 * Math.sin(t * 2.3) + 3 * Math.sin(t * 7.1);
+  dust(t);
+  const d = 9.3 + 2.45 * easeOut(t / 2.3) + 0.07 * t;
+  camera.position.set(1.5 - 0.33 * t, 0.25 - 0.03 * t, d);
+  camera.lookAt(0.0, 0, 0);
+  composer.render();
+  document.getElementById("k").style.opacity = ease((t - 1.2) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

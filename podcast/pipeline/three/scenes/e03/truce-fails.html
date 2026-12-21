@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>truce-fails</title>
+<!-- Straight down on the truce sheet, pinned at its corners. It rips across the middle; the second sentence is
+     stamped onto the lower half as the halves pull apart. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, easeIn, rnd, ready, fonts, warRoom, topDown, canvasTex, fit, mapPin, PIECE, HEX, mix } from "./_A-kit.js";
+await fonts();
+const R = warRoom({ mapSize: 30, lamp: [0, 12, 0.6], shade: false, angle: 0.62, penumbra: 0.75, power: 0.62, ambient: 0.3, mapSeed: 12 });
+const { scene, camera, composer } = R;
+
+const PW = 12.4, PD = 5.9, CW = 2480, CH = 1180, JY = 0.12;
+const T = canvasTex(CW, CH), g = T.g;
+g.fillStyle = "#e4dcc8"; g.fillRect(0, 0, CW, CH);
+g.strokeStyle = "rgba(60,48,30,.35)"; g.lineWidth = 5; g.strokeRect(44, 44, CW - 88, CH - 88);
+g.textBaseline = "alphabetic";
+g.font = "500 62px JetBrainsMono"; g.fillStyle = "#b5650a"; g.fillText("THE TRUCE", 130, 170);
+g.fillStyle = "#16130f";
+const s1 = fit(g, "It had dates in it.", "TBPTwelve", 400, CW - 300, 240);
+g.fillText("It had dates in it.", 126, 440);
+// tear line (shape coords: x right, y up), jagged left to right
+const jag = [];
+for (let k = 0; k <= 30; k++) jag.push([-PW / 2 + k / 30 * PW, JY + (k % 30 ? (rnd(k, 5) - 0.5) * 0.34 + 0.1 * Math.sin(k * 0.5) : 0)]);
+function half(up) {
+  const s = new THREE.Shape();
+  const pts = up ? [[-PW / 2, PD / 2], [PW / 2, PD / 2], ...jag.slice().reverse()] : [[PW / 2, -PD / 2], [-PW / 2, -PD / 2], ...jag];
+  pts.forEach((p, i) => s[i ? "lineTo" : "moveTo"](p[0], p[1]));
+  const geo = new THREE.ShapeGeometry(s);
+  const uv = geo.attributes.uv, pos = geo.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / PW + 0.5, pos.getY(i) / PD + 0.5);
+  geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: T.tex, roughness: 0.9, emissive: "#ffffff", emissiveMap: T.tex, emissiveIntensity: 0.05, side: THREE.DoubleSide }));
+  m.castShadow = true; m.receiveShadow = true;
+  // pivot at the right end of the tear, so the rip opens from the left
+  const piv = new THREE.Group(); piv.position.set(PW / 2, 0.06, -JY); m.position.set(-PW / 2, 0, JY); piv.add(m); scene.add(piv);
+  piv.sheet = m;
+  return piv;
+}
+const topH = half(true), botH = half(false);
+// corner pins ride with their halves
+for (const [h, x, z] of [[topH, -PW / 2 + 0.4, -PD / 2 + 0.4], [topH, PW / 2 - 0.4, -PD / 2 + 0.4], [botH, -PW / 2 + 0.4, PD / 2 - 0.4], [botH, PW / 2 - 0.4, PD / 2 - 0.4]]) {
+  const p = mapPin(scene, HEX.red, 1.3); h.sheet.add(p); p.position.set(x, 0, z);
+}
+// the stamp
+const S = canvasTex(2300, 420);
+{
+  const q = S.g; q.textBaseline = "alphabetic";
+  const text = "Neither timeline was met.";
+  fit(q, text, "TBPTwelve", 400, 2200, 240);
+  const wN = q.measureText("Neither").width, asc = q.measureText("N").actualBoundingBoxAscent;
+  q.fillStyle = HEX.orange; q.fillRect(26, 320 - asc - 34, wN + 48, asc + 68);
+  q.fillStyle = "#16130f"; q.fillText(text, 50, 320);
+}
+const stamp = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.1), new THREE.MeshBasicMaterial({ map: S.tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+stamp.rotation.x = -Math.PI / 2; stamp.position.set(0.05, 0.02, 1.5); botH.sheet.add(stamp);
+
+function renderAt(t) {
+  topDown(camera, 0.1 * t - 0.42, 14.7 - 0.08 * t, 1.2 + 0.012 * t, 0);
+  R.lamp.set(0.5 * Math.sin(t * 0.9), 0.6, 0.7 * Math.sin(t * 0.9), 0.6, ease(t / 0.6));
+  const rip = ease((t - 1.0) / 0.6), part = ease((t - 1.5) / 0.9), late = Math.max(0, t - 2.4);
+  topH.rotation.y = 0.045 * rip - 0.02 * part + 0.0012 * late;
+  topH.position.z = -JY - 0.3 * part - 0.012 * late; topH.position.x = PW / 2 + 0.18 * part + 0.02 * late;
+  botH.rotation.y = -0.03 * rip + 0.012 * part - 0.001 * late;
+  botH.position.z = -JY + 0.3 * part + 0.03 * late; botH.position.x = PW / 2 - 0.15 * part - 0.015 * late;
+  // lift the torn left corner slightly while it rips
+  topH.position.y = 0.06 + 0.05 * Math.sin(rip * Math.PI);
+  const st = clamp((t - 1.75) / 0.22), sc = 1 + 0.55 * Math.pow(1 - st, 2);
+  stamp.material.opacity = st; stamp.scale.set(sc, sc, 1);
+  // the thud of the stamp: a quick dip of the lamp
+  R.lamp.light.intensity *= 1 - 0.25 * Math.sin(clamp((t - 1.95) / 0.3) * Math.PI);
+  R.update(t); composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

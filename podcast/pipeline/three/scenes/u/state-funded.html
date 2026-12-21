@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>State-funded teams</title>
+<!-- Designer C. Each line rises letter by letter out of its own slot in the dark, like type pushed up through a
+     slit; behind, ranks of the word "teams." rise out of the floor in a wave and keep a slow marching bob,
+     receding into the fog. The camera tracks sideways along the ranks, low, with parallax. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="ov kicker" id="kicker">Now</div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, makeStage, show, ready } from "../stage.js";
+import { loadFonts, letters, wordGeo, mats, lightRig } from "./_c_kit.js";
+
+const F = await loadFonts();
+const { renderer, scene, camera, composer } = makeStage({ fov: 36, shift: 0, bloom: [0.4, 0.4, 0.8] });
+renderer.localClippingEnabled = true;
+scene.fog = new THREE.Fog("#0f0f0f", 24, 62);
+const rig = lightRig(scene, { key: [4, 8, 12] });
+
+const FLOOR = -2.5;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), new THREE.MeshStandardMaterial({ color: "#121211", roughness: 0.45, metalness: 0.35 }));
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, FLOOR, -30); scene.add(floor);
+
+// ranks of "teams." rising out of the floor (instanced; clipped at the floor)
+const rankMat = mats("muted", 0.08).map((m) => { m.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR)]; return m; });
+rankMat[0].color.set("#6f6b63");
+const rGeo = wordGeo(F.solid, "teams.", 0.62, 0.35, { cy: false });
+const COLS = 11, ROWSN = 9, NI = COLS * ROWSN;
+const ranks = new THREE.InstancedMesh(rGeo, rankMat, NI); scene.add(ranks);
+const dm = new THREE.Object3D();
+
+// the three lines, each rising through its own slot (clip plane at its baseline)
+const LINES = [
+  { s: "And the attackers are", size: 0.72, y: 1.85, kind: "paper", t0: 0.15, z: 0 },
+  { s: "state-funded", size: 1.6, y: 0.25, kind: "orange", t0: 0.55, z: 0 },
+  { s: "teams.", size: 1.05, y: -1.1, kind: "paper", t0: 1.0, z: 0 },
+];
+const parts = [];
+for (const L of LINES) {
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(L.y - 0.02));
+  const m = mats(L.kind, L.kind === "orange" ? 0.3 : 0.22).map((x) => { x.clippingPlanes = [plane]; return x; });
+  const ls = letters(F.solid, L.s, L.size, L.size * 0.32);
+  for (const [k, l] of ls.entries()) {
+    if (!l.geo) continue;
+    const mesh = new THREE.Mesh(l.geo, m); scene.add(mesh);
+    parts.push({ mesh, x: l.x, L, k });
+  }
+  // the slot: a thin bright line under the row
+  const w = ls.reduce((a, l) => a + l.w, 0) + 0.6;
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, 0.4), new THREE.MeshBasicMaterial({ color: L.kind === "orange" ? "#f7931a" : "#5a5750" }));
+  slot.position.set(0, L.y - 0.03, 0); scene.add(slot); L.slot = slot;
+}
+
+function renderAt(t) {
+  for (const p of parts) {
+    const u = easeOut((t - p.L.t0 - p.k * 0.035) / 0.55);
+    p.mesh.position.set(p.x, p.L.y - p.L.size * 0.95 * (1 - u), p.L.z);
+  }
+  LINES.forEach((L) => { L.slot.scale.x = Math.max(easeOut((t - L.t0 + 0.15) / 0.5), 0.001); });
+  let i = 0;
+  for (let r = 0; r < ROWSN; r++) for (let c = 0; c < COLS; c++, i++) {
+    const x = (c - (COLS - 1) / 2) * 3.6 + (r % 2) * 1.8, z = -6 - r * 4.2;
+    const rise = easeOut((t - 0.6 - r * 0.16 - Math.abs(c - 5) * 0.05) / 0.9);
+    const bob = 0.08 * Math.abs(Math.sin(t * 2.4 + r * 0.7 + c * 0.3)) * rise;
+    dm.position.set(x, FLOOR - 0.75 + 0.75 * rise + bob, z);
+    dm.rotation.set(0, 0, 0);
+    dm.updateMatrix(); ranks.setMatrixAt(i, dm.matrix);
+  }
+  ranks.instanceMatrix.needsUpdate = true;
+  // tracking shot along the ranks, low; the look point moves less than the camera (parallax)
+  const cx = -3.2 + 6.4 * ease(t / 8.5) + 0.25 * t / 8.5;
+  camera.position.set(cx, FLOOR + 1.9, 19);
+  camera.lookAt(cx * 0.25, FLOOR + 1.2, 0);
+  rig.key.position.set(cx + 4, 8, 12);
+  composer.render();
+  show(document.getElementById("kicker"), ease(t / 0.5), 0);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

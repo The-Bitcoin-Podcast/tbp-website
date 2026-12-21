@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>filecoin-mainnet</title>
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// filecoin-mainnet: a hull on the slipway, side on. The dust sheets drop off it one by one, and then, slowly, it starts to move toward the water.
+import { THREE, P, clamp, ease, easeOut, easeIn, rnd, ready, fonts, stage, lights, tex, fitPx, line, grime, signMat, box, tubes, scaffoldPairs, ground, motes, look, TW, MONO, lerp } from "./_E-kit.js";
+await fonts();
+const S = { kicker: "Filecoin", date: "October 15, 2020", l1: "Mainnet,", l2: "three years after the sale." };
+const { scene, camera, composer } = stage({ fov: 35, bloom: [0.22, 0.5, 0.85], sky: { hy: 0.6, gx: 0.88, k: 1.25 }, fog: [45, 140] });
+lights(scene, { amb: 1.25, sky: "#a8a2c2", gnd: "#4a3c30", key: [22, 7, 12], keyI: 1.6, keyColor: "#ffc79a" });
+ground(scene, { color: "#4a433c" });
+const SL = -0.04; // slipway slope
+const yard = new THREE.Group(); yard.rotation.z = SL; scene.add(yard);
+const way = box(80, 0.5, 5, "#57504a"); way.position.set(8, -0.25, 0); yard.add(way);
+for (let i = 0; i < 40; i++) { const s = box(0.5, 0.14, 5.6, "#2f2a26"); s.position.set(-30 + i * 2, 0.04, 0); yard.add(s); }
+
+// the hull
+const L = 22, HH = 5.4, sh = new THREE.Shape();
+sh.moveTo(-L / 2 + 0.5, 0); sh.lineTo(L / 2 - 2.6, 0); sh.quadraticCurveTo(L / 2 - 1.0, 0.5, L / 2, HH + 0.35); sh.lineTo(-L / 2, HH); sh.quadraticCurveTo(-L / 2 - 0.1, 1.2, -L / 2 + 0.5, 0);
+const hTex = tex(2200, 575, (g, w, h) => {
+  const u = w / L;
+  g.fillStyle = "#1c1d20"; g.fillRect(0, 0, w, h); g.fillStyle = "#73291f"; g.fillRect(0, h - 1.25 * u, w, 1.25 * u); g.fillStyle = "#d9d5c9"; g.fillRect(0, h - 1.25 * u - 10, w, 10);
+  g.strokeStyle = "rgba(255,255,255,.05)"; g.lineWidth = 2; for (let x = 0; x < w; x += 110) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  for (let y = 60; y < h; y += 130) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  grime(g, w, h, 1400, 0.06, 3);
+  const x0 = 1.3 * u;
+  line(g, S.date.toUpperCase(), x0, 0.62 * u + 4, (p) => MONO(p, 700), 46, { color: P.magenta, ls: 5 });
+  const p1 = fitPx(g, S.l1, TW, 9 * u, 215), p2 = fitPx(g, S.l2, TW, 16.2 * u, 150);
+  line(g, S.l1, x0, 2.35 * u, TW, p1, { color: P.orange });
+  line(g, S.l2, x0, 3.72 * u, TW, p2, { color: P.paper });
+  line(g, S.kicker.toUpperCase(), w - 2.1 * u, 0.95 * u, (p) => MONO(p, 700), 50, { color: P.paper, align: "right", ls: 6 });
+});
+hTex.repeat.set(1 / L, 1 / (HH + 0.35)); hTex.offset.set(0.5, 0);
+const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 3.4, bevelEnabled: false, curveSegments: 10 }), [signMat(hTex, 0.5, { roughness: 0.6 }), new THREE.MeshStandardMaterial({ color: "#232427", roughness: 0.7 })]);
+hull.position.z = -1.7;
+const ship = new THREE.Group(); ship.add(hull); yard.add(ship);
+const deck = box(5.2, 1.7, 2.4, "#3a3b40"); deck.position.set(-6.6, HH + 0.85, 0); ship.add(deck);
+const deck2 = box(2.6, 1.1, 2, "#4a4b50"); deck2.position.set(-7.2, HH + 2.25, 0); ship.add(deck2);
+for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.42), new THREE.MeshBasicMaterial({ color: "#ffb65c" })); w.position.set(-8.4 + i * 1.15, HH + 1.05, 1.21); ship.add(w); }
+ship.add(tubes([[[-3.2, HH, 0], [-3.2, HH + 5.6, 0]], [[-3.2, HH + 4.4, 0], [-1.9, HH + 3.6, 0], 0.03], [[6.2, HH + 0.2, 0], [6.2, HH + 2.6, 0], 0.04], ...[2, 3.4, 4.8, 6.2, 7.6].map((x) => [[x, HH + 0.1, 1.4], [x, HH + 1.5 + 0.2 * (x % 2), -1.4], 0.04])], { r: 0.07, color: "#85817a" }));
+const pen = (() => { const g = new THREE.PlaneGeometry(1.7, 0.6, 10, 1); g.translate(0.85, 0, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: P.magenta, side: THREE.DoubleSide })); m.position.set(-3.2, HH + 5.2, 0); ship.add(m); return m; })();
+// bunting from masthead to bow
+const bunt = []; for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array([-0.2, 0, 0, 0.2, 0, 0, 0, -0.5, 0]), 3)), new THREE.MeshBasicMaterial({ color: [P.magenta, "#d6d1c4", P.orange][i % 3], side: THREE.DoubleSide })); ship.add(m); bunt.push(m); }
+ship.add(tubes([[[-3.2, HH + 5.5, 0], [L / 2 - 0.1, HH + 0.5, 0]]], { r: 0.012, color: "#bbb" }));
+// cradle blocks that travel with it
+for (let i = 0; i < 7; i++) { const b = box(1.1, 0.5, 4.4, "#8b7550"); b.position.set(-9 + i * 2.9, 0.22, 0); ship.add(b); }
+ship.position.y = 0.42;
+
+// dust sheets hanging over the side
+const sheets = []; const SN = 6, SW = 3.3, SHT = 4.5;
+for (let i = 0; i < SN; i++) {
+  const g = new THREE.PlaneGeometry(SW, SHT, 8, 1); g.translate(0, -SHT / 2, 0);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex(256, 256, (c, w, h) => { c.fillStyle = "#d8d0bd"; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 9; k++) { const x = rnd(k, i * 5 + 1) * w, r = c.createLinearGradient(x - 16, 0, x + 16, 0); r.addColorStop(0, "rgba(0,0,0,0)"); r.addColorStop(0.5, `rgba(0,0,0,${0.12 + 0.2 * rnd(k, i + 2)})`); r.addColorStop(1, "rgba(255,255,255,.06)"); c.fillStyle = r; c.fillRect(x - 16, 0, 32, h); }
+    grime(c, w, h, 300, 0.08, i * 3); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(0, 0, w, 8); }), roughness: 1, side: THREE.DoubleSide }));
+  m.position.set(-L / 2 + 1.1 + SW / 2 + i * (SW + 0.02), HH - 0.35, 1.78); ship.add(m); sheets.push(m);
+  const pa = g.attributes.position; for (let v = 0; v < pa.count; v++) pa.setZ(v, 0.08 * Math.sin(pa.getX(v) * 4 + i));
+}
+// staging towers and a gantry behind, fixed to the yard
+for (const [x, b, l] of [[-19, 2, 4], [-6, 3, 3], [9, 2, 4]]) { const s = tubes(scaffoldPairs({ bays: b, lifts: l, bw: 2.4, lh: 2.1, depth: 1.6, k: x }), { r: 0.055, color: "#77736b" }); s.position.set(x, 0, -3.6); scene.add(s); }
+for (const x of [-16, 13]) { const leg = box(0.9, 19, 0.9, "#1d1c20"); leg.position.set(x, 9.5, -12); scene.add(leg); }
+const beam = box(31, 1.2, 1.2, "#1d1c20"); beam.position.set(-1.5, 18.5, -12); scene.add(beam);
+const trolley = box(1.6, 0.9, 1.5, "#2a2930"); scene.add(trolley);
+const hookLine = tubes([[[0, 0, 0], [0, -5, 0]]], { r: 0.03, color: "#555" }); trolley.add(hookLine);
+// water at the foot of the slip
+const water = new THREE.Mesh(new THREE.PlaneGeometry(70, 60), new THREE.MeshStandardMaterial({ color: "#16171d", roughness: 0.25, metalness: 0.6 })); water.rotation.x = -Math.PI / 2; water.position.set(52, 0.03, 0); scene.add(water);
+const glints = []; for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6 + rnd(i, 1) * 2.2, 0.05), new THREE.MeshBasicMaterial({ color: i % 4 ? "#ffb98a" : P.magenta, transparent: true })); m.rotation.x = -Math.PI / 2; scene.add(m); glints.push(m); }
+const mote = motes(scene, { n: 220, box: [40, 12, 12], at: [0, 6, 4], opacity: 0.35 });
+
+function renderAt(t) {
+  const p = t / 8.5, q = clamp((t - 2.3) / 6.2), slide = 4.4 * Math.pow(q, 1.7);
+  ship.position.x = slide;
+  sheets.forEach((m, i) => { const f = easeIn((t - 0.35 - i * 0.26) / 0.62); m.position.y = HH - 0.35 - f * (HH - 0.2); m.scale.y = Math.max(1 - f * 0.97, 0.03); m.rotation.x = 0.05 * Math.sin(t * 2.2 + i) * (1 - f); m.position.z = 1.78 + f * 0.5; });
+  { const pa = pen.geometry.attributes.position; for (let v = 0; v < pa.count; v++) { const x = pa.getX(v); pa.setZ(v, 0.16 * x * Math.sin(x * 4 - t * 5)); } pa.needsUpdate = true; }
+  bunt.forEach((m, i) => { const u = (i + 1) / 17; m.position.set(lerp(-3.2, L / 2 - 0.1, u), lerp(HH + 5.5, HH + 0.5, u) - 0.02, 0); m.rotation.z = 0.5 + 0.25 * Math.sin(t * 2 + i); m.rotation.x = 0.3 * Math.sin(t * 1.5 + i * 0.7); });
+  trolley.position.set(-10 + 1.2 * t, 17.5, -12);
+  glints.forEach((m, i) => { const ph = t * (0.25 + 0.3 * rnd(i, 3)) + rnd(i, 4) * 9; m.position.set(20 + rnd(i, 5) * 34 + 0.8 * Math.sin(ph), 0.06, -14 + rnd(i, 6) * 32); m.material.opacity = 0.15 + 0.5 * (0.5 + 0.5 * Math.sin(ph * 2.3)); });
+  mote(t);
+  const cx = 0.3 + slide * 0.62 + 0.5 * p;
+  look(camera, [cx - 2.2 + 1.8 * p, lerp(2.3, 3.0, p), lerp(26.4, 28, p)], [cx, 4.2, 0]);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>n-under6</title>
+<!--
+  A stack of price floors seen edge-on in perspective. A glowing line plunges through them,
+  each pierced floor rippling, and settles just under the lowest, lit floor. The camera
+  descends with it. The number drops in from above and bounces to rest.
+-->
+<link rel="stylesheet" href="../stage.css">
+<style>
+  #num { top: 204px; font: 400 250px/1 TBPTwelve; color: #f5f3ee; white-space: nowrap; }
+  #num b { color: #f7931a; font-weight: 400; }
+  #label { top: 478px; font: 600 44px/1.15 Inter; max-width: 760px; }
+  #note { top: 600px; font: 500 24px JetBrainsMono; letter-spacing: .05em; color: #9b978d; text-transform: uppercase; }
+  #shade { background: linear-gradient(90deg, rgba(15,15,15,.92) 0%, rgba(15,15,15,.75) 36%, rgba(15,15,15,0) 56%); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="shade"></div>
+<div class="ov kicker" id="kicker"></div>
+<div class="ov" id="num"></div>
+<div class="ov" id="label"></div>
+<div class="ov" id="note"></div>
+<script type="module">
+import { THREE, C, clamp, ease, easeOut, rnd, params, makeStage, dust, show, ready } from "../stage.js";
+
+const spec = params({ kicker: "December 6, 2016", value: 6, prefix: "<$", suffix: "", decimals: 0,
+  label: "ether briefly touched just under this", note: "Score: wrong in the short term" });
+const { scene, camera, composer } = makeStage({ fov: 42, shift: 0.22, bloom: [0.7, 0.5, 0.45] });
+dust(scene, 1200, 24, 70);
+
+// floors
+const LEVELS = [9, 5, 1, -3, -7], LAST = -7;
+const floors = LEVELS.map((y, k) => {
+  const last = y === LAST;
+  const g = new THREE.Group();
+  const fill = new THREE.Mesh(new THREE.PlaneGeometry(16, 10),
+    new THREE.MeshBasicMaterial({ color: last ? "#4a2a06" : "#1d1c1a", transparent: true, opacity: last ? 0.75 : 0.5, side: THREE.DoubleSide, depthWrite: false }));
+  fill.rotation.x = -Math.PI / 2; g.add(fill);
+  const gr = new THREE.GridHelper(16, 16, last ? C.orange : "#55524b", last ? "#8a520e" : "#34322e");
+  gr.scale.z = 10 / 16; gr.material.transparent = true; gr.material.opacity = last ? 0.8 : 0.45; g.add(gr);
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16, 0.001, 10)),
+    new THREE.LineBasicMaterial({ color: last ? C.orange : "#77736a" }));
+  g.add(frame);
+  g.position.y = y; scene.add(g); return g;
+});
+
+// the plunge: a path in the plane z = 0, zig-zagging down through every floor
+const PN = 400, path = [];
+for (let i = 0; i < PN; i++) {
+  const u = i / (PN - 1);
+  const x = -6.5 + 13 * u;
+  const base = 12.5 - 20.2 * Math.pow(u, 1.25);
+  const y = base + 1.3 * Math.sin(u * 23) * (1 - u) + 0.5 * Math.sin(u * 61) * (1 - u);
+  path.push(new THREE.Vector3(x, y, 0));
+}
+const ppos = new Float32Array(PN * 3); path.forEach((v, i) => ppos.set([v.x, v.y, v.z], i * 3));
+const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute("position", new THREE.BufferAttribute(ppos, 3));
+scene.add(new THREE.Line(pgeo, new THREE.LineBasicMaterial({ color: C.paper })));
+const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+const gg = gc.getContext("2d"), rg = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+rg.addColorStop(0, "rgba(255,235,210,1)"); rg.addColorStop(0.3, "rgba(247,147,26,.75)"); rg.addColorStop(1, "rgba(247,147,26,0)");
+gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
+const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+head.scale.setScalar(2.2); scene.add(head);
+
+// ripples where the path pierces each floor
+const crossings = LEVELS.map((y) => {
+  let idx = path.findIndex((v, i) => i > 0 && path[i - 1].y >= y && v.y < y);
+  if (idx < 0) idx = PN - 1;
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 48),
+    new THREE.MeshBasicMaterial({ color: y === LAST ? C.orange : C.paper, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(path[idx].x, y + 0.02, 0); scene.add(m);
+  return { m, idx, last: y === LAST };
+});
+
+const $ = (id) => document.getElementById(id);
+$("kicker").textContent = spec.kicker; $("label").textContent = spec.label; $("note").textContent = spec.note;
+$("num").innerHTML = `<b>${spec.prefix}</b>${spec.value.toFixed(spec.decimals)}${spec.suffix}`;
+const bounce = (p) => {
+  p = clamp(p);
+  const n = 7.5625, d = 2.75;
+  if (p < 1 / d) return n * p * p;
+  if (p < 2 / d) return n * (p -= 1.5 / d) * p + 0.75;
+  if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + 0.9375;
+  return n * (p -= 2.625 / d) * p + 0.984375;
+};
+
+const pathDur = 2.4;
+function renderAt(t) {
+  const prog = easeOut(t / pathDur);
+  const n = Math.max(2, Math.floor(prog * (PN - 1)));
+  pgeo.setDrawRange(0, n + 1);
+  const hp = path[n].clone();
+  if (t > pathDur) hp.y = path[PN - 1].y + 0.18 * Math.sin((t - pathDur) * 2.2);
+  head.position.copy(hp);
+  head.scale.setScalar(2.0 + 0.4 * Math.sin(t * 5));
+  crossings.forEach(({ m, idx, last }) => {
+    const tc = pathDur * (1 - Math.cbrt(1 - idx / (PN - 1)));   // inverse of easeOut
+    const dt = t - tc;
+    if (dt < 0) { m.material.opacity = 0; return; }
+    const r = last ? (dt * 0.6) % 1 : clamp(dt / 1.6);
+    m.scale.setScalar(1 + (last ? 7 : 9) * r);
+    m.material.opacity = (1 - r) * (last ? 0.9 : 0.7);
+  });
+  floors.forEach((g, k) => { g.rotation.y = 0.04 * Math.sin(t * 0.3 + k); });
+  // camera descends with the head, then keeps sinking slowly
+  const cy = Math.max(hp.y, LAST - 0.2) + 3.2 - 0.35 * Math.max(0, t - pathDur);
+  camera.position.set(-15 + 0.7 * t, 9 + (cy - 9) * ease(t / 2.8), 18 - 0.4 * t);
+  camera.lookAt(1.5, Math.max(hp.y, LAST) + 1.6, 0);
+  composer.render();
+
+  show($("kicker"), ease(t / 0.5), 0);
+  const b = bounce((t - 0.3) / 1.3);
+  $("num").style.opacity = clamp((t - 0.3) / 0.25);
+  $("num").style.transform = `translateY(${(b - 1) * 320}px)`;
+  show($("label"), ease((t - 1.5) / 0.6));
+  show($("note"), ease((t - 2.1) / 0.6));
+}
+ready(renderAt);
+</script>
+</body>
+</html>

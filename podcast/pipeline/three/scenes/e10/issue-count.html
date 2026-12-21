@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>issue-count</title>
+<!-- A stack of the same print fanned out across the bench: copy after copy of one question, and nobody has counted them. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_C.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div><div id="fade"></div>
+<script type="module">
+import { ready, easeOut } from "../stage.js";
+import { THREE, K, rnd, clamp, ease, shop, orbit, tex, paper, fit, type, label, salt, crop, woodTex, slab, blob, fadeIn } from "./_C-kit.js";
+
+const spec = { kicker: "Known issue 5 · The count", lines: ["How many", "deployments", "are there in", "the wild?"], hot: ["How", "many"], who: "TBP host", when: "TBP #277 · 2019" };
+const { scene, camera, composer } = shop({ fov: 30, amb: 1.35, key: 2.5, keyPos: [6, 15, 7] });
+const bench = slab(woodTex(4, [46, 31, 24], 4), 100, 100); bench.rotation.z = Math.PI / 2; scene.add(bench);
+const W = 960, H = 640, w = W / 100, h = H / 100, N = 13, R = 17, c0 = [3.55, 0.75];
+let fan, sheets = [], shadow;
+
+function build() {
+  const [c, g] = paper(W, H, { seed: 14 });
+  crop(g, W, H, 22, 18);
+  g.fillStyle = K.orange; g.fillRect(64, 70, 48, 6);
+  label(g, spec.kicker, 128, 83, { size: 29 });
+  const s = fit(g, spec.lines, "TBPTwelve", W - 130, 106);
+  type(g, spec.lines, { x: 62, y: 118 + s * 0.8, size: s, lh: 0.97, hot: spec.hot, hotFamily: "TBPTwelveCut" });
+  label(g, `${spec.who} · ${spec.when}`, 64, H - 44, { size: 27, color: "rgba(15,15,15,.75)" });
+  salt(g, W, H);
+  const map = tex(c), geo = new THREE.PlaneGeometry(w, h);
+  fan = new THREE.Group(); scene.add(fan);
+  for (let i = 0; i < N; i++) {
+    const piv = new THREE.Group(); piv.position.set(c0[0], 0.3 - i * 0.021, c0[1] - R);
+    const q = 1 - 0.045 * i;
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, color: new THREE.Color(q, q * 0.99, q * 0.97) }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 0, R); piv.add(m);
+    const sh = blob(w * 1.1, h * 1.14, 0.42); sh.rotation.x = -Math.PI / 2; sh.position.set(0.12, -0.012, R + 0.14); piv.add(sh);
+    fan.add(piv); sheets.push(piv);
+  }
+}
+
+function renderAt(t) {
+  if (!fan) build();
+  fadeIn(t, 0.35);
+  const inn = easeOut(t / 1.5);
+  const step = (5.3 * ease((t - 0.25) / 2.1) + 0.2 * t) * Math.PI / 180;
+  sheets.forEach((p, i) => { p.rotation.y = -i * step * (1 + 0.02 * Math.sin(1.4 * t + i)); });
+  fan.position.set(9 * (1 - inn), 0, 3 * (1 - inn)); fan.rotation.y = 0.5 * (1 - inn);
+  orbit(camera, [0, 0, 2.3], 21.9 - 0.15 * t, 64 + 0.25 * t, 7 - 1.2 * t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

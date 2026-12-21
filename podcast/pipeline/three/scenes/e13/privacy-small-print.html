@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The small print at the foot of the bill</title>
+<!-- A tall black-stock bill in the dark. The camera cranes down past its sunburst to the foot, where a
+     follow-spot irises open over the small print. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { K, F, playhouse, mix, flicker, sheet, leaf, put, para, star, plaster, slab, spot, motes, faces } from "./_D-kit.js";
+
+const spec = params({ kicker: "The small print on the privacy promise",
+  text: "Hidden: what kind of arrangement holds a coin. Not hidden: the amount, or which coin moved.",
+  hot: ["Hidden:", "Not", "hidden:"], who: "A host in May 2021 called it “very anonymous transactions”",
+  when: "It only works as cover if plenty of others use it", mark: false });
+await faces();
+const { scene, camera, composer } = playhouse({ fov: 30, lift: 150, rose: 0.08, warm: 0.03 });
+
+const wall = slab(plaster(2048, 1280, { seed: 9, ghosts: 3, base: "#4c4640" }), 40, 25); wall.position.z = -0.3; scene.add(wall);
+const amb = new THREE.AmbientLight("#ffe9d2", 0.1); scene.add(amb);
+const follow = spot(scene, { at: [1.5, 3, 15], to: [0, 0, 0], color: "#fff0dc", power: 4.4, angle: 0.1, soft: 0.35 });
+const footl = spot(scene, { at: [-4, -9, 5], to: [-1, -3, 0], color: K.rose, power: 1.1, angle: 0.8, soft: 1 });
+const dustAt = motes(scene, 160, [0, 0.5, 6, 14, 9, 8], { opacity: 0.4 });
+
+// the quotation, cut at its two labels: [label, rest] pairs
+const parts = (() => {
+  const m = spec.text.match(/^(\S+:)\s+(.*?\.)\s+(\S+\s+\S+:)\s+(.*)$/);
+  return m ? [[m[1], m[2]], [m[3], m[4]]] : [[spec.text, ""]];
+})();
+const BW = 8.6, CW = 2580, CH = 2760;
+const bill = sheet(CW, CH, (g, w, h) => {
+  const cream = K.paper;
+  g.strokeStyle = cream; g.lineWidth = 9; g.strokeRect(46, 46, w - 92, h - 92);
+  g.strokeStyle = K.rose; g.lineWidth = 3; g.strokeRect(68, 68, w - 136, h - 136);
+  // the head of the bill: a sunburst, no words
+  g.save(); g.beginPath(); g.rect(110, 110, w - 220, 880); g.clip();
+  for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; g.fillStyle = i % 2 ? cream : "rgba(245,243,238,0.0)"; g.beginPath(); g.moveTo(w / 2, 560); g.arc(w / 2, 560, 1700, a, a + Math.PI / 48); g.closePath(); g.fill(); }
+  g.fillStyle = K.ink; g.beginPath(); g.arc(w / 2, 560, 300, 0, 7); g.fill();
+  g.strokeStyle = K.rose; g.lineWidth = 6; g.beginPath(); g.arc(w / 2, 560, 262, 0, 7); g.stroke();
+  star(g, w / 2, 560, 190, K.orange);
+  g.restore();
+  g.fillStyle = cream; g.fillRect(110, 1010, w - 220, 14); g.fillRect(110, 1036, w - 220, 4);
+  // the small print
+  put(g, spec.kicker.toUpperCase(), w / 2, 1140, { fam: F.m, px: 56, color: K.rose, align: "center", track: 9 });
+  g.fillStyle = cream; g.fillRect(110, 1180, w - 220, 4);
+  let y = 1420;
+  for (const [label, rest] of parts) {
+    put(g, label, 170, y, { px: 216, color: K.orange, maxW: w - 340 });
+    y = para(g, rest, 170, y + 168, w - 330, { fam: F.d, px: 136, color: cream, lh: 1.06 });
+    y += 150;
+  }
+  y -= 190;
+  g.fillStyle = cream; g.fillRect(170, y, w - 340, 4);
+  star(g, 196, y + 78, 22, K.rose); star(g, 196, y + 152, 22, K.rose);
+  put(g, spec.who.toUpperCase(), 250, y + 96, { fam: F.m, px: 54, color: "#cfcabd", maxW: w - 430, track: 2 });
+  put(g, spec.when.toUpperCase(), 250, y + 170, { fam: F.m, px: 54, color: "#cfcabd", maxW: w - 430, track: 2 });
+  bill_foot = y + 170;
+}, { stock: "#121110", seed: 8 });
+var bill_foot;
+const sheetM = leaf(bill, BW, { rough: 0.85 });
+const H = sheetM.userData.h, PXU = CW / BW;
+const midWords = (1100 + bill_foot) / 2;                       // canvas y of the middle of the small print
+sheetM.position.y = (midWords - CH / 2) / PXU;                 // so the small print is centred on world y = 0
+scene.add(sheetM);
+
+function renderAt(t) {
+  const down = easeOut(t / 2.3);
+  const cy = 3.5 - 3.4 * down - 0.2 * (t / 8.5);
+  camera.position.set(mix(-1.4, 0.5, t / 8.5), cy, mix(14.6, 13.9, t / 8.5));
+  camera.lookAt(mix(-0.25, 0.1, t / 8.5), cy + 0.02, 0);
+  const iris = ease((t - 0.35) / 1.9);
+  follow.angle = mix(0.07, 0.36, iris) + 0.006 * Math.sin(t * 1.1);
+  follow.target.position.set(mix(-2.6, 0, iris) + 0.5 * Math.sin(t * 0.45) * iris, mix(2.6, 0, iris) + 0.2 * Math.sin(t * 0.6 + 1), 0);
+  follow.intensity = 4.4 * flicker(t, 3);
+  amb.intensity = 0.1 + 0.2 * iris;
+  footl.intensity = 1.1 * flicker(t, 7);
+  dustAt(t);
+  composer.render();
+}
+ready(renderAt);
+</script>
+</body>
+</html>

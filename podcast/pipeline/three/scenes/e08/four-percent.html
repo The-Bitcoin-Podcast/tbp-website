@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>four-percent</title>
+<!-- The cut, seen edge-on at table height: a hundred cards, a lime blade slid in four from the bottom, and the
+     ninety-six above it lifted away. What stays on the felt is the taker's share. -->
+<link rel="stylesheet" href="../stage.css">
+<link rel="stylesheet" href="_E.css">
+<style>
+  #kicker { left: 120px; top: 100px; }
+  #num { font: 330px/0.8 TBPTwelve; transform-origin: 100% 100%; }
+  #num b { color: #f7931a; font-weight: 400; }
+  #label { font: 700 46px/1.12 InterTight; text-align: right; white-space: pre; }
+  #arrow { width: 26px; height: 120px; }
+  #note { font-size: 30px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="vig"></div>
+<div class="t mono orange" id="kicker"></div>
+<div class="t" id="num"></div>
+<div class="t" id="label"></div>
+<svg class="t" id="arrow" viewBox="0 0 26 120"><path d="M13 118 V6 M3 18 L13 4 L23 18" fill="none" stroke="#c6f432" stroke-width="4"/></svg>
+<div class="t mono lime" id="note"></div>
+<script type="module">
+import { THREE, W, H, clamp, ease, easeOut, rnd, params, ready } from "../stage.js";
+import { LIME, ORANGE, fonts, tex, room, sway, motes, card, backTex, $ } from "./_E-kit.js";
+
+const spec = params({ kicker: "Share kept by the party that did the taking", value: 4, prefix: "", suffix: "%",
+  label: "the rest was paid upward, for inclusion", note: "$29K of $714K" });
+await fonts();
+const SX = 1.9;
+const R = room({ lampPos: [0.4, 8.5, 6.5], lampAt: [SX, 1.2, 0], power: 520, angle: 0.5, fogNear: 12, fogFar: 34 });
+const { scene, camera, composer, lamp } = R;
+const dustAt = motes(scene, 120, 12, 6, 6);
+$("kicker").textContent = spec.kicker; $("note").textContent = spec.note;
+const ci = spec.label.indexOf(",");
+$("label").textContent = ci > 0 ? spec.label.slice(0, ci + 1) + "\n" + spec.label.slice(ci + 1).trim() : spec.label;
+
+// the deck: 100 cards edge-on
+const N = 100, KEEP = Math.round(spec.value), TH = 0.0215, CWd = 2.7, CD = 1.9;
+const geo = new THREE.BoxGeometry(CWd, TH * 0.8, CD);
+const stack = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.75 }), N);
+stack.castShadow = true; stack.receiveShadow = true; scene.add(stack);
+const col = new THREE.Color();
+for (let i = 0; i < N; i++) {
+  if (i < KEEP) col.set(ORANGE); else col.set("#b9b5aa").multiplyScalar(0.72 + 0.4 * rnd(i, 3));
+  stack.setColorAt(i, col);
+}
+const topCard = card({ w: CWd, h: CD, r: 0.12, thick: 0.02, back: backTex(true, ORANGE, 1340, 944) });
+topCard.rotation.z = Math.PI; scene.add(topCard);
+// the blade that marks the cut
+const blade = new THREE.Mesh(new THREE.BoxGeometry(CWd + 1.5, 0.014, CD + 0.5), new THREE.MeshBasicMaterial({ color: LIME }));
+scene.add(blade);
+// a faint cone of lamp light behind the stack
+const haze = new THREE.Mesh(new THREE.PlaneGeometry(16, 11), new THREE.MeshBasicMaterial({ map: tex(256, 256, (g) => {
+  const r = g.createRadialGradient(128, 60, 0, 128, 60, 190);
+  r.addColorStop(0, "rgba(255,214,160,0.5)"); r.addColorStop(1, "rgba(255,214,160,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+}), transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+haze.position.set(SX, 4.2, -5); scene.add(haze);
+
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+const v = new THREE.Vector3();
+const px = (x, y, z) => { v.set(x, y, z).project(camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
+
+function renderAt(t) {
+  const cutY = KEEP * TH;
+  const lift = 0.44 * ease((t - 1.15) / 1.2) + 0.014 * Math.max(0, t - 2.35);
+  for (let i = 0; i < N; i++) {
+    const upper = i >= KEEP;
+    const riff = upper ? 0.028 * Math.sin(t * 1.5 - i * 0.16) * ease((t - 1.2) / 1) : 0;
+    p.set(SX + (rnd(i, 1) - 0.5) * 0.035 + riff, TH * (i + 0.5) + (upper ? lift : 0), (rnd(i, 2) - 0.5) * 0.03);
+    e.set(0, (rnd(i, 4) - 0.5) * 0.02, 0); q.setFromEuler(e);
+    stack.setMatrixAt(i, m4.compose(p, q, one));
+  }
+  stack.instanceMatrix.needsUpdate = true;
+  topCard.position.set(SX, N * TH + 0.012 + lift, 0);
+  const b = easeOut((t - 0.35) / 0.8);
+  blade.position.set(SX - 0.55 - (1 - b) * 9 - 2.35 * ease((t - 2.0) / 0.9), cutY + 0.012, 0);
+  blade.material.color.set(LIME).multiplyScalar(0.8 + 0.2 * Math.sin(t * 3));
+
+  lamp.intensity = 520 * (0.25 + 0.75 * ease(t / 0.6));
+  sway(R, t); dustAt(t);
+  const az = -0.2 + 0.034 * t, d = 10.2 - 0.04 * t;
+  camera.position.set(0.6 + d * Math.sin(az), 1.3 + 0.06 * t, d * Math.cos(az));
+  camera.lookAt(0.6, 0.63, 0);
+  composer.render();
+
+  // overlays ride on the stack
+  const [sx, sy] = px(SX - CWd / 2 - 0.62, cutY, CD / 2);
+  const n = Math.round(spec.value * easeOut((t - 0.5) / 1.2));
+  const num = $("num"); num.innerHTML = `${spec.prefix}${n}<b>${spec.suffix}</b>`;
+  const a = ease((t - 0.45) / 0.5);
+  num.style.opacity = a; num.style.right = `${W - sx + 34}px`; num.style.top = `${sy - 296}px`;
+  num.style.transform = `scale(${0.7 + 0.3 * easeOut((t - 0.45) / 0.7)})`;
+  const [ux, uy] = px(SX - CWd / 2, cutY + lift + (N - KEEP) * TH * 0.86, CD / 2);
+  const la = ease((t - 1.6) / 0.6);
+  const lab = $("label"); lab.style.opacity = la; lab.style.right = `${W - ux + 96}px`; lab.style.top = `${uy - 40}px`;
+  const ar = $("arrow"); ar.style.opacity = la; ar.style.left = `${ux - 66}px`; ar.style.top = `${uy - 62 - 8 * Math.sin(t * 2.2)}px`;
+  const [nx, ny] = px(SX + CWd / 2, cutY * 0.5, CD / 2);
+  const nt = $("note"); nt.style.opacity = ease((t - 1.9) / 0.6); nt.style.left = `${nx + 30}px`; nt.style.top = `${ny - 52}px`;
+  $("kicker").style.opacity = ease((t - 0.2) / 0.6);
+}
+ready(renderAt);
+</script>
+</body>
+</html>

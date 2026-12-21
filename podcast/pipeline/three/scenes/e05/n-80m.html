@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>80M: one great wheel, one pinion</title>
+<!-- One great wheel driven by a single pinion (one collateral). The figure is cut into the wheel's fixed hub cap
+     and counts up while the train spins up; the camera pushes straight in over the bench. -->
+<link rel="stylesheet" href="../stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/podcast/pipeline/three/node_modules/three/build/three.module.js",
+  "three/addons/": "/podcast/pipeline/three/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import { THREE, K, U, TAU, run, bench, brass, steel, gun, hotMetal, gear, meshAngle, pitch, cyl, screw, plate, type, mono, motes, clamp, ease, easeOut } from "./_a-kit.js";
+
+const spec = { kicker: "Spring 2019 · Nik Kunkel on Hashing It Out", value: 80, suffix: "M", label: "Dai in existence", note: "One collateral: ether" };
+
+run(() => {
+  const { scene, camera, composer } = bench({ lamp: [-8, 9, 18], aim: [1, 0, 0] });
+  const drift = motes(scene);
+
+  // great wheel
+  const N1 = 84, R1 = 5.5, N2 = 14;
+  const big = gear({ n: N1, r: R1, th: 0.3, hole: 0.5, spokes: 6, rim: 0.55, hub: 3.3, sw: 0.7, depth: 0.34 }, brass());
+  const C1 = new THREE.Vector3(3.7, 0.35, 0.25); big.position.copy(C1); scene.add(big);
+  const post = cyl(0.5, 0.56, steel()); post.position.set(C1.x, C1.y, 0.28); scene.add(post);
+  // pinion: the one driver
+  const p1 = pitch(R1), p2 = p1 * N2 / N1, R2 = p2 + 0.15, phi = Math.PI * 0.94;
+  const pin = gear({ n: N2, r: R2, th: 0.3, hole: 0.16, spokes: 0, depth: 0.5 }, hotMetal(0.35, "#f7931a", { metalness: 0.8, roughness: 0.4 }));
+  const C2 = new THREE.Vector3(C1.x + (p1 + p2) * Math.cos(phi), C1.y + (p1 + p2) * Math.sin(phi), 0.2); pin.position.copy(C2); scene.add(pin);
+  const pp = cyl(0.16, 1.1, steel()); pp.position.set(C2.x, C2.y, 0.55); scene.add(pp);
+
+  // fixed hub cap carrying the figure
+  const HP = 610;
+  const drawHub = (v, aNum, aLab) => (g, w, h) => {
+    g.textAlign = "left";
+    type(g, `${Math.round(v)}${spec.suffix}`, { x: w / 2, y: 150, size: 250, align: "center", color: K.orange, alpha: () => aNum });
+    type(g, spec.label, { x: w / 2, y: 392, size: 48, align: "center", color: K.paper, alpha: () => aLab });
+    g.strokeStyle = K.brass; g.globalAlpha = 0.5 * aLab; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 - 150, 376); g.lineTo(w / 2 + 150, 376); g.stroke(); g.globalAlpha = 1;
+  };
+  const hub = plate(HP, HP, null, { round: true, depth: 0.2, screws: false });
+  hub.position.set(C1.x, C1.y, 0.62); scene.add(hub);
+  for (let i = 0; i < 6; i++) { const s = screw(0.13, 0.08); const a = i * TAU / 6 + 0.3; s.position.set(C1.x + 2.95 * Math.cos(a), C1.y + 2.95 * Math.sin(a), 0.8); scene.add(s); }
+
+  // kicker tag and the note plate under the pinion
+  const tag = plate(770, 76, (g, w, h) => mono(g, spec.kicker, { x: w / 2, y: 23, size: 27, align: "center" }), { depth: 0.08, screws: false });
+  scene.add(tag);
+  const note = plate(620, 100, (g, w, h) => type(g, spec.note, { x: w / 2, y: 27, size: 42, align: "center", color: K.brass }), { depth: 0.1 });
+  scene.add(note);
+
+  return (t) => {
+    const th = 0.5 + 0.1 * t + 1.5 * easeOut(t / 2.4);
+    big.rotation.z = th; pin.rotation.z = meshAngle(th, N1, N2, phi);
+    const v = spec.value * easeOut((t - 0.35) / 1.75);
+    const a1 = ease((t - 0.25) / 0.4), a2 = ease((t - 1.5) / 0.5);
+    hub.userData.redraw(drawHub(v, a1, a2), `${Math.round(v)}|${a1.toFixed(3)}|${a2.toFixed(3)}`);
+    const ka = easeOut((t - 0.2) / 0.7);
+    tag.position.set(-4.9 - (1 - ka) * 7, 4.25, 0);
+    const na = easeOut((t - 1.7) / 0.7);
+    note.position.set(-5.6 - (1 - na) * 8, -0.95, 0);
+    drift(t);
+    camera.position.set(0.5 + 0.05 * t, -2.6 + 0.1 * t, 24 - 0.45 * t);
+    camera.lookAt(0.5 + 0.03 * t, 0.15, 0);
+    composer.render();
+  };
+});
+</script>
+</body>
+</html>
